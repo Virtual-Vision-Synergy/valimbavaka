@@ -78,7 +78,7 @@ export interface InvoiceLineRDto {
 /**
  * Facture émise à l'encaissement d'une vente (FAC-01, miroir de `InvoiceRDto`) : instantané figé de la vente, jamais
  * modifié ni supprimé. `sellerName` est nul pour une vente créditée à personne (commande livrée, LIV-03),
- * `salesChannelLabel` si le canal a été désactivé entre-temps, `issuerNif` tant que le NIF n'est pas configuré (ligne omise).
+ * `salesChannelLabel` si le canal a été désactivé entre-temps, `issuerNif` tant que le NIF n'est pas configuré.
  */
 export interface InvoiceRDto {
   readonly id: string;

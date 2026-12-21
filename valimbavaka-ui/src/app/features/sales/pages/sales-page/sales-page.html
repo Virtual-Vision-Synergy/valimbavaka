@@ -52,7 +52,7 @@
   @if (sales.error()) {
     <div class="card"><vvs-list-state kind="error" (retry)="sales.reload()" /></div>
   } @else if (sales.value(); as result) {
-    <div class="grid sales-grid">
+    <div class="grid sales-grid" [class.with-side]="selectedSale()">
       <section class="card flush" [attr.aria-label]="'sales.listLabel' | translate">
         <div class="table-wrap">
           <table class="table">
@@ -65,11 +65,13 @@
               <tr>
                 <th scope="col">{{ 'sales.col.sale' | translate }}</th>
                 <th scope="col" class="c-time">{{ 'sales.col.time' | translate }}</th>
-                <th scope="col">{{ 'sales.col.channel' | translate }}</th>
+                <th scope="col" class="c-channel">{{ 'sales.col.channel' | translate }}</th>
                 <th scope="col" class="c-seller">{{ 'sales.col.seller' | translate }}</th>
                 <th scope="col">{{ 'sales.col.articles' | translate }}</th>
                 <th scope="col" class="c-payment">{{ 'sales.col.payment' | translate }}</th>
-                <th scope="col" class="cell-num">{{ 'sales.col.promo' | translate }}</th>
+                <th scope="col" class="cell-num c-promo">
+                  {{ 'sales.col.promo' | translate }}
+                </th>
                 <th scope="col" class="cell-num">{{ 'sales.col.total' | translate }}</th>
                 <th scope="col">{{ 'sales.col.invoice' | translate }}</th>
               </tr>
@@ -77,8 +79,8 @@
             <tbody>
               @for (row of rows(); track row.id) {
                 <tr [class.selected]="row.number === selected()">
-                  <td class="mono">
-                    {{ row.number }}
+                  <td class="mono c-sale">
+                    <span class="number">{{ row.number }}</span>
                     @if (row.status !== 'VALIDATED') {
                       <vvs-status-badge
                         [tone]="tones[row.status]"
@@ -87,11 +89,11 @@
                     }
                   </td>
                   <td class="c-time num">{{ row.time }}</td>
-                  <td>{{ row.channelLabel ?? '—' }}</td>
+                  <td class="c-channel">{{ row.channelLabel ?? '—' }}</td>
                   <td class="c-seller">{{ row.sellerName ?? ('sales.noSeller' | translate) }}</td>
                   <td class="c-articles" [attr.title]="row.articles">{{ row.articles }}</td>
                   <td class="c-payment">{{ 'sales.payment.' + row.payment | translate }}</td>
-                  <td class="cell-num">
+                  <td class="cell-num c-promo">
                     @if (row.discount) {
                       −{{ row.discount | ariary }}
                     } @else {
@@ -124,8 +126,8 @@
 
       @if (selectedSale(); as sale) {
         <div class="side">
-          <vvs-sale-detail-panel [saleId]="sale.id" />
-          <vvs-invoice-panel [sale]="sale" (credited)="sales.reload()" />
+          <vvs-sale-detail-panel #detail [saleId]="sale.id" />
+          <vvs-invoice-panel [sale]="sale" (credited)="sales.reload(); detail.reload()" />
         </div>
       }
     </div>
