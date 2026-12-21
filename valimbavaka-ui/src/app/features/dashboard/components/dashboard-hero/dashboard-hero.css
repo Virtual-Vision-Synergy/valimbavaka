@@ -60,6 +60,10 @@
   color: var(--on-hero);
   font-size: var(--text-xs);
 }
+.goal-caption a {
+  color: inherit;
+  font-weight: 600;
+}
 .quick {
   display: flex;
   flex-direction: column;

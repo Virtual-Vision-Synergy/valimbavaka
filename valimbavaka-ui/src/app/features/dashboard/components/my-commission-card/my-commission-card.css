@@ -1,0 +1,21 @@
+:host {
+  display: block;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+}
+.amount {
+  color: var(--gris-anthracite);
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+.note {
+  color: var(--gris-moyen);
+  font-size: var(--text-sm);
+}
+.link-arrow {
+  margin-top: auto;
+}

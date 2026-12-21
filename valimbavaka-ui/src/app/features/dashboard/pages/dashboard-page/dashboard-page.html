@@ -4,7 +4,7 @@
     [subtitle]="'dashboard.subtitle' | translate"
     [codes]="['DSH-01', 'DSH-02', 'DSH-03', 'DSH-04']"
   >
-    <a *vvsHasPermission="'sales.read'" class="btn btn-primary" routerLink="/day/close">
+    <a *vvsHasPermission="'days.close'" class="btn btn-primary" routerLink="/day/close">
       <svg [vvsIcon]="icons.Lock"></svg>
       {{ 'dashboard.hero.prepareClosing' | translate }}
     </a>
@@ -12,15 +12,27 @@
 
   @if (!canSeeCockpit()) {
     <section class="panel">
-      <p class="card restricted" role="note">{{ 'dashboard.restricted' | translate }}</p>
-      @if (canSeeStockAlerts()) {
-        <vvs-stock-alerts-card
-          [page]="stockAlertsPage()"
-          [failed]="stockAlertsFailed()"
-          [limit]="3"
-          (retry)="stockAlerts.reload()"
-        />
+      <vvs-dashboard-hero [date]="date()" [firstName]="firstName()" />
+      @if (!canSeeCommission() && !canSeeStockAlerts()) {
+        <p class="card restricted" role="note">{{ 'dashboard.restricted' | translate }}</p>
       }
+      <div class="grid grid-main-aside">
+        @if (canSeeStockAlerts()) {
+          <vvs-stock-alerts-card
+            [page]="stockAlertsPage()"
+            [failed]="stockAlertsFailed()"
+            [limit]="3"
+            (retry)="stockAlerts.reload()"
+          />
+        }
+        @if (canSeeCommission()) {
+          <vvs-my-commission-card
+            [followUp]="commissionValue()"
+            [failed]="commissionFailed()"
+            (retry)="commission.reload()"
+          />
+        }
+      </div>
     </section>
   } @else {
     <vvs-tabs
@@ -37,71 +49,89 @@
       tabindex="0"
       [id]="'dashboard-panel-' + selectedTab()"
       [attr.aria-labelledby]="'dashboard-tab-' + selectedTab()"
-      [attr.aria-busy]="dashboard.isLoading()"
     >
-      @if (dashboard.error()) {
-        <div class="card">
-          <vvs-list-state kind="error" (retry)="dashboard.reload()" />
-        </div>
-      } @else if (view(); as data) {
-        @switch (selectedTab()) {
-          @case ('overview') {
-            <vvs-dashboard-hero [data]="data.demo" [firstName]="firstName()" />
-            <section class="card steps-card" [attr.aria-label]="'dashboard.step.title' | translate">
-              <vvs-stepper [label]="'dashboard.step.title' | translate" [steps]="steps()" />
-            </section>
-            <vvs-dashboard-kpis [data]="data.live" />
-            <div class="grid grid-main-aside">
-              @if (canSeeStockAlerts()) {
-                <vvs-stock-alerts-card
-                  [page]="stockAlertsPage()"
-                  [failed]="stockAlertsFailed()"
-                  [limit]="3"
-                  (retry)="stockAlerts.reload()"
-                />
+      @switch (selectedTab()) {
+        @case ('overview') {
+          <vvs-dashboard-hero
+            [cockpit]="true"
+            [date]="date()"
+            [firstName]="firstName()"
+            [overview]="overviewValue()"
+            [failed]="overviewFailed()"
+            (retry)="overview.reload()"
+          />
+          <section class="card steps-card" [attr.aria-label]="'dashboard.step.title' | translate">
+            @if (stepsFailed()) {
+              <vvs-list-state kind="error" (retry)="retrySteps()" />
+            } @else if (steps(); as items) {
+              <vvs-stepper [label]="'dashboard.step.title' | translate" [steps]="items" />
+            } @else {
+              <vvs-list-state kind="loading" [rows]="1" />
+            }
+          </section>
+          @if (dashboardFailed()) {
+            <div class="card kpis-error">
+              <vvs-list-state kind="error" (retry)="dashboard.reload()" />
+            </div>
+          } @else if (dashboardValue(); as data) {
+            <vvs-dashboard-kpis [data]="data" />
+          } @else {
+            <div class="grid grid-4" aria-hidden="true">
+              @for (index of [1, 2, 3, 4]; track index) {
+                <div class="skeleton kpi-skeleton"></div>
               }
-              <vvs-activity-feed-card [activity]="data.demo.activity" [limit]="4" />
             </div>
           }
-          @case ('analysis') {
-            <div class="grid grid-main-aside">
-              <vvs-revenue-chart-card
-                [trend]="revenueTrendValue()"
-                [failed]="revenueTrendFailed()"
-                (retry)="revenueTrend.reload()"
+          <div class="grid grid-main-aside">
+            @if (canSeeStockAlerts()) {
+              <vvs-stock-alerts-card
+                [page]="stockAlertsPage()"
+                [failed]="stockAlertsFailed()"
+                [limit]="3"
+                (retry)="stockAlerts.reload()"
               />
-              <vvs-revenue-split-card
-                [split]="revenueSplitValue()"
-                [failed]="revenueSplitFailed()"
-                (retry)="revenueSplit.reload()"
-              />
-            </div>
-            <vvs-top-articles-card
-              [articles]="data.demo.topArticles"
-              [sellers]="data.demo.sellers"
+            }
+            <vvs-activity-feed-card
+              [live]="liveValue()"
+              [failed]="liveFailed()"
+              [limit]="4"
+              (retry)="live.reload()"
             />
-            <div class="grid grid-main-aside">
-              @if (canSeeStockAlerts()) {
-                <vvs-stock-alerts-card
-                  [page]="stockAlertsPage()"
-                  [failed]="stockAlertsFailed()"
-                  (retry)="stockAlerts.reload()"
-                />
-              }
-              <vvs-activity-feed-card [activity]="data.demo.activity" />
-            </div>
-          }
+          </div>
         }
-      } @else {
-        <div class="skeleton hero-skeleton" aria-hidden="true"></div>
-        <div class="grid grid-4" aria-hidden="true">
-          @for (index of [1, 2, 3, 4]; track index) {
-            <div class="skeleton kpi-skeleton"></div>
-          }
-        </div>
-        <div class="card">
-          <vvs-list-state kind="loading" [rows]="4" />
-        </div>
+        @case ('analysis') {
+          <div class="grid grid-main-aside">
+            <vvs-revenue-chart-card
+              [trend]="revenueTrendValue()"
+              [failed]="revenueTrendFailed()"
+              (retry)="revenueTrend.reload()"
+            />
+            <vvs-revenue-split-card
+              [split]="revenueSplitValue()"
+              [failed]="revenueSplitFailed()"
+              (retry)="revenueSplit.reload()"
+            />
+          </div>
+          <vvs-top-articles-card
+            [overview]="overviewValue()"
+            [failed]="overviewFailed()"
+            (retry)="overview.reload()"
+          />
+          <div class="grid grid-main-aside">
+            @if (canSeeStockAlerts()) {
+              <vvs-stock-alerts-card
+                [page]="stockAlertsPage()"
+                [failed]="stockAlertsFailed()"
+                (retry)="stockAlerts.reload()"
+              />
+            }
+            <vvs-activity-feed-card
+              [live]="liveValue()"
+              [failed]="liveFailed()"
+              (retry)="live.reload()"
+            />
+          </div>
+        }
       }
     </section>
   }

@@ -1,0 +1,36 @@
+<section class="card" aria-labelledby="my-commission-title">
+  <header class="card-header">
+    <h2 id="my-commission-title">{{ 'dashboard.commission.title' | translate }}</h2>
+  </header>
+  @if (failed()) {
+    <vvs-list-state kind="error" (retry)="retry.emit()" />
+  } @else if (followUp(); as data) {
+    <p class="amount num">{{ data.commissionAmount | ariary }}</p>
+    <p class="note">
+      {{ 'dashboard.commission.revenue' | translate: { amount: (data.revenue | ariary) } }}
+    </p>
+    @if (fill() !== null && data.monthlyTarget !== null) {
+      <div
+        class="meter"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-labelledby="my-commission-goal"
+        [attr.aria-valuenow]="fill()"
+      >
+        <span [style.width.%]="fill()"></span>
+      </div>
+      <p id="my-commission-goal" class="note">
+        {{ 'dashboard.commission.goal' | translate: { amount: (data.monthlyTarget | ariary) } }}
+      </p>
+    } @else {
+      <p class="note">{{ 'dashboard.commission.noGoal' | translate }}</p>
+    }
+  } @else {
+    <vvs-list-state kind="loading" [rows]="2" />
+  }
+  <a class="link-arrow" routerLink="/commissions">
+    {{ 'dashboard.commission.open' | translate }}
+    <svg [vvsIcon]="icons.ArrowRight" [size]="16"></svg>
+  </a>
+</section>

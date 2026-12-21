@@ -288,7 +288,7 @@
   },
   "dashboard": {
     "title": "Tabilao fitantanana",
-    "subtitle": "Fanaraha-maso ny andro mivantana",
+    "subtitle": "Ny fototry ny andro",
     "restricted": "Ny sary ankapobeny isan'andro dia natokana ho an'ny mpitantana ihany.",
     "tab": {
       "label": "Fijery ny tabilao",
@@ -306,25 +306,37 @@
       "openPos": "Sokafy ny kaisy",
       "newArticle": "Entana vaovao",
       "prepareClosing": "Manomana ny fanakatonana",
-      "updatedAt": "Nohavaozina tamin'ny {{time}}"
+      "updatedAt": "Nohavaozina tamin'ny {{time}}",
+      "leadAnonymous": "Nosokafana tamin'ny {{time}} ny andro — ireto ny fototry ny asanao.",
+      "notOpened": "Tsy mbola nisokatra ny andro.",
+      "closed": "Nakatona tamin'ny {{time}} ny andro.",
+      "loading": "Mamaky ny andro…",
+      "failed": "Tsy azo novakiana ny toetry ny andro.",
+      "monthRevenue": "Vola niditra tamin'ity volana ity : {{amount}}.",
+      "noGoal": "Tsy misy tanjona isam-bolana : ampidiro ao amin'ny mombamomba ny mpivarotra tsirairay.",
+      "setGoal": "Sokafy ny mpampiasa",
+      "openDeliveries": "Jereo ny fanaterana"
     },
     "step": {
       "title": "Fizotry ny andro",
       "OPENING": {
         "label": "Fanokafana",
-        "caption": "Voamarina tamin'ny {{time}} ny fizarana"
+        "done": "Nisokatra tamin'ny {{time}}",
+        "waiting": "Tsy mbola nisokatra"
       },
       "SALES": {
         "label": "Varotra",
-        "caption": "Tapakila {{tickets}} · misokatra ny kaisy"
+        "count": "Varotra {{tickets}}"
       },
       "DELIVERIES": {
         "label": "Fanaterana",
-        "caption": "{{done}} / {{total}} vita"
+        "progress": "{{done}} / {{total}} voatitra",
+        "none": "Tsy misy fanaterana voalahatra"
       },
       "CLOSING": {
         "label": "Fanakatonana",
-        "caption": "Kasaina amin'ny {{time}}"
+        "done": "Nohidiana tamin'ny {{time}}",
+        "waiting": "Hatao amin'ny faran'ny andro"
       }
     },
     "kpi": {
@@ -345,11 +357,6 @@
       "unknownChannel": "Fantsona nofoanana",
       "reconcile": "Jereo ny fampifanarahana",
       "failure": "Tsy nahomby {{count}}"
-    },
-    "channel": {
-      "SHOP": "Fivarotana",
-      "FACEBOOK": "Facebook",
-      "PHONE": "Telefaonina"
     },
     "chart": {
       "today": "Androany",
@@ -381,28 +388,30 @@
       "emptyMessage": "Mitovy na mihoatra ny fetra ambany ny tahirin'ny entana rehetra arahina."
     },
     "activity": {
-      "title": "Mivantana",
-      "live": "Fotoana tena izy",
-      "openJournal": "Sokafy ny diary feno",
-      "kind": {
-        "SALE": "nandray vola {{reference}} · {{amount}}",
-        "DELIVERY": "nanatitra {{reference}} tany {{place}} · {{amount}} voaray",
-        "DELIVERY_FAILED": "nanambara tsy fahombiazana tamin'ny {{reference}} : {{reason}}",
-        "SERVICE": "nanoratra tolotra {{service}}",
-        "SHOOTING": "namoaka entana {{count}} ho an'ny fakana sary",
-        "TRANSFER": "nanamarina ny famindrana {{reference}} ({{from}} → {{to}})"
-      }
+      "title": "Asa vao haingana",
+      "openLive": "Sokafy ny fanaraha-maso ny andro"
     },
     "top": {
-      "title": "Entana tsara indrindra androany",
-      "subtitle": "Araka ny vola niditra",
-      "units": "{{count}} lafo"
+      "title": "Entana tsara indrindra tamin'ity volana ity",
+      "subtitle": "Araka ny vola niditra, nesorina ny naverina",
+      "units": "{{count}} lafo",
+      "emptyTitle": "Tsy nisy entana lafo tamin'ity volana ity",
+      "emptyMessage": "Hiseho ny filaharana rehefa misy ny varotra voalohany amin'ity volana ity."
     },
     "sellers": {
-      "title": "Zava-bitan'ny mpivarotra",
-      "subtitle": "Vola niditra androany raha oharina amin'ny tanjona",
-      "tickets": "Tapakila {{count}}",
-      "progress": "Tanjon'i {{name}}"
+      "title": "Vokatry ny mpivarotra",
+      "subtitle": "Vola niditra tamin'ity volana ity sy ny tanjona",
+      "tickets": "Varotra {{count}}",
+      "progress": "Tanjon'i {{name}}",
+      "emptyTitle": "Tsy misy mpivarotra mavitrika",
+      "emptyMessage": "Mamoròna kaonty mpivarotra hanarahana ny vokany."
+    },
+    "commission": {
+      "title": "Ny kaomisioniko amin'ity volana ity",
+      "revenue": "amin'ny varotra {{amount}}",
+      "goal": "Tanjona amin'ity volana ity : {{amount}}",
+      "noGoal": "Tsy misy tanjona napetraky ny mpitantana",
+      "open": "Jereo ny antsipiriany"
     }
   },
   "pagination": {

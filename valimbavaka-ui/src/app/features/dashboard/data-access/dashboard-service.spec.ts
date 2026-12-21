@@ -1,9 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { DashboardRDto, RevenueTrendRDto } from './dashboard-models';
+import { DashboardOverviewRDto, DashboardRDto, RevenueTrendRDto } from './dashboard-models';
 import { DashboardService } from './dashboard-service';
-import { DASHBOARD_TEST_VIEW, REVENUE_TREND_TEST_VIEW } from './dashboard-testing';
+import {
+  DASHBOARD_TEST_VIEW,
+  OVERVIEW_TEST_VIEW,
+  REVENUE_TREND_TEST_VIEW,
+} from './dashboard-testing';
 
 describe('DashboardService', () => {
   let httpMock: HttpTestingController;
@@ -51,5 +55,16 @@ describe('DashboardService', () => {
     expect(request.request.method).toBe('GET');
     expect(received?.points).toHaveLength(7);
     expect(received?.points[3]).toEqual({ date: '2026-11-08', revenue: 0, salesCount: 0 });
+  });
+
+  it('should read the state of the day and the results of the month from their own endpoint', () => {
+    let received: DashboardOverviewRDto | undefined;
+
+    service.overview().subscribe((view) => (received = view));
+    const request = httpMock.expectOne('/api/v1/dashboard/overview');
+    request.flush(OVERVIEW_TEST_VIEW);
+
+    expect(request.request.method).toBe('GET');
+    expect(received).toEqual(OVERVIEW_TEST_VIEW);
   });
 });

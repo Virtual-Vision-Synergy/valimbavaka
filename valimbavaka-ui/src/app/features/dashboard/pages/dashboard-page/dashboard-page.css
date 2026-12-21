@@ -15,10 +15,6 @@
 .steps-card {
   padding: var(--space-5) var(--space-6);
 }
-.hero-skeleton {
-  height: 220px;
-  border-radius: var(--radius-2xl);
-}
 .kpi-skeleton {
   height: 168px;
   border-radius: var(--radius-xl);
