@@ -79,6 +79,20 @@ public class Article extends BaseEntity {
         return !before.equals(details());
     }
 
+    /** Moves a finished product to another range; reports whether anything changed. */
+    public boolean changeRange(UUID newRangeId) {
+        if (type != ArticleType.FINISHED || newRangeId.equals(rangeId)) {
+            return false;
+        }
+        this.rangeId = newRangeId;
+        return true;
+    }
+
+    /** Name of the article in the journal and in the messages. */
+    public String label() {
+        return code + " · " + name;
+    }
+
     public void activate() {
         this.active = true;
     }

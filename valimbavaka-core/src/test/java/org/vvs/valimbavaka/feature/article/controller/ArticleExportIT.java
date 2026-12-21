@@ -13,8 +13,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.io.ByteArrayInputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.Row;
@@ -185,6 +187,35 @@ class ArticleExportIT extends ArticleApiTestSupport {
                 .andExpect(jsonPath("$.items[0].name").value(name))
                 .andExpect(jsonPath("$.items[0].cost").doesNotExist())
                 .andExpect(jsonPath("$.items[0].id").doesNotExist());
+    }
+
+    @Test
+    void exportArticles_selectedIds_containsOnlyTheseArticles() throws Exception {
+        // Arrange
+        var token = adminToken();
+        var name = uniqueName();
+        var chosen = createArticle(token, finishedBody(name));
+        createArticle(token, finishedBody(uniqueName()));
+
+        // Act
+        var bytes = download(exportRequest(token, "").param("ids", chosen + "," + UUID.randomUUID()));
+
+        // Assert
+        try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
+            var sheet = workbook.getSheet("Articles");
+            assertThat(sheet.getLastRowNum()).isEqualTo(1);
+            assertThat(texts(sheet.getRow(1)).get(1)).isEqualTo(name);
+        }
+    }
+
+    @Test
+    void exportArticles_moreThan100Ids_returns422() throws Exception {
+        // Arrange
+        var ids = Collections.nCopies(101, UUID.randomUUID().toString());
+
+        // Act + Assert
+        mockMvc.perform(exportRequest(adminToken(), "").param("ids", String.join(",", ids)))
+                .andExpect(status().isUnprocessableContent());
     }
 
     @Test

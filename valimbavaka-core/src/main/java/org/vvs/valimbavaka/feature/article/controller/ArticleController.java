@@ -1,10 +1,12 @@
 package org.vvs.valimbavaka.feature.article.controller;
 
 import java.net.URI;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.MediaType;
@@ -33,9 +35,13 @@ import org.vvs.valimbavaka.feature.article.domain.ProductionUsage;
 import org.vvs.valimbavaka.feature.article.dto.ArticleExportRDto;
 import org.vvs.valimbavaka.feature.article.dto.ArticleImportRDto;
 import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
+import org.vvs.valimbavaka.feature.article.dto.ArticleRangeChangeRDto;
+import org.vvs.valimbavaka.feature.article.dto.ArticleRangeChangeWDto;
 import org.vvs.valimbavaka.feature.article.dto.ArticleStatusWDto;
 import org.vvs.valimbavaka.feature.article.dto.ArticleWDto;
+import org.vvs.valimbavaka.feature.article.dto.SellableArticleCountRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleImportService;
+import org.vvs.valimbavaka.feature.article.service.ArticleRangeService;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.security.annotation.HasPermission;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
@@ -57,12 +63,20 @@ import org.vvs.valimbavaka.shared.excel.annotation.ExcelExport;
 @Validated
 public class ArticleController {
 
+    /** Articles exported or moved in one selection. */
+    private static final int MAX_SELECTION = 100;
+
     private final ArticleService articleService;
     private final ArticleImportService articleImportService;
+    private final ArticleRangeService articleRangeService;
 
-    public ArticleController(ArticleService articleService, ArticleImportService articleImportService) {
+    public ArticleController(
+            ArticleService articleService,
+            ArticleImportService articleImportService,
+            ArticleRangeService articleRangeService) {
         this.articleService = articleService;
         this.articleImportService = articleImportService;
+        this.articleRangeService = articleRangeService;
     }
 
     @GetMapping
@@ -79,7 +93,9 @@ public class ArticleController {
     }
 
     @GetMapping("/exportable")
-    @Operation(summary = "Rows of the article export, same filters as the list; /exportable/export downloads the xlsx")
+    @Operation(
+            summary = "Rows of the article export, same filters as the list or a selection of 100 ids at most; "
+                    + "/exportable/export downloads the xlsx")
     @ApiResponse(responseCode = "200", description = "Page of export rows")
     @HasPermission("articles.export")
     @ExcelExport(target = "articles", filename = "articles", sheet = "Articles")
@@ -88,8 +104,9 @@ public class ArticleController {
             @RequestParam(required = false) @Nullable ArticleType type,
             @RequestParam(required = false) @Nullable UUID rangeId,
             @RequestParam(required = false) @Nullable UUID supplierId,
-            @RequestParam(required = false) @Nullable Boolean active) {
-        return articleService.getExportableArticles(query, new ArticleFilter(type, rangeId, supplierId, active));
+            @RequestParam(required = false) @Nullable Boolean active,
+            @RequestParam(required = false) @Size(max = MAX_SELECTION) @Nullable List<UUID> ids) {
+        return articleService.getExportableArticles(query, new ArticleFilter(type, rangeId, supplierId, active, ids));
     }
 
     @GetMapping("/production")
@@ -100,6 +117,14 @@ public class ArticleController {
     public PageResponse<ArticleRDto> getProductionArticles(
             @Valid PageQuery query, @RequestParam ProductionUsage usage) {
         return articleService.getProductionArticles(query, usage);
+    }
+
+    @GetMapping("/sellable-counts")
+    @Operation(summary = "Number of active finished products, in total and per range (scope of a promotion, PRO-01)")
+    @ApiResponse(responseCode = "200", description = "Counts; a range without product is absent")
+    @HasPermission("articles.read")
+    public SellableArticleCountRDto getSellableCounts() {
+        return articleRangeService.getSellableCounts();
     }
 
     @GetMapping("/{id}")
@@ -149,6 +174,17 @@ public class ArticleController {
     @HasPermission("articles.update")
     public ArticleRDto updateArticle(@PathVariable UUID id, @Valid @RequestBody ArticleWDto request) {
         return articleService.updateArticle(id, request);
+    }
+
+    @PatchMapping("/range")
+    @Operation(summary = "Moves 1 to 100 finished products to another range, all or nothing (ART-05)")
+    @ApiResponse(responseCode = "200", description = "Number of articles moved and already in the range")
+    @ApiResponse(responseCode = "404", description = "Unknown article (NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Article modified meanwhile (CONFLICT)")
+    @ApiResponse(responseCode = "422", description = "Invalid data, unknown range or unsold article")
+    @HasPermission("articles.update")
+    public ArticleRangeChangeRDto changeRange(@Valid @RequestBody ArticleRangeChangeWDto request) {
+        return articleRangeService.changeRange(request);
     }
 
     @PatchMapping("/{id}/status")
