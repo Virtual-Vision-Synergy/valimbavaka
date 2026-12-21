@@ -7,10 +7,10 @@ const REFS: PromotionReferences = {
     { id: 'range-zezika', code: 'ZEZIKA', label: 'Zezika' },
   ],
   channels: [
-    { id: 'channel-boutique', code: 'BOUTIQUE', label: 'Boutique' },
+    { id: 'channel-boutique', code: 'STORE', label: 'Boutique' },
     { id: 'channel-facebook', code: 'FACEBOOK', label: 'Facebook' },
-    { id: 'channel-telephone', code: 'TELEPHONE', label: 'Téléphone' },
-    { id: 'channel-livraison', code: 'LIVRAISON', label: 'Livraison' },
+    { id: 'channel-telephone', code: 'PHONE', label: 'Téléphone' },
+    { id: 'channel-livraison', code: 'DELIVERY', label: 'Livraison' },
   ],
 };
 

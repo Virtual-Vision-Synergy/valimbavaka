@@ -9,9 +9,9 @@ import {
 
 /** Code du canal dans le référentiel `sales_channels` (SYS-05) pour chaque canal de l'interface. */
 export const CHANNEL_CODES: Readonly<Record<SaleChannel, string>> = {
-  SHOP: 'BOUTIQUE',
+  SHOP: 'STORE',
   FACEBOOK: 'FACEBOOK',
-  PHONE: 'TELEPHONE',
+  PHONE: 'PHONE',
 };
 
 /** Traduit la saisie du formulaire en `PromotionWDto` (codes de gamme et de canal → identifiants). */

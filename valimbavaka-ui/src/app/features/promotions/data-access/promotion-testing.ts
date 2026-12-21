@@ -5,7 +5,7 @@ import { PromotionRDto, PromotionReferences } from './promotion-models';
 export const PROMOTION_REFS: PromotionReferences = {
   ranges: [{ id: 'range-zezika', code: 'ZEZIKA', label: 'Zezika' }],
   channels: [
-    { id: 'channel-boutique', code: 'BOUTIQUE', label: 'Boutique' },
+    { id: 'channel-boutique', code: 'STORE', label: 'Boutique' },
     { id: 'channel-facebook', code: 'FACEBOOK', label: 'Facebook' },
   ],
 };
