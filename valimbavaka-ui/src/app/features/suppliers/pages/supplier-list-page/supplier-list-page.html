@@ -6,7 +6,6 @@
         ? ('suppliers.subtitle' | translate: { count: suppliers.value().totalCount })
         : ''
     "
-    [codes]="['FRS-01', 'FRS-02', 'FRS-03']"
   >
     <a class="btn btn-primary" routerLink="new" *vvsHasPermission="'suppliers.create'">
       <svg [vvsIcon]="icons.Plus" [size]="18"></svg>

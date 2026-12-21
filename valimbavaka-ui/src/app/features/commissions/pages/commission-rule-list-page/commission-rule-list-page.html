@@ -2,7 +2,6 @@
   <vvs-page-header
     [heading]="'commissionRule.title' | translate"
     [subtitle]="'commissionRule.subtitle' | translate"
-    [codes]="['COM-01']"
   >
     <a *vvsHasPermission="'commission-rules.create'" class="btn btn-primary" routerLink="new">
       <svg [vvsIcon]="icons.Plus" [size]="18"></svg>
@@ -49,7 +48,7 @@
                   <strong>{{ rule.name }}</strong>
                 </td>
                 <td>{{ channelLabel(rule) }}</td>
-                <td class="num">{{ rule.rate }} %</td>
+                <td class="num">{{ rule.rate | decimal }} %</td>
                 <td>{{ 'commissionRule.base.' + rule.base | translate }}</td>
                 <td>
                   @if (!rule.active) {

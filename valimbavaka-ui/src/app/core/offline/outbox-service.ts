@@ -8,9 +8,12 @@ import { OutboxEntry, OutboxMethod, SubmitResult } from './outbox-models';
 import { OutboxStorage } from './outbox-storage';
 import { RetrySchedule } from './retry-schedule';
 import { nextSendableEntry } from './sync-order';
+import { newUuid } from '../../shared/utils/uuid';
 
 const IDEMPOTENCY_HEADER = 'Idempotency-Key';
 const TRANSIENT_STATUSES = new Set([0, 401, 408, 429]);
+/** 409 provisoire : le serveur traite encore le premier envoi ; un 409 métier, lui, est un refus. */
+const REQUEST_IN_PROGRESS = 'REQUEST_IN_PROGRESS';
 const MAX_ATTEMPTS = 5;
 
 /**
@@ -227,14 +230,17 @@ export class OutboxService {
 
   private isTransient(error: unknown): boolean {
     return (
-      error instanceof ApiError && (TRANSIENT_STATUSES.has(error.status) || error.status >= 500)
+      error instanceof ApiError &&
+      (TRANSIENT_STATUSES.has(error.status) ||
+        error.status >= 500 ||
+        error.code === REQUEST_IN_PROGRESS)
     );
   }
 
   private newEntry(method: OutboxMethod, url: string, body: unknown, ownerId: string): OutboxEntry {
     this.lastStamp = Math.max(Date.now(), this.lastStamp + 1);
     return {
-      id: crypto.randomUUID(),
+      id: newUuid(),
       ownerId,
       method,
       url,

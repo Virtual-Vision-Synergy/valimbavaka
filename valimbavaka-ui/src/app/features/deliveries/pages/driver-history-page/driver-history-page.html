@@ -2,7 +2,7 @@
   <h1>{{ 'deliveries.driver.historyTitle' | translate }}</h1>
   <p>{{ 'deliveries.driver.historyHint' | translate }}</p>
 </header>
-@if (round.value()) {
+@if (loadedRound()) {
   @if (done().length) {
     <ol class="list">
       @for (stop of done(); track stop.id) {

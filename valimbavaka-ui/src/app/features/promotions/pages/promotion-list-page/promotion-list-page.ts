@@ -25,6 +25,7 @@ import {
 } from '../../data-access/promotion-models';
 import { toCardView } from '../../data-access/promotion-request';
 import { PromotionService } from '../../data-access/promotion-service';
+import { loadedValue } from '../../../../shared/utils/loaded-value';
 
 export const PROMOTION_PAGE_SIZE = 12;
 const STATUS_OPTIONS: readonly ChipOption<PromotionStatus | 'ALL'>[] = [
@@ -62,6 +63,7 @@ export class PromotionListPage {
   protected readonly pageSize = PROMOTION_PAGE_SIZE;
   protected readonly statusOptions = STATUS_OPTIONS;
   protected readonly context = rxResource({ stream: () => this.promotionService.context() });
+  protected readonly loadedContext = computed(() => loadedValue(this.context));
   protected readonly status = signal<PromotionStatus | 'ALL'>('ALL');
   protected readonly page = linkedSignal({ source: this.status, computation: () => 1 });
   protected readonly formKey = signal(0);
@@ -93,7 +95,7 @@ export class PromotionListPage {
 
   /** Le serveur décide (422, 409) ; hors connexion, la saisie part en file et sera rejouée. */
   protected create(draft: PromotionDraft): void {
-    const refs = this.context.value();
+    const refs = this.loadedContext();
     if (!refs) {
       return;
     }

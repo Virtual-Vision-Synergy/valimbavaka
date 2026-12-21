@@ -2,7 +2,6 @@
   <vvs-page-header
     [heading]="'journal.title' | translate"
     [subtitle]="'journal.subtitle' | translate"
-    [codes]="['JNL-01', 'JNL-02', 'JNL-03']"
   />
 
   <p class="append-only" role="note">
@@ -73,7 +72,7 @@
                   [label]="'journal.action.' + entry.action | translate"
                 />
               </td>
-              <td>{{ entry.resourceType }}</td>
+              <td>{{ 'journal.resource.' + entry.resourceType | translate }}</td>
               <td class="description">{{ entry.description }}</td>
             </tr>
           } @empty {

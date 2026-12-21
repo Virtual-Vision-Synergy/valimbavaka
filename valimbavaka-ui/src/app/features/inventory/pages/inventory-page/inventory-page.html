@@ -1,5 +1,5 @@
 <div class="page">
-  @if (inventory.value(); as data) {
+  @if (loadedInventory(); as data) {
     @if (data.session; as session) {
       <header class="card top">
         <div class="top-main">
@@ -12,7 +12,6 @@
                   | translate
               "
             />
-            <span class="code-chip" aria-hidden="true">INV-01 · INV-04</span>
           </h1>
           @if (opened(); as when) {
             <p class="muted">
@@ -124,7 +123,7 @@
                       <span class="cell-title">{{ row.line.name }}</span>
                       <span class="cell-sub mono">{{ row.line.reference }}</span>
                     </th>
-                    <td class="cell-num num muted">{{ row.theoretical }}</td>
+                    <td class="cell-num num muted">{{ row.theoretical | decimal }}</td>
                     <td class="cell-num">
                       <input
                         #count
@@ -238,7 +237,6 @@
           <section class="card pad" aria-labelledby="previous-title">
             <h2 id="previous-title" class="caption">
               {{ 'inventory.previous' | translate }}
-              <span class="code-chip" aria-hidden="true">INV-05</span>
             </h2>
             <ul class="previous">
               @for (item of data.previous; track item.id) {

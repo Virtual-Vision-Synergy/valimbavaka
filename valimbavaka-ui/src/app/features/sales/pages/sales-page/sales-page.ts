@@ -27,6 +27,7 @@ import { SalesBookExport } from '../../components/sales-book-export/sales-book-e
 import { localIsoDate, toSaleRow } from '../../data-access/sales-mapping';
 import { SaleStatus } from '../../data-access/sales-models';
 import { SalesService } from '../../data-access/sales-service';
+import { loadedValue } from '../../../../shared/utils/loaded-value';
 
 const PAGE_SIZE = 10;
 const ALL_CHANNELS = 'ALL';
@@ -89,9 +90,10 @@ export class SalesPage {
   private readonly channels = rxResource({
     stream: () => this.referentialService.listSalesChannels(),
   });
+  private readonly loadedChannels = computed(() => loadedValue(this.channels));
   protected readonly channelOptions = computed<readonly ChipOption<string>[]>(() => [
     { value: ALL_CHANNELS, labelKey: 'sales.channel.ALL' },
-    ...(this.channels.value() ?? []).map((channel) => ({
+    ...(this.loadedChannels() ?? []).map((channel) => ({
       value: channel.id,
       label: channel.label,
     })),
@@ -106,10 +108,11 @@ export class SalesPage {
     }),
     stream: ({ params }) => this.salesService.list(params),
   });
-  protected readonly rows = computed(() => (this.sales.value()?.items ?? []).map(toSaleRow));
+  protected readonly loadedSales = computed(() => loadedValue(this.sales));
+  protected readonly rows = computed(() => (this.loadedSales()?.items ?? []).map(toSaleRow));
   protected readonly selected = linkedSignal(() => this.sale() ?? null);
   protected readonly selectedSale = computed(() =>
-    this.sales.value()?.items.find((sale) => sale.number === this.selected()),
+    this.loadedSales()?.items.find((sale) => sale.number === this.selected()),
   );
 
   protected onDateChange(event: Event): void {

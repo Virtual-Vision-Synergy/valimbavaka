@@ -27,6 +27,7 @@ import {
   DeliveryStatusFilter,
 } from '../../data-access/delivery-models';
 import { DeliveryService } from '../../data-access/delivery-service';
+import { loadedValue } from '../../../../shared/utils/loaded-value';
 
 /**
  * Suivi des livraisons (LIV-01, LIV-06) : colonnes par statut pour un jour (aujourd'hui par défaut, un jour passé
@@ -63,12 +64,13 @@ export class DeliveriesPage {
     params: () => this.day(),
     stream: ({ params }) => this.deliveryService.board(params),
   });
+  protected readonly loadedBoard = computed(() => loadedValue(this.board));
   protected readonly round = signal('ALL');
   protected readonly status = signal<DeliveryStatusFilter>('ALL');
 
   protected readonly roundOptions = computed<readonly ChipOption<string>[]>(() => [
     { value: 'ALL', labelKey: 'deliveries.allRounds' },
-    ...(this.board.value()?.rounds ?? []).map((round) => ({
+    ...(this.loadedBoard()?.rounds ?? []).map((round) => ({
       value: round.id,
       label: round.name === round.driverName ? round.name : `${round.name} · ${round.driverName}`,
     })),
@@ -76,7 +78,7 @@ export class DeliveriesPage {
   /** Commandes de la tournée choisie, annulées comprises. */
   private readonly ofRound = computed(() => {
     const round = this.round();
-    const all = this.board.value()?.deliveries ?? [];
+    const all = this.loadedBoard()?.deliveries ?? [];
     return round === 'ALL' ? all : all.filter((delivery) => delivery.roundId === round);
   });
   protected readonly statusOptions = computed<readonly ChipOption<DeliveryStatusFilter>[]>(() =>
@@ -100,7 +102,7 @@ export class DeliveriesPage {
     }));
   });
   protected readonly summary = computed(() => {
-    const all = (this.board.value()?.deliveries ?? []).filter(
+    const all = (this.loadedBoard()?.deliveries ?? []).filter(
       (delivery) => delivery.status !== 'CANCELLED',
     );
     const collected = all
@@ -108,23 +110,23 @@ export class DeliveriesPage {
       .reduce((sum, delivery) => sum + delivery.amount, 0);
     return {
       count: all.length,
-      rounds: this.board.value()?.rounds.length ?? 0,
+      rounds: this.loadedBoard()?.rounds.length ?? 0,
       collected: formatAriary(collected),
       total: formatAriary(all.reduce((sum, delivery) => sum + delivery.amount, 0)),
     };
   });
   protected readonly selectedId = linkedSignal(() =>
     this.docked
-      ? (this.board.value()?.deliveries.find((delivery) => delivery.status === 'FAILED')?.id ??
+      ? (this.loadedBoard()?.deliveries.find((delivery) => delivery.status === 'FAILED')?.id ??
         null)
       : null,
   );
   protected readonly selected = computed(() =>
-    this.board.value()?.deliveries.find((delivery) => delivery.id === this.selectedId()),
+    this.loadedBoard()?.deliveries.find((delivery) => delivery.id === this.selectedId()),
   );
 
   protected stopCount(roundId: string | null): number {
-    return (this.board.value()?.deliveries ?? []).filter(
+    return (this.loadedBoard()?.deliveries ?? []).filter(
       (delivery) => delivery.roundId === roundId && delivery.status !== 'CANCELLED',
     ).length;
   }

@@ -149,8 +149,7 @@ kbd {
     justify-content: center;
   }
   .search-text,
-  kbd,
-  .crumb-section {
+  kbd {
     display: none;
   }
 }

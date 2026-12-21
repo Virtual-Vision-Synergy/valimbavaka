@@ -17,6 +17,7 @@ export type ProblemCode =
   | 'CONFLICT'
   | 'VALIDATION_FAILED'
   | 'RATE_LIMITED'
+  | 'REQUEST_IN_PROGRESS'
   | 'INTERNAL_ERROR';
 
 export interface FieldErrorDetail {

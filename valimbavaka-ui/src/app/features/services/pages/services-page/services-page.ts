@@ -26,6 +26,7 @@ import { ServiceRecordWDto } from '../../data-access/service-record-models';
 import { ServiceRecordService } from '../../data-access/service-record-service';
 import { SalonService } from '../../data-access/service-service';
 import { ShootingService } from '../../data-access/shooting-service';
+import { loadedValue } from '../../../../shared/utils/loaded-value';
 
 type ServicesTab = 'salon' | 'shooting';
 
@@ -55,11 +56,14 @@ export class ServicesPage {
   private readonly serviceRecords = inject(ServiceRecordService);
   private readonly shootingService = inject(ShootingService);
   private readonly toast = inject(ToastService);
+  private readonly salonForm = viewChild(SalonForm);
   private readonly shootingForm = viewChild(ShootingForm);
 
   protected readonly context = rxResource({ stream: () => this.salonService.context() });
+  protected readonly loadedContext = computed(() => loadedValue(this.context));
   /** Sorties shooting réelles (SHO-01) ; le salon lit l'API (SRV-02). */
   protected readonly shootingRows = rxResource({ stream: () => this.shootingService.list() });
+  private readonly loadedShootingRows = computed(() => loadedValue(this.shootingRows));
   private readonly authStore = inject(AuthStore);
   protected readonly canRecordShooting = computed(() =>
     this.authStore.hasPermission('shootings.create'),
@@ -80,11 +84,13 @@ export class ServicesPage {
     params: () => this.canRecordShooting() && this.tab() === 'shooting',
     stream: ({ params }) => (params ? this.shootingService.stock() : of(null)),
   });
+  protected readonly loadedShootingStock = computed(() => loadedValue(this.shootingStock));
   /** Indicateurs des sorties en cours (SHO-03), chargés à l'ouverture de l'onglet Shooting avec `shootings.track`. */
   protected readonly shootingSummary = rxResource({
     params: () => this.canTrackShooting() && this.tab() === 'shooting',
     stream: ({ params }) => (params ? this.shootingService.summary() : of(null)),
   });
+  protected readonly loadedShootingSummary = computed(() => loadedValue(this.shootingSummary));
   protected readonly savingShooting = signal(false);
   protected readonly shootingError = signal<string | null>(null);
   protected readonly saving = signal(false);
@@ -93,7 +99,7 @@ export class ServicesPage {
   protected readonly returnedNumbers = signal<readonly string[]>([]);
 
   protected readonly shootings = computed<readonly ShootingRowRDto[]>(() =>
-    (this.shootingRows.value() ?? []).map((shooting) =>
+    (this.loadedShootingRows() ?? []).map((shooting) =>
       this.returnedNumbers().includes(shooting.number)
         ? { ...shooting, status: 'RETURNED' }
         : shooting,
@@ -106,7 +112,7 @@ export class ServicesPage {
     { id: 'salon', labelKey: 'services.tab.salon' },
     { id: 'shooting', labelKey: 'services.tab.shooting', count: this.active().length },
   ]);
-  protected readonly today = computed(() => this.context.value()?.today ?? []);
+  protected readonly today = computed(() => this.loadedContext()?.today ?? []);
   protected readonly todayTotal = computed(() =>
     this.today().reduce((sum, service) => sum + service.price, 0),
   );
@@ -114,13 +120,14 @@ export class ServicesPage {
   /** Le serveur déduit le stock salon ; la page relit ensuite mes prestations du jour et le stock. */
   protected register(request: ServiceRecordWDto): void {
     const name =
-      this.context.value()?.treatments.find((item) => item.id === request.salonServiceId)?.name ??
+      this.loadedContext()?.treatments.find((item) => item.id === request.salonServiceId)?.name ??
       '';
     this.saving.set(true);
     this.saveError.set(null);
     this.serviceRecords.create(request).subscribe({
       next: (result) => {
         this.saving.set(false);
+        this.salonForm()?.reset();
         if (result.queued) {
           this.toast.show('common.queuedSaved', {}, 'info');
           return;

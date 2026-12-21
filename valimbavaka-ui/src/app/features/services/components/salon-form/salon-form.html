@@ -111,7 +111,11 @@
     <button class="btn btn-secondary" type="button" (click)="cancel()">
       {{ 'common.cancel' | translate }}
     </button>
-    <button class="btn btn-primary" type="submit" [disabled]="hasShortage() || !treatment()">
+    <button
+      class="btn btn-primary"
+      type="submit"
+      [disabled]="saving() || hasShortage() || !treatment()"
+    >
       {{ 'services.save' | translate }}
     </button>
   </footer>

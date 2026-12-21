@@ -29,6 +29,8 @@ import {
 } from '../../data-access/inventory-models';
 import { closedOn, parseQuantity, toLocalMinute } from '../../data-access/inventory-sheet';
 import { InventoryService } from '../../data-access/inventory-service';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
+import { loadedValue } from '../../../../shared/utils/loaded-value';
 
 /**
  * Session d'inventaire en cours (INV-01 à INV-05) : comptage article par article enregistré sur le serveur
@@ -39,6 +41,7 @@ import { InventoryService } from '../../data-access/inventory-service';
 @Component({
   selector: 'vvs-inventory-page',
   imports: [
+    DecimalPipe,
     RouterLink,
     TranslatePipe,
     AriaryPipe,
@@ -65,6 +68,7 @@ export class InventoryPage {
   protected readonly reasons = INVENTORY_REASONS;
   protected readonly closedOn = closedOn;
   protected readonly inventory = rxResource({ stream: () => this.inventoryService.current() });
+  protected readonly loadedInventory = computed(() => loadedValue(this.inventory));
   protected readonly closedAt = signal<string | null>(null);
   protected readonly closing = signal(false);
   protected readonly scan = signal('');
@@ -88,7 +92,7 @@ export class InventoryPage {
     return total ? (this.state.counted().length / total) * 100 : 0;
   });
   protected readonly opened = computed(() => {
-    const session = this.inventory.value()?.session;
+    const session = this.loadedInventory()?.session;
     return session
       ? { date: session.openedAt.split('T')[0], time: session.openedAt.split('T')[1] }
       : null;
@@ -96,7 +100,7 @@ export class InventoryPage {
   protected readonly numberFormat = computed(() => new Intl.NumberFormat(this.language.current()));
 
   constructor() {
-    effect(() => this.state.session.set(this.inventory.value()?.session ?? undefined));
+    effect(() => this.state.session.set(this.loadedInventory()?.session ?? undefined));
   }
 
   /** Code-barres scanné : filtre levé, focus sur le champ de comptage de l'article. */
@@ -117,7 +121,7 @@ export class InventoryPage {
 
   /** Quantité validée (sortie du champ, Entrée) : enregistrée ; le théorique figé par le serveur est repris. */
   protected saveCount(line: InventorySheetLine, raw: string): void {
-    const sessionId = this.inventory.value()?.session?.id;
+    const sessionId = this.loadedInventory()?.session?.id;
     const countedQuantity = parseQuantity(raw);
     if (!sessionId || countedQuantity === null) {
       return;
@@ -144,7 +148,7 @@ export class InventoryPage {
    */
   protected saveReason(line: InventorySheetLine, raw: string): void {
     this.state.setReason(line.articleId, raw);
-    const sessionId = this.inventory.value()?.session?.id;
+    const sessionId = this.loadedInventory()?.session?.id;
     if (!sessionId || !raw) {
       return;
     }
@@ -177,7 +181,7 @@ export class InventoryPage {
    * affiché.
    */
   protected confirmClose(): void {
-    const session = this.inventory.value()?.session;
+    const session = this.loadedInventory()?.session;
     if (!session) {
       return;
     }

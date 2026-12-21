@@ -25,6 +25,7 @@ import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
 import { CommissionRuleRDto } from '../../data-access/commission-rule-models';
 import { CommissionRuleService } from '../../data-access/commission-rule-service';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 const PAGE_SIZE = 10;
 
@@ -35,6 +36,7 @@ const PAGE_SIZE = 10;
 @Component({
   selector: 'vvs-commission-rule-list-page',
   imports: [
+    DecimalPipe,
     RouterLink,
     HasPermissionDirective,
     TranslatePipe,

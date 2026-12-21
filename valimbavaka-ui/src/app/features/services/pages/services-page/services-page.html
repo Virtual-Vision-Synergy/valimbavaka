@@ -6,10 +6,9 @@
       [tabs]="tabs()"
       [(selected)]="tab"
     />
-    <span class="code-chip" aria-hidden="true">SRV-01 → SRV-04 · SHO-01 → SHO-03</span>
   </header>
 
-  @if (context.value(); as data) {
+  @if (loadedContext(); as data) {
     @switch (tab()) {
       @case ('salon') {
         <div
@@ -25,6 +24,7 @@
             <vvs-salon-form
               [treatments]="data.treatments"
               [products]="data.products"
+              [saving]="saving()"
               [attr.aria-busy]="saving()"
               (registered)="register($event)"
             />
@@ -34,7 +34,6 @@
               <header class="aside-head">
                 <h2 id="today-title">
                   {{ 'services.today' | translate }}
-                  <span class="code-chip" aria-hidden="true">SRV-03</span>
                 </h2>
                 <strong class="num">{{
                   'services.todaySummary'
@@ -69,7 +68,6 @@
               <header class="aside-head">
                 <h2 id="out-title">
                   {{ 'services.shooting.out' | translate }}
-                  <span class="code-chip" aria-hidden="true">SHO-03</span>
                 </h2>
               </header>
               <vvs-shooting-list
@@ -83,7 +81,7 @@
       }
       @case ('shooting') {
         <div role="tabpanel" id="services-panel-shooting" aria-labelledby="services-tab-shooting">
-          @if (shootingSummary.value(); as summary) {
+          @if (loadedShootingSummary(); as summary) {
             <vvs-shooting-kpis [summary]="summary" />
           }
           <section class="card wide" aria-labelledby="shooting-title">
@@ -91,7 +89,7 @@
               <h2 id="shooting-title">{{ 'services.shooting.title' | translate }}</h2>
               <p class="muted">{{ 'services.shooting.hint' | translate }}</p>
             </header>
-            @if (canRecordShooting() && shootingStock.value(); as stock) {
+            @if (canRecordShooting() && loadedShootingStock(); as stock) {
               <vvs-shooting-form
                 [stock]="stock"
                 [saving]="savingShooting()"

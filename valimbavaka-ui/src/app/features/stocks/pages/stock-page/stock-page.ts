@@ -38,6 +38,8 @@ import {
 } from '../../data-access/stock-levels';
 import { RestockOrderRDto } from '../../data-access/stock-models';
 import { StockService } from '../../data-access/stock-service';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
+import { loadedValue } from '../../../../shared/utils/loaded-value';
 
 /** Lignes de l'état du stock : routes jumelles `/export` et `/export/pdf` (SYS-01). */
 const EXPORTABLE_STOCKS = '/api/v1/stocks/exportable';
@@ -48,6 +50,7 @@ type LevelFilter = 'ALL' | Exclude<StockLevel, 'OK'>;
 @Component({
   selector: 'vvs-stock-page',
   imports: [
+    DecimalPipe,
     RouterLink,
     TranslatePipe,
     AriaryPipe,
@@ -79,6 +82,7 @@ export class StockPage {
   protected readonly canReceive = this.authStore.hasPermission('stocks.receive');
   protected readonly locations = STOCK_LOCATIONS;
   protected readonly stock = rxResource({ stream: () => this.stockService.list() });
+  protected readonly loadedStock = computed(() => loadedValue(this.stock));
   /** Valorisation de tout le stock par emplacement (STK-03) : administrateur seulement, sinon calcul local. */
   protected readonly valuation = rxResource({
     stream: () =>
@@ -102,7 +106,7 @@ export class StockPage {
 
   protected readonly rows = computed(() => {
     const location = this.location();
-    return (this.stock.value() ?? []).map((row) => ({
+    return (this.loadedStock() ?? []).map((row) => ({
       ...row,
       quantity: quantityAt(row, location),
       threshold: thresholdAt(row, location),

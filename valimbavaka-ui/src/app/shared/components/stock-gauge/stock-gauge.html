@@ -33,8 +33,8 @@
         <span class="tip-row">
           <span class="swatch" [attr.data-index]="$index"></span>
           <span class="tip-label">{{ bar.labelKey | translate }}</span>
-          <span class="num">{{ bar.quantity }}</span>
-          <span class="num share">{{ bar.share }} %</span>
+          <span class="num">{{ bar.quantity | decimal }}</span>
+          <span class="num share">{{ bar.share | decimal }} %</span>
         </span>
       }
       <span class="tip-row total">

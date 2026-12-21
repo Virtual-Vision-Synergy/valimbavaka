@@ -27,6 +27,8 @@ import { Tone } from '../../../../shared/models/tone';
 import { CommissionStatus } from '../../data-access/commission-models';
 import { daysLeftInMonth, monthKey, monthRange } from '../../data-access/commission-months';
 import { CommissionService } from '../../data-access/commission-service';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
+import { loadedValue } from '../../../../shared/utils/loaded-value';
 
 /** Circonférence du cercle de progression (rayon 52). */
 const RING_CIRCUMFERENCE = 2 * Math.PI * 52;
@@ -51,6 +53,7 @@ const STATUS_TONES: Readonly<Record<CommissionStatus, Tone>> = {
 @Component({
   selector: 'vvs-commissions-page',
   imports: [
+    DecimalPipe,
     TranslatePipe,
     AriaryPipe,
     ShortDatePipe,
@@ -103,6 +106,7 @@ export class CommissionsPage {
         : { month: this.selectedMonth(), sellerId: this.requestedSeller() },
     stream: ({ params }) => this.commissionService.followUp(params.month, params.sellerId),
   });
+  protected readonly loadedFollowUp = computed(() => loadedValue(this.followUp));
   protected readonly lines = rxResource({
     params: () =>
       this.needsSeller()
@@ -115,6 +119,7 @@ export class CommissionsPage {
         params.sellerId,
       ),
   });
+  protected readonly loadedLines = computed(() => loadedValue(this.lines));
 
   protected readonly months = computed(() => {
     const today = new Date();
@@ -129,19 +134,19 @@ export class CommissionsPage {
   protected readonly sellerOptions = computed(() => {
     const listed = this.sellers.hasValue() ? this.sellers.value().items : [];
     const options = listed.map(({ sellerId, sellerName }) => ({ sellerId, sellerName }));
-    const shown = this.followUp.hasValue() ? this.followUp.value() : undefined;
+    const shown = this.followUp.hasValue() ? this.loadedFollowUp() : undefined;
     return !shown || options.some((option) => option.sellerId === shown.sellerId)
       ? options
       : [{ sellerId: shown.sellerId, sellerName: shown.sellerName }, ...options];
   });
   /** Part de l'objectif atteinte, en pourcentage entier ; peut dépasser 100. */
   protected readonly percent = computed(() => {
-    const value = this.followUp.value()?.targetProgressPercent;
+    const value = this.loadedFollowUp()?.targetProgressPercent;
     return value === null || value === undefined ? null : Math.round(value);
   });
   protected readonly ringPercent = computed(() => Math.min(100, this.percent() ?? 0));
   protected readonly remaining = computed(() => {
-    const data = this.followUp.value();
+    const data = this.loadedFollowUp();
     const days = daysLeftInMonth(this.selectedMonth(), new Date());
     if (!data || data.monthlyTarget === null || days === 0) {
       return null;

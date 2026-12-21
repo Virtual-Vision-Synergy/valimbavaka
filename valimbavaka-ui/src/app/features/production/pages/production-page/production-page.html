@@ -2,10 +2,9 @@
   <vvs-page-header
     [heading]="'production.title' | translate"
     [subtitle]="'production.subtitle' | translate"
-    [codes]="['PRD-01', 'PRD-04', 'PRD-05']"
   />
 
-  @if (context.value(); as data) {
+  @if (loadedContext(); as data) {
     <div class="kpis">
       <vvs-kpi-card
         [label]="'production.kpi.lots' | translate"
@@ -51,7 +50,6 @@
         <header class="lot-head">
           <h2>
             {{ 'production.newLot' | translate }}
-            <span class="code-chip" aria-hidden="true">PRD-01 · PRD-02</span>
           </h2>
           <span class="mono muted">{{ data.nextNumber }}</span>
         </header>
@@ -248,7 +246,6 @@
         <header class="recent-head">
           <h2 id="recent-title">
             {{ 'production.recent' | translate }}
-            <span class="code-chip" aria-hidden="true">PRD-03</span>
           </h2>
         </header>
         <ul class="lots">

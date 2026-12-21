@@ -9,6 +9,8 @@ import { CommissionStatus } from '../../../commissions/data-access/commission-mo
 import { localDateTime } from '../../data-access/sales-mapping';
 import { SaleStatus } from '../../data-access/sales-models';
 import { SalesService } from '../../data-access/sales-service';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
+import { loadedValue } from '../../../../shared/utils/loaded-value';
 
 /** Tonalité du badge d'une vente (une vente validée est la normale, les autres se signalent). */
 const SALE_TONES: Readonly<Record<SaleStatus, Tone>> = {
@@ -32,7 +34,7 @@ const COMMISSION_TONES: Readonly<Record<CommissionStatus, Tone>> = {
  */
 @Component({
   selector: 'vvs-sale-detail-panel',
-  imports: [TranslatePipe, AriaryPipe, ListState, StatusBadge],
+  imports: [DecimalPipe, TranslatePipe, AriaryPipe, ListState, StatusBadge],
   templateUrl: './sale-detail-panel.html',
   styleUrl: './sale-detail-panel.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,8 +51,9 @@ export class SaleDetailPanel {
     params: () => this.saleId(),
     stream: ({ params }) => this.salesService.detail(params),
   });
+  protected readonly loadedDetail = computed(() => loadedValue(this.detail));
   protected readonly soldAt = computed(() => {
-    const sale = this.detail.value();
+    const sale = this.loadedDetail();
     return sale ? localDateTime(sale.createdAt) : '';
   });
 

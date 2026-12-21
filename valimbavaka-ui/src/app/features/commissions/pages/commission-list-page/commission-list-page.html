@@ -2,7 +2,6 @@
   <vvs-page-header
     [heading]="'commissionList.title' | translate"
     [subtitle]="'commissionList.subtitle' | translate"
-    [codes]="['COM-02', 'COM-03', 'COM-05']"
   />
 
   <section class="card list" [attr.aria-label]="'commissionList.title' | translate">
@@ -188,7 +187,7 @@
                   }
                 </td>
                 <td class="num">
-                  {{ commission.rate }} %
+                  {{ commission.rate | decimal }} %
                   <span class="muted">{{
                     'commissionList.rateSource.' + commission.rateSource | translate
                   }}</span>

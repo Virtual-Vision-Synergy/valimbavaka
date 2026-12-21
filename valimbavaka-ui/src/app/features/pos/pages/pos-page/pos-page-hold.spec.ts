@@ -119,6 +119,22 @@ describe('PosPage - mise en attente', () => {
     expect(show).not.toHaveBeenCalledWith('pos.toast.held', expect.anything(), 'info');
   });
 
+  it('un article choisi pendant l’envoi n’entre pas dans le ticket et la caissière est prévenue', async () => {
+    record.mockReturnValue(NEVER);
+    cart.add(SAVON);
+    cart.payment.set('MVOLA');
+    await settle();
+    root().querySelector<HTMLButtonElement>('button.pay')?.click();
+    await settle();
+
+    root().querySelector<HTMLButtonElement>('vvs-pos-catalog button.article')?.click();
+    cart.add(SAVON);
+    await settle();
+
+    expect(show).toHaveBeenCalledWith('pos.toast.busy', {}, 'warning');
+    expect(cart.quantities().get(SAVON.id)).toBe(1);
+  });
+
   it('la vendeuse choisie est conservée pour le ticket suivant', async () => {
     cart.add(SAVON);
 

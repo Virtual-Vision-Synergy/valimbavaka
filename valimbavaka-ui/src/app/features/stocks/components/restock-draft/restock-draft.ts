@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { StockAlertRDto } from '../../data-access/stock-models';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 /**
  * Brouillon du bon de réapprovisionnement (STK-05), regroupé par fournisseur ou par atelier. Les lignes sont les
@@ -8,7 +9,7 @@ import { StockAlertRDto } from '../../data-access/stock-models';
  */
 @Component({
   selector: 'vvs-restock-draft',
-  imports: [TranslatePipe],
+  imports: [DecimalPipe, TranslatePipe],
   templateUrl: './restock-draft.html',
   styleUrl: './restock-draft.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

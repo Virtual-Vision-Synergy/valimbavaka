@@ -1,5 +1,4 @@
-@if (creditNote.hasValue()) {
-  @let note = creditNote.value();
+@if (loadedCreditNote(); as note) {
   <section class="notice" aria-labelledby="credit-note-title">
     <h3 id="credit-note-title">
       {{

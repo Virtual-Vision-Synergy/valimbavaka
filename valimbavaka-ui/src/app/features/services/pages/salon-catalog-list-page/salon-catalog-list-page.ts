@@ -17,6 +17,7 @@ import { ToastService } from '../../../../shared/components/toast/toast-service'
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { SalonServiceRDto } from '../../data-access/salon-catalog-models';
 import { SalonCatalogService } from '../../data-access/salon-catalog-service';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 const PAGE_SIZE = 10;
 
@@ -27,6 +28,7 @@ const PAGE_SIZE = 10;
 @Component({
   selector: 'vvs-salon-catalog-list-page',
   imports: [
+    DecimalPipe,
     RouterLink,
     HasPermissionDirective,
     TranslatePipe,

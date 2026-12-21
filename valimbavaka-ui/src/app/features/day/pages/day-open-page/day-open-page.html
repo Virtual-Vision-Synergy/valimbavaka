@@ -2,10 +2,9 @@
   <vvs-page-header
     [heading]="'day.open.title' | translate"
     [subtitle]="subtitle() ? ('day.open.subtitle' | translate: { date: subtitle() }) : ''"
-    [codes]="['JR-01', 'JR-02', 'TRF-02']"
   />
 
-  @if (opening.value(); as data) {
+  @if (loadedOpening(); as data) {
     <vvs-stepper [label]="'day.open.stepsLabel' | translate" [steps]="steps()" />
 
     <div class="layout">
@@ -62,7 +61,7 @@
               <button
                 class="btn btn-secondary btn-sm"
                 type="button"
-                [disabled]="!opening.value()?.previousDay"
+                [disabled]="!loadedOpening()?.previousDay"
                 (click)="useYesterday()"
               >
                 <svg [vvsIcon]="icons.Undo2" [size]="16"></svg>
@@ -211,7 +210,6 @@
         <section class="card after" aria-labelledby="after-title">
           <h2 id="after-title" class="caption">
             {{ 'day.open.after' | translate }}
-            <span class="code-chip" aria-hidden="true">JR-03</span>
           </h2>
           <p>
             {{ 'day.open.afterText' | translate }}

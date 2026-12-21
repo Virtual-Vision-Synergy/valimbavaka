@@ -3,7 +3,6 @@
     <div>
       <h2 id="restock-title">
         {{ 'stocks.restock.title' | translate }}
-        <span class="code-chip" aria-hidden="true">STK-05</span>
       </h2>
       <p class="subtitle">
         {{ 'stocks.restock.subtitle' | translate: { count: alerts().length } }}
@@ -38,7 +37,7 @@
           @for (line of group.lines; track line.id) {
             <li>
               <span>{{ line.name }}</span>
-              <strong class="num">{{ line.quantity }} u.</strong>
+              <strong class="num">{{ line.quantity | decimal }} u.</strong>
             </li>
           }
         </ul>

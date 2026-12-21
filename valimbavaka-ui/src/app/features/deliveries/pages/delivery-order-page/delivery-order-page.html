@@ -146,6 +146,10 @@
               <span [id]="'quantity-error-' + i" class="field-error" aria-live="polite">{{
                 'deliveries.form.quantityInvalid' | translate
               }}</span>
+            } @else if (line.controls.quantity.touched && line.hasError('wholeQuantity')) {
+              <span [id]="'quantity-error-' + i" class="field-error" aria-live="polite">{{
+                'deliveries.form.quantityWhole' | translate
+              }}</span>
             }
           </div>
 

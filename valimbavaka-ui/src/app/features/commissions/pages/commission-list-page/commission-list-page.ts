@@ -31,6 +31,7 @@ import {
 } from '../../data-access/commission-models';
 import { monthKey, monthRange } from '../../data-access/commission-months';
 import { CommissionService } from '../../data-access/commission-service';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 /** Lignes de l'export pour la paie : la liste sans les commissions annulées. */
 const EXPORTABLE_URL = '/api/v1/commissions/exportable';
@@ -53,6 +54,7 @@ const MONTH_COUNT = 12;
 @Component({
   selector: 'vvs-commission-list-page',
   imports: [
+    DecimalPipe,
     TranslatePipe,
     AriaryPipe,
     ShortDatePipe,

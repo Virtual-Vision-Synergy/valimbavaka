@@ -2,7 +2,6 @@
   <vvs-page-header
     [heading]="'salonCatalog.title' | translate"
     [subtitle]="'salonCatalog.subtitle' | translate"
-    [codes]="['SRV-01']"
   >
     <a *vvsHasPermission="'services.create'" class="btn btn-primary" routerLink="new">
       <svg [vvsIcon]="icons.Plus" [size]="18"></svg>
@@ -54,7 +53,7 @@
                 <td class="num">{{ service.price | ariary }}</td>
                 <td class="num">
                   @if (service.commissionRate !== null) {
-                    {{ service.commissionRate }} %
+                    {{ service.commissionRate | decimal }} %
                   } @else {
                     <span class="muted">{{ 'salonCatalog.noRate' | translate }}</span>
                   }

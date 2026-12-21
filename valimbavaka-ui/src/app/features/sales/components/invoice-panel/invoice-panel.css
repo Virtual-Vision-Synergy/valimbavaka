@@ -18,9 +18,6 @@
 .head .mono {
   font-size: var(--text-lg);
 }
-.code-chip {
-  margin-left: auto;
-}
 .actions {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

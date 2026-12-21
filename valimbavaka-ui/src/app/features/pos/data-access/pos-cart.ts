@@ -52,6 +52,8 @@ export class PosCart {
   /** Vendeuse créditée de la vente (VTE-01) ; conservée d'un ticket à l'autre. */
   readonly seller = signal<string | null>(null);
   readonly received = signal(0);
+  /** Vrai pendant l'envoi de la vente : le ticket vendu ne change plus jusqu'à la réponse. */
+  readonly locked = signal(false);
   readonly announcement = signal<CartAnnouncement | null>(null);
   /** Vrai quand la saisie du code promo est ouverte (bouton ou F6). */
   readonly promoEntry = signal(false);
@@ -143,6 +145,9 @@ export class PosCart {
 
   /** Ajoute une unité ; refuse au-delà du stock de l'emplacement. */
   add(article: PosArticleRDto): boolean {
+    if (this.refuseWhileLocked()) {
+      return false;
+    }
     const quantity = this.quantities().get(article.id) ?? 0;
     if (quantity + 1 > article.stock) {
       this.announce('pos.toast.outOfStock', { name: article.name });
@@ -166,7 +171,7 @@ export class PosCart {
   /** Retire une unité ; la ligne disparaît à zéro. */
   decrement(articleId: string): void {
     const line = this.lines().find((item) => item.article.id === articleId);
-    if (!line) {
+    if (!line || this.refuseWhileLocked()) {
       return;
     }
     this.lines.update((lines) =>
@@ -194,6 +199,13 @@ export class PosCart {
     this.promoEntry.set(false);
     this.received.set(0);
     this.payment.set('CASH');
+  }
+
+  private refuseWhileLocked(): boolean {
+    if (this.locked()) {
+      this.announce('pos.toast.busy', {});
+    }
+    return this.locked();
   }
 
   private announce(key: string, params: Readonly<Record<string, string | number>>): void {

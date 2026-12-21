@@ -122,7 +122,7 @@ describe('DeliveryOrderPage', () => {
     create.mockReturnValue(of({ queued: false, body: CREATED }));
     await open();
     const show = vi.spyOn(toast, 'show');
-    await fill('2,5');
+    await fill('3');
 
     await submit();
 
@@ -133,7 +133,7 @@ describe('DeliveryOrderPage', () => {
       district: null,
       driverId: 'tojo',
       scheduledDate: businessToday(),
-      lines: [{ articleId: 'soap', quantity: 2.5 }],
+      lines: [{ articleId: 'soap', quantity: 3 }],
       note: null,
     });
     expect(show).toHaveBeenCalledWith('deliveries.form.saved', { number: 'LIV-0042', stop: 3 });
@@ -167,6 +167,16 @@ describe('DeliveryOrderPage', () => {
     );
     expect(element.querySelector('#customerPhone-error')).not.toBeNull();
     expect(element.querySelector('#scheduledDate-error')?.textContent).toContain('dans le passé');
+  });
+
+  it('refuse une demi-pièce : un article compté à la pièce se livre en quantité entière', async () => {
+    await open();
+    await fill('0,5');
+
+    await submit();
+
+    expect(create).not.toHaveBeenCalled();
+    expect(element.querySelector('#quantity-error-0')?.textContent).toContain('Quantité entière');
   });
 
   it('affiche le refus du serveur et garde la saisie', async () => {

@@ -207,9 +207,21 @@ export class DeliveryOrderPage {
   }
 
   private newLine(): OrderLineForm {
-    return this.fb.group({
-      articleId: ['', Validators.required],
-      quantity: ['1', [Validators.required, quantityValidator]],
-    });
+    return this.fb.group(
+      {
+        articleId: ['', Validators.required],
+        quantity: ['1', [Validators.required, quantityValidator]],
+      },
+      { validators: (line) => this.checkWholeQuantity(line) },
+    );
+  }
+
+  /** Un article compté à la pièce se livre en quantité entière (même règle que le serveur). */
+  private checkWholeQuantity(line: AbstractControl): ValidationErrors | null {
+    const { articleId, quantity } = line.value as { articleId: string; quantity: string };
+    const unit = this.articles().find((article) => article.id === articleId)?.unit;
+    return unit === 'PIECE' && !Number.isInteger(toQuantity(quantity))
+      ? { wholeQuantity: true }
+      : null;
   }
 }
