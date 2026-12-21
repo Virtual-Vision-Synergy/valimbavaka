@@ -5,7 +5,7 @@ import { PaymentMethod, SaleChannel } from '../../../shared/models/commerce';
 export type { PaymentMethod, SaleChannel } from '../../../shared/models/commerce';
 
 /** Filtre du catalogue de caisse. */
-export type PosCategory = 'ALL' | 'FAVORITES' | ProductRange | 'BOXES';
+export type PosCategory = 'ALL' | ProductRange;
 
 /** Article vendable au poste de caisse (stock de l'emplacement du poste). */
 export interface PosArticleRDto {
@@ -16,8 +16,6 @@ export interface PosArticleRDto {
   readonly price: number;
   readonly range: ProductRange;
   readonly stock: number;
-  readonly favorite: boolean;
-  readonly box: boolean;
 }
 
 /**
@@ -36,7 +34,7 @@ export interface PosPromotionRDto {
   readonly channels: readonly SaleChannel[];
 }
 
-/** Ligne d'un ticket ouvert (reprise après coupure ou ticket en attente). */
+/** Ligne d'un ticket repris (ticket en attente, VTE-06). */
 export interface PosTicketLineRDto {
   readonly articleId: string;
   readonly quantity: number;
@@ -49,8 +47,8 @@ export interface PosSeller {
 }
 
 /**
- * Contexte du poste : emplacement, caissière, vendeuses, canaux (identifiants du serveur), catalogue,
- * promotions automatiques du jour et ticket en cours.
+ * Contexte du poste : emplacement, caissière, vendeuses, canaux (identifiants du serveur), catalogue et
+ * promotions automatiques du jour.
  */
 export interface PosContextRDto {
   readonly location: string;
@@ -60,13 +58,11 @@ export interface PosContextRDto {
   readonly defaultSellerId: string | null;
   /** Identifiant du canal de vente du serveur pour chaque canal du poste ; absent si le canal est inactif. */
   readonly channelIds: Readonly<Partial<Record<SaleChannel, string>>>;
+  /** Numéro que prendrait la prochaine vente : indicatif, le serveur donne le vrai à l'encaissement. */
   readonly ticketNumber: number;
   readonly openedAt: string;
-  readonly heldTickets: number;
   readonly articles: readonly PosArticleRDto[];
   readonly promotions: readonly PosPromotionRDto[];
-  readonly openTicket: readonly PosTicketLineRDto[];
-  readonly openTicketReceived: number;
 }
 
 /** Canal de vente actif et emplacement de stock dont il sort (`GET /api/v1/sales/form`, VTE-01). */

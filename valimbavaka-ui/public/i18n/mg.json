@@ -422,11 +422,9 @@
       "filterLabel": "Sokajin'entana",
       "category": {
         "ALL": "Rehetra",
-        "FAVORITES": "Ankafizina",
         "BOTANIKA": "Botanika",
         "ZEZIKA": "Zezika",
-        "SOLIKA": "Solika",
-        "BOXES": "Fonosana"
+        "SOLIKA": "Solika"
       },
       "out": "Lany",
       "remaining": "{{count}} sisa",
@@ -436,13 +434,13 @@
     },
     "ticket": {
       "title": "Tapakila",
+      "expectedNumber": "laharana vinavina {{number}}",
       "channelLabel": "Fantsona fivarotana",
       "channel": {
         "SHOP": "Fivarotana",
         "FACEBOOK": "Facebook",
         "PHONE": "Telefaonina"
       },
-      "customer": "Hampifandray mpanjifa (tsy voatery)",
       "emptyTitle": "Tapakila foana",
       "emptyMessage": "Vakio ny entana na tsindrio ny karatra hanampiana azy.",
       "linesLabel": "Entana ao amin'ny tapakila",
@@ -473,6 +471,12 @@
         "CARD": "Karatra"
       },
       "received": "Voaray",
+      "exact": "Vola marina ({{amount}})",
+      "blocked": {
+        "SELLER": "Safidio ny mpivarotra vao mandray vola.",
+        "NO_CASH": "Soraty ny vola voaray, na tsindrio ny « Vola marina ».",
+        "MISSING_CASH": "Tsy ampy ny vola voaray : mbola ilaina {{amount}}."
+      },
       "change": "Famerenana",
       "missing": "Mbola tsy ampy {{amount}}",
       "keypad": "Kitendry isa ho an'ny vola voaray",
@@ -497,7 +501,11 @@
     "toast": {
       "paid": "Voaray ny varotra {{ticket}} · {{amount}}",
       "totalAdjusted": "Voaray ny varotra {{ticket}} amin'ny vidin'ny mpizara : {{amount}} ({{displayed}} no naseho). Hamarino ny famerenana.",
-      "held": "Nampiandrasina ny tapakila {{ticket}}",
+      "held": "Nampiandrasina eto amin'ity solosaina ity ny tapakila · tsy misy varotra voatahiry",
+      "heldMemoryOnly": "Miandry ny tapakila, saingy tsy voatahiry : ho very izy raha mihidy ny pejy",
+      "resumed": "Naverina ny tapakila · vidiny sy tahiry ankehitriny",
+      "resumedPartly": "Naverina ny tapakila fa tsy feno. Tsy amidy intsony na tsy ampy ny tahiry : {{names}}",
+      "resumeImpossible": "Mbola miandry ny tapakila : tsy misy intsony ny entana ao aminy ({{names}})",
       "holdEmpty": "Tapakila foana: tsy misy hampiandrasana",
       "cannotCheckout": "Tsy ampy ny vola voaray",
       "outOfStock": "Tsy ampy ny tahiry ho an'ny {{name}}",
@@ -506,6 +514,20 @@
       "promoCodeNoGain": "Voatahiry ny kaody {{code}}, saingy tsy mampihena ny tokony haloa amin'ity tapakila ity",
       "promoCodeRefused": "Nolavina ny kaody promo : {{message}}",
       "failed": "Nolavina ny varotra : {{message}}"
+    },
+    "heldTickets": {
+      "title": "Tapakila miandry",
+      "hint": "Voatahiry eto amin'ity solosaina ity ihany. Tsy misy varotra voatahiry raha tsy voaray ny vola.",
+      "empty": "Tsy misy tapakila miandry.",
+      "noSeller": "Mbola tsy voafidy ny mpivarotra",
+      "items": "Entana {{count}}",
+      "promoCode": "(kaody {{code}} hohamarinina rehefa averina)",
+      "resume": "Averina",
+      "resumeOne": "Averina ny tapakila tamin'ny {{time}}",
+      "remove": "Hofafana",
+      "removeOne": "Hofafana ny tapakila tamin'ny {{time}}",
+      "confirmTitle": "Hofafana ve ity tapakila ity ?",
+      "confirmMessage": "Hesorina eto amin'ity solosaina ity ny entana ao aminy. Tsy misy varotra voakasika."
     }
   },
   "sales": {

@@ -422,11 +422,9 @@
       "filterLabel": "Catégorie d'articles",
       "category": {
         "ALL": "Tout",
-        "FAVORITES": "Favoris",
         "BOTANIKA": "Botanika",
         "ZEZIKA": "Zezika",
-        "SOLIKA": "Solika",
-        "BOXES": "Coffrets"
+        "SOLIKA": "Solika"
       },
       "out": "Rupture",
       "remaining": "{{count}} restants",
@@ -436,13 +434,13 @@
     },
     "ticket": {
       "title": "Ticket",
+      "expectedNumber": "n° prévu {{number}}",
       "channelLabel": "Canal de vente",
       "channel": {
         "SHOP": "Boutique",
         "FACEBOOK": "Facebook",
         "PHONE": "Téléphone"
       },
-      "customer": "Associer une cliente (facultatif)",
       "emptyTitle": "Ticket vide",
       "emptyMessage": "Scannez un article ou touchez une carte pour l'ajouter.",
       "linesLabel": "Articles du ticket",
@@ -473,6 +471,12 @@
         "CARD": "Carte"
       },
       "received": "Reçu",
+      "exact": "Montant exact ({{amount}})",
+      "blocked": {
+        "SELLER": "Choisissez la vendeuse pour encaisser.",
+        "NO_CASH": "Saisissez le montant reçu en espèces, ou touchez « Montant exact ».",
+        "MISSING_CASH": "Montant reçu insuffisant : il manque {{amount}}."
+      },
       "change": "Rendu",
       "missing": "Manque {{amount}}",
       "keypad": "Pavé numérique du montant reçu",
@@ -497,7 +501,11 @@
     "toast": {
       "paid": "Vente {{ticket}} encaissée · {{amount}}",
       "totalAdjusted": "Vente {{ticket}} encaissée au prix du serveur : {{amount}} (affiché {{displayed}}). Vérifiez le rendu.",
-      "held": "Ticket {{ticket}} mis en attente",
+      "held": "Ticket mis en attente sur ce poste · aucune vente enregistrée",
+      "heldMemoryOnly": "Ticket en attente, mais ce navigateur ne peut pas le garder : il sera perdu si vous fermez la page",
+      "resumed": "Ticket repris · prix et stock du moment",
+      "resumedPartly": "Ticket repris sans tout son contenu. Retirés de la vente ou stock insuffisant : {{names}}",
+      "resumeImpossible": "Ticket laissé en attente : plus aucun de ses articles n'est disponible ({{names}})",
       "holdEmpty": "Ticket vide : rien à mettre en attente",
       "cannotCheckout": "Montant reçu insuffisant pour encaisser",
       "outOfStock": "Stock insuffisant pour {{name}}",
@@ -506,6 +514,20 @@
       "promoCodeNoGain": "Code {{code}} enregistré, mais il ne baisse pas le net de ce ticket",
       "promoCodeRefused": "Code promo refusé : {{message}}",
       "failed": "Vente refusée : {{message}}"
+    },
+    "heldTickets": {
+      "title": "Tickets en attente",
+      "hint": "Gardés sur ce poste seulement. Aucune vente n'est enregistrée tant que le ticket n'est pas encaissé.",
+      "empty": "Aucun ticket en attente.",
+      "noSeller": "Vendeuse non choisie",
+      "items": "{{count}} article(s)",
+      "promoCode": "(code {{code}} à vérifier à la reprise)",
+      "resume": "Reprendre",
+      "resumeOne": "Reprendre le ticket de {{time}}",
+      "remove": "Supprimer",
+      "removeOne": "Supprimer le ticket de {{time}}",
+      "confirmTitle": "Supprimer ce ticket ?",
+      "confirmMessage": "Ses articles seront effacés de ce poste. Aucune vente n'est concernée."
     }
   },
   "sales": {

@@ -1,11 +1,10 @@
 import { Routes } from '@angular/router';
 
-/** Poste de caisse : données de démonstration tant que le module de vente backend n'existe pas. */
+/** Poste de caisse (VTE-02 à VTE-06), branché sur l'API des ventes ; tickets en attente gardés sur le poste. */
 export const POS_ROUTES: Routes = [
   {
     path: '',
     title: 'pos.title',
-    data: { underConstruction: true },
     loadComponent: () => import('./pages/pos-page/pos-page').then((m) => m.PosPage),
   },
 ];

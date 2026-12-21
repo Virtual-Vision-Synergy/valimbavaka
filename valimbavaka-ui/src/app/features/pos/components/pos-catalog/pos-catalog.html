@@ -24,11 +24,11 @@
             class="article"
             type="button"
             [attr.data-range]="article.range"
-            [disabled]="article.stock === 0"
+            [disabled]="article.stock < 1"
             (click)="picked.emit(article)"
           >
             <span class="visual" aria-hidden="true">{{ card.initials }}</span>
-            @if (article.stock === 0) {
+            @if (article.stock < 1) {
               <span class="stock out">{{ 'pos.catalog.out' | translate }}</span>
             } @else if (article.stock <= lowStock) {
               <span class="stock low">

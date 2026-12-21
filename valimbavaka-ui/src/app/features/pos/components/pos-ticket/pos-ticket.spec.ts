@@ -13,8 +13,6 @@ const SAVON: PosArticleRDto = {
   price: 8500,
   range: 'BOTANIKA',
   stock: 10,
-  favorite: false,
-  box: false,
 };
 
 /** Ticket du poste de caisse (VTE-02) : les montants affichés suivent le panier sans action de la vendeuse. */
@@ -87,6 +85,38 @@ describe('PosTicket', () => {
 
     expect(text('output.change')).toBe(`Manque ${formatAriary(3500)}`);
     expect(element.querySelector('output.change')?.classList).toContain('missing');
+  });
+
+  it('dit pourquoi « Encaisser » est bloqué, puis « Montant exact » débloque en un geste', async () => {
+    const settle = async (): Promise<void> => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    cart.add(SAVON);
+    await settle();
+    expect(text('#pos-blocked')).toContain('Choisissez la vendeuse');
+
+    cart.seller.set('seller-miora');
+    await settle();
+    expect(text('#pos-blocked')).toContain('Saisissez le montant reçu');
+    expect(element.querySelector('button.pay')?.getAttribute('aria-describedby')).toBe(
+      'pos-blocked',
+    );
+
+    cart.received.set(5000);
+    await settle();
+    expect(text('#pos-blocked')).toContain(`il manque ${formatAriary(3500)}`);
+
+    element.querySelector<HTMLButtonElement>('button.exact')?.click();
+    await settle();
+    expect(cart.received()).toBe(8500);
+    expect(element.querySelector('#pos-blocked')).toBeNull();
+    expect(element.querySelector<HTMLButtonElement>('button.pay')?.disabled).toBe(false);
+  });
+
+  it('ne propose plus d’associer une cliente et annonce le numéro comme prévu', () => {
+    expect(element.textContent).not.toContain('cliente');
+    expect(text('.number')).toBe('n° prévu VTE-0042');
   });
 
   describe('mode de règlement (VTE-05)', () => {

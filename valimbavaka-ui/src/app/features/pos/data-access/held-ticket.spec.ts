@@ -1,0 +1,66 @@
+import { HeldTicket } from '../../../shared/data-access/held-ticket-store';
+import { heldTotal, resumableLines } from './held-ticket';
+import { PosArticleRDto, PosPromotionRDto } from './pos-models';
+
+const article = (id: string, price: number, stock: number): PosArticleRDto => ({
+  id,
+  reference: id,
+  barcode: '',
+  name: id,
+  price,
+  range: 'BOTANIKA',
+  stock,
+});
+
+const TICKET: HeldTicket = {
+  id: 't1',
+  heldAt: '2026-12-21T07:30:00.000Z',
+  channel: 'SHOP',
+  sellerId: null,
+  sellerName: null,
+  lines: [
+    { articleId: 'savon', name: 'Savon noir', quantity: 3 },
+    { articleId: 'gommage', name: 'Gommage café', quantity: 1 },
+    { articleId: 'baume', name: 'Baume miel', quantity: 2 },
+  ],
+  promoCode: null,
+  payment: 'CASH',
+};
+
+const PROMOTION: PosPromotionRDto = {
+  id: 'promo',
+  name: 'Noël',
+  kind: 'PERCENT',
+  value: 10,
+  articleIds: ['savon'],
+  channels: ['SHOP'],
+};
+
+describe('resumableLines', () => {
+  it('réduit au stock, écarte les articles absents ou en rupture et les nomme tous', () => {
+    const articles = [article('savon', 8500, 2), article('gommage', 12500, 5)];
+
+    expect(resumableLines(TICKET, { articles, promotions: [] })).toEqual({
+      lines: [
+        { articleId: 'savon', quantity: 2 },
+        { articleId: 'gommage', quantity: 1 },
+      ],
+      missing: ['Savon noir', 'Baume miel'],
+    });
+  });
+
+  it('ne nomme personne quand tout est disponible', () => {
+    const articles = ['savon', 'gommage', 'baume'].map((id) => article(id, 1000, 10));
+
+    expect(resumableLines(TICKET, { articles, promotions: [] }).missing).toEqual([]);
+  });
+});
+
+describe('heldTotal', () => {
+  it('recalcule au prix et avec la promotion du moment, sur les seules lignes disponibles', () => {
+    const articles = [article('savon', 9000, 10), article('gommage', 12500, 5)];
+
+    expect(heldTotal(TICKET, { articles, promotions: [] })).toBe(39500);
+    expect(heldTotal(TICKET, { articles, promotions: [PROMOTION] })).toBe(36800);
+  });
+});

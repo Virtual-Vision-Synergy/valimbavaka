@@ -3,7 +3,9 @@
     <div>
       <h2 id="ticket-title">
         {{ 'pos.ticket.title' | translate }}
-        <span class="number mono">VTE-{{ ticketNumber() }}</span>
+        <span class="number mono">{{
+          'pos.ticket.expectedNumber' | translate: { number: expectedNumber() }
+        }}</span>
       </h2>
       <p class="meta">{{ cashierName() }} · {{ openedAt() }}</p>
     </div>
@@ -35,10 +37,6 @@
         }
       </select>
     </div>
-    <button class="customer" type="button" (click)="customer.emit()">
-      <svg [vvsIcon]="icons.UserRound" [size]="18"></svg>
-      {{ 'pos.ticket.customer' | translate }}
-    </button>
   </div>
 
   @if (cart.isEmpty()) {
@@ -73,7 +71,7 @@
               <button
                 class="step"
                 type="button"
-                [disabled]="line.quantity >= line.article.stock"
+                [disabled]="line.quantity + 1 > line.article.stock"
                 [attr.aria-label]="'pos.ticket.increase' | translate: { name: line.article.name }"
                 (click)="cart.add(line.article)"
               >
@@ -221,8 +219,22 @@
           }
         </output>
       </div>
+      <button
+        class="btn btn-secondary exact"
+        type="button"
+        [disabled]="cart.isEmpty()"
+        (click)="receiveExact()"
+      >
+        {{ 'pos.ticket.exact' | translate: { amount: (exactAmount() | ariary) } }}
+      </button>
       <vvs-pos-keypad class="keypad" (pressed)="pressKey($event)" />
     </div>
+  }
+
+  @if (blocked(); as reason) {
+    <p id="pos-blocked" class="blocked">
+      {{ 'pos.ticket.blocked.' + reason | translate: { amount: (-cart.change() | ariary) } }}
+    </p>
   }
 
   <div class="actions">
@@ -240,6 +252,7 @@
       type="button"
       aria-keyshortcuts="F12"
       [disabled]="!cart.canCheckout()"
+      [attr.aria-describedby]="blocked() ? 'pos-blocked' : null"
       (click)="checkout.emit()"
     >
       {{ 'pos.ticket.checkout' | translate: { amount: (cart.total() | ariary) } }}
