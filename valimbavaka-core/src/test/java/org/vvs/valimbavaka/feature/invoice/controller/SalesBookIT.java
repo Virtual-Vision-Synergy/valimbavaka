@@ -175,6 +175,7 @@ class SalesBookIT extends StockApiTestSupport {
                 .andExpect(jsonPath("$.items[0].salesChannelLabel").isNotEmpty())
                 .andExpect(jsonPath("$.items[0].sellerName").value(containsString("Rakoto")))
                 .andExpect(jsonPath("$.items[0].status").value("Validée"))
+                .andExpect(jsonPath("$.items[0].paymentMethod").value("Espèces"))
                 .andExpect(jsonPath("$.items[0].subtotal").value(25500.0))
                 .andExpect(jsonPath("$.items[0].discountAmount").value(0.0))
                 .andExpect(jsonPath("$.items[0].total").value(25500.0))
@@ -323,6 +324,7 @@ class SalesBookIT extends StockApiTestSupport {
             assertThat(sheet.getLastRowNum()).isEqualTo(2);
             var invoiceRow = texts(sheet.getRow(1));
             assertThat(invoiceRow.subList(1, 3)).containsExactly("Facture", invoice);
+            assertThat(invoiceRow.get(7)).isEqualTo("Espèces");
             assertThat(invoiceRow.get(8)).isEqualTo("Contre-passée");
             assertThat(sheet.getRow(1).getCell(11).getNumericCellValue()).isEqualTo(25500.0);
             var creditRow = texts(sheet.getRow(2));
