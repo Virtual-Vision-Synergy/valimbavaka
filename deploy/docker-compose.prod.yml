@@ -21,6 +21,8 @@ services:
     command:
       - |
         set -u
+        # Sans pipefail, un pg_dump en echec passerait pour une sauvegarde reussie (code retour de gzip).
+        set -o pipefail
         while true; do
           f="/backups/auto-$$(date +%Y%m%d-%H%M).sql.gz"
           if pg_dump --no-owner | gzip > "$$f.tmp"; then

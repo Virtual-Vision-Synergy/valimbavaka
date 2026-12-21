@@ -50,6 +50,11 @@ backup_before_deploy() {
   mkdir -p "$backup_dir"
 
   db_container="$(TAG="${PREVIOUS_TAG:-$TAG}" compose ps -q db 2>/dev/null || true)"
+  if [ -z "$db_container" ] && [ -n "$PREVIOUS_TAG" ]; then
+    echo "La base de $ENVIRONMENT ne tourne pas alors que $PREVIOUS_TAG est deployee : sauvegarde impossible," \
+      "deploiement annule. Relancer la base puis recommencer (deploy/README.md)." >&2
+    exit 1
+  fi
   if [ -z "$db_container" ]; then
     log "Pas de base en cours d'execution (premier deploiement) : pas de sauvegarde prealable."
     return
