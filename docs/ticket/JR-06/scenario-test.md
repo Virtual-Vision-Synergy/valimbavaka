@@ -1,6 +1,6 @@
 # Scénarios de test — JR-06 · Verrouillage de la clôture du jour
 
-Statut : ✅ auto (CI verte le 12/11/2026), 🧪 recette à passer · Ticket : [#93](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/93) · [description](description.md) · [guide](guide.md)
+Statut : ✅ auto (CI verte le 12/11/2026), recette passée le 22/12/2026 · Ticket : [#93](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/93) · [description](description.md) · [guide](guide.md)
 
 Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT nommé `sut`, Arrange / Act / Assert, Testcontainers PostgreSQL ; tests frontend Vitest sur le comportement visible.
 
@@ -96,12 +96,12 @@ Critère unique : « Un message confirme l'enregistrement et l'écart est consig
 
 | # | Étape | Résultat attendu | Statut |
 |---|---|---|---|
-| R1 | Ouvrir `/day/close`, enregistrer le comptage avec un motif pour chaque écart | le bouton « Verrouiller la journée » devient actif une fois stock et caisse enregistrés | 🧪 recette |
-| R2 | Faire une vente au comptoir, revenir sur `/day/close` sans recharger puis verrouiller | refus 422 si un écart sans motif est apparu (message nommant l'article) ; sinon verrouillage | 🧪 recette |
-| R3 | Verrouiller | toast et bandeau « Journée verrouillée à hh:mm », saisies désactivées | 🧪 recette |
-| R4 | Tenter une vente au comptoir après le verrouillage | refus « La journée du … est déjà clôturée » | 🧪 recette |
-| R5 | Consulter le journal | une ligne « Clôture de la journée du … » avec les écarts, signée par l'administrateur | 🧪 recette |
-| R6 | Le lendemain, ouvrir la journée en reprenant les quantités de la veille | les quantités de la veille clôturée sont proposées (JR-02) | 🧪 recette |
+| R1 | Ouvrir `/day/close`, enregistrer le comptage avec un motif pour chaque écart | le bouton « Verrouiller la journée » devient actif une fois stock et caisse enregistrés | ✅ recette |
+| R2 | Faire une vente au comptoir, revenir sur `/day/close` sans recharger puis verrouiller | refus 422 si un écart sans motif est apparu (message nommant l'article) ; sinon verrouillage | ✅ recette |
+| R3 | Verrouiller | toast et bandeau « Journée verrouillée à hh:mm », saisies désactivées | ✅ recette |
+| R4 | Tenter une vente au comptoir après le verrouillage | refus « La journée du … est déjà clôturée » | ✅ recette |
+| R5 | Consulter le journal | une ligne « Clôture de la journée du … » avec les écarts, signée par l'administrateur | ✅ recette |
+| R6 | Le lendemain, ouvrir la journée en reprenant les quantités de la veille | les quantités de la veille clôturée sont proposées (JR-02) | ✅ recette |
 
 ## Résultat de l'exécution
 
@@ -109,3 +109,20 @@ Critère unique : « Un message confirme l'enregistrement et l'écart est consig
 - Environnement : CI GitHub Actions sur la branche `feature/JR-06-verrouillage-cloture-jour` (commit `c3dd1ec4`) : `ci.yml` verte (Backend Spring Boot : 995 tests, 0 échec, dont `DayClosingLockIT` 15 tests, `DayClosingLockServiceImplTest` 9, `BusinessDayServiceImplTest` 13 ; Frontend Angular : 878 tests, 0 échec) ; `conventions.yml` verte (Spotless, Checkstyle, Prettier, ESLint, migrations) ; Qodana for JVM : aucun nouveau problème.
 - Anomalies ouvertes : aucune connue. Constats en cours de route : la base de test est partagée, la journée du jour porte des centaines de lignes laissées par les autres classes (dont des théoriques négatifs) : `DayClosingLockIT` compte toutes les lignes (0 avec motif `OTHER` pour un théorique négatif) et ne vérifie pas le nom de son article dans le libellé du journal, limité à 10 écarts. 6 étapes 🧪 restantes.
 - Complément du 21/12/2026 (C1 à C14) : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Caisse et liste de contrôle | montants réels | ✅ recette |
+| R1, comptage avec un écart motivé et espèces comptées | le verrou devient actif | ✅ recette |
+| R2, vente pendant la clôture | verrou refusé (422), l’article est nommé | ✅ recette |
+| R3, verrouiller | bandeau avec l’heure, saisies désactivées | ✅ recette |
+| R4, vente ensuite | refusée, ticket conservé | ✅ recette |
+| R5, journal | ligne de clôture avec l’écart, signée | ✅ recette |
+| R6, lendemain | stocks du soir repris le matin | ✅ recette |
+| Portable de 1 280 et 1 366 px | anomalie trouvée puis corrigée : « Écart » et « Motif » étaient hors de l’écran | ✅ recette |
+
+Aucune étape restante.

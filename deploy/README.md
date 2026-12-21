@@ -125,6 +125,10 @@ encore, rien n'est téléchargé : un retour arrière fonctionne même sans conn
 - **Automatique** : toutes les 30 minutes, 48 gardées (24 h), fichiers `auto-AAAAMMJJ-HHMM.sql.gz`.
 - **Avant chaque mise en prod** : `avant-vX.Y.Z-….sql.gz`, jamais supprimées automatiquement.
   Si cette sauvegarde échoue, le déploiement est annulé avant de toucher quoi que ce soit.
+  Si une version a déjà été déployée et que la base est arrêtée, le déploiement est refusé : la
+  démarrer d'abord, sinon la sauvegarde manquerait.
+- **À vérifier avant de laisser le client saisir** : `ls -lh` sur le dossier montre un fichier
+  `avant-…` non vide (sauf à la toute première installation, où il n'y a rien à sauvegarder).
 
 Dossier : la valeur de `BACKUP_DIR` dans `~/valimbavaka/.env.prod`. Copier régulièrement ce
 dossier hors du poste (clé USB, Drive) : une sauvegarde sur le même disque ne protège pas d'une

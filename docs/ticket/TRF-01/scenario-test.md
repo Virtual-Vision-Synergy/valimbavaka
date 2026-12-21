@@ -55,7 +55,7 @@ Endpoint en lecture seule : pas de corps (pas de mass assignment possible), pas 
 | Emplacement désactivé depuis | origine absente des emplacements actifs | identifiant gardé, libellé `null` ; l'écran affiche « Emplacement désactivé » | `TransferHistoryTest.toRDtos_locationDeactivatedSince_keepsTheIdentifierWithoutLabel`, `transfer-list-page.spec.ts` (« should name a location deactivated since the transfer ») | ✅ auto |
 | Accessibilité | liste chargée | aucune violation axe (WCAG 2.2 AA, hors contraste) | `transfer-list-page.spec.ts` (« should have no detectable accessibility violation once the list is loaded ») | ✅ auto |
 | Dates et fuseau | `createdAt` `2026-10-19T16:05:00Z` | instant UTC du serveur affiché dans le fuseau du navigateur (`WhenPipe`, `toLocalTimestamp`) ; attribut `datetime` = valeur du serveur | `transfer-list-page.spec.ts` (« should show the reference, date… ») | ✅ auto |
-| Hors ligne | consultation sans réseau | lecture seule, hors file d'attente : état d'erreur avec « Réessayer » (`ListState`) | — | 🧪 |
+| Hors ligne | consultation sans réseau | lecture seule, hors file d'attente : état d'erreur avec « Réessayer » (`ListState`) | — | ✅ recette |
 
 ## Tests existants
 
@@ -66,11 +66,11 @@ Endpoint en lecture seule : pas de corps (pas de mass assignment possible), pas 
 
 | Étape | Attendu | Statut |
 |---|---|---|
-| Administrateur : saisir un retour (`/transfers/return`), revenir sur `/transfers` | le retour apparaît en tête, statut « Retour », émetteur = nom de l'administrateur, date « Aujourd'hui HH:MM » à l'heure locale | 🧪 |
-| Vendeuse : saisir un retour, puis l'administrateur ouvre `/transfers` | émetteur = nom de la vendeuse | 🧪 |
-| Puces « Répartition matinale », « Manuels », « Retours », « Tous » et pagination (plus de 9 transferts) | la liste se recharge depuis la page 1 ; « Suivant » charge la page 2 | 🧪 |
-| Couper le réseau puis ouvrir `/transfers` | état d'erreur avec « Réessayer » ; au retour du réseau, « Réessayer » recharge | 🧪 |
-| Écran étroit (< 700 px) | la colonne Origine se masque ; date et émetteur restent visibles | 🧪 |
+| Administrateur : saisir un retour (`/transfers/return`), revenir sur `/transfers` | le retour apparaît en tête, statut « Retour », émetteur = nom de l'administrateur, date « Aujourd'hui HH:MM » à l'heure locale | ✅ recette |
+| Vendeuse : saisir un retour, puis l'administrateur ouvre `/transfers` | émetteur = nom de la vendeuse | ✅ recette |
+| Puces « Répartition matinale », « Manuels », « Retours », « Tous » et pagination (plus de 9 transferts) | la liste se recharge depuis la page 1 ; « Suivant » charge la page 2 | ✅ recette |
+| Couper le réseau puis ouvrir `/transfers` | état d'erreur avec « Réessayer » ; au retour du réseau, « Réessayer » recharge | ✅ recette |
+| Écran étroit (< 700 px) | la colonne Origine se masque ; date et émetteur restent visibles | ✅ recette |
 
 ## Résultat de l'exécution
 
@@ -79,4 +79,18 @@ Endpoint en lecture seule : pas de corps (pas de mass assignment possible), pas 
 - Frontend : 64 fichiers, 387 tests, 0 échec ; dont `transfer-list-page.spec.ts` 7 et `transfer-service.spec.ts` 3 (2 ajoutés).
 - Premier passage : formatage Spotless de deux fichiers de test et 1 test front en échec (libellé du bouton « Page suivante » mal visé, défaut du test) ; corrigés (`style(transfer)`, `fix(transfers)`).
 - Anomalies ouvertes : aucune.
-- Étapes 🧪 restantes : 5.
+- Étapes 🧪 restantes : 0, voir « Recette du 22/12/2026 ».
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Nouveau transfert depuis l’écran | créé (201) | ✅ recette |
+| Retour par l’administrateur, puis par une vendeuse | en tête de liste, bon émetteur, « Aujourd’hui » à l’heure locale | ✅ recette |
+| Pastilles et pagination | chaque pastille ne montre que son type ; page 2 chargée ; un filtre revient en page 1 | ✅ recette |
+| Panne réseau | « Réessayer », puis la liste revient | ✅ recette |
+| Écran de 390 px | origine masquée, date et émetteur visibles | ✅ recette |
+
+Aucune étape restante.

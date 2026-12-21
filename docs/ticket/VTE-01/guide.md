@@ -153,3 +153,8 @@ this.posService.record({ salesChannelId, sellerId, paymentMethod: 'CASH', lines:
   (`DeliveryOrderPolicy`) et la réception fournisseur (`SupplierReceiptPolicy`). Refus : 422, message qui nomme l'article.
 - Une ligne à prix convenu (commande déjà acceptée, LIV-03) n'est pas recontrôlée : une ancienne commande à 1,5 pièce reste
   livrable.
+
+## Mise à jour du 22/12/2026 (avant la mise en production)
+
+- `sale_lines.net_total` est rempli par un déclencheur si l’application ne l’envoie pas (`2026_12_21-50-changelog.sql`) : un retour à la v1.0.0 peut donc encore vendre. Vérifié avec les deux versions sur la même base.
+- Le panier est figé pendant l’encaissement (`PosCart.locked`).

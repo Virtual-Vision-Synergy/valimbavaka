@@ -96,3 +96,7 @@ Ne jamais rejouer le fichier entier en `OVERWRITE` : une ligne sans code ni code
   avant l'import**, sinon l'article d'exemple est créé.
 - « Importer » du formulaire passe le fichier choisi à la liste (`ArticleImportStore`), seul endroit de l'import et de son
   compte rendu ; la saisie reste en brouillon. Visible avec `articles.import`, en création seulement.
+
+## Mise à jour du 22/12/2026 (avant la mise en production)
+
+- Un fichier de plus de 1 Mo répond 413 avec un message français (`GlobalExceptionHandler`).

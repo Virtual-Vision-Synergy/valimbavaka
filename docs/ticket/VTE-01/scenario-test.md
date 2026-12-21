@@ -1,6 +1,6 @@
 # Scénarios de test — VTE-01 · Enregistrement d'une vente multicanal
 
-Statut : ✅ tests automatiques verts en CI (08/11/2026), 🧪 recette à passer · Ticket : [#62](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/62) · [description](description.md) · [guide](guide.md)
+Statut : ✅ tests automatiques verts en CI (08/11/2026), recette passée le 22/12/2026 · Ticket : [#62](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/62) · [description](description.md) · [guide](guide.md)
 
 Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT nommé `sut`, Arrange / Act / Assert, Testcontainers PostgreSQL ; tests frontend Vitest sur le comportement visible.
 
@@ -61,17 +61,17 @@ Classes : `SaleIT` (`valimbavaka-core/src/test/java/org/vvs/valimbavaka/feature/
 | Journée, emplacement, vendeuse | vente Facebook du 08/11/2026, carte | vente rattachée à la journée ouverte, emplacement Boutique, vendeuse et règlement conservés ; ligne envoyée sans prix convenu | `SaleServiceImplTest.createSale_openDay_recordsTheSaleInTheDayAndTakesTheStockOfTheChannelLocation` | ✅ auto |
 | Gamme inconnue côté poste | article sans gamme connue | non proposé au catalogue | `pos-mapping.spec.ts` « écarte un article dont la gamme est inconnue » | ✅ auto |
 | Hors ligne | encaissement sans réseau | saisie en file (`Idempotency-Key`), toast « Saisie enregistrée hors connexion » ; le serveur numérote au rejeu ; un rejeu avec la même clé ne crée pas de seconde vente (SYS-02) | `pos-service.spec.ts` « enregistre la vente par la file hors ligne (POST /api/v1/sales) » (envoi par l'outbox) | ✅ auto |
-| Double F12 | deux appuis rapides | un seul envoi (`submitting`) | — (🧪 recette) | 🧪 |
+| Double F12 | deux appuis rapides | un seul envoi (`submitting`) | — (🧪 recette) | ✅ recette |
 | Deux caisses en même temps | deux ventes du dernier article | la seconde reçoit 409 (verrou `pg_advisory_xact_lock` de STK-01) | — (couvert par STK-01) | ⏭ STK-01 |
 
 ## Recette manuelle (🧪)
 
 | # | Parcours | Attendu | OK |
 |---|---|---|---|
-| R1 | Journée ouverte, vendeuse connectée : `/pos`, ajouter 2 articles, canal Facebook, MVola, encaisser | Toast « Vente VTE-nnnn encaissée · … », stock Boutique diminué dans `/stocks` | 🧪 |
-| R2 | Administrateur : `/pos` sans choisir de vendeuse, F12 | Toast « Choisissez la vendeuse avant d'encaisser » ; après choix, la vente est créditée à la vendeuse choisie | 🧪 |
-| R3 | Journée non ouverte : encaisser | Toast « Vente refusée : La journée du … n'est pas ouverte. », panier conservé | 🧪 |
-| R4 | Couper le réseau, encaisser, rétablir | Toast hors ligne, puis vente visible au journal après synchronisation | 🧪 |
+| R1 | Journée ouverte, vendeuse connectée : `/pos`, ajouter 2 articles, canal Facebook, MVola, encaisser | Toast « Vente VTE-nnnn encaissée · … », stock Boutique diminué dans `/stocks` | ✅ recette |
+| R2 | Administrateur : `/pos` sans choisir de vendeuse, F12 | Toast « Choisissez la vendeuse avant d'encaisser » ; après choix, la vente est créditée à la vendeuse choisie | ✅ recette |
+| R3 | Journée non ouverte : encaisser | Toast « Vente refusée : La journée du … n'est pas ouverte. », panier conservé | ✅ recette |
+| R4 | Couper le réseau, encaisser, rétablir | Toast hors ligne, puis vente visible au journal après synchronisation | ✅ recette |
 
 ## Ajouts du 21/12/2026
 
@@ -94,5 +94,20 @@ Classes : `SaleIT` (`valimbavaka-core/src/test/java/org/vvs/valimbavaka/feature/
 - Environnement : CI GitHub (`ci.yml` : Backend et Frontend verts ; `conventions.yml` : Spotless, Checkstyle, Prettier, ESLint verts ; `qodana_code_quality.yml` : Qodana for JVM, 0 problème)
 - Tests VTE-01 : 36 backend (`SaleIT` 19, `SalePolicyTest` 12, `SaleServiceImplTest` 2, `SaleTest` 2, `SaleLedgerTest` 1) et 6 frontend (`pos-mapping.spec.ts` 4, `pos-service.spec.ts` 2), tous verts ; suite complète : 618 tests backend, 105 fichiers de test frontend, 0 échec (`BusinessDayIT` 20 et `MorningTransferIT` 4 verts avec le nettoyage des ventes)
 - Anomalies ouvertes : aucune
-- Étapes 🧪 restantes : 5
+- Étapes 🧪 restantes : 0, voir « Recette du 22/12/2026 ».
 - Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| 0,5 savon | 422, aucune vente | ✅ recette |
+| R1, 2 articles, Facebook, MVola | vente encaissée | ✅ recette |
+| Double F12 | une seule vente | ✅ recette |
+| R2, administrateur sans vendeuse | demande de choisir la vendeuse, puis vente créditée à celle choisie | ✅ recette |
+| R3, journée fermée | refus motivé, ticket conservé ; vu à l’écran sur une journée clôturée, et par l’API avant l’ouverture (409) | ✅ recette |
+| R4, hors ligne | en file, puis une seule vente | ✅ recette |
+
+Aucune étape restante.

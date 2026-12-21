@@ -46,8 +46,8 @@ Aucun endpoint : pas de 401, 403, 404, 409 ni 422. Rien n'est envoyé au serveur
 
 | # | Parcours | Attendu | Statut |
 |---|---|---|---|
-| R1 | `/pos`, ajouter 2 articles, `F8` | panier vide, compteur « En attente » +1, numéro de ticket +1 ; aucune vente dans la liste des ventes | 🧪 |
-| R2 | `/pos` sans article, `F8` | toast d'avertissement, rien ne change | 🧪 |
+| R1 | `/pos`, ajouter 2 articles, `F8` | panier vide, compteur « En attente » +1, numéro de ticket +1 ; aucune vente dans la liste des ventes | ✅ recette |
+| R2 | `/pos` sans article, `F8` | toast d'avertissement, rien ne change | ✅ recette |
 
 ## Ajouts du 21/12/2026
 
@@ -73,3 +73,16 @@ Recette : mettre 2 tickets en attente, se déconnecter, se reconnecter : les 2 s
 - Environnement : CI GitHub Actions (ci.yml, conventions.yml, Qodana) verte sur la branche ; 5 tests Vitest ajoutés dans pos-page-hold.spec.ts
 - Anomalies ouvertes : aucune connue ; la reprise d'un ticket mis en attente n'est pas dans ce ticket (voir guide)
 - Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Mettre en attente, recharger la page, reprendre, encaisser | le ticket est conservé et encaissé | ✅ recette |
+| R1, F8 avec 2 articles | panier vidé, compteur +1, aucune vente | ✅ recette |
+| R2, F8 sans article | avertissement, rien ne change | ✅ recette |
+| Quantité décimale en attente | virgule française (corrigé pendant la recette) | ✅ recette |
+
+Aucune étape restante.

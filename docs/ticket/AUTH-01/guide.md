@@ -29,7 +29,7 @@ Déconnexion : voir [AUTH-02](../AUTH-02/guide.md).
 - Réutilisation d'un refresh token déjà révoqué : toute la famille de session est révoquée. Un compte désactivé qui tente un refresh voit sa famille révoquée.
 - Message de login unique « Identifiants invalides » pour email inconnu, mauvais mot de passe, compte désactivé ou verrouillé (un hash factice est comparé si l'email est inconnu, pour un temps de réponse comparable).
 - Verrouillage après 5 échecs (`vvs.auth.max-failed-attempts`) : 5 min, puis +5 min par échec supplémentaire, plafonné à 1 h.
-- Limitation de débit du login : 20 requêtes par IP et 10 par identifiant par minute (`vvs.rate-limit.*`).
+- Limitation de débit du login : 20 requêtes par poste (adresse `X-Real-IP` posée par nginx) et 10 par identifiant par minute (`vvs.rate-limit.*`).
 - `/refresh` et `/logout` vérifient l'en-tête `Origin` (liste `CORS_ALLOWED_ORIGINS`) ; une origine étrangère reçoit 403.
 - Mots de passe : Argon2id pour les nouveaux, les anciens hashs bcrypt restent vérifiables.
 - Toute route hors `PUBLIC_ROUTES` exige un jeton (`anyRequest().authenticated()`).
@@ -122,3 +122,8 @@ Frontend, cacher un bouton et garder une route :
 - `PUBLIC_ROUTES` dans `SecurityConfig` contient aussi `/api/v1/auth/register` et `/api/v1/auth/forgot-password`, alors qu'aucun contrôleur ne les expose : à nettoyer ou à justifier.
 - **Mot de passe provisoire** (`passwordChangeRequired = true`, premier administrateur SYS-05) : le jeton et `/me` ne portent **aucune permission** tant que le mot de passe n'est pas changé (seules `/me`, `/password`, `/refresh`, `/logout` répondent). L'interface redirige vers `/password` (`authGuard`, `passwordChangeGuard`, page `features/auth/pages/password-change-page`) ; `AuthService.changePassword` enchaîne `POST /password` puis `/refresh` pour retrouver les droits du rôle. Un ticket qui ajoute un écran n'a rien à faire de plus.
 - Le jeton d'accès porte les claims `roles` et `permissions` : après un changement de rôle par l'administrateur, l'ancien jeton garde ses droits jusqu'à son expiration (15 min). Seul `/me` relit le rôle en base.
+
+## Mise à jour du 22/12/2026 (avant la mise en production)
+
+- Changer son mot de passe ferme les **autres** sessions du compte et garde la session en cours (`AuthService.logoutOtherSessions`).
+- La limite de débit s’applique aussi à une adresse de connexion encodée (`LoginRateLimitFilter`).

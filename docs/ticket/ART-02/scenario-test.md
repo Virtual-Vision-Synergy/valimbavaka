@@ -100,10 +100,10 @@ Backend (`valimbavaka-core/src/test/java/org/vvs/valimbavaka/feature/article/`) 
 
 | # | Étape | Résultat attendu | Statut |
 |---|---|---|---|
-| R1 | Connecté en administrateur, ouvrir `/articles/<id d'un article réel>/edit`, changer le seuil, enregistrer, rouvrir la fiche | le seuil modifié est pré-rempli ; une ligne `UPDATE` apparaît dans `/journal` | 🧪 |
-| R2 | Dans `/articles`, cliquer sur « Nouvel article », créer un produit fini | la maquette adaptée s'ouvre (aperçu en caisse mis à jour pendant la saisie ; code attribué après enregistrement) ; l'article existe via `GET /api/v1/articles` | 🧪 |
-| R3 | Connecté en vendeuse, ouvrir `/articles` puis un détail | ni « Nouvel article » ni « Modifier » ; `/articles/<id>/edit` saisi à la main redirige | 🧪 |
-| R4 | Couper le serveur, ouvrir `/articles/<id>/edit` | message d'erreur, bouton « Enregistrer » désactivé | 🧪 |
+| R1 | Connecté en administrateur, ouvrir `/articles/<id d'un article réel>/edit`, changer le seuil, enregistrer, rouvrir la fiche | le seuil modifié est pré-rempli ; une ligne `UPDATE` apparaît dans `/journal` | ✅ recette |
+| R2 | Dans `/articles`, cliquer sur « Nouvel article », créer un produit fini | la maquette adaptée s'ouvre (aperçu en caisse mis à jour pendant la saisie ; code attribué après enregistrement) ; l'article existe via `GET /api/v1/articles` | ✅ recette |
+| R3 | Connecté en vendeuse, ouvrir `/articles` puis un détail | ni « Nouvel article » ni « Modifier » ; `/articles/<id>/edit` saisi à la main redirige | ✅ recette |
+| R4 | Couper le serveur, ouvrir `/articles/<id>/edit` | message d'erreur, bouton « Enregistrer » désactivé | ✅ recette |
 
 ## Résultat de l'exécution
 
@@ -111,4 +111,18 @@ Backend (`valimbavaka-core/src/test/java/org/vvs/valimbavaka/feature/article/`) 
 - Environnement : à lancer par la CI GitHub ou en local (`cd valimbavaka-ui && npx ng test --watch=false`).
 - Tests lancés : aucun. Statuts laissés à ☐ ; à passer en ✅ auto une fois la CI verte.
 - Anomalies ouvertes : aucun écart constaté. Corrigé par ce ticket : une fiche illisible pouvait être enregistrée (voir cas 1g). Reste à traiter ailleurs : liste et détail encore sur données de démonstration (ART-05, ART-06).
-- Étapes 🧪 restantes : 4 (R1 à R4).
+- Étapes 🧪 restantes : 0, voir « Recette du 22/12/2026 ».
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Changer la gamme de 2 produits finis depuis la liste | gamme enregistrée, aucune erreur ; une matière première est refusée (comportement documenté) | ✅ recette |
+| R1, seuil modifié puis fiche rouverte | valeur relue, ligne de modification au journal | ✅ recette |
+| R2, créer un produit fini à l’écran | aperçu en caisse à jour, code attribué à l’enregistrement | ✅ recette |
+| R3, vendeuse | ni création ni modification ; l’adresse d’édition redirige | ✅ recette |
+| R4, serveur coupé | « Le serveur est injoignable », enregistrement impossible | ✅ recette |
+
+Aucune étape restante.

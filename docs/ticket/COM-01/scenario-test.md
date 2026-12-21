@@ -1,6 +1,6 @@
 # Scénarios de test — COM-01 · Règles de commission par canal
 
-Statut : ✅ tests automatiques verts en CI, recette 🧪 à passer · Ticket : [#85](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/85) · [description](description.md) · [guide](guide.md)
+Statut : ✅ tests automatiques verts en CI, recette passée le 22/12/2026 · Ticket : [#85](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/85) · [description](description.md) · [guide](guide.md)
 
 Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT nommé `sut`, Arrange / Act / Assert, Testcontainers PostgreSQL ; tests frontend Vitest sur le comportement visible.
 
@@ -75,11 +75,11 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 
 | Étape | Résultat attendu | Statut |
 |---|---|---|
-| Administrateur : menu Administration › Règles de commission, créer « Boutique standard », Boutique, 3 %, Chiffre d'affaires | règle listée, active, ligne au journal | 🧪 |
-| Créer une 2ᵉ règle sur Boutique | message « déjà une règle de commission active » | 🧪 |
-| Désactiver puis réactiver la règle (dialogue de confirmation) | statut mis à jour, journal | 🧪 |
-| Vendeuse : l'entrée de menu n'apparaît pas, `/commissions/rules` redirige (guard) | pas d'accès | 🧪 |
-| Mobile (≤ 640 px) : formulaire sur une colonne | lisible | 🧪 |
+| Administrateur : menu Administration › Règles de commission, créer « Boutique standard », Boutique, 3 %, Chiffre d'affaires | règle listée, active, ligne au journal | ✅ recette |
+| Créer une 2ᵉ règle sur Boutique | message « déjà une règle de commission active » | ✅ recette |
+| Désactiver puis réactiver la règle (dialogue de confirmation) | statut mis à jour, journal | ✅ recette |
+| Vendeuse : l'entrée de menu n'apparaît pas, `/commissions/rules` redirige (guard) | pas d'accès | ✅ recette |
+| Mobile (≤ 640 px) : formulaire sur une colonne | lisible | ✅ recette |
 
 ## Compléments du 21/12/2026 (décision client)
 
@@ -99,5 +99,20 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 - Date : 2026-11-08.
 - Environnement : CI GitHub sur `feature/COM-01-regles-commission-canal` (commit `78608d2`) : `ci.yml` vert (backend `mvn verify` : 288 tests unitaires + 256 tests d'intégration, dont `CommissionRuleServiceImplTest` 12, `CommissionRateResolverImplTest` 6, `CommissionRuleSecurityIT` 14 ; frontend `ng test` : 321 tests, dont 19 pour les règles de commission et `menu.spec.ts` 4) ; `conventions.yml` vert (Spotless, Checkstyle, Prettier, ESLint, gitleaks).
 - Anomalies ouvertes : aucune à ce stade.
-- Étapes 🧪 restantes : 5.
+- Étapes 🧪 restantes : 0, voir « Recette du 22/12/2026 ».
 - Compléments du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Règle Boutique à 8 %, puis vente de 10 000 Ar | commission de 800 Ar | ✅ recette |
+| Nouvelle règle sur un canal | listée, active, au journal | ✅ recette |
+| 2ᵉ règle sur le même canal | refus : le canal a déjà une règle active | ✅ recette |
+| Désactiver puis réactiver | statut à jour | ✅ recette |
+| Vendeuse | l’adresse redirige, pas d’entrée de menu | ✅ recette |
+| Écran de 390 px | aucun débordement | ✅ recette |
+
+Aucune étape restante.

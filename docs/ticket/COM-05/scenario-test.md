@@ -82,12 +82,12 @@ Critère : « Les actions Recalculer et Exporter confirment leur exécution. »
 
 | Étape | Résultat attendu | Statut |
 |---|---|---|
-| Admin : changer le taux d'une vendeuse (ou créer une règle de canal), puis Commissions calculées › « Recalculer », confirmer | message chiffré ; montants du mois mis à jour avec le taux le plus précis ; ligne « recalculée » au journal | 🧪 |
-| Admin : valider une vendeuse (COM-03), changer son taux, « Recalculer » | ses commissions validées restent identiques et sont comptées « laissée(s) telle(s) quelle(s) » | 🧪 |
-| Admin : « Recalculer » deux fois de suite | 2e message : 0 mise à jour | 🧪 |
-| Admin : « Exporter en Excel » et « Exporter en PDF » sur un mois | fichiers téléchargés, notification de confirmation, totaux conformes à l'écran | 🧪 |
-| Vendeuse : Mes commissions › « Exporter mon relevé » et « Relevé en PDF » | uniquement ses commissions du mois affiché ; notification de confirmation | 🧪 |
-| Vendeuse : vérifier l'absence du bouton « Recalculer » et l'appel direct `POST /commissions/recalculation` | bouton absent ; 403 | 🧪 |
+| Admin : changer le taux d'une vendeuse (ou créer une règle de canal), puis Commissions calculées › « Recalculer », confirmer | message chiffré ; montants du mois mis à jour avec le taux le plus précis ; ligne « recalculée » au journal | ✅ recette |
+| Admin : valider une vendeuse (COM-03), changer son taux, « Recalculer » | ses commissions validées restent identiques et sont comptées « laissée(s) telle(s) quelle(s) » | ✅ recette |
+| Admin : « Recalculer » deux fois de suite | 2e message : 0 mise à jour | ✅ recette |
+| Admin : « Exporter en Excel » et « Exporter en PDF » sur un mois | fichiers téléchargés, notification de confirmation, totaux conformes à l'écran | ✅ recette |
+| Vendeuse : Mes commissions › « Exporter mon relevé » et « Relevé en PDF » | uniquement ses commissions du mois affiché ; notification de confirmation | ✅ recette |
+| Vendeuse : vérifier l'absence du bouton « Recalculer » et l'appel direct `POST /commissions/recalculation` | bouton absent ; 403 | ✅ recette |
 | Accessibilité : boutons d'action, dialogue de confirmation au clavier | libellés lus, focus visible, Échap ferme le dialogue | 🧪 |
 
 ## Compléments du 21/12/2026 (décision client)
@@ -108,5 +108,20 @@ Critère : « Les actions Recalculer et Exporter confirment leur exécution. »
 - Date : 11/11/2026.
 - Environnement : CI GitHub sur la branche `feature/COM-05-recalcul-export-commissions` (commit `110e8945`) : « CI » (backend Spring Boot : 935 tests au dernier relevé détaillé, dont 8 `CommissionRecalculationServiceImplTest`, 12 `CommissionRecalculationIT`, 12 `CommissionExportIT` et 4 tests ajoutés à `CommissionTest` ; frontend Angular : 134 fichiers de test), « Convention VVS » (Spotless, Checkstyle, Prettier, ESLint, migrations) et « Qodana for JVM » : tous verts, 0 annotation Qodana.
 - Anomalies ouvertes : aucune connue.
-- Étapes 🧪 restantes : 7 (recette manuelle ci-dessus).
+- Étapes 🧪 restantes : 1, voir « Recette du 22/12/2026 ».
 - Compléments du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Recalculer après un changement de taux | les jours précédents ne changent pas | ✅ recette |
+| Commissions validées | 5 laissées telles quelles, montants identiques | ✅ recette |
+| Recalculer deux fois | 2ᵉ passage : 0 mise à jour | ✅ recette |
+| Exports de paie et relevé de la vendeuse | téléchargés, sans commission annulée, en français | ✅ recette |
+| Vendeuse | pas de bouton ; appel direct refusé (403) | ✅ recette |
+| Échap dans la confirmation | ferme le dialogue | ✅ recette |
+
+Non vérifié : Lecteur d’écran non essayé.

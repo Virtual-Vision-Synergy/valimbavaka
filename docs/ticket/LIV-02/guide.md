@@ -89,3 +89,7 @@ const todo = computed(() => (round.value()?.stops ?? []).filter((stop) => isPend
 - **Plus de 100 arrêts** : une seule page (100) est lue. Largement au-delà d'une tournée réelle ; pagination à ajouter si besoin.
 - Jour pris sur l'horloge du téléphone (fuseau forcé à Antananarivo) : un téléphone dont la **date** est fausse lit la tournée d'un autre jour.
 - PR empilée sur LIV-01 (`feature/LIV-01-creation-commande-a-livrer`) : à merger après elle.
+
+## Mise à jour du 22/12/2026 (avant la mise en production)
+
+- Une lecture en échec affiche « Réessayer » au lieu de figer la page (`shared/utils/loaded-value.ts`, à utiliser dans tout nouvel écran).

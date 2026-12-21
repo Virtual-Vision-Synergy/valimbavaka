@@ -1,6 +1,6 @@
 # Scénarios de test — LIV-02 · Consultation de la tournée du jour
 
-Statut : ✅ tests automatiques exécutés (CI verte), recette 🧪 à passer · Ticket : [#47](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/47) · [description](description.md) · [guide](guide.md)
+Statut : ✅ tests automatiques exécutés (CI verte), recette passée le 22/12/2026 · Ticket : [#47](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/47) · [description](description.md) · [guide](guide.md)
 
 Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT nommé `sut`, Arrange / Act / Assert, Testcontainers PostgreSQL ; tests frontend Vitest sur le comportement visible.
 
@@ -53,7 +53,7 @@ Endpoint lu : `GET /api/v1/deliveries` (écrit par LIV-01, permission `deliverie
 | Minuit | 22:30 UTC le 08/11 | jour de tournée 2026-11-09 (Antananarivo, UTC+3) | `delivery-mapping.spec.ts` (« donne le jour d'Antananarivo… », LIV-01) | ✅ auto (CI de LIV-01) |
 | Plus de 100 arrêts | 101 commandes un même jour | seule la 1ʳᵉ page (100 arrêts) est lue : limite connue, voir guide | — | ⏭ hors périmètre (pas de pagination sur l'écran mobile) |
 | Commande annulée | `CANCELLED` à l'arrêt 2 | n'apparaît pas ; les numéros d'arrêt ne sont pas renumérotés (1 puis 3) | `delivery-mapping.spec.ts` (« range la tournée du livreur par arrêt… ») | ✅ auto |
-| Hors ligne | réseau coupé à l'ouverture | état d'erreur avec « Réessayer » (`ListState`) ; la tournée n'est pas mise en cache (LIV-08) | — | 🧪 recette |
+| Hors ligne | réseau coupé à l'ouverture | état d'erreur avec « Réessayer » (`ListState`) ; la tournée n'est pas mise en cache (LIV-08) | — | ✅ recette |
 | Accessibilité | tournée de 3 arrêts | aucune violation axe (WCAG 2.2 AA, hors contraste) | `driver-round-page.spec.ts` (« n'a aucune violation d'accessibilité détectable ») | ✅ auto |
 
 ## Complément du 21/12/2026 : rechargement et adresse directe
@@ -77,10 +77,10 @@ Endpoint lu : `GET /api/v1/deliveries` (écrit par LIV-01, permission `deliverie
 
 | # | Étape | Résultat attendu | Statut |
 |---|---|---|---|
-| R1 | Vendeuse : créer 2 commandes pour aujourd'hui pour le livreur Tojo ; se connecter en Tojo sur un téléphone | `/round` affiche « Tournée Tojo N. », le 1ᵉʳ arrêt avec client, adresse, téléphone, montant ; le 2ᵉ dans « Ensuite » | 🧪 |
-| R2 | Toucher « Appeler » puis le numéro de l'arrêt suivant | le téléphone propose d'appeler le bon numéro | 🧪 |
-| R3 | Couper le réseau puis rouvrir `/round` | message d'erreur et « Réessayer » ; au retour du réseau, la tournée se charge | 🧪 |
-| R4 | Marquer un arrêt « Livrée » puis recharger la page | l'arrêt redevient « à faire » : le marquage est encore simulé (LIV-03) | 🧪 |
+| R1 | Vendeuse : créer 2 commandes pour aujourd'hui pour le livreur Tojo ; se connecter en Tojo sur un téléphone | `/round` affiche « Tournée Tojo N. », le 1ᵉʳ arrêt avec client, adresse, téléphone, montant ; le 2ᵉ dans « Ensuite » | ✅ recette |
+| R2 | Toucher « Appeler » puis le numéro de l'arrêt suivant | le téléphone propose d'appeler le bon numéro | ✅ recette |
+| R3 | Couper le réseau puis rouvrir `/round` | message d'erreur et « Réessayer » ; au retour du réseau, la tournée se charge | ✅ recette |
+| R4 | Marquer un arrêt « Livrée » puis recharger la page | l'arrêt redevient « à faire » : le marquage est encore simulé (LIV-03) | ✅ recette |
 
 ## Résultat de l'exécution
 
@@ -88,5 +88,19 @@ Endpoint lu : `GET /api/v1/deliveries` (écrit par LIV-01, permission `deliverie
 - Environnement : CI GitHub lancée à la main sur la branche (`ci.yml` et `conventions.yml`, commit `254a538`)
 - Résultat : vert. Backend `mvn verify` : 394 tests, 0 échec (dont `DeliveryDriverRoundIT` 4/4, `DeliveryOrderIT` 22/22) ; frontend `ng test` : 407 tests, 68 fichiers, 0 échec (dont `driver-round-page.spec.ts` 4/4, `delivery-mapping.spec.ts` 7/7) ; Spotless, Checkstyle, Prettier, ESLint, gitleaks verts. Qodana tourne seulement sur la PR : à vérifier à son ouverture
 - Anomalies ouvertes : aucune
-- Étapes 🧪 restantes : 4 (R1 à R4)
+- Étapes 🧪 restantes : 0, voir « Recette du 22/12/2026 ».
 - Complément du 21/12/2026 (L1 à L4) : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Recharger l’historique et le profil | la page reste ouverte | ✅ recette |
+| R1, 2 commandes créées par la vendeuse | prochain arrêt avec adresse, téléphone et montant ; le second dans « Ensuite » | ✅ recette |
+| R2, appeler | les liens portent le bon numéro pour chaque arrêt | ✅ recette |
+| R3, panne réseau | « Réessayer », puis la tournée revient | ✅ recette |
+| R4, livrer puis recharger | l’arrêt reste livré : le marquage est réel depuis LIV-03, l’attendu d’origine est dépassé | ✅ recette |
+
+Non vérifié : L’ouverture du clavier d’appel dépend du téléphone.

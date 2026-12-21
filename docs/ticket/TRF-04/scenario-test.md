@@ -50,17 +50,17 @@ Endpoint en lecture seule : pas de corps (pas de mass assignment possible), pas 
 | Pas de N+1 sur les articles | bon de 2 lignes | une seule lecture des articles (`ArticleService.getArticlesByIds([OIL, SOAP])`) et une des emplacements | `TransferSheetTest.toRDto_severalLines_readsAllTheArticlesOnce` | ✅ auto |
 | Emplacement désactivé depuis | origine absente des emplacements actifs | identifiant gardé, libellé `null` ; l'écran affiche « Emplacement désactivé » ; note absente → pas de bloc « Note » | `TransferSheetTest.toRDto_locationDeactivatedSince_keepsTheIdentifierWithoutLabel`, `transfer-detail.spec.ts` (« should name a deactivated location and leave out an empty note ») | ✅ auto |
 | Article introuvable (intégrité) | ligne dont l'article n'est pas renvoyé | `IllegalStateException` (500) plutôt qu'une ligne vide ; impossible en base (clé étrangère `transfer_lines.article_id`) | `TransferSheetTest.toRDto_articleMissing_failsInsteadOfShowingAnEmptyLine` | ✅ auto |
-| Bon de 100 lignes (maximum TRF-03) | retour de 100 articles | toutes les lignes renvoyées et affichées (plus de résumé « + n autres lignes ») ; le panneau défile | — | 🧪 |
+| Bon de 100 lignes (maximum TRF-03) | retour de 100 articles | toutes les lignes renvoyées et affichées (plus de résumé « + n autres lignes ») ; le panneau défile | — | ✅ recette |
 | Accessibilité | détail chargé | aucune violation axe (WCAG 2.2 AA, hors contraste) ; liste des lignes nommée « 2 article(s) transféré(s) » | `transfer-detail.spec.ts` (« should have no detectable accessibility violation once loaded ») | ✅ auto |
 | Dates et fuseau | `createdAt` `2026-10-19T16:05:00Z` | affiché dans le fuseau du navigateur (`WhenPipe`) ; attribut `datetime` = valeur du serveur | `transfer-detail.spec.ts` (« should show the reference, status… ») | ✅ auto |
-| Hors ligne | ouverture du détail sans réseau | lecture seule, hors file d'attente : état d'erreur avec « Réessayer » | — | 🧪 |
+| Hors ligne | ouverture du détail sans réseau | lecture seule, hors file d'attente : état d'erreur avec « Réessayer » | — | ✅ recette |
 
 ## Complément du 21/12/2026 : impression du bon
 
 | # | Quand | Résultat attendu | Test auto | OK |
 |---|---|---|---|---|
 | I1 | Clic sur « Imprimer le bon » | `window.print` ; seul le bon est imprimé, sans boutons | `transfer-detail.spec.ts` « should print the transfer alone, without its buttons » | ✅ auto |
-| I2 | Bon de plus de 40 lignes, aperçu avant impression | toutes les lignes, sur plusieurs pages | manuel | 🧪 recette |
+| I2 | Bon de plus de 40 lignes, aperçu avant impression | toutes les lignes, sur plusieurs pages | manuel | ✅ recette |
 
 ## Tests existants
 
@@ -71,11 +71,11 @@ Endpoint en lecture seule : pas de corps (pas de mass assignment possible), pas 
 
 | Étape | Attendu | Statut |
 |---|---|---|
-| Administrateur : saisir un retour de 2 articles avec une note, puis cliquer sur son numéro dans `/transfers` | le panneau affiche numéro, statut « Retour », trajet, date à l'heure locale, émetteur, note, puis chaque article (nom, code) avec sa quantité et son unité (u., kg, L) dans l'ordre saisi | 🧪 |
-| Cliquer successivement sur deux numéros | le panneau change de bon ; le numéro sélectionné est mis en évidence | 🧪 |
-| « Créer un retour » dans le panneau | ouvre `/transfers/return` | 🧪 |
-| Bon de nombreuses lignes (≥ 20) | toutes les lignes visibles en faisant défiler le panneau | 🧪 |
-| Couper le réseau puis cliquer sur un numéro | état d'erreur avec « Réessayer » ; au retour du réseau, « Réessayer » charge le bon | 🧪 |
+| Administrateur : saisir un retour de 2 articles avec une note, puis cliquer sur son numéro dans `/transfers` | le panneau affiche numéro, statut « Retour », trajet, date à l'heure locale, émetteur, note, puis chaque article (nom, code) avec sa quantité et son unité (u., kg, L) dans l'ordre saisi | ✅ recette |
+| Cliquer successivement sur deux numéros | le panneau change de bon ; le numéro sélectionné est mis en évidence | ✅ recette |
+| « Créer un retour » dans le panneau | ouvre `/transfers/return` | ✅ recette |
+| Bon de nombreuses lignes (≥ 20) | toutes les lignes visibles en faisant défiler le panneau | ✅ recette |
+| Couper le réseau puis cliquer sur un numéro | état d'erreur avec « Réessayer » ; au retour du réseau, « Réessayer » charge le bon | ✅ recette |
 
 ## Résultat de l'exécution
 
@@ -84,5 +84,19 @@ Endpoint en lecture seule : pas de corps (pas de mass assignment possible), pas 
 - Frontend : 65 fichiers, 395 tests, 0 échec ; dont `transfer-detail.spec.ts` 6, `transfer-list-page.spec.ts` 8 (1 ajouté), `transfer-service.spec.ts` 4 (1 ajouté).
 - Passages précédents : formatage Spotless de deux chaînes `stream()` ; `TransferServiceImplTest.getTransfer_existingTransfer_returnsItsSheet` en échec (le service passait par `Optional.map`, un résultat `null` du simulacre devenait un 404) ; `transfer-detail.spec.ts` « should offer to retry… » en échec : **défaut réel** du composant, qui lisait `value()` d'une ressource en erreur (exception Angular) au lieu d'afficher l'état d'erreur. Tous corrigés (`fix(transfer)`, `fix(transfers)`).
 - Anomalies ouvertes : aucune.
-- Étapes 🧪 restantes : 5 (+ 2 cas limites 🧪).
+- Étapes 🧪 restantes : 0, voir « Recette du 22/12/2026 ».
 - Complément du 21/12/2026 (I1) : test écrit, exécutés en CI le 21/12/2026 : tout est vert (PR #256) ; I2 à passer en recette.
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Imprimer le bon | impression lancée | ✅ recette |
+| Retour de 2 articles avec note | numéro, trajet, émetteur, note et articles dans l’ordre saisi | ✅ recette |
+| Bon de 100 lignes | 100 lignes à l’écran ; impression PDF A4 : 7 pages, 100 lignes | ✅ recette |
+| Changer de bon, créer un retour depuis le panneau | conforme | ✅ recette |
+| Panne réseau sur le détail | « Réessayer », puis le bon revient | ✅ recette |
+
+Aucune étape restante.

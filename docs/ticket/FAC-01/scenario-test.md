@@ -72,10 +72,10 @@ Il n'y a **aucun endpoint d'écriture** : la facture n'est jamais créée par un
 
 | Étape | Résultat attendu | Statut |
 |---|---|---|
-| Encaisser une vente au poste (`/pos`), puis ouvrir `/sales` et cliquer « Voir » | la facture `FAC-aaaa-nnnn` s'affiche avec la date, les articles, le règlement et le total ; le numéro suit celui de la facture précédente | 🧪 recette |
-| Imprimer (bouton « Imprimer ») | la facture seule est imprimée (fond blanc), numéro compris | 🧪 recette |
-| Se connecter en vendeuse et ouvrir la facture d'une vente d'une collègue (`/sales?sale=VTE-nnnn`) | aperçu « À émettre » avec la note (pas de fuite de la facture) | 🧪 recette |
-| Marquer une commande « livrée » (`/round`) puis ouvrir sa vente | la facture existe, sans vendeuse, règlement « À la livraison » | 🧪 recette |
+| Encaisser une vente au poste (`/pos`), puis ouvrir `/sales` et cliquer « Voir » | la facture `FAC-aaaa-nnnn` s'affiche avec la date, les articles, le règlement et le total ; le numéro suit celui de la facture précédente | ✅ recette |
+| Imprimer (bouton « Imprimer ») | la facture seule est imprimée (fond blanc), numéro compris | ✅ recette |
+| Se connecter en vendeuse et ouvrir la facture d'une vente d'une collègue (`/sales?sale=VTE-nnnn`) | aperçu « À émettre » avec la note (pas de fuite de la facture) | ✅ recette |
+| Marquer une commande « livrée » (`/round`) puis ouvrir sa vente | la facture existe, sans vendeuse, règlement « À la livraison » | ✅ recette |
 
 
 
@@ -84,5 +84,19 @@ Il n'y a **aucun endpoint d'écriture** : la facture n'est jamais créée par un
 - Date : 2026-11-11, CI GitHub sur le commit `153f442` : `ci.yml` (Backend Spring Boot avec Testcontainers, Frontend Angular), `conventions.yml` (Spotless, Checkstyle, Prettier, ESLint, gitleaks, migrations) et `qodana_code_quality.yml` tous verts ; Qodana for JVM : 0 annotation.
 - Environnement : CI GitHub (Java 21, PostgreSQL Testcontainers, Node). Rien n'a été lancé en local (Maven Central inaccessible dans l'environnement de rédaction).
 - Anomalies ouvertes : aucune. Écarts connus et pris comme hypothèses (voir « Points d'attention » du [guide](guide.md)) : les ventes antérieures à FAC-01 n'ont pas de facture (aperçu à l'écran) ; une vente annulée à chaud garde sa facture `VALIDATED` jusqu'à FAC-04.
-- Étapes 🧪 restantes : 5 (4 de la recette manuelle + le changement d'année).
+- Étapes 🧪 restantes : 1, voir « Recette du 22/12/2026 ».
 - Corrections du 21/12/2026 : tests écrits, **non exécutés** en local (consigne n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256)
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| NIF non renseigné | aucune ligne NIF à l’écran ni sur le PDF | ✅ recette |
+| Vente au poste puis « Voir » | facture numérotée | ✅ recette |
+| Imprimer | la facture seule, menu masqué | ✅ recette |
+| Vendeuse sur la vente d’une collègue | facture non visible | ✅ recette |
+| Commande livrée | facture créée, règlement « À la livraison » | ✅ recette |
+
+Non vérifié : Changement d’année : à voir le premier jour ouvert de 2027.

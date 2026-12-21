@@ -75,9 +75,9 @@ Règle appliquée (**décision PO du 07/11/2026**) : la commission la plus préc
 
 | Étape | Résultat attendu | Statut |
 |---|---|---|
-| Admin : créer une règle Facebook 5 % (COM-01), encaisser au poste une vente Facebook de 64 000 Ar pour Miora, ouvrir Administration › Commissions calculées | ligne VTE-… · Miora · 64 000 Ar CA · 5 % Règle du canal · 3 200 Ar | 🧪 |
-| Vendeuse : enregistrer une prestation d'un service à taux propre | ligne PRE-… avec « Service salon » et le taux du service | 🧪 |
-| Changer de mois dans la liste | la liste se recharge, état vide si aucun calcul | 🧪 |
+| Admin : créer une règle Facebook 5 % (COM-01), encaisser au poste une vente Facebook de 64 000 Ar pour Miora, ouvrir Administration › Commissions calculées | ligne VTE-… · Miora · 64 000 Ar CA · 5 % Règle du canal · 3 200 Ar | ✅ recette |
+| Vendeuse : enregistrer une prestation d'un service à taux propre | ligne PRE-… avec « Service salon » et le taux du service | ✅ recette |
+| Changer de mois dans la liste | la liste se recharge, état vide si aucun calcul | ✅ recette |
 | Accessibilité de la page (lecteur d'écran, contraste) : la page n'est pas dans `demo-pages.a11y.spec.ts` | libellé du sélecteur de mois lu, tableau navigable | 🧪 |
 
 ## Compléments du 21/12/2026 (décision client)
@@ -99,3 +99,16 @@ Règle appliquée (**décision PO du 07/11/2026**) : la commission la plus préc
 - Environnement : CI GitHub : `ci.yml` vert (backend 754 tests, 0 échec ; frontend 122 fichiers de test, tous réussis), `conventions.yml` vert (Spotless, Checkstyle, Prettier, ESLint, gitleaks), `qodana_code_quality.yml` vert, 0 annotation sur « Qodana for JVM ».
 - Anomalies ouvertes : aucune connue. Les lignes 🔍 (code) et 🧪 (recette Njara) restent à confirmer à la main.
 - Compléments du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Base « marge » | calcul fait avec le dernier coût d’achat reçu : 1 100 Ar | ✅ recette |
+| Vente Facebook | ligne avec base, taux et origine du taux | ✅ recette |
+| Prestation à taux propre | ligne PRE avec le taux du service | ✅ recette |
+| Mois sans calcul | état vide | ✅ recette |
+
+Non vérifié : Lecteur d’écran et contraste non essayés.

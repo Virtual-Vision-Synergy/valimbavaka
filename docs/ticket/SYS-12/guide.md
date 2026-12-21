@@ -14,9 +14,9 @@ Aucun nouvel endpoint : le filtre s'applique à toutes les écritures authentifi
 
 | Situation | Réponse |
 |---|---|
-| Première requête avec la clé | traitée normalement ; réponse mémorisée si le statut est < 500 et différent de 401 / 403 |
+| Première requête avec la clé | traitée normalement ; réponse mémorisée si le statut est < 400 ; un refus libère la clé, « Renvoyer » rejoue donc vraiment la saisie |
 | Rejeu, même méthode, même chemin, même corps | même statut et même corps, en-tête `Idempotency-Replayed: true`, aucune écriture, aucune ligne de journal |
-| Même clé pendant le traitement | 409 `CONFLICT` « Requête en cours de traitement. » |
+| Même clé pendant le traitement | 409 `REQUEST_IN_PROGRESS` « Requête en cours de traitement. » : l’outbox réessaie, elle ne classe pas la saisie en refus |
 | Même clé, autre méthode ou autre chemin | 422 `VALIDATION_FAILED` « Idempotency-Key déjà utilisée pour une autre requête. » |
 | **Même clé, même chemin, corps différent (nouveau)** | 422 `VALIDATION_FAILED` « Idempotency-Key déjà utilisée avec un contenu différent. » |
 | Clé qui n'est pas un UUID | 400 `MALFORMED_REQUEST` |

@@ -36,7 +36,7 @@ Aucun nouvel endpoint : l'écran utilise `GET /api/v1/sales/form` et `POST /api/
 | Cas | Exemple | Résultat attendu | Test auto | OK |
 |---|---|---|---|---|
 | Totaux jamais envoyés | corps de `POST /api/v1/sales` | ni prix, ni remise, ni total : le serveur recalcule | `pos-mapping.spec.ts` « envoie canal, vendeuse, règlement et quantités sans aucun prix » (VTE-01) | ✅ auto |
-| Refus du serveur | 409 journée non ouverte | toast « Vente refusée : … », ticket et totaux conservés | — (🧪 recette R3) | 🧪 |
+| Refus du serveur | 409 journée non ouverte | toast « Vente refusée : … », ticket et totaux conservés | — (🧪 recette R3) | ✅ recette |
 
 ## Cas limites et hors ligne
 
@@ -57,10 +57,10 @@ Aucun nouvel endpoint : l'écran utilise `GET /api/v1/sales/form` et `POST /api/
 
 | # | Parcours | Attendu | OK |
 |---|---|---|---|
-| R1 | Vendeuse, `/pos` : toucher 3 articles du catalogue, puis +/− sur une ligne | Sous-total, remise et net à payer changent à chaque touche, sans délai ni rechargement ; bouton « Encaisser … » au même montant | 🧪 |
-| R2 | Espèces : taper 60 000 au pavé pour un net de 58 300 | Rendu 1 700 Ar ; en tapant 50 000 : « Manque 8 300 Ar » et bouton Encaisser désactivé | 🧪 |
-| R3 | Journée non ouverte : encaisser | Toast « Vente refusée : … », ticket et totaux conservés | 🧪 |
-| R4 | Modifier le prix d'un article (`/articles`) pendant que le poste est ouvert, puis l'encaisser | Toast d'avertissement avec le net du serveur ; recharger le poste pour reprendre les nouveaux prix | 🧪 |
+| R1 | Vendeuse, `/pos` : toucher 3 articles du catalogue, puis +/− sur une ligne | Sous-total, remise et net à payer changent à chaque touche, sans délai ni rechargement ; bouton « Encaisser … » au même montant | ✅ recette |
+| R2 | Espèces : taper 60 000 au pavé pour un net de 58 300 | Rendu 1 700 Ar ; en tapant 50 000 : « Manque 8 300 Ar » et bouton Encaisser désactivé | ✅ recette |
+| R3 | Journée non ouverte : encaisser | Toast « Vente refusée : … », ticket et totaux conservés | ✅ recette |
+| R4 | Modifier le prix d'un article (`/articles`) pendant que le poste est ouvert, puis l'encaisser | Toast d'avertissement avec le net du serveur ; recharger le poste pour reprendre les nouveaux prix | ✅ recette |
 | R5 | NVDA / VoiceOver : ajouter un article | Annonce du nom, de la quantité et du net à payer | 🧪 |
 
 ## Ajouts du 21/12/2026
@@ -75,6 +75,20 @@ Aucun nouvel endpoint : l'écran utilise `GET /api/v1/sales/form` et `POST /api/
 
 - Date : 2026-11-08, commit `17b3fca3` de `feature/VTE-02-poste-caisse-calcul-automatique`
 - Environnement : CI GitHub Actions — `ci.yml` vert (Frontend : 109 fichiers de test, dont `pos-pricing.spec.ts` 6, `pos-cart.spec.ts` 7, `pos-ticket.spec.ts` 2, `pos-page.spec.ts` 3 ; Backend : 620 tests, 0 échec), `conventions.yml` vert (Prettier, ESLint, Spotless, Checkstyle, gitleaks), Qodana for JVM vert sans annotation
-- Recette manuelle 🧪 : à passer par Njara après le merge
+- Recette manuelle 🧪 : passée le 22/12/2026, voir plus bas
 - Anomalies ouvertes : aucune connue
 - Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Bouton « Associer une cliente » | retiré | ✅ recette |
+| R1, 3 articles puis + et − | totaux et bouton « Encaisser » à jour à chaque touche | ✅ recette |
+| R2, montant reçu | « Manque » et encaissement bloqué, puis rendu exact | ✅ recette |
+| R3, vente refusée | ticket et totaux conservés | ✅ recette |
+| R4, prix modifié entre-temps | avertissement avec le prix du serveur (21 000 Ar au lieu de 20 000 Ar) | ✅ recette |
+
+Non vérifié : R5 : lecteur d’écran non essayé.
