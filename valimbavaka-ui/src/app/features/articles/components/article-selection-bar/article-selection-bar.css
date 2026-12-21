@@ -1,0 +1,12 @@
+.selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  background: var(--secondary-xlight);
+  color: var(--secondary-strong);
+}
+.clear {
+  margin-left: auto;
+}

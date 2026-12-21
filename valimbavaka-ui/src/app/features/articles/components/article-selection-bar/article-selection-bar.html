@@ -1,0 +1,37 @@
+<div class="selection-bar" role="region" [attr.aria-label]="'articles.selection.label' | translate">
+  <strong>{{ 'articles.selection.count' | translate: { count: selection().size } }}</strong>
+  @if (tooMany()) {
+    <span role="status">{{ 'articles.selection.tooMany' | translate: { max } }}</span>
+  }
+  <button
+    *vvsHasPermission="'articles.export'"
+    class="btn btn-secondary btn-sm"
+    type="button"
+    [disabled]="busy() || tooMany()"
+    (click)="exportSelection()"
+  >
+    {{ 'articles.selection.export' | translate }}
+  </button>
+  <button
+    #rangeButton
+    *vvsHasPermission="'articles.update'"
+    class="btn btn-secondary btn-sm"
+    type="button"
+    [disabled]="busy() || tooMany()"
+    (click)="choosing.set(true)"
+  >
+    {{ 'articles.selection.changeRange' | translate }}
+  </button>
+  <button class="btn btn-ghost btn-sm clear" type="button" (click)="cleared.emit()">
+    {{ 'articles.selection.clear' | translate }}
+  </button>
+</div>
+@if (choosing()) {
+  <vvs-range-change-dialog
+    [ranges]="ranges()"
+    [count]="selection().size"
+    [busy]="busy()"
+    (confirmed)="changeRange($event)"
+    (cancelled)="closeDialog()"
+  />
+}

@@ -11,10 +11,13 @@ import {
   ArticleListQuery,
   ArticleOverviewRDto,
   ArticleRDto,
+  ArticleRangeChangeRDto,
+  ArticleRangeChangeWDto,
   ArticleStatusWDto,
   ArticleWDto,
   ImportConflictMode,
   ProductionUsage,
+  SellableArticleCountRDto,
 } from './article-models';
 
 /**
@@ -38,6 +41,9 @@ export class ArticleService {
     let params = new HttpParams();
     if (query.search) {
       params = params.set('search', query.search);
+    }
+    if (query.ids?.length) {
+      params = params.set('ids', query.ids.join(','));
     }
     return this.http.get(`${this.baseUrl}/exportable/export`, {
       params: withCriteria(params, query),
@@ -75,6 +81,16 @@ export class ArticleService {
   setActive(id: string, active: boolean): Observable<SubmitResult<ArticleRDto>> {
     const body: ArticleStatusWDto = { active };
     return this.outbox.submit<ArticleRDto>('PATCH', `${this.baseUrl}/${id}/status`, body);
+  }
+
+  /** Change la gamme de plusieurs produits finis en une fois, tous ou aucun (ART-05). */
+  changeRange(body: ArticleRangeChangeWDto): Observable<SubmitResult<ArticleRangeChangeRDto>> {
+    return this.outbox.submit<ArticleRangeChangeRDto>('PATCH', `${this.baseUrl}/range`, body);
+  }
+
+  /** Nombre de produits finis actifs, au total et par gamme (PRO-01). */
+  sellableCounts(): Observable<SellableArticleCountRDto> {
+    return this.http.get<SellableArticleCountRDto>(`${this.baseUrl}/sellable-counts`);
   }
 
   /**

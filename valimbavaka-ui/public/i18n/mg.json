@@ -761,7 +761,6 @@
     "subtitle": "Entana {{total}}.",
     "active": "Miasa",
     "inactive": "Tsy miasa",
-    "stockPending": "Hita rehefa misy ny fanaraha-maso tahiry",
     "import": "Hampiditra",
     "importReport": {
       "title": "Tatitra momba ny fampidirana",
@@ -794,9 +793,7 @@
       "searchPlaceholder": "Anarana, kaody, kaody bara…",
       "rangeLabel": "Karazany",
       "allRanges": "Karazany rehetra",
-      "typeLabel": "Sokajin'entana",
-      "lowOnly": "Tahiry ambany",
-      "lowOnlyPending": "Hita rehefa misy ny fanaraha-maso tahiry"
+      "typeLabel": "Sokajin'entana"
     },
     "range": {
       "BOTANIKA": "Botanika",
@@ -836,17 +833,26 @@
       "range": "Karazany",
       "type": "Sokajy",
       "price": "Vidiny",
-      "stock": "Tahiry rehetra",
       "status": "Toe-javatra"
     },
     "selection": {
       "label": "Asa amin'ny voafantina",
       "count": "{{count}} voafantina",
+      "tooMany": "Entana {{max}} farafahabetsany indray mandeha : esory ny sasany.",
       "export": "Hamoaka ny voafantina",
       "changeRange": "Hanova karazany",
       "clear": "Hanala ny fifantenana",
       "all": "Hifantina ny entana ao amin'ny pejy",
       "one": "Hifantina {{name}}"
+    },
+    "rangeChange": {
+      "title": "Hanova ny karazan'ny entana {{count}}",
+      "hint": "Ny entana vita ihany no manana karazany. Raha misy iray tsy azo ovaina, dia tsy misy ovaina.",
+      "label": "Karazany vaovao",
+      "choose": "Hisafidy karazany",
+      "confirm": "Hanova ny karazany",
+      "done": "Voaova ny karazan'ny entana {{updated}}, {{unchanged}} efa tao.",
+      "failed": "Tsy voaova ny karazany : {{reason}}"
     },
     "form": {
       "title": "Entana vaovao",
@@ -887,7 +893,7 @@
       "previewName": "Anaran'ny entana",
       "previewNotSold": "Tsy hita amin'ny kesy ity entana ity.",
       "bulkTitle": "Fampidirana betsaka",
-      "bulkText": "Entana mihoatra ny 10 ? Ampidiro rakitra Excel avy amin'ny modely.",
+      "bulkText": "Entana mihoatra ny 10 ? Ampidiro rakitra CSV avy amin'ny modely.",
       "downloadTemplate": "Haka ny modely",
       "editTitle": "Fanovana ny entana",
       "updated": "Voaova ny entana {{reference}} « {{name}} »",

@@ -52,6 +52,14 @@ describe('ArticleService', () => {
     request.flush(new Blob());
   });
 
+  it("limite l'export aux articles choisis", () => {
+    service.exportList({ ids: ['a1', 'a2'] }).subscribe();
+
+    const request = httpMock.expectOne((req) => req.url === `${ARTICLES_URL}/exportable/export`);
+    expect(request.request.params.get('ids')).toBe('a1,a2');
+    request.flush(new Blob());
+  });
+
   it("n'envoie à l'export que les critères choisis", () => {
     service.exportList({ search: '' }).subscribe();
 
