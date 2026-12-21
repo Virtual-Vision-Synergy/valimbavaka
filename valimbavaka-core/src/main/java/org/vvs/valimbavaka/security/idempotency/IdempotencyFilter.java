@@ -33,8 +33,10 @@ public class IdempotencyFilter extends OncePerRequestFilter {
 
     public static final String KEY_HEADER = "Idempotency-Key";
     static final String REPLAYED_HEADER = "Idempotency-Replayed";
+    /** Code propre au 409 provisoire : la file hors ligne relance, alors qu'un 409 métier est un refus. */
+    static final String IN_PROGRESS = "REQUEST_IN_PROGRESS";
+
     private static final Set<String> WRITE_METHODS = Set.of("POST", "PUT", "PATCH", "DELETE");
-    private static final Set<Integer> NOT_REPLAYABLE = Set.of(401, 403);
 
     private final IdempotencyStore store;
     private final ProblemDetailWriter problemWriter;
@@ -82,7 +84,8 @@ public class IdempotencyFilter extends OncePerRequestFilter {
         try {
             chain.doFilter(request, wrapper);
             int status = wrapper.getStatus();
-            if (status < 500 && !NOT_REPLAYABLE.contains(status)) {
+            // Un refus n'a rien enregistré : seule une réussite est mémorisée, « Renvoyer » rejoue vraiment un refus.
+            if (status < 400) {
                 var body = new String(wrapper.getContentAsByteArray(), StandardCharsets.UTF_8);
                 store.complete(owner.userId(), owner.key(), status, body);
                 done = true;
@@ -100,7 +103,7 @@ public class IdempotencyFilter extends OncePerRequestFilter {
             throws IOException {
         var stored = store.find(owner.userId(), owner.key()).orElse(null);
         if (stored == null || stored.status() == null) { // en cours, ou libérée entre-temps : le client réessaiera
-            reject(request, response, problem(HttpStatus.CONFLICT, "CONFLICT", "Requête en cours de traitement."));
+            reject(request, response, problem(HttpStatus.CONFLICT, IN_PROGRESS, "Requête en cours de traitement."));
         } else if (!stored.request().sameTarget(fingerprint)) {
             reject(request, response, reused("pour une autre requête"));
         } else if (stored.request().differentContent(fingerprint)) {

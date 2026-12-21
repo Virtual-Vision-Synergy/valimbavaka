@@ -2,13 +2,16 @@ package org.vvs.valimbavaka.security.service.impl;
 
 import java.time.Clock;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
 import org.vvs.valimbavaka.core.exception.UnauthorizedException;
 import org.vvs.valimbavaka.security.AuthProperties;
 import org.vvs.valimbavaka.security.AuthenticatedUser;
@@ -39,8 +42,13 @@ public class AuthServiceImpl implements AuthService {
     /** Hash factice calculé une fois avec le même encodeur : temps de réponse comparable si l'email est inconnu. */
     private final String dummyHash;
 
-    public AuthServiceImpl(AuthenticatedUserLoader users, RefreshTokenStore refreshTokens,
-            PasswordEncoder passwordEncoder, TokenIssuer tokens, AuthProperties authProperties, Clock clock) {
+    public AuthServiceImpl(
+            AuthenticatedUserLoader users,
+            RefreshTokenStore refreshTokens,
+            PasswordEncoder passwordEncoder,
+            TokenIssuer tokens,
+            AuthProperties authProperties,
+            Clock clock) {
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.passwordEncoder = passwordEncoder;
@@ -66,13 +74,15 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public TokenPair refresh(String rawRefreshToken) {
-        var stored = refreshTokens.findByHash(tokens.hashOf(rawRefreshToken))
+        var stored = refreshTokens
+                .findByHash(tokens.hashOf(rawRefreshToken))
                 .orElseThrow(() -> new UnauthorizedException(INVALID_SESSION));
         if (stored.revoked()) {
             log.warn("Réutilisation d'un refresh token révoqué : session {} révoquée", stored.familyId());
             throw revokeFamilyAndReject(stored);
         }
-        var user = users.findById(stored.userId()).filter(AuthenticatedUser::enabled)
+        var user = users.findById(stored.userId())
+                .filter(AuthenticatedUser::enabled)
                 .orElseThrow(() -> revokeFamilyAndReject(stored));
         if (!stored.expiresAt().isAfter(clock.instant())) {
             throw new UnauthorizedException(INVALID_SESSION);
@@ -83,13 +93,26 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public void logout(String rawRefreshToken) {
-        refreshTokens.findByHash(tokens.hashOf(rawRefreshToken))
+        refreshTokens
+                .findByHash(tokens.hashOf(rawRefreshToken))
                 .ifPresent(stored -> refreshTokens.revokeFamily(stored.familyId()));
     }
 
     @Override
+    public void logoutOtherSessions(UUID userId, @Nullable String keptRefreshToken) {
+        var keptFamily = Optional.ofNullable(keptRefreshToken)
+                .flatMap(token -> refreshTokens.findByHash(tokens.hashOf(token)))
+                .filter(stored -> stored.userId().equals(userId))
+                .map(StoredRefreshToken::familyId)
+                .orElse(null);
+        refreshTokens.revokeOtherFamilies(userId, keptFamily);
+        log.info("Autres sessions de l'utilisateur {} fermées", userId);
+    }
+
+    @Override
     public AuthenticatedUser currentUser(UUID userId) {
-        return users.findById(userId).filter(AuthenticatedUser::enabled)
+        return users.findById(userId)
+                .filter(AuthenticatedUser::enabled)
                 .orElseThrow(() -> new UnauthorizedException(INVALID_SESSION));
     }
 

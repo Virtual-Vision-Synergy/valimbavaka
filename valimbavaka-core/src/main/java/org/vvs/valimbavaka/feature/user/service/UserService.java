@@ -33,6 +33,9 @@ public interface UserService {
     /** True if the account exists, is active and has the delivery driver role. */
     boolean isActiveDriver(UUID userId);
 
+    /** True if the account has the delivery driver role, active or not: same use as {@link #isSeller}. */
+    boolean isDriver(UUID userId);
+
     UserRDto createUser(CreateUserWDto request);
 
     /**

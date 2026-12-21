@@ -3,11 +3,11 @@ package org.vvs.valimbavaka.feature.salonservice.service.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -116,13 +116,12 @@ class ServiceRecordServiceImplTest {
         sut.recordService(request);
 
         // Assert
-        var commands = ArgumentCaptor.forClass(StockMovementCommand.class);
-        verify(stockMovementService, times(2)).record(commands.capture());
-        var legs = commands.getAllValues().stream()
+        var commands = recordedMovements();
+        var legs = commands.stream()
                 .map(command -> command.articleId() + " " + command.quantity().toPlainString())
                 .toList();
         assertThat(legs).containsExactly(OIL_ID + " -0.015", MASK_ID + " -1");
-        assertThat(commands.getAllValues()).allSatisfy(command -> {
+        assertThat(commands).allSatisfy(command -> {
             assertThat(command.type()).isEqualTo(StockMovementType.TRADE_SHOW);
             assertThat(command.locationId()).isEqualTo(SALON_ID);
             assertThat(command.referenceId()).isEqualTo(RECORD_ID);
@@ -188,7 +187,7 @@ class ServiceRecordServiceImplTest {
         when(serviceRecordRepository.nextNumber()).thenReturn(1L);
         when(serviceRecordRepository.save(any(ServiceRecord.class)))
                 .thenAnswer(invocation -> withId(invocation.getArgument(0)));
-        when(stockMovementService.record(any(StockMovementCommand.class)))
+        when(stockMovementService.recordAll(anyList()))
                 .thenThrow(new ConflictException("Stock insuffisant à cet emplacement : 0 disponible."));
 
         // Act + Assert
@@ -254,6 +253,14 @@ class ServiceRecordServiceImplTest {
         // Act + Assert
         assertThatThrownBy(() -> sut.getMyServiceRecords(firstPage(), null)).isInstanceOf(UnauthorizedException.class);
         verifyNoInteractions(serviceRecordRepository);
+    }
+
+    /** Les mouvements partent en un seul lot : le service de stock verrouille dans un ordre stable. */
+    @SuppressWarnings("unchecked")
+    private List<StockMovementCommand> recordedMovements() {
+        ArgumentCaptor<List<StockMovementCommand>> captor = ArgumentCaptor.forClass(List.class);
+        verify(stockMovementService).recordAll(captor.capture());
+        return captor.getValue();
     }
 
     private static PageQuery firstPage() {

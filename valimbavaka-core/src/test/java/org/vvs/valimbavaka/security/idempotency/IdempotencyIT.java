@@ -91,6 +91,25 @@ class IdempotencyIT {
     }
 
     @Test
+    void createUser_refusedThenSentAgainWithSameKey_isReallyExecuted() throws Exception {
+        // Arrange : premier envoi refusé (adresse déjà prise)
+        var token = adminToken();
+        var key = UUID.randomUUID().toString();
+        var email = "refus-" + UUID.randomUUID() + "@valimbavaka.mg";
+        mockMvc.perform(createUser(newUserBody(email), token, null)).andExpect(status().isCreated());
+        mockMvc.perform(createUser(newUserBody(email), token, key)).andExpect(status().isConflict());
+
+        // Act + Assert : la cause est corrigée, « Renvoyer » avec la même clé aboutit
+        jdbc.sql("UPDATE users SET email = :other WHERE email = :email")
+                .param("other", "ancien-" + email)
+                .param("email", email)
+                .update();
+        mockMvc.perform(createUser(newUserBody(email), token, key))
+                .andExpect(status().isCreated())
+                .andExpect(header().doesNotExist("Idempotency-Replayed"));
+    }
+
+    @Test
     void createUser_invalidKey_returns400() throws Exception {
         mockMvc.perform(createUser("{}", adminToken(), "pas-un-uuid"))
                 .andExpect(status().isBadRequest())

@@ -91,7 +91,7 @@ class IdempotencyFilterTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {500, 503, 401, 403})
+    @ValueSource(ints = {500, 503, 401, 403, 400, 404, 409, 422})
     void doFilter_responseNotReplayable_releasesTheKeySoTheClientCanRetry(int status) throws Exception {
         // Arrange
         when(store.claim(any(), any(), any())).thenReturn(true);
@@ -130,7 +130,9 @@ class IdempotencyFilterTest {
         sut.doFilter(request("POST", BODY), response, chain);
 
         // Assert
-        assertThat(rejection().getStatus()).isEqualTo(409);
+        var problem = rejection();
+        assertThat(problem.getStatus()).isEqualTo(409);
+        assertThat(problem.getProperties()).containsEntry("code", "REQUEST_IN_PROGRESS");
         verifyNoInteractions(chain);
     }
 

@@ -120,6 +120,11 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public boolean isDriver(UUID userId) {
+        return userRepository.existsByIdAndRoleName(userId, RoleName.DELIVERY_DRIVER);
+    }
+
+    @Override
     public UserRDto getUserById(UUID userId) {
         return userMapper.toRDto(findUserWithRole(userId));
     }

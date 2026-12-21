@@ -115,14 +115,15 @@ public class ServiceRecordServiceImpl implements ServiceRecordService {
         var draft = policy.draft(request);
         var number = "PRE-%04d".formatted(serviceRecordRepository.nextNumber());
         var serviceRecord = serviceRecordRepository.save(ServiceRecord.record(number, draft));
-        for (var product : serviceRecord.getProducts()) {
-            stockMovementService.record(new StockMovementCommand(
-                    product.getArticleId(),
-                    serviceRecord.getLocationId(),
-                    SALON_MOVEMENT,
-                    product.getQuantity().negate(),
-                    serviceRecord.getId()));
-        }
+        var movements = serviceRecord.getProducts().stream()
+                .map(product -> new StockMovementCommand(
+                        product.getArticleId(),
+                        serviceRecord.getLocationId(),
+                        SALON_MOVEMENT,
+                        product.getQuantity().negate(),
+                        serviceRecord.getId()))
+                .toList();
+        stockMovementService.recordAll(movements);
         journalService.record(
                 JournalAction.CREATE,
                 RESOURCE_TYPE,

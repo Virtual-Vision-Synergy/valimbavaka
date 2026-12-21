@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -61,6 +62,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 HttpStatus.CONFLICT,
                 CONFLICT,
                 "La ressource a été modifiée entre-temps : rechargez-la puis recommencez.");
+    }
+
+    /** Interblocage de deux opérations simultanées : la base en annule une entièrement, 409, à renvoyer. */
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ProblemDetail handlePessimisticLocking(PessimisticLockingFailureException ex) {
+        log.warn(
+                "Opération annulée par un verrou concurrent : {}",
+                ex.getMostSpecificCause().getMessage());
+        return ProblemDetails.of(
+                HttpStatus.CONFLICT,
+                CONFLICT,
+                "Une autre opération touchait les mêmes données : rien n'a été enregistré, recommencez.");
     }
 
     /**

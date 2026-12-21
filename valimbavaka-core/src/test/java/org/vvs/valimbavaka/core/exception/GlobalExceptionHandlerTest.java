@@ -17,6 +17,7 @@ import jakarta.validation.constraints.Size;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -105,6 +106,13 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void handlePessimisticLocking_deadlock_returns409() throws Exception {
+        mockMvc.perform(get("/deadlock"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONFLICT"));
+    }
+
+    @Test
     void handleDataIntegrity_uniqueViolation_returns409() throws Exception {
         mockMvc.perform(get("/duplicate"))
                 .andExpect(status().isConflict())
@@ -162,6 +170,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/stale")
         void stale() {
             throw new ObjectOptimisticLockingFailureException("Supplier", "id");
+        }
+
+        @GetMapping("/deadlock")
+        void deadlock() {
+            throw new CannotAcquireLockException("interblocage", new SQLException("deadlock detected", "40P01"));
         }
 
         @GetMapping("/duplicate")
