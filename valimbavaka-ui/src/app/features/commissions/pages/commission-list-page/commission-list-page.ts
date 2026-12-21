@@ -31,7 +31,8 @@ import {
 } from '../../data-access/commission-models';
 import { CommissionService } from '../../data-access/commission-service';
 
-const COMMISSIONS_URL = '/api/v1/commissions';
+/** Lignes de l'export pour la paie : la liste sans les commissions annulées. */
+const EXPORTABLE_URL = '/api/v1/commissions/exportable';
 const PAGE_SIZE = 20;
 /** Vendeuses affichées en une page : le maximum accepté par l'API. */
 const SELLER_PAGE_SIZE = 100;
@@ -155,12 +156,12 @@ export class CommissionListPage {
       });
   }
 
-  /** Télécharge le mois affiché, toutes vendeuses ; le service d'export confirme la génération du fichier. */
+  /** Télécharge le mois affiché, toutes vendeuses, sans les annulées ; le service d'export confirme le fichier. */
   protected exportAs(format: ExportFormat): void {
     const { from, to } = monthRange(this.month());
     this.isExporting.set(true);
     this.exportService
-      .download(COMMISSIONS_URL, format, new HttpParams().set('from', from).set('to', to))
+      .download(EXPORTABLE_URL, format, new HttpParams().set('from', from).set('to', to))
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isExporting.set(false)),

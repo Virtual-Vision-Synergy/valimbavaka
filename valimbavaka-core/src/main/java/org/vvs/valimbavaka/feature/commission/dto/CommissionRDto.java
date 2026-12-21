@@ -55,7 +55,7 @@ public record CommissionRDto(
         @ExcelColumn(header = "Commission (Ar)", order = 7, format = "#,##0.00", width = 18)
         BigDecimal amount,
 
-        @ExcelColumn(header = "Statut", order = 8, width = 14)
+        @ExcelColumn(header = "Statut", order = 8, width = 14, expression = "status.label()")
         CommissionStatus status,
 
         boolean costMissing,

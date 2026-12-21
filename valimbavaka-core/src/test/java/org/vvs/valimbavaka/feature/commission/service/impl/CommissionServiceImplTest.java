@@ -206,6 +206,19 @@ class CommissionServiceImplTest {
         assertThat(to.getValue()).isAfter(LocalDate.of(2100, 1, 1));
     }
 
+    @Test
+    void getPayableCommissions_fromAfterTo_throwsBusinessException() {
+        // Arrange
+        var query = new PageQuery(1, 20, null, null, null);
+        var from = LocalDate.of(2026, 11, 30);
+        var to = LocalDate.of(2026, 11, 1);
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.getPayableCommissions(query, null, from, to))
+                .isInstanceOf(BusinessException.class);
+        verifyNoInteractions(commissionRepository);
+    }
+
     private static CommissionSource sale() {
         return new CommissionSource(
                 CommissionSourceType.SALE,

@@ -105,12 +105,22 @@ public class CommissionServiceImpl implements CommissionService {
             PageQuery query, @Nullable UUID sellerId, @Nullable LocalDate from, @Nullable LocalDate to) {
         var start = from != null ? from : EARLIEST;
         var end = to != null ? to : LATEST;
-        if (start.isAfter(end)) {
-            throw new BusinessException("La date de début doit précéder la date de fin.");
-        }
+        checkPeriod(start, end);
         var pageable = query.toPageable(SORT_FIELDS, "createdAt", SortDirection.DESC);
         return PageResponse.from(
                 commissionRepository.search(sellerId, start, end, pageable).map(commissionMapper::toRDto));
+    }
+
+    @Override
+    public PageResponse<CommissionRDto> getPayableCommissions(
+            PageQuery query, @Nullable UUID sellerId, @Nullable LocalDate from, @Nullable LocalDate to) {
+        var start = from != null ? from : EARLIEST;
+        var end = to != null ? to : LATEST;
+        checkPeriod(start, end);
+        var pageable = query.toPageable(SORT_FIELDS, "createdAt", SortDirection.DESC);
+        return PageResponse.from(commissionRepository
+                .searchPayable(sellerId, start, end, pageable)
+                .map(commissionMapper::toRDto));
     }
 
     @Override

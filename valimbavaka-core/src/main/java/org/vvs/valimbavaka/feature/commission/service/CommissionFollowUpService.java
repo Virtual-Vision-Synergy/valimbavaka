@@ -28,4 +28,7 @@ public interface CommissionFollowUpService {
      * first by default. Cancelled commissions are listed with their status but never counted in the totals.
      */
     PageResponse<CommissionRDto> getLines(PageQuery query, @Nullable UUID sellerId, @Nullable YearMonth month);
+
+    /** Rows of the statement of the month (COM-05): {@link #getLines} without the cancelled commissions. */
+    PageResponse<CommissionRDto> getStatement(PageQuery query, @Nullable UUID sellerId, @Nullable YearMonth month);
 }

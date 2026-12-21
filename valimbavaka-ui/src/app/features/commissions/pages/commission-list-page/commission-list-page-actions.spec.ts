@@ -14,7 +14,7 @@ import { CommissionListPage, monthKey, monthRange } from './commission-list-page
 const COMMISSIONS_URL = '/api/v1/commissions';
 const SELLERS_URL = `${COMMISSIONS_URL}/sellers`;
 const RECALCULATION_URL = `${COMMISSIONS_URL}/recalculation`;
-const EXPORT_URL = `${COMMISSIONS_URL}/export`;
+const EXPORT_URL = `${COMMISSIONS_URL}/exportable/export`;
 
 const seller = (): SellerCommissionRDto => ({
   sellerId: 'u1',

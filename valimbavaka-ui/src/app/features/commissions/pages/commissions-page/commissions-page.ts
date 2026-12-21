@@ -152,7 +152,7 @@ export class CommissionsPage {
     }
     this.isExporting.set(true);
     this.exportService
-      .download('/api/v1/commissions/follow-up/lines', format, params)
+      .download('/api/v1/commissions/follow-up/statement', format, params)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isExporting.set(false)),

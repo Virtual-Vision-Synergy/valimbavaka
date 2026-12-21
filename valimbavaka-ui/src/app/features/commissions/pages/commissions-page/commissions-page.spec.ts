@@ -210,7 +210,7 @@ describe('CommissionsPage', () => {
     let anchorClick: ReturnType<typeof vi.spyOn>;
     const exportButtons = (): NodeListOf<HTMLButtonElement> =>
       element.querySelectorAll<HTMLButtonElement>('.export-actions button');
-    const isExport = (req: { url: string }): boolean => req.url === `${LINES_URL}/export`;
+    const isExport = (req: { url: string }): boolean => req.url === `${STATEMENT_URL}/export`;
 
     beforeEach(() => {
       URL.createObjectURL = vi.fn(() => 'blob:export');
@@ -251,7 +251,7 @@ describe('CommissionsPage', () => {
 
       exportButtons()[1].click();
 
-      const request = httpMock.expectOne((req) => req.url === `${LINES_URL}/export/pdf`);
+      const request = httpMock.expectOne((req) => req.url === `${STATEMENT_URL}/export/pdf`);
       expect(request.request.params.get('sellerId')).toBe('u1');
       request.flush(new Blob(['%PDF']));
       expect(anchorClick).toHaveBeenCalledTimes(1);

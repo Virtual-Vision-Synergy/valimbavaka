@@ -96,6 +96,17 @@ public class CommissionFollowUpServiceImpl implements CommissionFollowUpService 
                 .map(commissionMapper::toRDto));
     }
 
+    @Override
+    public PageResponse<CommissionRDto> getStatement(
+            PageQuery query, @Nullable UUID sellerId, @Nullable YearMonth month) {
+        var seller = resolveSeller(sellerId);
+        var period = month != null ? month : YearMonth.now(clock.withZone(BUSINESS_ZONE));
+        var pageable = query.toPageable(SORT_FIELDS, "businessDate", SortDirection.DESC);
+        return PageResponse.from(commissionRepository
+                .searchPayable(seller.id(), period.atDay(1), period.atEndOfMonth(), pageable)
+                .map(commissionMapper::toRDto));
+    }
+
     /**
      * A seller always reads herself, whatever {@code requestedId} says (VTE-07 rule); the administrator must name a
      * seller.
