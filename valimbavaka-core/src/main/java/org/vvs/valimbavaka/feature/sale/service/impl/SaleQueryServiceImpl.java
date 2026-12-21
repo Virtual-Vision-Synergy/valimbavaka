@@ -12,11 +12,14 @@ import org.springframework.data.domain.AuditorAware;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.vvs.valimbavaka.core.exception.NotFoundException;
 import org.vvs.valimbavaka.feature.sale.domain.Sale;
 import org.vvs.valimbavaka.feature.sale.domain.SaleFilter;
+import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleSummaryRDto;
 import org.vvs.valimbavaka.feature.sale.repository.SaleQueryRepository;
 import org.vvs.valimbavaka.feature.sale.service.SaleQueryService;
+import org.vvs.valimbavaka.feature.sale.service.SaleService;
 import org.vvs.valimbavaka.feature.user.service.UserService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
@@ -33,6 +36,7 @@ public class SaleQueryServiceImpl implements SaleQueryService {
 
     private final SaleQueryRepository saleQueryRepository;
     private final SaleSummaryAssembler summaryAssembler;
+    private final SaleService saleService;
     private final UserService userService;
     private final AuditorAware<UUID> auditorAware;
     private final Clock clock;
@@ -40,11 +44,13 @@ public class SaleQueryServiceImpl implements SaleQueryService {
     SaleQueryServiceImpl(
             SaleQueryRepository saleQueryRepository,
             SaleSummaryAssembler summaryAssembler,
+            SaleService saleService,
             UserService userService,
             AuditorAware<UUID> auditorAware,
             Clock clock) {
         this.saleQueryRepository = saleQueryRepository;
         this.summaryAssembler = summaryAssembler;
+        this.saleService = saleService;
         this.userService = userService;
         this.auditorAware = auditorAware;
         this.clock = clock;
@@ -64,6 +70,16 @@ public class SaleQueryServiceImpl implements SaleQueryService {
                 ids.getSize(),
                 ids.getTotalElements(),
                 ids.getTotalPages());
+    }
+
+    @Override
+    public SaleRDto getSaleById(UUID saleId) {
+        var sale = saleService.getSaleById(saleId);
+        var own = ownSellerId();
+        if (own.isPresent() && !own.get().equals(sale.sellerId())) {
+            throw new NotFoundException("Vente introuvable : " + saleId);
+        }
+        return sale;
     }
 
     /** The caller's id when she is an active seller: she only reads the sales credited to her. */

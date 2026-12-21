@@ -81,6 +81,12 @@ Classes : `SaleIT` (`valimbavaka-core/src/test/java/org/vvs/valimbavaka/feature/
 | Unités | 1 ; 2,000 ; 0,5 kg ; 1,125 L | acceptés | `ArticleUnitTest.requireValid_quantityAllowedByTheUnit_isAccepted` | ✅ auto |
 | Commande ancienne | 0,5 pièce, prix convenu | acceptée | `SalePolicyTest.check_halfAPieceWithAnAgreedPrice_isKeptSoThatAnOldOrderCanBeDelivered` | ✅ auto |
 
+## Correctif : lecture d'une vente par une collègue
+
+| Cas | Exemple | Résultat attendu | Test auto | Statut |
+|---|---|---|---|---|
+| Vente d'une collègue par son identifiant | vente créditée à Lova, `GET /api/v1/sales/{id}` avec le jeton de Miora | 404 `NOT_FOUND` ; l'administrateur la lit (200) | `SaleQueryIT.getSaleById_sellerAskingForAColleaguesSale_returns404` | ☐ à lancer en CI |
+
 ## Résultat de l'exécution
 
 - Date : 08/11/2026, commit `aa30069c` (branche à jour de `develop`)

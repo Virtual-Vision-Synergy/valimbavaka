@@ -1,6 +1,9 @@
 package org.vvs.valimbavaka.feature.sale.service;
 
+import java.util.UUID;
+
 import org.vvs.valimbavaka.feature.sale.domain.SaleFilter;
+import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleSummaryRDto;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
@@ -15,4 +18,10 @@ public interface SaleQueryService {
      * {@code total}; any other field falls back to {@code createdAt}. The search term is not applied.
      */
     PageResponse<SaleSummaryRDto> getSales(PageQuery query, SaleFilter filter);
+
+    /**
+     * One sale with its lines. A connected active seller only reads the sales credited to her: the sale of a colleague
+     * is not found (404, never 403), as in the sales list and the sale detail (VTE-09).
+     */
+    SaleRDto getSaleById(UUID saleId);
 }

@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,6 +21,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.vvs.valimbavaka.feature.sale.domain.SaleFilter;
+import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleSummaryRDto;
 import org.vvs.valimbavaka.feature.sale.service.SaleQueryService;
 import org.vvs.valimbavaka.security.annotation.HasPermission;
@@ -61,5 +63,14 @@ public class SaleQueryController {
             @RequestParam(required = false) @Nullable UUID salesChannelId,
             @RequestParam(required = false) @Nullable UUID sellerId) {
         return saleQueryService.getSales(query, new SaleFilter(date, salesChannelId, sellerId));
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "One sale with its lines; a seller only reads her own sales")
+    @ApiResponse(responseCode = "200", description = "Sale")
+    @ApiResponse(responseCode = "404", description = "Sale not found (NOT_FOUND)")
+    @HasPermission("sales.read")
+    public SaleRDto getSaleById(@PathVariable UUID id) {
+        return saleQueryService.getSaleById(id);
     }
 }
