@@ -16,7 +16,10 @@ import org.vvs.valimbavaka.feature.dashboard.dto.RevenueKpiRDto;
 import org.vvs.valimbavaka.feature.dashboard.dto.SalesKpiRDto;
 import org.vvs.valimbavaka.feature.dashboard.dto.StockGapKpiRDto;
 import org.vvs.valimbavaka.feature.dashboard.service.DashboardService;
+import org.vvs.valimbavaka.feature.day.domain.DayStatus;
+import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
+import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingGapRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingLineRDto;
 import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingService;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
@@ -73,7 +76,7 @@ public class DashboardServiceImpl implements DashboardService {
                 revenue(today, yesterday),
                 new SalesKpiRDto(today.salesCount(), yesterday.salesCount(), today.averageBasket(), channels),
                 deliveries(date),
-                day == null ? null : stockGap());
+                day == null ? null : stockGap(day));
     }
 
     private static RevenueKpiRDto revenue(ReportSalesRDto today, ReportSalesRDto yesterday) {
@@ -92,8 +95,20 @@ public class DashboardServiceImpl implements DashboardService {
                 delivered + onRound + toPrepare + failed, delivered, onRound, toPrepare, failed, cancelled);
     }
 
+    /** Closed day: the gaps frozen by the lock (JR-06), whatever moves afterwards; otherwise the gaps of the moment. */
+    private StockGapKpiRDto stockGap(BusinessDayRDto day) {
+        return day.status() == DayStatus.CLOSED ? frozenGap(day.id()) : currentGap();
+    }
+
+    private StockGapKpiRDto frozenGap(UUID businessDayId) {
+        var gaps = dayClosingService.getFrozenGaps(businessDayId);
+        var units = gaps.stream().map(ClosingGapRDto::units).reduce(BigDecimal.ZERO, BigDecimal::add);
+        var articles = gaps.stream().map(ClosingGapRDto::articleId).distinct().count();
+        return new StockGapKpiRDto(units, articles);
+    }
+
     /** Signed sum of the line gaps of the closing reconciliation and number of articles concerned. */
-    private StockGapKpiRDto stockGap() {
+    private StockGapKpiRDto currentGap() {
         var units = BigDecimal.ZERO;
         var articles = new HashSet<UUID>();
         for (var location : dayClosingService.getClosing().locations()) {

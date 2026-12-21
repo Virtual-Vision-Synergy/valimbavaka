@@ -82,8 +82,8 @@ public class SaleQueryServiceImpl implements SaleQueryService {
         return sale;
     }
 
-    /** The caller's id when she is an active seller: she only reads the sales credited to her. */
+    /** The caller's id when she is a seller, even deactivated since her login: she only reads the sales credited to her. */
     private Optional<UUID> ownSellerId() {
-        return auditorAware.getCurrentAuditor().filter(userService::isActiveSeller);
+        return auditorAware.getCurrentAuditor().filter(userService::isSeller);
     }
 }

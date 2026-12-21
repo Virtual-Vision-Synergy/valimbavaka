@@ -327,7 +327,7 @@ class InvoiceServiceImplTest {
 
     private void connectedAs(UUID userId, boolean activeSeller) {
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(userId));
-        when(userService.isActiveSeller(userId)).thenReturn(activeSeller);
+        when(userService.isSeller(userId)).thenReturn(activeSeller);
     }
 
     private static SaleRDto sale() {

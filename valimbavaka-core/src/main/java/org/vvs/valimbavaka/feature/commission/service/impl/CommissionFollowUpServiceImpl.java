@@ -112,7 +112,7 @@ public class CommissionFollowUpServiceImpl implements CommissionFollowUpService 
      * seller.
      */
     private UserRDto resolveSeller(@Nullable UUID requestedId) {
-        var own = auditorAware.getCurrentAuditor().filter(userService::isActiveSeller);
+        var own = auditorAware.getCurrentAuditor().filter(userService::isSeller);
         @Nullable UUID sellerId = own.isPresent() ? own.get() : requestedId;
         if (sellerId == null) {
             throw new BusinessException("La vendeuse est obligatoire.");

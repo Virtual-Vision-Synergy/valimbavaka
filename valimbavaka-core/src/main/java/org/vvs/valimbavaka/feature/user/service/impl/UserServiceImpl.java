@@ -102,6 +102,11 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public boolean isSeller(UUID userId) {
+        return userRepository.existsByIdAndRoleName(userId, RoleName.SELLER);
+    }
+
+    @Override
     public PageResponse<UserRDto> getActiveDrivers(PageQuery query) {
         var pageable = query.toPageable(SORT_FIELDS, "firstName", SortDirection.ASC);
         return PageResponse.from(userRepository

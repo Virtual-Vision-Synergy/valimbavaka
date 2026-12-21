@@ -95,6 +95,7 @@ Critère : « Les 4 indicateurs clés sont affichés sur un seul écran. » (chi
 | Cas | Exemple | Résultat attendu | Test auto | Statut |
 |---|---|---|---|---|
 | Journée verrouillée avec un écart motivé | `status` `CLOSED`, écart +1 | « +1 », « constaté à la clôture », sans « À justifier » | `dashboard-kpis.spec.ts` « ne demande plus de justifier un écart une fois la journée verrouillée » | ☐ à lancer en CI |
+| Stock déplacé après le verrouillage | clôture sans écart, puis transfert de 2 vers la Boutique | l'écart reste 0 (figé au verrouillage) | `DashboardServiceImplTest.getDashboard_closedDay_keepsTheGapsFrozenByTheLockWithoutReadingTheCurrentStock`, `DayClosingServiceImplTest.getFrozenGaps_countsOfTheDay_returnsOnlyTheGapsWithoutReadingTheStock` | ☐ à lancer en CI |
 
 ## Résultat de l'exécution
 

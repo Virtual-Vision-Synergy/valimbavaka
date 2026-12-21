@@ -21,6 +21,12 @@ public interface UserService {
     /** True if the account exists, is active and has the seller role. */
     boolean isActiveSeller(UUID userId);
 
+    /**
+     * True if the account has the seller role, active or not. To limit what a caller reads: the access token of a seller
+     * deactivated since stays valid for a few minutes and must not open the data of her colleagues.
+     */
+    boolean isSeller(UUID userId);
+
     /** Active delivery drivers, sorted by first name by default (driver of an order to deliver, LIV-01). */
     PageResponse<UserRDto> getActiveDrivers(PageQuery query);
 

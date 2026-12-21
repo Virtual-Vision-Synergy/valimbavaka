@@ -35,6 +35,7 @@ import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingGapReason;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CountResult;
 import org.vvs.valimbavaka.feature.dayclosing.domain.DayClosingCount;
+import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingGapRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingLineRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingLocationRDto;
 import org.vvs.valimbavaka.feature.dayclosing.repository.DayClosingCountRepository;
@@ -300,6 +301,26 @@ class DayClosingServiceImplTest {
         assertThat(line.counted()).isEqualByComparingTo("8");
         assertThat(line.reason()).isEqualTo(ClosingGapReason.BREAKAGE);
         assertThat(line.theoretical()).isEqualByComparingTo("10");
+    }
+
+    @Test
+    void getFrozenGaps_countsOfTheDay_returnsOnlyTheGapsWithoutReadingTheStock() {
+        // Arrange
+        var dayId = UUID.randomUUID();
+        var soapId = UUID.randomUUID();
+        var short2 = new CountResult(new BigDecimal("8"), new BigDecimal("10"), ClosingGapReason.BREAKAGE, NOW);
+        var exact = new CountResult(new BigDecimal("5"), new BigDecimal("5"), null, NOW);
+        when(countRepository.findByBusinessDayId(dayId))
+                .thenReturn(List.of(
+                        DayClosingCount.create(dayId, STORE.id(), soapId, short2),
+                        DayClosingCount.create(dayId, STORE.id(), UUID.randomUUID(), exact)));
+
+        // Act
+        var gaps = sut.getFrozenGaps(dayId);
+
+        // Assert
+        assertThat(gaps).containsExactly(new ClosingGapRDto(soapId, new BigDecimal("-2")));
+        verifyNoInteractions(stockDayLedgerService);
     }
 
     @Test

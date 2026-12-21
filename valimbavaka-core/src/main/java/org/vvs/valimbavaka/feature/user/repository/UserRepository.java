@@ -67,6 +67,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             """)
     boolean isActiveWithRole(UUID userId, RoleName roleName);
 
+    boolean existsByIdAndRoleName(UUID userId, RoleName roleName);
+
     boolean existsByEmail(String email);
 
     boolean existsByEmailAndIdNot(String email, UUID id);

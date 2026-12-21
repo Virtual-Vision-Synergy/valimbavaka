@@ -98,7 +98,7 @@ public class SaleDetailServiceImpl implements SaleDetailService {
 
     /** An active seller only reads the sales credited to her; the others answer 404, never 403 (no existence leak). */
     private void requireReadable(SaleRDto sale) {
-        var own = auditorAware.getCurrentAuditor().filter(userService::isActiveSeller);
+        var own = auditorAware.getCurrentAuditor().filter(userService::isSeller);
         if (own.isPresent() && !own.get().equals(sale.sellerId())) {
             throw new NotFoundException("Vente introuvable : " + sale.id());
         }

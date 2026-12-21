@@ -13,14 +13,14 @@ public interface SaleQueryService {
 
     /**
      * Sales of one business day (today in Madagascar, Indian/Antananarivo, when the filter has no day), most recent
-     * first, every status included (validated, cancelled, reversed). A connected active seller only reads the sales
+     * first, every status included (validated, cancelled, reversed). A connected seller only reads the sales
      * credited to her: her own id replaces the seller filter. Sort on {@code createdAt}, {@code number} or
      * {@code total}; any other field falls back to {@code createdAt}. The search term is not applied.
      */
     PageResponse<SaleSummaryRDto> getSales(PageQuery query, SaleFilter filter);
 
     /**
-     * One sale with its lines. A connected active seller only reads the sales credited to her: the sale of a colleague
+     * One sale with its lines. A connected seller only reads the sales credited to her: the sale of a colleague
      * is not found (404, never 403), as in the sales list and the sale detail (VTE-09).
      */
     SaleRDto getSaleById(UUID saleId);

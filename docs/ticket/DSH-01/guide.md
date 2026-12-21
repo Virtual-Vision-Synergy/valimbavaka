@@ -49,7 +49,7 @@ Aucun nouvel agrégat de lecture n'a été nécessaire : tout vient de ces servi
 - **Jour** = jour d'Antananarivo (`DashboardServiceImpl.BUSINESS_ZONE`, horloge `Clock`) ; la veille est `ReportPeriod.previous()`.
 - **CA et ventes** : règle de RPT-01 / VTE-08 (avoirs au jour du retour). Une vente issue d'une livraison (LIV-03) est déjà une vente du canal Livraison : elle n'est pas comptée une seconde fois dans `deliveries`, qui ne porte que des compteurs de commandes.
 - **Livraisons** : `total` = livrées + en tournée + à préparer + échouées ; les annulées sont à part.
-- **Écart de stock** : par ligne d'article, `counted - theoretical` si le comptage du soir existe (JR-05), sinon `gap` du serveur (`systemStock - theoretical`, JR-04). `units` est la somme signée de ces écarts ; `articles` compte les articles distincts (un article manquant dans deux emplacements compte une fois). JR-06 doit rester cohérent avec cette définition.
+- **Écart de stock** : journée clôturée, écarts figés au verrouillage (`DayClosingService.getFrozenGaps`) ; journée ouverte, par ligne d'article, `counted - theoretical` si le comptage du soir existe (JR-05), sinon `gap` du serveur (`systemStock - theoretical`, JR-04). `units` est la somme signée de ces écarts ; `articles` compte les articles distincts (un article manquant dans deux emplacements compte une fois). JR-06 doit rester cohérent avec cette définition.
 - **Droit** : `reports.read` côté serveur ; le front ne fait que masquer.
 
 ## Fichiers concernés
