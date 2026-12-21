@@ -25,7 +25,7 @@ Contrôleur : `valimbavaka-core/src/main/java/org/vvs/valimbavaka/feature/commis
 ### Services et ports Java réutilisables
 
 - **`feature.commission.service.CommissionRateResolver`** (`CommissionRateResolver.java:23`) :
-  `ApplicableCommissionRDto resolve(UUID sellerId, UUID salesChannelId, @Nullable UUID salonServiceId)`.
+  `ApplicableCommissionRDto resolve(UUID sellerId, UUID salesChannelId, @Nullable UUID salonServiceId, LocalDate date)` : taux en vigueur à la **journée de l'opération**.
   Renvoie `ApplicableCommissionRDto(rate, base, source, ruleId)` ; `source` ∈ `SALON_SERVICE`, `SALES_CHANNEL`, `SELLER`, `NONE` (`CommissionRateSource`). Implémentation : `CommissionRateResolverImpl.java:46`. Lève `NotFoundException` seulement si le niveau vendeuse est atteint et que le compte n'existe pas.
 - **Point d'extension SRV-01 : `feature.commission.service.SalonServiceCommissionRates`** (`SalonServiceCommissionRates.java:14`) :
   `Optional<BigDecimal> findRate(UUID salonServiceId)`. La feature services fournit **un** bean Spring qui implémente ce port ; le résolveur le récupère par `ObjectProvider` (`CommissionRateResolverImpl.java:63`). Sans bean (avant SRV-01) ou si le service n'a pas de taux (`Optional.empty()`), le niveau salon est sauté. Le sens de dépendance est `services → commission` (la feature services implémente le port), jamais l'inverse : pas de cycle (ArchUnit `no_cycles_between_features`).
@@ -52,6 +52,10 @@ Contrôleur : `valimbavaka-core/src/main/java/org/vvs/valimbavaka/feature/commis
 - **Base de calcul** : `REVENUE` = chiffre d'affaires de la vente après remises ; `MARGIN` = marge brute (CA − coût d'achat). Le taux d'un service salon et le taux de la vendeuse s'appliquent au chiffre d'affaires (`REVENUE`). Le calcul du montant (arrondi, remises, retours) appartient à COM-02.
 - Une seule règle **active** par canal : pour changer de taux, modifier la règle (PUT) ou la désactiver puis en créer une autre. Une règle ne se supprime pas (JNL-02).
 - Le taux renvoyé est en pourcentage (`3.50` = 3,5 %) ; `NONE` renvoie `0.00`.
+
+- **Décision client du 21/12/2026** : chaque taux a une date d'effet. L'historique est la table `commission_rate_periods` (migration `2026_12_21-31`), une période par origine (canal, vendeuse, service salon), cible et date, tenue par `CommissionRateHistory` ; ne jamais y écrire autrement. Les taux présents avant la migration valent depuis le 01/01/2000.
+- `CommissionRuleWDto.effectiveFrom` (facultatif, aujourd'hui par défaut, futur → 422) : une date passée remplace ce qui était en vigueur sur le canal depuis cette date. Un deuxième changement le même jour remplace le premier. La date d'une règle **inactive** est ignorée ; activer ou désactiver prend effet aujourd'hui. Changer une règle de canal libère l'ancien canal à la même date.
+- `CommissionRuleRDto.effectiveFrom` : jour depuis lequel la règle active applique son taux et sa base ; `null` si inactive ou depuis l'origine. Écran : champ « Date d'effet », colonne « En vigueur depuis le ».
 
 ## Fichiers concernés
 
@@ -85,7 +89,7 @@ Contrôleur : `valimbavaka-core/src/main/java/org/vvs/valimbavaka/feature/commis
 
 ```java
 // COM-02 : taux applicable à une vente (salonServiceId = null pour une vente de produits)
-ApplicableCommissionRDto applicable = commissionRateResolver.resolve(sale.sellerId(), sale.salesChannelId(), null);
+ApplicableCommissionRDto applicable = commissionRateResolver.resolve(sale.sellerId(), sale.salesChannelId(), null, sale.businessDate());
 BigDecimal base = applicable.base() == CommissionBase.MARGIN ? margin : revenue;
 BigDecimal amount = base.multiply(applicable.rate()).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
 
@@ -100,7 +104,7 @@ class SalonServiceCommissionRatesImpl implements SalonServiceCommissionRates {
 
 - **Décision PO du 07/11/2026** appliquée (service salon > canal > utilisateur, sans cumul) ; la question client du ticket est donc tranchée pour COM-01 et SRV-01.
 - **Hypothèse : base de calcul** = `REVENUE` (CA après remises) ou `MARGIN` (marge brute). Liste à confirmer par Randy ; ajouter une valeur demande une migration (contrainte `ck_commission_rules_calculation_base`) et l'enum `CommissionBase`.
-- **Hypothèse : une seule règle active par canal** (index unique partiel). Pas de taux par vendeuse *et* par canal combinés, pas de période de validité : si le métier veut un historique daté des taux, c'est COM-06 ou un ticket dédié.
+- **Hypothèse : une seule règle active par canal** (index unique partiel). Pas de taux par vendeuse *et* par canal combinés. L'historique daté des taux existe depuis le 21/12/2026 (voir les règles métier).
 - **Hypothèse : périmètre COM-01 / COM-06**. Le critère de COM-01 (« le formulaire couvre nom, canal, taux et base ») impose un formulaire qui enregistre ; la création, la modification et l'activation sont donc livrées ici. COM-06 (« enregistre la règle et la rend disponible pour le calcul ») se limite à vérifier en recette que la règle créée est prise par le résolveur, ou à ce que le PO voudra y ajouter.
 - **SRV-01** : la maquette « Mes commissions » présente les prestations salon « au forfait » ; la décision PO parle de **taux**. Le port `SalonServiceCommissionRates` renvoie un taux (%). Si SRV-01 retient un montant fixe, il faudra faire évoluer `ApplicableCommissionRDto` (montant forfaitaire) avant COM-02.
 - Si plusieurs beans `SalonServiceCommissionRates` existent, `ObjectProvider.getIfAvailable()` lève une erreur : en fournir un seul.

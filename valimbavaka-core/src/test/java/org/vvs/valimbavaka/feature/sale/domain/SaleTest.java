@@ -61,7 +61,7 @@ class SaleTest {
     }
 
     @Test
-    void purchaseCost_linesWithAndWithoutCost_sumsQuantityTimesUnitCostOfTheCostedLines() {
+    void purchaseCost_linesWithAndWithoutCost_theLineWithoutCostBringsNoMargin() {
         // Arrange : 2 × 3 120,50 Ar + 1,5 × 1 000,005 Ar (arrondi) + une ligne sans coût
         var soap = new PricedSaleLine(
                 UUID.randomUUID(), new BigDecimal("2"), new BigDecimal("8500"), new BigDecimal("3120.50"));
@@ -71,23 +71,39 @@ class SaleTest {
         var sut = Sale.record("VTE-0044", HEADER, List.of(soap, oil, gift));
 
         // Act
-        var cost = sut.purchaseCost();
+        var cost = sut.purchaseCost(Map.of());
 
-        // Assert : 6 241,00 + 1 500,0075 = 7 741,0075 → 7 741,01
-        assertThat(cost).isEqualTo(new BigDecimal("7741.01"));
+        // Assert : 6 241,00 + 1 500,0075 + 500,00 (total net de la ligne sans coût) = 8 241,0075 → 8 241,01
+        assertThat(cost).isEqualTo(new SalePurchaseCost(new BigDecimal("8241.01"), true));
     }
 
     @Test
-    void purchaseCost_noLineWithCost_isZero() {
+    void purchaseCost_costKnownSinceTheSale_isUsedWithoutRewritingTheLine() {
         // Arrange
-        var line = new PricedSaleLine(UUID.randomUUID(), BigDecimal.ONE, new BigDecimal("8500"), null);
+        var line = new PricedSaleLine(UUID.randomUUID(), BigDecimal.TWO, new BigDecimal("8500"), null);
         var sut = Sale.record("VTE-0045", HEADER, List.of(line));
 
         // Act
-        var cost = sut.purchaseCost();
+        var cost = sut.purchaseCost(Map.of(line.articleId(), new BigDecimal("3000.00")));
 
         // Assert
-        assertThat(cost).isEqualTo(new BigDecimal("0.00"));
+        assertThat(cost).isEqualTo(new SalePurchaseCost(new BigDecimal("6000.00"), false));
+        assertThat(sut.getLines().getFirst().getUnitCost()).isNull();
+    }
+
+    @Test
+    void purchaseCost_discountOnALineWithoutCost_countsItsNetTotal() {
+        // Arrange : 10 000 Ar moins 2 000 Ar de remise, aucun coût connu
+        var line = new PricedSaleLine(UUID.randomUUID(), BigDecimal.ONE, new BigDecimal("10000"), null);
+        var discount = new SaleDiscount(UUID.randomUUID(), new BigDecimal("2000"));
+        var sut = Sale.record("VTE-0046", HEADER, List.of(line), discount);
+
+        // Act
+        var cost = sut.purchaseCost(Map.of());
+
+        // Assert : la marge est nulle, jamais négative
+        assertThat(cost).isEqualTo(new SalePurchaseCost(new BigDecimal("8000.00"), true));
+        assertThat(sut.getTotal().subtract(cost.amount())).isEqualByComparingTo("0");
     }
 
     @Test

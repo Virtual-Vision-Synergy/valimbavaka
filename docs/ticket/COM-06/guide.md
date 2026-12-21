@@ -37,7 +37,7 @@ Les autres endpoints (lecture, PUT, PATCH `/status`) sont décrits dans le guide
 - La règle porte sa base (`REVENUE` ou `MARGIN`) jusqu'au calcul : COM-02 doit lire `ApplicableCommissionRDto.base()`, pas supposer le CA.
 - Une règle ne vaut que pour son canal ; une règle désactivée sort du calcul (retour au taux de la vendeuse) et y revient à la réactivation.
 - Le calcul ne connaît que ce que le serveur a enregistré : une règle refusée (422) ou encore dans la file hors ligne n'est pas appliquée.
-- Pas de date d'effet : une nouvelle règle (ou un nouveau taux) s'applique aux calculs faits **après** son enregistrement. Le recalcul des ventes passées n'est pas prévu (voir Points d'attention).
+- **Décision client du 21/12/2026** : une règle a une date d'effet (aujourd'hui par défaut, une date passée est acceptée, jamais le futur) et le recalcul (COM-05) applique à chaque vente la règle en vigueur à sa journée. Voir le guide COM-01.
 
 ## Fichiers concernés
 

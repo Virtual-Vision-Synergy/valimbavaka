@@ -72,7 +72,8 @@ public class CommissionServiceImpl implements CommissionService {
             log.info("Opération {} : le compte crédité n'est pas une vendeuse, aucune commission", source.number());
             return Optional.empty();
         }
-        var applicable = rateResolver.resolve(source.sellerId(), source.salesChannelId(), source.salonServiceId());
+        var applicable = rateResolver.resolve(
+                source.sellerId(), source.salesChannelId(), source.salonServiceId(), source.businessDate());
         var terms = applicable.toTerms();
         var commission = commissionRepository.save(Commission.calculate(source, sellerName(source), terms));
         journalService.record(JournalAction.CREATE, RESOURCE_TYPE, commission.getId(), description(commission));
@@ -104,12 +105,22 @@ public class CommissionServiceImpl implements CommissionService {
             PageQuery query, @Nullable UUID sellerId, @Nullable LocalDate from, @Nullable LocalDate to) {
         var start = from != null ? from : EARLIEST;
         var end = to != null ? to : LATEST;
-        if (start.isAfter(end)) {
-            throw new BusinessException("La date de début doit précéder la date de fin.");
-        }
+        checkPeriod(start, end);
         var pageable = query.toPageable(SORT_FIELDS, "createdAt", SortDirection.DESC);
         return PageResponse.from(
                 commissionRepository.search(sellerId, start, end, pageable).map(commissionMapper::toRDto));
+    }
+
+    @Override
+    public PageResponse<CommissionRDto> getPayableCommissions(
+            PageQuery query, @Nullable UUID sellerId, @Nullable LocalDate from, @Nullable LocalDate to) {
+        var start = from != null ? from : EARLIEST;
+        var end = to != null ? to : LATEST;
+        checkPeriod(start, end);
+        var pageable = query.toPageable(SORT_FIELDS, "createdAt", SortDirection.DESC);
+        return PageResponse.from(commissionRepository
+                .searchPayable(sellerId, start, end, pageable)
+                .map(commissionMapper::toRDto));
     }
 
     @Override
@@ -126,13 +137,20 @@ public class CommissionServiceImpl implements CommissionService {
 
     /** E.g. {@code Commission VTE-0042 · Miora Rakoto · 4.00 % de 25500.00 Ar (CA) = 1020.00 Ar}. */
     private static String description(Commission commission) {
-        return "Commission %s · %s · %s %% de %s Ar (%s) = %s Ar"
+        return "Commission %s · %s · %s %% de %s Ar (%s) = %s Ar%s"
                 .formatted(
                         commission.getSourceNumber(),
                         commission.getSellerName(),
                         commission.getRate().toPlainString(),
                         commission.getBaseAmount().toPlainString(),
                         commission.getBase() == CommissionBase.MARGIN ? "marge" : "CA",
-                        commission.getAmount().toPlainString());
+                        commission.getAmount().toPlainString(),
+                        commission.isCostMissing() ? " (coût d'achat manquant)" : "");
+    }
+
+    private static void checkPeriod(LocalDate from, LocalDate to) {
+        if (from.isAfter(to)) {
+            throw new BusinessException("La date de début doit précéder la date de fin.");
+        }
     }
 }

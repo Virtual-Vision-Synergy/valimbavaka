@@ -47,6 +47,7 @@ const DETAIL: SaleDetailRDto = {
     ruleName: 'Boutique 4 %',
     amount: 918,
     status: 'CALCULATED',
+    costMissing: false,
   },
 };
 
@@ -102,6 +103,21 @@ describe('SaleDetailPanel', () => {
     expect(commission).toContain("Chiffre d'affaires");
     expect(commission).toContain('4 %');
     expect(commission).toContain('À valider');
+  });
+
+  it("signale une commission calculée sans le coût d'achat d'un article", async () => {
+    await load({
+      ...DETAIL,
+      commission: { ...DETAIL.commission!, base: 'MARGIN', baseAmount: 0, costMissing: true },
+    });
+
+    expect(text('.commission .alert-warning')).toContain("Coût d'achat manquant");
+  });
+
+  it("ne signale rien quand tous les coûts d'achat sont connus", async () => {
+    await load(DETAIL);
+
+    expect(element.querySelector('.commission .alert-warning')).toBeNull();
   });
 
   it('sans règle de canal, indique le taux de la vendeuse sans nom de règle', async () => {

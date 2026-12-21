@@ -527,6 +527,7 @@
         "rate": "Taux",
         "amount": "Commission",
         "status": "Statut",
+        "costMissing": "Coût d'achat manquant : un article de cette vente n'a pas de coût connu, il ne rapporte aucune marge. L'administrateur corrige la commission en renseignant son coût ou sa réception, puis en la recalculant.",
         "statuses": {
           "CALCULATED": "À valider",
           "VALIDATED": "Validée",
@@ -1610,6 +1611,9 @@
   },
   "commissions": {
     "title": "Mes commissions",
+    "adminTitle": "Suivi d'une vendeuse",
+    "seller": "Vendeuse",
+    "chooseSeller": "Choisir une vendeuse",
     "month": "Mois",
     "ringLabel": "{{percent}} % de l'objectif mensuel atteint",
     "ofGoal": "de l'objectif",
@@ -1640,7 +1644,11 @@
     "noGoal": "{{sales}} Ar de ventes ce mois · aucun objectif fixé par l'administrateur",
     "pickSeller": {
       "title": "Choisissez une vendeuse",
-      "message": "Ouvrez le suivi d'une vendeuse depuis « Commissions calculées »."
+      "message": "Sélectionnez-la dans la liste ci-dessus pour voir ses commissions et son objectif du mois."
+    },
+    "noSeller": {
+      "title": "Aucune vendeuse commissionnée ce mois-ci",
+      "message": "Choisissez un autre mois."
     },
     "empty": {
       "title": "Aucune commission ce mois-ci",
@@ -1659,17 +1667,20 @@
     "searchPlaceholder": "Nom de la règle…",
     "count": "{{count}} règle(s)",
     "unknownChannel": "Canal inactif",
+    "sinceOrigin": "Depuis l'origine",
     "field": {
       "name": "Nom",
       "salesChannel": "Canal de vente",
       "rate": "Taux (%)",
-      "base": "Base de calcul"
+      "base": "Base de calcul",
+      "effectiveFrom": "Date d'effet"
     },
     "base": {
       "REVENUE": "Chiffre d'affaires",
       "MARGIN": "Marge brute"
     },
     "col": {
+      "effectiveFrom": "En vigueur depuis le",
       "status": "Statut",
       "actions": "Actions"
     },
@@ -1685,8 +1696,8 @@
     "confirm": {
       "activateTitle": "Activer cette règle ?",
       "deactivateTitle": "Désactiver cette règle ?",
-      "activateMessage": "La règle {{name}} s'appliquera de nouveau aux ventes de son canal.",
-      "deactivateMessage": "La règle {{name}} ne s'appliquera plus : le taux de la vendeuse reprendra le relais."
+      "activateMessage": "La règle {{name}} s'appliquera de nouveau aux ventes de son canal à partir d'aujourd'hui.",
+      "deactivateMessage": "La règle {{name}} ne s'appliquera plus à partir d'aujourd'hui : le taux de la vendeuse reprendra le relais. Les ventes précédentes gardent la règle."
     },
     "empty": {
       "title": "Aucune règle de commission",
@@ -1698,6 +1709,8 @@
       "back": "← Retour aux règles",
       "chooseChannel": "Choisir un canal",
       "baseHint": "Le taux s'applique au chiffre d'affaires de la vente (après remises) ou à sa marge brute.",
+      "effectiveFromHint": "Les ventes antérieures à cette date gardent leur taux. Une date passée s'applique aussi aux commissions non validées, au prochain recalcul.",
+      "effectiveFromInvalid": "La date d'effet est obligatoire et ne peut pas être dans le futur.",
       "nameRequired": "Le nom est obligatoire.",
       "tooLong": "{{max}} caractères au maximum.",
       "channelRequired": "Le canal de vente est obligatoire.",
@@ -1718,7 +1731,7 @@
     "recalculate": {
       "button": "Recalculer",
       "confirmTitle": "Recalculer les commissions ?",
-      "confirmMessage": "Recalculer les commissions non validées du mois affiché, pour toutes les vendeuses, avec les taux en vigueur ? Les commissions validées et annulées ne sont pas modifiées.",
+      "confirmMessage": "Recalculer les commissions non validées du mois affiché, pour toutes les vendeuses ? Chaque vente garde le taux en vigueur à sa date. Les commissions validées et annulées ne sont pas modifiées.",
       "done": "Recalcul terminé : {{updated}} commission(s) mise(s) à jour, {{unchanged}} inchangée(s), {{validated}} validée(s) laissée(s) telle(s) quelle(s)."
     },
     "export": {
@@ -1731,6 +1744,10 @@
       "confirmTitle": "Valider les commissions ?",
       "confirmMessage": "Valider {{count}} commission(s) de {{name}}, soit {{amount}} Ar, sur le mois affiché ? Une commission validée est définitive.",
       "done": "{{count}} commission(s) de {{name}} validée(s)."
+    },
+    "costMissing": {
+      "badge": "Coût d'achat manquant",
+      "help": "Une commission sur la marge a été calculée sans le coût d'achat d'un article : cet article ne rapporte aucune marge. Renseignez son coût ou sa réception, puis cliquez sur « Recalculer »."
     },
     "month": "Mois",
     "count": "{{count}} commission(s)",

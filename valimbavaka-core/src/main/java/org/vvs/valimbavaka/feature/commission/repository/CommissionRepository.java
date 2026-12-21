@@ -35,6 +35,20 @@ public interface CommissionRepository extends OperationRepository<Commission, UU
             """)
     Page<Commission> search(@Nullable UUID sellerId, LocalDate from, LocalDate to, Pageable pageable);
 
+    /** Same as {@link #search} without the cancelled commissions: rows of the exports (COM-05). */
+    @Query(value = """
+            select c from Commission c
+            where (:sellerId is null or c.sellerId = :sellerId)
+              and c.status <> org.vvs.valimbavaka.feature.commission.domain.CommissionStatus.CANCELLED
+              and c.businessDate between :from and :to
+            """, countQuery = """
+            select count(c) from Commission c
+            where (:sellerId is null or c.sellerId = :sellerId)
+              and c.status <> org.vvs.valimbavaka.feature.commission.domain.CommissionStatus.CANCELLED
+              and c.businessDate between :from and :to
+            """)
+    Page<Commission> searchPayable(@Nullable UUID sellerId, LocalDate from, LocalDate to, Pageable pageable);
+
     /** Sellers with a non-cancelled commission over {@code [from, to]}, by name; one page of the validation screen. */
     @Query(value = """
             select c.sellerId as sellerId, max(c.sellerName) as sellerName

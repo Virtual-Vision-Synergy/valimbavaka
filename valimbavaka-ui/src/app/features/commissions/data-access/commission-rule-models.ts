@@ -19,6 +19,8 @@ export interface CommissionRuleRDto {
   rate: number;
   base: CommissionBase;
   active: boolean;
+  /** Jour (`AAAA-MM-JJ`) depuis lequel la règle active applique ce taux ; nul si inactive ou depuis l'origine. */
+  effectiveFrom: string | null;
   createdAt: string;
   updatedAt: string;
   /** Version lue : renvoyée à la modification pour refuser (409) l'écrasement d'un changement concurrent. */
@@ -31,6 +33,8 @@ export interface CommissionRuleWDto {
   salesChannelId: string;
   rate: number;
   base: CommissionBase;
+  /** Date d'effet (`AAAA-MM-JJ`), jamais dans le futur ; absente = aujourd'hui. */
+  effectiveFrom?: string | null;
   /** Version lue à l'ouverture de la fiche ; absente en création. */
   version?: number | null;
 }

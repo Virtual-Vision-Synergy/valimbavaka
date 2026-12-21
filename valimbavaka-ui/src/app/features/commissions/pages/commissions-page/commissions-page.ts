@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { Download } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
@@ -24,7 +25,7 @@ import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
 import { Tone } from '../../../../shared/models/tone';
 import { CommissionStatus } from '../../data-access/commission-models';
-import { daysLeftInMonth, monthKey } from '../../data-access/commission-months';
+import { daysLeftInMonth, monthKey, monthRange } from '../../data-access/commission-months';
 import { CommissionService } from '../../data-access/commission-service';
 
 /** Circonférence du cercle de progression (rayon 52). */
@@ -32,6 +33,8 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * 52;
 const MONTH_COUNT = 12;
 const PAGE_SIZE = 20;
 const ROUND_TO = 1000;
+/** Vendeuses proposées à l'administrateur en une page : le maximum accepté par l'API. */
+const SELLER_PAGE_SIZE = 100;
 
 const STATUS_TONES: Readonly<Record<CommissionStatus, Tone>> = {
   CALCULATED: 'warning',
@@ -41,8 +44,9 @@ const STATUS_TONES: Readonly<Record<CommissionStatus, Tone>> = {
 
 /**
  * Mes commissions (COM-04) : commission du mois, avancement vers l'objectif mensuel de la fiche utilisateur et détail
- * par vente. Une vendeuse voit les siennes (le serveur impose son identifiant) ; l'administrateur arrive depuis
- * « Commissions calculées » avec `?sellerId=` et choisit le mois. COM-05 : le relevé du mois s'exporte (Excel, PDF).
+ * par vente. Une vendeuse voit les siennes (le serveur impose son identifiant) ; l'administrateur choisit une des
+ * vendeuses commissionnées du mois (`?sellerId=`, aussi rempli depuis « Commissions calculées »).
+ * COM-05 : le relevé du mois s'exporte (Excel, PDF), sans les commissions annulées.
  */
 @Component({
   selector: 'vvs-commissions-page',
@@ -65,7 +69,8 @@ export class CommissionsPage {
   private readonly exportService = inject(ExportService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly language = inject(LanguageService);
-  private readonly isAdministrator = inject(AuthStore).hasPermission('commissions.read-all');
+  private readonly router = inject(Router);
+  protected readonly isAdministrator = inject(AuthStore).hasPermission('commissions.read-all');
 
   /** Paramètres d'URL (liaison des entrées du routeur) : vendeuse et mois choisis par l'administrateur. */
   readonly sellerId = input<string | undefined>();
@@ -83,6 +88,13 @@ export class CommissionsPage {
   );
   /** L'administrateur doit désigner une vendeuse ; pour une vendeuse, le serveur ignore ce paramètre. */
   protected readonly needsSeller = computed(() => this.isAdministrator && !this.sellerId());
+
+  /** Vendeuses qui ont une commission sur le mois affiché ; demandées par l'administrateur seulement. */
+  protected readonly sellers = rxResource({
+    params: () => (this.isAdministrator ? monthRange(this.selectedMonth()) : undefined),
+    stream: ({ params }) =>
+      this.commissionService.sellers({ page: 1, size: SELLER_PAGE_SIZE }, params.from, params.to),
+  });
 
   protected readonly followUp = rxResource({
     params: () =>
@@ -113,6 +125,15 @@ export class CommissionsPage {
       label: this.monthLabel(value),
     }));
   });
+  /** La vendeuse affichée reste proposée même sans commission ce mois-ci. */
+  protected readonly sellerOptions = computed(() => {
+    const listed = this.sellers.hasValue() ? this.sellers.value().items : [];
+    const options = listed.map(({ sellerId, sellerName }) => ({ sellerId, sellerName }));
+    const shown = this.followUp.hasValue() ? this.followUp.value() : undefined;
+    return !shown || options.some((option) => option.sellerId === shown.sellerId)
+      ? options
+      : [{ sellerId: shown.sellerId, sellerName: shown.sellerName }, ...options];
+  });
   /** Part de l'objectif atteinte, en pourcentage entier ; peut dépasser 100. */
   protected readonly percent = computed(() => {
     const value = this.followUp.value()?.targetProgressPercent;
@@ -136,6 +157,14 @@ export class CommissionsPage {
     this.page.set(1);
   }
 
+  /** La vendeuse et le mois restent dans l'URL : le suivi se partage et le retour arrière fonctionne. */
+  protected selectSeller(sellerId: string): void {
+    this.page.set(1);
+    void this.router.navigate(['/commissions'], {
+      queryParams: { sellerId, month: this.selectedMonth() },
+    });
+  }
+
   protected goToPage(page: number): void {
     this.page.set(page);
   }
@@ -152,7 +181,7 @@ export class CommissionsPage {
     }
     this.isExporting.set(true);
     this.exportService
-      .download('/api/v1/commissions/follow-up/lines', format, params)
+      .download('/api/v1/commissions/follow-up/statement', format, params)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isExporting.set(false)),

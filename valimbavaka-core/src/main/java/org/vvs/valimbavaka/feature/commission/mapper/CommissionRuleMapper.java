@@ -1,5 +1,8 @@
 package org.vvs.valimbavaka.feature.commission.mapper;
 
+import java.time.LocalDate;
+
+import org.jspecify.annotations.Nullable;
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.Mapper;
 import org.mapstruct.MappingConstants;
@@ -15,5 +18,5 @@ import org.vvs.valimbavaka.feature.commission.dto.CommissionRuleRDto;
         injectionStrategy = InjectionStrategy.CONSTRUCTOR)
 public interface CommissionRuleMapper {
 
-    CommissionRuleRDto toRDto(CommissionRule rule);
+    CommissionRuleRDto toRDto(CommissionRule rule, @Nullable LocalDate effectiveFrom);
 }

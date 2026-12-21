@@ -1,5 +1,8 @@
 package org.vvs.valimbavaka.feature.stock.service;
 
+import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.Map;
 import java.util.UUID;
 
 import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptRDto;
@@ -20,6 +23,12 @@ public interface SupplierReceiptService {
 
     /** Receipts with their lines, newest first by default; sort on {@code createdAt} or {@code number}. */
     PageResponse<SupplierReceiptRDto> getReceipts(PageQuery query);
+
+    /**
+     * Unit cost of the last validated receipt of each article, in one read (margin of a sale, COM-02). A reversed
+     * receipt does not count; an article never received is absent from the result.
+     */
+    Map<UUID, BigDecimal> getLastUnitCosts(Collection<UUID> articleIds);
 
     /** 404 if the receipt is unknown. */
     SupplierReceiptRDto getReceiptById(UUID receiptId);

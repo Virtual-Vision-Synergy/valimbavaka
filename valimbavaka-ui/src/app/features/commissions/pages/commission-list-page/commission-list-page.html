@@ -137,6 +137,11 @@
 
     <h2 class="section-title">{{ 'commissionList.detail' | translate }}</h2>
 
+    @if (hasMissingCost()) {
+      <div class="alert alert-warning" role="status">
+        {{ 'commissionList.costMissing.help' | translate }}
+      </div>
+    }
     @if (commissions().length > 0) {
       <div class="table-wrapper">
         <table class="table">
@@ -176,6 +181,11 @@
                   <span class="muted">{{
                     'commissionList.base.' + commission.base | translate
                   }}</span>
+                  @if (commission.costMissing) {
+                    <span class="badge badge-warning">{{
+                      'commissionList.costMissing.badge' | translate
+                    }}</span>
+                  }
                 </td>
                 <td class="num">
                   {{ commission.rate }} %

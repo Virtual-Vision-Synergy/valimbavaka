@@ -527,6 +527,7 @@
         "rate": "Taha",
         "amount": "Komisiona",
         "status": "Sata",
+        "costMissing": "Tsy fantatra ny vidiny nividianana : misy entana amin'ity varotra ity tsy fantatra ny vidiny, ka tsy misy tombony raisina aminy. Ny mpitantana no manitsy ny komisiona : fenoiny ny vidiny na ny fandraisana azy, dia averiny kajiana.",
         "statuses": {
           "CALCULATED": "Hovoaekena",
           "VALIDATED": "Voaekena",
@@ -1610,6 +1611,9 @@
   },
   "commissions": {
     "title": "Ny komisiako",
+    "adminTitle": "Fanarahana mpivarotra iray",
+    "seller": "Mpivarotra",
+    "chooseSeller": "Misafidiana mpivarotra",
     "month": "Volana",
     "ringLabel": "{{percent}} % amin'ny lasibatra isam-bolana",
     "ofGoal": "amin'ny lasibatra",
@@ -1640,7 +1644,11 @@
     "noGoal": "varotra {{sales}} Ar ity volana ity · tsy mbola misy lasibatra napetraky ny mpitantana",
     "pickSeller": {
       "title": "Safidio ny mpivarotra",
-      "message": "Sokafy ny fanarahana ny mpivarotra ao amin'ny « Komisiona voakajy »."
+      "message": "Safidio ao amin'ny lisitra etsy ambony izy raha hijery ny komisiony sy ny lasibany amin'ity volana ity."
+    },
+    "noSeller": {
+      "title": "Tsy misy mpivarotra nahazo komisiona ity volana ity",
+      "message": "Misafidiana volana hafa."
     },
     "empty": {
       "title": "Tsy misy komisiona ity volana ity",
@@ -1659,17 +1667,20 @@
     "searchPlaceholder": "Anaran'ny fitsipika…",
     "count": "Fitsipika {{count}}",
     "unknownChannel": "Fantsona tsy miasa",
+    "sinceOrigin": "Hatramin'ny voalohany",
     "field": {
       "name": "Anarana",
       "salesChannel": "Fantsona fivarotana",
       "rate": "Taha (%)",
-      "base": "Fototra kajiana"
+      "base": "Fototra kajiana",
+      "effectiveFrom": "Daty fampiharana"
     },
     "base": {
       "REVENUE": "Vola niditra",
       "MARGIN": "Tombony"
     },
     "col": {
+      "effectiveFrom": "Mihatra nanomboka ny",
       "status": "Sata",
       "actions": "Hetsika"
     },
@@ -1685,8 +1696,8 @@
     "confirm": {
       "activateTitle": "Hampandehanana ve ity fitsipika ity ?",
       "deactivateTitle": "Hajanona ve ity fitsipika ity ?",
-      "activateMessage": "Hampiharina indray amin'ny varotra amin'ny fantsony ny fitsipika {{name}}.",
-      "deactivateMessage": "Tsy hampiharina intsony ny fitsipika {{name}} : ny tahan'ny mpivarotra no handray ny toerany."
+      "activateMessage": "Hampiharina indray amin'ny varotra amin'ny fantsony manomboka androany ny fitsipika {{name}}.",
+      "deactivateMessage": "Tsy hampiharina intsony manomboka androany ny fitsipika {{name}} : ny tahan'ny mpivarotra no handray ny toerany. Tsy miova ny varotra teo aloha."
     },
     "empty": {
       "title": "Tsy misy fitsipiky ny kaomisiona",
@@ -1698,6 +1709,8 @@
       "back": "← Hiverina amin'ny fitsipika",
       "chooseChannel": "Misafidiana fantsona",
       "baseHint": "Ampiharina amin'ny vola niditra tamin'ny varotra (aorian'ny fihenam-bidy) na amin'ny tombony ny taha.",
+      "effectiveFromHint": "Mitazona ny tahany ny varotra talohan'io daty io. Raha daty efa lasa dia mihatra koa amin'ny kaomisiona tsy mbola voaaiky, rehefa averina kajy.",
+      "effectiveFromInvalid": "Tsy maintsy fenoina ny daty fampiharana ary tsy azo atao ho avy.",
       "nameRequired": "Tsy maintsy fenoina ny anarana.",
       "tooLong": "Litera {{max}} farafahabetsany.",
       "channelRequired": "Tsy maintsy fenoina ny fantsona fivarotana.",
@@ -1718,7 +1731,7 @@
     "recalculate": {
       "button": "Avereno kajy",
       "confirmTitle": "Avereno kajy ny kaomisiona ?",
-      "confirmMessage": "Avereno kajy ny kaomisiona tsy mbola voaaiky amin'ny volana aseho, ho an'ny mpivarotra rehetra, amin'ny taha mihatra ankehitriny ? Tsy ovana ny kaomisiona voaaiky sy ny nofoanana.",
+      "confirmMessage": "Avereno kajy ny kaomisiona tsy mbola voaaiky amin'ny volana aseho, ho an'ny mpivarotra rehetra ? Ny varotra tsirairay dia mitazona ny taha nihatra tamin'ny datiny. Tsy ovana ny kaomisiona voaaiky sy ny nofoanana.",
       "done": "Vita ny kajy indray : kaomisiona {{updated}} novaina, {{unchanged}} tsy niova, {{validated}} voaaiky navela toy izy."
     },
     "export": {
@@ -1731,6 +1744,10 @@
       "confirmTitle": "Ekena ny kaomisiona ?",
       "confirmMessage": "Ekena ny kaomisiona {{count}} an'i {{name}}, dia {{amount}} Ar, amin'ny volana aseho ? Tsy azo foana intsony ny kaomisiona voaaiky.",
       "done": "Voaekena ny kaomisiona {{count}} an'i {{name}}."
+    },
+    "costMissing": {
+      "badge": "Tsy fantatra ny vidiny nividianana",
+      "help": "Nisy kaomisiona amin'ny tombony nokajiana tsy nisy ny vidiny nividianana entana iray : tsy misy tombony raisina amin'io entana io. Fenoy ny vidiny na ny fandraisana azy, dia tsindrio « Avereno kajy »."
     },
     "month": "Volana",
     "count": "Kaomisiona {{count}}",

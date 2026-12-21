@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import org.vvs.valimbavaka.feature.commission.domain.CommissionSource;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionSourceType;
+import org.vvs.valimbavaka.feature.commission.domain.PurchaseCost;
 import org.vvs.valimbavaka.feature.commission.service.CommissionService;
 import org.vvs.valimbavaka.feature.sale.domain.SaleCancelledEvent;
 import org.vvs.valimbavaka.feature.sale.domain.SaleRecordedEvent;
@@ -44,6 +45,7 @@ public class SaleCommissionListener {
             log.info("Vente {} sans vendeuse : aucune commission", sale.number());
             return;
         }
+        var cost = saleService.getPurchaseCost(sale.id());
         commissionService.calculate(new CommissionSource(
                 CommissionSourceType.SALE,
                 sale.id(),
@@ -53,6 +55,6 @@ public class SaleCommissionListener {
                 null,
                 sale.businessDate(),
                 sale.total(),
-                saleService.getPurchaseCost(sale.id())));
+                new PurchaseCost(cost.amount(), cost.incomplete())));
     }
 }

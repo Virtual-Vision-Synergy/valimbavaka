@@ -302,6 +302,7 @@ class SaleDetailServiceImplTest {
                 ruleId,
                 new BigDecimal("1020"),
                 CommissionStatus.CALCULATED,
+                false,
                 Instant.parse("2026-11-11T07:30:00Z"));
     }
 }

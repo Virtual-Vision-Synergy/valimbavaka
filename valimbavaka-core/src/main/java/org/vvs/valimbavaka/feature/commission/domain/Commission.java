@@ -87,6 +87,10 @@ public class Commission extends BaseEntity {
     @Column(name = "amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
 
+    /** Computed on the margin while an article sold has no known purchase cost: that article brings no margin. */
+    @Column(name = "is_cost_missing", nullable = false)
+    private boolean costMissing;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private CommissionStatus status = CommissionStatus.CALCULATED;
@@ -111,7 +115,7 @@ public class Commission extends BaseEntity {
 
     /**
      * A margin rule applies to the revenue minus the purchase cost (zero if the operation was sold below cost); when
-     * the purchase cost is unknown (salon service), the rate applies to the revenue and the base says so.
+     * there is no purchase cost at all (salon service), the rate applies to the revenue and the base says so.
      */
     public static Commission calculate(CommissionSource source, String sellerName, CommissionTerms terms) {
         var commission = new Commission();
@@ -129,11 +133,11 @@ public class Commission extends BaseEntity {
     }
 
     /**
-     * Applies the terms in force today to a commission not yet validated (COM-05), with the same computation as
-     * {@link #calculate}. The revenue, the operation and the seller never change. Returns whether anything changed:
-     * recalculating twice in a row changes nothing the second time.
+     * Applies the terms in force on the business day to a commission not yet validated (COM-05), with the same
+     * computation as {@link #calculate}. The revenue, the operation and the seller never change. Returns whether anything
+     * changed: recalculating twice in a row changes nothing the second time.
      */
-    public boolean recalculate(@Nullable BigDecimal purchaseCost, CommissionTerms terms) {
+    public boolean recalculate(@Nullable PurchaseCost purchaseCost, CommissionTerms terms) {
         if (status != CommissionStatus.CALCULATED) {
             throw new IllegalStateException("Seule une commission calculée peut être recalculée : " + status);
         }
@@ -143,18 +147,20 @@ public class Commission extends BaseEntity {
     }
 
     private List<@Nullable Object> appliedTerms() {
-        return Arrays.asList(baseAmount, base, rate, rateSource, ruleId, amount);
+        return Arrays.asList(baseAmount, base, rate, rateSource, ruleId, amount, costMissing);
     }
 
-    private void applyTerms(@Nullable BigDecimal purchaseCost, CommissionTerms terms) {
+    private void applyTerms(@Nullable PurchaseCost purchaseCost, CommissionTerms terms) {
         var cost = terms.base() == CommissionBase.MARGIN ? purchaseCost : null;
         if (cost == null) {
             this.base = CommissionBase.REVENUE;
             this.baseAmount = revenue;
         } else {
             this.base = CommissionBase.MARGIN;
-            this.baseAmount = revenue.subtract(cost).max(BigDecimal.ZERO).setScale(AMOUNT_SCALE, RoundingMode.HALF_UP);
+            this.baseAmount =
+                    revenue.subtract(cost.amount()).max(BigDecimal.ZERO).setScale(AMOUNT_SCALE, RoundingMode.HALF_UP);
         }
+        this.costMissing = cost != null && cost.incomplete();
         this.rate = terms.rate().setScale(AMOUNT_SCALE, RoundingMode.HALF_UP);
         this.rateSource = terms.rateSource();
         this.ruleId = terms.ruleId();

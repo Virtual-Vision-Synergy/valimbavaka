@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
@@ -24,6 +24,7 @@ import {
   MAX_RULE_NAME_LENGTH,
   MIN_COMMISSION_RATE,
 } from '../../data-access/commission-rule-models';
+import { businessToday } from '../../data-access/commission-months';
 import { CommissionRuleService } from '../../data-access/commission-rule-service';
 
 const RULES_PATH = '/commissions/rules';
@@ -34,8 +35,14 @@ interface FieldError {
   params?: { max: number };
 }
 
+/** Refuse une date `AAAA-MM-JJ` postérieure à `limit` ; le format ISO se compare comme une chaîne. */
+function notAfter(limit: string): ValidatorFn {
+  return (control) => (String(control.value) > limit ? { notAfter: true } : null);
+}
+
 /**
- * Fiche d'une règle de commission (COM-01) : nom, canal, taux et base de calcul. Le serveur refuse (409) une
+ * Fiche d'une règle de commission (COM-01) : nom, canal, taux, base de calcul et date d'effet (aujourd'hui par
+ * défaut, même en modification). Le serveur refuse (409) une
  * deuxième règle active sur le même canal et (422) un canal inconnu ou inactif.
  */
 @Component({
@@ -56,6 +63,7 @@ export class CommissionRuleFormPage implements OnInit {
 
   protected readonly rulesPath = RULES_PATH;
   protected readonly bases = COMMISSION_BASES;
+  protected readonly today = businessToday();
   protected readonly salesChannels = toSignal(inject(ReferentialService).listSalesChannels(), {
     initialValue: [],
   });
@@ -88,6 +96,8 @@ export class CommissionRuleFormPage implements OnInit {
       ],
     ],
     base: ['REVENUE' as CommissionBase, Validators.required],
+    // Une date passée s'applique aux ventes déjà faites, au prochain recalcul ; le futur est refusé (422).
+    effectiveFrom: [this.today, [Validators.required, notAfter(this.today)]],
   });
 
   ngOnInit(): void {
@@ -118,6 +128,7 @@ export class CommissionRuleFormPage implements OnInit {
       salesChannelId: 'commissionRule.form.channelRequired',
       rate: 'commissionRule.form.rateInvalid',
       base: 'commissionRule.form.baseRequired',
+      effectiveFrom: 'commissionRule.form.effectiveFromInvalid',
     };
     return { key: keys[field] };
   }
@@ -133,8 +144,8 @@ export class CommissionRuleFormPage implements OnInit {
     this.isSaving.set(true);
     this.errorMessage.set(null);
     const id = this.id();
-    const { name, salesChannelId, rate, base } = this.form.getRawValue();
-    const body = { name, salesChannelId, rate: Number(rate), base, version: this.version };
+    const { rate, ...fields } = this.form.getRawValue();
+    const body = { ...fields, rate: Number(rate), version: this.version };
     const request = id ? this.ruleService.update(id, body) : this.ruleService.create(body);
     request
       .pipe(
@@ -155,7 +166,7 @@ export class CommissionRuleFormPage implements OnInit {
   private fill(rule: CommissionRuleRDto): void {
     this.version = rule.version;
     this.ruleRead.set(true);
-    this.form.setValue({
+    this.form.patchValue({
       name: rule.name,
       salesChannelId: rule.salesChannelId,
       rate: rule.rate,

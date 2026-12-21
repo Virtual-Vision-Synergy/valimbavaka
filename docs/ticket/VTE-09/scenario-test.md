@@ -67,6 +67,13 @@ Ce que `/sales` affichait déjà (vérifié avant de coder) : la ligne de la ven
 | R3 | Administrateur : valider la commission du mois (COM-03), rouvrir le détail | Statut « Validée » | 🧪 |
 | R4 | Couper le réseau puis sélectionner une vente | État d'erreur et « Réessayer » dans le panneau | 🧪 |
 
+## Compléments du 21/12/2026 (décision client)
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Coût d'achat manquant | `commission.costMissing` vrai | message « Coût d'achat manquant… » dans le bloc commission | `sale-detail-panel.spec.ts` › signale une commission calculée sans le coût d'achat d'un article ; `CommissionPurchaseCostIT.createSale_noCostAnywhere_commissionIsZeroAndFlaggedInTheListAndInTheDetail` | ☐ |
+| Coûts connus | `costMissing` faux | aucun message | `sale-detail-panel.spec.ts` › ne signale rien quand tous les coûts d'achat sont connus | ☐ |
+
 ## Résultat de l'exécution
 
 - Date : 2026-11-11
@@ -74,3 +81,4 @@ Ce que `/sales` affichait déjà (vérifié avant de coder) : la ligne de la ven
 - Tests VTE-09 : 17 backend (`SaleDetailIT` 7, `SaleDetailServiceImplTest` 7, `InvoiceServiceImplTest` 3 ajoutés) et 6 frontend (`sale-detail-panel.spec.ts` 5, `sales-service.spec.ts` 1 ajouté), tous verts
 - Anomalies ouvertes : aucune connue
 - Étapes 🧪 restantes : 4
+- Compléments du 21/12/2026 : tests écrits, **à lancer en CI** (statuts ☐ ci-dessus).

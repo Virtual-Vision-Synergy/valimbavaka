@@ -61,6 +61,8 @@ export interface CommissionRDto {
    * reste consultable mais ne compte plus.
    */
   status: CommissionStatus;
+  /** Calculée sur la marge alors qu'un article vendu n'a aucun coût d'achat connu : il ne rapporte aucune marge. */
+  costMissing: boolean;
   createdAt: string;
 }
 

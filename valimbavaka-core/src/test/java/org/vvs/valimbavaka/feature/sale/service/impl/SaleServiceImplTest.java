@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,6 +27,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
+import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.day.domain.DayStatus;
 import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
@@ -40,6 +42,7 @@ import org.vvs.valimbavaka.feature.sale.dto.SaleLineWDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleWDto;
 import org.vvs.valimbavaka.feature.sale.mapper.SaleMapper;
 import org.vvs.valimbavaka.feature.sale.repository.SaleRepository;
+import org.vvs.valimbavaka.feature.stock.service.SupplierReceiptService;
 import org.vvs.valimbavaka.shared.operation.OperationStatus;
 
 @ExtendWith(MockitoExtension.class)
@@ -74,12 +77,19 @@ class SaleServiceImplTest {
     @Mock
     private SaleDiscounts discounts;
 
+    @Mock
+    private ArticleService articleService;
+
+    @Mock
+    private SupplierReceiptService supplierReceiptService;
+
     private SaleServiceImpl sut;
 
     @BeforeEach
     void setUp() {
+        var costs = new SaleCosts(articleService, supplierReceiptService);
         sut = new SaleServiceImpl(
-                saleRepository, saleMapper, businessDayService, policy, ledger, formAssembler, discounts);
+                saleRepository, saleMapper, businessDayService, policy, ledger, formAssembler, discounts, costs);
     }
 
     @Test
@@ -112,6 +122,29 @@ class SaleServiceImplTest {
         assertThat(sale.getSellerId()).isEqualTo(SELLER);
         assertThat(sale.getPaymentMethod()).isEqualTo(PaymentMethod.CARD);
         assertThat(sale.getTotal()).isEqualByComparingTo("17000");
+    }
+
+    @Test
+    void createSale_articleWithoutCost_freezesTheCostOfItsLastReceipt() {
+        // Arrange
+        when(businessDayService.requireOpenDay()).thenReturn(openDay());
+        var line = new PricedSaleLine(SOAP, BigDecimal.ONE, new BigDecimal("35000"), null);
+        var channel = new SaleChannelOptionRDto(CHANNEL, "STORE", "Boutique", STORE);
+        when(policy.check(any())).thenReturn(new CheckedSale(channel, List.of(line)));
+        when(supplierReceiptService.getLastUnitCosts(List.of(SOAP)))
+                .thenReturn(Map.of(SOAP, new BigDecimal("14000.00")));
+        when(discounts.of(any(), any())).thenReturn(SaleDiscount.NONE);
+        when(saleRepository.nextNumber()).thenReturn(45L);
+        when(saleRepository.save(any(Sale.class))).then(returnsFirstArg());
+        var lines = List.of(new SaleLineWDto(SOAP, BigDecimal.ONE));
+
+        // Act
+        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null));
+
+        // Assert
+        var sales = ArgumentCaptor.forClass(Sale.class);
+        verify(ledger).post(sales.capture(), eq("Boutique"));
+        assertThat(sales.getValue().getLines().getFirst().getUnitCost()).isEqualByComparingTo("14000");
     }
 
     @Test

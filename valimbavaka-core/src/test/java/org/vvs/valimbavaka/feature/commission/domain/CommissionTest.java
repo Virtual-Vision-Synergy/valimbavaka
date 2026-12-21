@@ -125,7 +125,7 @@ class CommissionTest {
         var terms = terms("10", CommissionBase.MARGIN, CommissionRateSource.SALES_CHANNEL, RULE_ID);
 
         // Act
-        var sut = Commission.calculate(sale("17000.00", "6241.00"), "Miora", terms);
+        var sut = Commission.calculate(sale("17000.00", cost("6241.00")), "Miora", terms);
 
         // Assert
         assertThat(sut.getBase()).isEqualTo(CommissionBase.MARGIN);
@@ -140,7 +140,7 @@ class CommissionTest {
         var terms = terms("10", CommissionBase.MARGIN, CommissionRateSource.SALES_CHANNEL, RULE_ID);
 
         // Act
-        var sut = Commission.calculate(sale("5000.00", "6000.00"), "Miora", terms);
+        var sut = Commission.calculate(sale("5000.00", cost("6000.00")), "Miora", terms);
 
         // Assert
         assertThat(sut.getBaseAmount()).isEqualTo(new BigDecimal("0.00"));
@@ -213,15 +213,48 @@ class CommissionTest {
     void recalculate_marginRule_usesThePurchaseCostGivenAgain() {
         // Arrange : revenu 25 500, coût 20 000 : marge 5 500 × 10 % = 550 Ar
         var margin = terms("10", CommissionBase.MARGIN, CommissionRateSource.SALES_CHANNEL, RULE_ID);
-        var sut = Commission.calculate(sale("25500.00", "20000.00"), "Miora Rakoto", margin);
+        var sut = Commission.calculate(sale("25500.00", cost("20000.00")), "Miora Rakoto", margin);
 
         // Act : le coût d'achat réel est relu à 22 000
-        var changed = sut.recalculate(new BigDecimal("22000.00"), margin);
+        var changed = sut.recalculate(new PurchaseCost(new BigDecimal("22000.00"), false), margin);
 
         // Assert : 3 500 × 10 % = 350 Ar
         assertThat(changed).isTrue();
         assertThat(sut.getBaseAmount()).isEqualTo(new BigDecimal("3500.00"));
         assertThat(sut.getAmount()).isEqualTo(new BigDecimal("350.00"));
+    }
+
+    @Test
+    void recalculate_costFoundAfterwards_liftsTheMissingCostFlagAndCorrectsTheAmount() {
+        // Arrange : 35 000 Ar sans aucun coût connu, réputé égal à la vente : aucune marge
+        var margin = terms("20", CommissionBase.MARGIN, CommissionRateSource.SALES_CHANNEL, RULE_ID);
+        var source = sale("35000.00", new PurchaseCost(new BigDecimal("35000.00"), true));
+        var sut = Commission.calculate(source, "Miora Rakoto", margin);
+        assertThat(sut.isCostMissing()).isTrue();
+        assertThat(sut.getAmount()).isEqualTo(new BigDecimal("0.00"));
+
+        // Act : le coût est maintenant connu, 14 000 Ar
+        var changed = sut.recalculate(new PurchaseCost(new BigDecimal("14000.00"), false), margin);
+
+        // Assert : (35 000 − 14 000) × 20 % = 4 200 Ar
+        assertThat(changed).isTrue();
+        assertThat(sut.isCostMissing()).isFalse();
+        assertThat(sut.getBaseAmount()).isEqualTo(new BigDecimal("21000.00"));
+        assertThat(sut.getAmount()).isEqualTo(new BigDecimal("4200.00"));
+    }
+
+    @Test
+    void calculate_revenueRuleWithMissingCost_isNotFlagged() {
+        // Arrange : le coût ne joue aucun rôle dans une règle sur le CA
+        var terms = terms("4", CommissionBase.REVENUE, CommissionRateSource.SALES_CHANNEL, RULE_ID);
+        var source = sale("25500.00", new PurchaseCost(new BigDecimal("25500.00"), true));
+
+        // Act
+        var sut = Commission.calculate(source, "Miora Rakoto", terms);
+
+        // Assert
+        assertThat(sut.isCostMissing()).isFalse();
+        assertThat(sut.getAmount()).isEqualTo(new BigDecimal("1020.00"));
     }
 
     @Test
@@ -246,7 +279,11 @@ class CommissionTest {
         return new CommissionTerms(new BigDecimal(rate), base, source, ruleId);
     }
 
-    private static CommissionSource sale(String revenue, @Nullable String purchaseCost) {
+    private static PurchaseCost cost(String amount) {
+        return new PurchaseCost(new BigDecimal(amount), false);
+    }
+
+    private static CommissionSource sale(String revenue, @Nullable PurchaseCost purchaseCost) {
         return new CommissionSource(
                 CommissionSourceType.SALE,
                 SALE_ID,
@@ -256,6 +293,6 @@ class CommissionTest {
                 null,
                 DAY,
                 new BigDecimal(revenue),
-                purchaseCost == null ? null : new BigDecimal(purchaseCost));
+                purchaseCost);
     }
 }

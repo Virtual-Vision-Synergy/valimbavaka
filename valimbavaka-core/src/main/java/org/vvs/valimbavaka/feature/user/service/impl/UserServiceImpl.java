@@ -1,7 +1,6 @@
 package org.vvs.valimbavaka.feature.user.service.impl;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -61,15 +60,17 @@ public class UserServiceImpl implements UserService {
     private final ReferentialService referentialService;
     private final JournalService journalService;
     private final AuditorAware<UUID> auditorAware;
+    private final SellerTermsChanges termsChanges;
 
-    public UserServiceImpl(
+    UserServiceImpl(
             UserRepository userRepository,
             RoleRepository roleRepository,
             UserMapper userMapper,
             PasswordEncoder passwordEncoder,
             ReferentialService referentialService,
             JournalService journalService,
-            AuditorAware<UUID> auditorAware) {
+            AuditorAware<UUID> auditorAware,
+            SellerTermsChanges termsChanges) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.userMapper = userMapper;
@@ -77,6 +78,7 @@ public class UserServiceImpl implements UserService {
         this.referentialService = referentialService;
         this.journalService = journalService;
         this.auditorAware = auditorAware;
+        this.termsChanges = termsChanges;
     }
 
     @Override
@@ -129,6 +131,7 @@ public class UserServiceImpl implements UserService {
         User saved = userRepository.save(user);
         journalService.record(
                 JournalAction.CREATE, RESOURCE_TYPE, saved.getId(), "Création de l'utilisateur " + saved.getEmail());
+        termsChanges.publishRate(saved.getId(), null, terms);
         log.info("Utilisateur {} créé", saved.getId());
         return userMapper.toRDto(saved);
     }
@@ -145,9 +148,12 @@ public class UserServiceImpl implements UserService {
         var profile = new UserProfile(request.email(), request.firstName(), request.lastName());
         var terms = sellerTerms(request.salesChannelId(), request.commissionRate(), request.monthlyTarget());
         var previousTarget = user.getMonthlyTarget();
+        var previousRate = user.getCommissionRate();
         user.update(profile, role, terms, request.active());
-        var description = "Modification de l'utilisateur " + user.getEmail() + targetChange(previousTarget, terms);
+        var description = "Modification de l'utilisateur " + user.getEmail()
+                + SellerTermsChanges.targetChange(previousTarget, terms);
         journalService.record(JournalAction.UPDATE, RESOURCE_TYPE, userId, description);
+        termsChanges.publishRate(userId, previousRate, terms);
         return userMapper.toRDto(user);
     }
 
@@ -274,21 +280,6 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException("Canal de vente introuvable : " + salesChannelId);
         }
         return new SellerTerms(salesChannelId, commissionRate, monthlyTarget);
-    }
-
-    /** Trace du changement d'objectif mensuel (COM-04), vide quand il ne change pas. */
-    private static String targetChange(@Nullable BigDecimal previous, SellerTerms terms) {
-        var current = terms.monthlyTarget();
-        if (previous == null ? current == null : current != null && previous.compareTo(current) == 0) {
-            return "";
-        }
-        return " · objectif mensuel : %s → %s Ar".formatted(amountLabel(previous), amountLabel(current));
-    }
-
-    private static String amountLabel(@Nullable BigDecimal amount) {
-        return amount == null
-                ? "aucun"
-                : amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
     private static NotFoundException userNotFound(UUID userId) {

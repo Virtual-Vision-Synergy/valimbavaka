@@ -37,6 +37,7 @@
               <th scope="col">{{ 'commissionRule.field.salesChannel' | translate }}</th>
               <th scope="col" class="num">{{ 'commissionRule.field.rate' | translate }}</th>
               <th scope="col">{{ 'commissionRule.field.base' | translate }}</th>
+              <th scope="col">{{ 'commissionRule.col.effectiveFrom' | translate }}</th>
               <th scope="col">{{ 'commissionRule.col.status' | translate }}</th>
               <th scope="col" class="actions">{{ 'commissionRule.col.actions' | translate }}</th>
             </tr>
@@ -50,6 +51,15 @@
                 <td>{{ channelLabel(rule) }}</td>
                 <td class="num">{{ rule.rate }} %</td>
                 <td>{{ 'commissionRule.base.' + rule.base | translate }}</td>
+                <td>
+                  @if (!rule.active) {
+                    —
+                  } @else if (rule.effectiveFrom) {
+                    {{ rule.effectiveFrom | shortDate }}
+                  } @else {
+                    {{ 'commissionRule.sinceOrigin' | translate }}
+                  }
+                </td>
                 <td>
                   <vvs-status-badge
                     [tone]="rule.active ? 'success' : 'muted'"

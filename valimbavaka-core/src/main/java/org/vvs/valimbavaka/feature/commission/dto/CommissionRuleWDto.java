@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.commission.dto;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import jakarta.validation.constraints.DecimalMax;
@@ -32,5 +33,7 @@ public record CommissionRuleWDto(
         @NotNull(message = "La base de calcul est obligatoire")
         CommissionBase base,
 
+        // Day since which the rate, the base and the channel apply: today by default, never in the future (COM-05).
+        @Nullable LocalDate effectiveFrom,
         // Version read by the client (CommissionRuleRDto.version): a stale value is refused with 409. Optional.
         @Nullable Long version) {}

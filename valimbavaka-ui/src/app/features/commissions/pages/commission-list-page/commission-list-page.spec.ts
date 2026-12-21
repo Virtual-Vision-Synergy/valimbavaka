@@ -8,7 +8,8 @@ import { errorInterceptor } from '../../../../core/http/error-interceptor';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { PageResponse } from '../../../../shared/models/page-response';
 import { CommissionRDto, SellerCommissionRDto } from '../../data-access/commission-models';
-import { CommissionListPage, monthKey, monthRange } from './commission-list-page';
+import { monthKey, monthRange } from '../../data-access/commission-months';
+import { CommissionListPage } from './commission-list-page';
 
 const COMMISSIONS_URL = '/api/v1/commissions';
 const SELLERS_URL = `${COMMISSIONS_URL}/sellers`;
@@ -43,6 +44,7 @@ const commission = (overrides: Partial<CommissionRDto> = {}): CommissionRDto => 
   ruleId: 'r1',
   amount: 1020,
   status: 'CALCULATED',
+  costMissing: false,
   createdAt: '2026-11-08T08:30:00Z',
   ...overrides,
 });
@@ -53,14 +55,6 @@ const pageOf = <T>(items: T[]): PageResponse<T> => ({
   pageSize: 20,
   totalCount: items.length,
   totalPages: 1,
-});
-
-describe('monthKey et monthRange', () => {
-  it('should give the month key with an offset and the first and last days of the month', () => {
-    expect(monthKey(new Date(2026, 0, 31), -1)).toBe('2025-12');
-    expect(monthRange('2026-11')).toEqual({ from: '2026-11-01', to: '2026-11-30' });
-    expect(monthRange('2028-02')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
-  });
 });
 
 describe('CommissionListPage', () => {
@@ -107,6 +101,30 @@ describe('CommissionListPage', () => {
     expect(request.request.params.get('sortDirection')).toBe('DESC');
     request.flush(pageOf([]));
     httpMock.expectOne(isSellersRequest).flush(pageOf([]));
+  });
+
+  it('should flag a commission whose purchase cost is missing and explain how to correct it', async () => {
+    httpMock
+      .expectOne(isListRequest)
+      .flush(
+        pageOf([
+          commission(),
+          commission({ id: 'c2', base: 'MARGIN', baseAmount: 0, amount: 0, costMissing: true }),
+        ]),
+      );
+    await flushSellers();
+
+    const rows = element.querySelectorAll('section table')[1].querySelectorAll('tbody tr');
+    expect(rows[0].textContent).not.toContain("Coût d'achat manquant");
+    expect(rows[1].textContent).toContain("Coût d'achat manquant");
+    expect(element.querySelector('.alert-warning')?.textContent).toContain('Recalculer');
+  });
+
+  it('should show no missing cost help when every cost is known', async () => {
+    httpMock.expectOne(isListRequest).flush(pageOf([commission()]));
+    await flushSellers();
+
+    expect(element.querySelector('.alert-warning')).toBeNull();
   });
 
   it('should show the operation, the seller, the base, the rate with its origin and the commission', async () => {

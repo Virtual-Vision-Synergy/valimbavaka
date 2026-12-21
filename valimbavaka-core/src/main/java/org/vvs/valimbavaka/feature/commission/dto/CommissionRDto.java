@@ -16,7 +16,8 @@ import org.vvs.valimbavaka.shared.excel.annotation.ExcelColumn;
 /**
  * Commission computed on a sale or a salon service (COM-02): {@code amount} = {@code baseAmount} × {@code rate} / 100,
  * rounded half up to the ariary. {@code base} is the base actually applied ({@code REVENUE} or {@code MARGIN}),
- * {@code rateSource} the level the rate comes from and {@code ruleId} the channel rule applied, if any. The columns
+ * {@code rateSource} the level the rate comes from and {@code ruleId} the channel rule applied, if any.
+ * {@code costMissing}: computed on the margin while an article sold has no known purchase cost. The columns
  * marked {@code @ExcelColumn} are those of the xlsx and PDF statements (COM-05); identifiers stay out of the files.
  */
 public record CommissionRDto(
@@ -54,7 +55,9 @@ public record CommissionRDto(
         @ExcelColumn(header = "Commission (Ar)", order = 7, format = "#,##0.00", width = 18)
         BigDecimal amount,
 
-        @ExcelColumn(header = "Statut", order = 8, width = 14)
+        @ExcelColumn(header = "Statut", order = 8, width = 14, expression = "status.label()")
         CommissionStatus status,
+
+        boolean costMissing,
 
         Instant createdAt) {}
