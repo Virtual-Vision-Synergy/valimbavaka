@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.invoice.service.impl;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -8,8 +9,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
+import org.vvs.valimbavaka.feature.day.domain.DayStatus;
+import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.invoice.domain.CreditNote;
+import org.vvs.valimbavaka.feature.invoice.domain.CreditNoteHeader;
 import org.vvs.valimbavaka.feature.invoice.domain.Invoice;
 import org.vvs.valimbavaka.feature.invoice.dto.CreditNoteRDto;
 import org.vvs.valimbavaka.feature.invoice.mapper.CreditNoteMapper;
@@ -36,6 +41,7 @@ public class CreditNoteServiceImpl implements CreditNoteService {
     private final InvoiceService invoiceService;
     private final SaleService saleService;
     private final JournalService journalService;
+    private final BusinessDayService businessDayService;
     private final Clock clock;
 
     CreditNoteServiceImpl(
@@ -45,6 +51,7 @@ public class CreditNoteServiceImpl implements CreditNoteService {
             InvoiceService invoiceService,
             SaleService saleService,
             JournalService journalService,
+            BusinessDayService businessDayService,
             Clock clock) {
         this.invoiceRepository = invoiceRepository;
         this.creditNoteRepository = creditNoteRepository;
@@ -52,6 +59,7 @@ public class CreditNoteServiceImpl implements CreditNoteService {
         this.invoiceService = invoiceService;
         this.saleService = saleService;
         this.journalService = journalService;
+        this.businessDayService = businessDayService;
         this.clock = clock;
     }
 
@@ -62,9 +70,9 @@ public class CreditNoteServiceImpl implements CreditNoteService {
                 .findById(invoiceId)
                 .orElseThrow(() -> new NotFoundException("Facture introuvable : " + invoiceId));
         var cleanReason = reason.strip();
-        // The invoice is reversed first: the listener of the cancellation below then finds it already credited.
+        // The invoice is reversed first: the listener of the reversal below then finds it already credited.
         var creditNote = reverse(invoice, cleanReason);
-        cancelSaleIfStillValidated(invoice, "avoir %s : %s".formatted(creditNote.getNumber(), cleanReason));
+        reverseSaleIfStillValidated(invoice, "avoir %s : %s".formatted(creditNote.getNumber(), cleanReason));
         return creditNoteMapper.toRDto(creditNote);
     }
 
@@ -90,9 +98,10 @@ public class CreditNoteServiceImpl implements CreditNoteService {
     private CreditNote reverse(Invoice invoice, String reason) {
         invoice.reverse();
         invoiceRepository.save(invoice);
-        var year = invoice.getBusinessDate().getYear();
-        var number = "AV-%d-%04d".formatted(year, creditNoteRepository.nextNumber(year));
-        var creditNote = creditNoteRepository.save(CreditNote.issue(number, invoice, reason, clock.instant()));
+        var date = openDate();
+        var number = "AV-%d-%04d".formatted(date.getYear(), creditNoteRepository.nextNumber(date.getYear()));
+        var header = new CreditNoteHeader(number, reason, clock.instant(), date);
+        var creditNote = creditNoteRepository.save(CreditNote.issue(header, invoice));
         journalService.record(
                 JournalAction.REVERSE,
                 RESOURCE_TYPE,
@@ -108,11 +117,24 @@ public class CreditNoteServiceImpl implements CreditNoteService {
         return creditNote;
     }
 
+    /** Date of the opened business day, the one a credit note counts on; 409 saying what to do when there is none. */
+    private LocalDate openDate() {
+        var today = businessDayService.findToday();
+        if (today == null) {
+            throw new ConflictException("Aucune journée ouverte. Ouvrez la journée pour émettre un avoir.");
+        }
+        if (today.status() != DayStatus.OPEN) {
+            throw new ConflictException(
+                    "La journée est déjà clôturée. Émettez l'avoir à l'ouverture de la prochaine journée.");
+        }
+        return today.businessDate();
+    }
+
     /** A sale already cancelled by a hot cancellation (before FAC-04) has had its stock given back: not twice. */
-    private void cancelSaleIfStillValidated(Invoice invoice, String reason) {
+    private void reverseSaleIfStillValidated(Invoice invoice, String reason) {
         var sale = saleService.getSaleById(invoice.getSaleId());
         if (sale.status() == OperationStatus.VALIDATED) {
-            saleService.cancel(sale.id(), reason);
+            saleService.reverse(sale.id(), reason);
         }
     }
 }

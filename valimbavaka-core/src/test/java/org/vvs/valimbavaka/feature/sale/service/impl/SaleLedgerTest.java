@@ -164,6 +164,31 @@ class SaleLedgerTest {
     }
 
     @Test
+    void unpost_saleReversedAfterItsDay_putsTheStockBackAndJournalsAReversal() {
+        // Arrange
+        var promotionId = UUID.randomUUID();
+        var sale = saleWithPromotion(promotionId);
+        sale.reverse(LocalDate.of(2026, 11, 9));
+
+        // Act
+        sut.unpost(sale, "avoir AV-2026-0007 : retour client");
+
+        // Assert
+        verify(stockMovementService).recordAll(movements.capture());
+        assertThat(movements.getValue())
+                .extracting(StockMovementCommand::type)
+                .containsExactly(StockMovementType.RETURN);
+        verify(promotionService).releaseUsage(promotionId);
+        verify(journalService)
+                .record(
+                        eq(JournalAction.REVERSE),
+                        eq("SALE"),
+                        eq(sale.getId()),
+                        eq("Contre-passation de la vente VTE-0042 : avoir AV-2026-0007 : retour client"));
+        verify(events).publishEvent(new SaleCancelledEvent(sale.getId(), "VTE-0042"));
+    }
+
+    @Test
     void unpost_saleWithoutPromotion_doesNotTouchAnyPromotion() {
         // Arrange
         var sale = saleWithPromotion(null);

@@ -80,17 +80,17 @@ public class CreditNote extends BaseEntity {
     @OrderColumn(name = "line_number")
     private List<InvoiceLine> lines = new ArrayList<>();
 
-    /** The credit note of the whole invoice: same issuer, same amounts, one line per invoice line. */
-    public static CreditNote issue(String number, Invoice invoice, String reason, Instant issuedAt) {
+    /** The credit note of the whole invoice: same issuer, same amounts, one line per invoice line, its own day. */
+    public static CreditNote issue(CreditNoteHeader header, Invoice invoice) {
         var creditNote = new CreditNote();
-        creditNote.number = number;
+        creditNote.number = header.number();
         creditNote.invoiceId = invoice.getId();
         creditNote.invoiceNumber = invoice.getNumber();
         creditNote.saleId = invoice.getSaleId();
         creditNote.saleNumber = invoice.getSaleNumber();
-        creditNote.issuedAt = issuedAt;
-        creditNote.businessDate = invoice.getBusinessDate();
-        creditNote.reason = reason;
+        creditNote.issuedAt = header.issuedAt();
+        creditNote.businessDate = header.businessDate();
+        creditNote.reason = header.reason();
         creditNote.issuerName = invoice.getIssuerName();
         creditNote.issuerNif = invoice.getIssuerNif();
         creditNote.subtotal = invoice.getSubtotal();

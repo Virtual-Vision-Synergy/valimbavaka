@@ -21,6 +21,7 @@ class CreditNoteTest {
     private static final UUID SOAP = UUID.randomUUID();
     private static final UUID OIL = UUID.randomUUID();
     private static final Instant NOW = Instant.parse("2026-11-08T09:30:00Z");
+    private static final LocalDate OPEN_DAY = LocalDate.of(2027, 1, 2);
 
     @Test
     void reverse_validatedInvoice_becomesReversed() {
@@ -50,16 +51,16 @@ class CreditNoteTest {
         var invoice = invoice();
 
         // Act
-        var sut = CreditNote.issue("AV-2026-0007", invoice, "Produit défectueux", NOW);
+        var sut = CreditNote.issue(header("AV-2027-0007", "Produit défectueux"), invoice);
 
         // Assert
-        assertThat(sut.getNumber()).isEqualTo("AV-2026-0007");
+        assertThat(sut.getNumber()).isEqualTo("AV-2027-0007");
         assertThat(sut.getReason()).isEqualTo("Produit défectueux");
         assertThat(sut.getInvoiceNumber()).isEqualTo("FAC-2026-0042");
         assertThat(sut.getSaleId()).isEqualTo(SALE_ID);
         assertThat(sut.getSaleNumber()).isEqualTo("VTE-0042");
         assertThat(sut.getIssuedAt()).isEqualTo(NOW);
-        assertThat(sut.getBusinessDate()).isEqualTo(LocalDate.of(2026, 11, 8));
+        assertThat(sut.getBusinessDate()).isEqualTo(OPEN_DAY).isNotEqualTo(invoice.getBusinessDate());
         assertThat(sut.getIssuerName()).isEqualTo("By Valimbavaka Cosmetics");
         assertThat(sut.getIssuerNif()).isEqualTo("4001234567");
         assertThat(sut.getSubtotal()).isEqualByComparingTo("29000");
@@ -73,10 +74,14 @@ class CreditNoteTest {
     @Test
     void getLines_afterIssue_isReadOnly() {
         // Arrange
-        var sut = CreditNote.issue("AV-2026-0008", invoice(), "Erreur de caisse", NOW);
+        var sut = CreditNote.issue(header("AV-2027-0008", "Erreur de caisse"), invoice());
 
         // Act + Assert
         assertThatThrownBy(() -> sut.getLines().clear()).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    private static CreditNoteHeader header(String number, String reason) {
+        return new CreditNoteHeader(number, reason, NOW, OPEN_DAY);
     }
 
     private static Invoice invoice() {

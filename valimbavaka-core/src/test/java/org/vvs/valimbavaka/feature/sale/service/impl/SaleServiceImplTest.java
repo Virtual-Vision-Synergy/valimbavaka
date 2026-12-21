@@ -224,8 +224,80 @@ class SaleServiceImplTest {
         assertThatThrownBy(() -> sut.cancel(SALE_ID, "erreur")).isInstanceOf(NotFoundException.class);
     }
 
+    @Test
+    void reverse_saleOfTheOpenDay_cancelsItLikeAHotCancellation() {
+        // Arrange
+        var sale = validatedSale(DAY);
+        when(saleRepository.findById(SALE_ID)).thenReturn(Optional.of(sale));
+        when(businessDayService.requireOpenDay()).thenReturn(openDay());
+
+        // Act
+        sut.reverse(SALE_ID, " retour client ");
+
+        // Assert
+        assertThat(sale.getStatus()).isEqualTo(OperationStatus.CANCELLED);
+        assertThat(sale.getReversedOn()).isNull();
+        verify(ledger).unpost(sale, "retour client");
+    }
+
+    @Test
+    void reverse_saleOfAnEarlierDay_reversesItAtTheDateOfTheOpenDay() {
+        // Arrange
+        var sale = validatedSale(UUID.randomUUID(), TODAY.minusDays(1));
+        when(saleRepository.findById(SALE_ID)).thenReturn(Optional.of(sale));
+        when(businessDayService.requireOpenDay()).thenReturn(openDay());
+
+        // Act
+        sut.reverse(SALE_ID, " retour client ");
+
+        // Assert
+        assertThat(sale.getStatus()).isEqualTo(OperationStatus.REVERSED);
+        assertThat(sale.getReversedOn()).isEqualTo(TODAY);
+        assertThat(sale.getBusinessDate()).isEqualTo(TODAY.minusDays(1));
+        verify(ledger).unpost(sale, "retour client");
+    }
+
+    @Test
+    void reverse_noOpenDay_throwsConflictAndKeepsTheSale() {
+        // Arrange
+        var sale = validatedSale(UUID.randomUUID(), TODAY.minusDays(1));
+        when(saleRepository.findById(SALE_ID)).thenReturn(Optional.of(sale));
+        when(businessDayService.requireOpenDay()).thenThrow(new ConflictException("La journée n'est pas ouverte."));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.reverse(SALE_ID, "retour")).isInstanceOf(ConflictException.class);
+        assertThat(sale.getStatus()).isEqualTo(OperationStatus.VALIDATED);
+        verifyNoInteractions(ledger);
+    }
+
+    @Test
+    void reverse_alreadyReversedSale_throwsConflictAndMovesNoStock() {
+        // Arrange
+        var sale = validatedSale(UUID.randomUUID(), TODAY.minusDays(1));
+        sale.reverse(TODAY);
+        when(saleRepository.findById(SALE_ID)).thenReturn(Optional.of(sale));
+        when(businessDayService.requireOpenDay()).thenReturn(openDay());
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.reverse(SALE_ID, "retour")).isInstanceOf(ConflictException.class);
+        verifyNoInteractions(ledger);
+    }
+
+    @Test
+    void reverse_unknownSale_throwsNotFound() {
+        // Arrange
+        when(saleRepository.findById(SALE_ID)).thenReturn(Optional.empty());
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.reverse(SALE_ID, "retour")).isInstanceOf(NotFoundException.class);
+    }
+
     private static Sale validatedSale(UUID businessDayId) {
-        var header = new SaleHeader(businessDayId, TODAY, CHANNEL, STORE, SELLER, PaymentMethod.ON_DELIVERY);
+        return validatedSale(businessDayId, TODAY);
+    }
+
+    private static Sale validatedSale(UUID businessDayId, LocalDate date) {
+        var header = new SaleHeader(businessDayId, date, CHANNEL, STORE, SELLER, PaymentMethod.ON_DELIVERY);
         var line = new PricedSaleLine(SOAP, new BigDecimal("1"), new BigDecimal("8500"), null);
         return Sale.record("VTE-0042", header, List.of(line));
     }

@@ -96,8 +96,25 @@ public class SaleServiceImpl implements SaleService {
             throw new ConflictException("La vente ne peut plus être annulée : sa journée est clôturée.");
         }
         sale.cancel();
+        return undo(sale, reason);
+    }
+
+    @Override
+    @Transactional
+    public SaleRDto reverse(UUID saleId, String reason) {
+        var sale = findSale(saleId);
+        var openDay = businessDayService.requireOpenDay();
+        if (openDay.id().equals(sale.getBusinessDayId())) {
+            sale.cancel();
+        } else {
+            sale.reverse(openDay.businessDate());
+        }
+        return undo(sale, reason);
+    }
+
+    private SaleRDto undo(Sale sale, String reason) {
         ledger.unpost(sale, reason.strip());
-        log.info("Vente {} annulée", sale.getNumber());
+        log.info("Vente {} : statut {}", sale.getNumber(), sale.getStatus());
         return saleMapper.toRDto(sale);
     }
 

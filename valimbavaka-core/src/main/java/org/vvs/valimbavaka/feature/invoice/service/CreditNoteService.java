@@ -6,17 +6,18 @@ import org.vvs.valimbavaka.feature.invoice.dto.CreditNoteRDto;
 
 /**
  * Credit notes (FAC-04): the only way to undo an issued invoice, which is never modified nor deleted. A credit note
- * is numbered {@code AV-<year of the business day>-<NNNN>} without gap, carries a reason, puts the invoice in the
- * {@code REVERSED} status and, with it, cancels the sale (the articles come back into stock).
+ * counts on the opened business day, never on a closed one, is numbered {@code AV-<year of that day>-<NNNN>} without
+ * gap, carries a reason, puts the invoice in the {@code REVERSED} status and, with it, undoes the sale (the articles
+ * come back into stock).
  */
 public interface CreditNoteService {
 
     /**
      * Issues the credit note of an invoice on request of the administrator, for a reason (required, stripped).
-     * Cancels the sale through {@code SaleService.cancel} in the same transaction (stock, promotion, journal), then
-     * journals the reversal of the invoice ({@code REVERSE}). A sale that was already cancelled (hot cancellation
-     * before FAC-04) is not cancelled a second time. 404 if the invoice is unknown; 409 if it is no longer
-     * {@code VALIDATED} (already credited), or if the day of the sale is closed.
+     * Undoes the sale through {@code SaleService.reverse} in the same transaction (stock, promotion, journal) and
+     * journals the reversal of the invoice ({@code REVERSE}). The day of the sale may be closed: it does not change.
+     * A sale that was already cancelled (hot cancellation before FAC-04) is not undone a second time. 404 if the
+     * invoice is unknown; 409 if it is no longer {@code VALIDATED} (already credited), or if no day is opened today.
      */
     CreditNoteRDto issue(UUID invoiceId, String reason);
 
