@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -44,6 +46,7 @@ import org.vvs.valimbavaka.support.IntegrationTest;
 @AutoConfigureMockMvc
 class CommissionRuleSecurityIT {
 
+    private static final LocalDate TODAY = LocalDate.now(ZoneId.of("Indian/Antananarivo"));
     private static final String RULES = "/api/v1/commission-rules";
     private static final String ADMIN_EMAIL = "admin.test@valimbavaka.mg";
     private static final String ADMIN_PASSWORD = "mot-de-passe-de-test-tres-long";
@@ -266,9 +269,9 @@ class CommissionRuleSecurityIT {
                 .getId();
 
         // Act
-        var beforeRule = rateResolver.resolve(sellerId, channelId, null);
+        var beforeRule = rateResolver.resolve(sellerId, channelId, null, TODAY);
         var ruleId = createRule(token, uniqueName(), channelId);
-        var withRule = rateResolver.resolve(sellerId, channelId, UUID.randomUUID());
+        var withRule = rateResolver.resolve(sellerId, channelId, UUID.randomUUID(), TODAY);
 
         // Assert
         assertThat(beforeRule.source()).isEqualTo(CommissionRateSource.SELLER);

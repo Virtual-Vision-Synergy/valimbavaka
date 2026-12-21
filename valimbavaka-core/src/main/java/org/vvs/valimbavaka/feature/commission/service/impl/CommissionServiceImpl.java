@@ -72,7 +72,8 @@ public class CommissionServiceImpl implements CommissionService {
             log.info("Opération {} : le compte crédité n'est pas une vendeuse, aucune commission", source.number());
             return Optional.empty();
         }
-        var applicable = rateResolver.resolve(source.sellerId(), source.salesChannelId(), source.salonServiceId());
+        var applicable = rateResolver.resolve(
+                source.sellerId(), source.salesChannelId(), source.salonServiceId(), source.businessDate());
         var terms = applicable.toTerms();
         var commission = commissionRepository.save(Commission.calculate(source, sellerName(source), terms));
         journalService.record(JournalAction.CREATE, RESOURCE_TYPE, commission.getId(), description(commission));

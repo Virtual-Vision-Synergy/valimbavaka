@@ -21,6 +21,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.AuditorAware;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -33,6 +34,7 @@ import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.feature.user.config.AdminAccountProperties;
 import org.vvs.valimbavaka.feature.user.domain.Role;
 import org.vvs.valimbavaka.feature.user.domain.RoleName;
+import org.vvs.valimbavaka.feature.user.domain.SellerRateChangedEvent;
 import org.vvs.valimbavaka.feature.user.domain.User;
 import org.vvs.valimbavaka.feature.user.domain.UserProfile;
 import org.vvs.valimbavaka.feature.user.dto.CreateUserWDto;
@@ -84,6 +86,9 @@ class UserServiceImplTest {
     @Mock
     private Role sellerRole;
 
+    @Mock
+    private ApplicationEventPublisher events;
+
     private UserServiceImpl sut;
 
     @BeforeEach
@@ -95,7 +100,8 @@ class UserServiceImplTest {
                 passwordEncoder,
                 referentialService,
                 journalService,
-                auditorAware);
+                auditorAware,
+                new SellerTermsChanges(events));
     }
 
     @Test
@@ -269,6 +275,7 @@ class UserServiceImplTest {
         assertThat(saved.getValue())
                 .extracting(User::getSalesChannelId, User::getCommissionRate)
                 .containsExactly(salesChannelId, new BigDecimal("7.50"));
+        verify(events).publishEvent(new SellerRateChangedEvent(saved.getValue().getId(), new BigDecimal("7.50")));
     }
 
     @Test

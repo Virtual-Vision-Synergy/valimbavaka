@@ -31,12 +31,14 @@ import org.vvs.valimbavaka.feature.commission.domain.CommissionSource;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionSourceType;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionStatus;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionTerms;
+import org.vvs.valimbavaka.feature.commission.domain.PurchaseCost;
 import org.vvs.valimbavaka.feature.commission.dto.ApplicableCommissionRDto;
 import org.vvs.valimbavaka.feature.commission.dto.CommissionRecalculationWDto;
 import org.vvs.valimbavaka.feature.commission.repository.CommissionRepository;
 import org.vvs.valimbavaka.feature.commission.service.CommissionRateResolver;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
+import org.vvs.valimbavaka.feature.sale.domain.SalePurchaseCost;
 import org.vvs.valimbavaka.feature.sale.service.SaleService;
 
 /** COM-05: recalculation of the computed commissions of a period, with the rate of the calculation (COM-02). */
@@ -47,6 +49,7 @@ class CommissionRecalculationServiceImplTest {
     private static final UUID CHANNEL_ID = UUID.randomUUID();
     private static final LocalDate FROM = LocalDate.of(2026, 11, 1);
     private static final LocalDate TO = LocalDate.of(2026, 11, 30);
+    private static final SalePurchaseCost NO_COST = new SalePurchaseCost(BigDecimal.ZERO, false);
 
     @Mock
     private CommissionRepository commissionRepository;
@@ -73,7 +76,8 @@ class CommissionRecalculationServiceImplTest {
         var commission = commission(CommissionSourceType.SALE, "VTE-0042", "25500.00", "4");
         givenPending(commission);
         givenRate("5", CommissionRateSource.SELLER);
-        when(saleService.getPurchaseCost(commission.getSourceId())).thenReturn(new BigDecimal("1000.00"));
+        when(saleService.getPurchaseCost(commission.getSourceId()))
+                .thenReturn(new SalePurchaseCost(new BigDecimal("1000.00"), false));
 
         // Act
         var result = sut.recalculate(new CommissionRecalculationWDto(FROM, TO, SELLER_ID));
@@ -98,7 +102,7 @@ class CommissionRecalculationServiceImplTest {
         var commission = commission(CommissionSourceType.SALE, "VTE-0042", "25500.00", "4");
         givenPending(commission);
         givenRate("4", CommissionRateSource.SELLER);
-        when(saleService.getPurchaseCost(commission.getSourceId())).thenReturn(BigDecimal.ZERO);
+        when(saleService.getPurchaseCost(commission.getSourceId())).thenReturn(NO_COST);
 
         // Act
         var result = sut.recalculate(new CommissionRecalculationWDto(FROM, TO, SELLER_ID));
@@ -117,7 +121,7 @@ class CommissionRecalculationServiceImplTest {
         var second = commission(CommissionSourceType.SALE, "VTE-0002", "20000.00", "4");
         givenPending(first, second);
         givenRate("5", CommissionRateSource.SELLER);
-        when(saleService.getPurchaseCost(any())).thenReturn(BigDecimal.ZERO);
+        when(saleService.getPurchaseCost(any())).thenReturn(NO_COST);
 
         // Act
         var result = sut.recalculate(new CommissionRecalculationWDto(FROM, TO, null));
@@ -125,7 +129,29 @@ class CommissionRecalculationServiceImplTest {
         // Assert
         assertThat(result.updatedCount()).isEqualTo(2);
         assertThat(result.newAmount()).isEqualTo(new BigDecimal("1500.00"));
-        verify(rateResolver, times(1)).resolve(SELLER_ID, CHANNEL_ID, null);
+        verify(rateResolver, times(1)).resolve(SELLER_ID, CHANNEL_ID, null, FROM);
+    }
+
+    @Test
+    void recalculate_salesOfDifferentDays_eachKeepsTheRateInForceOnItsDay() {
+        // Arrange : 8 % jusqu'au 1er novembre, 12 % à partir du 2
+        var before = saleOf(FROM, "VTE-0001");
+        var after = saleOf(FROM.plusDays(1), "VTE-0002");
+        givenPending(before, after);
+        givenRate("8", CommissionRateSource.SELLER);
+        when(rateResolver.resolve(SELLER_ID, CHANNEL_ID, null, FROM.plusDays(1)))
+                .thenReturn(new ApplicableCommissionRDto(
+                        new BigDecimal("12"), CommissionBase.REVENUE, CommissionRateSource.SELLER, null));
+        when(saleService.getPurchaseCost(any())).thenReturn(NO_COST);
+
+        // Act
+        var result = sut.recalculate(new CommissionRecalculationWDto(FROM, TO, null));
+
+        // Assert
+        assertThat(before.getAmount()).isEqualTo(new BigDecimal("800.00"));
+        assertThat(after.getAmount()).isEqualTo(new BigDecimal("1200.00"));
+        assertThat(result.updatedCount()).isEqualTo(1);
+        assertThat(result.unchangedCount()).isEqualTo(1);
     }
 
     @Test
@@ -204,27 +230,38 @@ class CommissionRecalculationServiceImplTest {
     }
 
     private void givenRate(String rate, CommissionRateSource source) {
-        when(rateResolver.resolve(SELLER_ID, CHANNEL_ID, null))
+        when(rateResolver.resolve(SELLER_ID, CHANNEL_ID, null, FROM))
                 .thenReturn(new ApplicableCommissionRDto(new BigDecimal(rate), CommissionBase.REVENUE, source, null));
     }
 
     private static Commission commission(CommissionSourceType type, String number, String revenue, String rate) {
-        var source = new CommissionSource(
+        return Commission.calculate(source(type, number, revenue, FROM), "Miora Rakoto", terms(rate));
+    }
+
+    /** A sale of 10 000 Ar computed at 8 %. */
+    private static Commission saleOf(LocalDate day, String number) {
+        var source = source(CommissionSourceType.SALE, number, "10000.00", day);
+        return Commission.calculate(source, "Miora Rakoto", terms("8"));
+    }
+
+    private static CommissionTerms terms(String rate) {
+        return new CommissionTerms(new BigDecimal(rate), CommissionBase.REVENUE, CommissionRateSource.SELLER, null);
+    }
+
+    private static CommissionSource source(CommissionSourceType type, String number, String revenue, LocalDate day) {
+        return new CommissionSource(
                 type,
                 UUID.randomUUID(),
                 number,
                 SELLER_ID,
                 CHANNEL_ID,
                 null,
-                FROM,
+                day,
                 new BigDecimal(revenue),
                 purchaseCost(type));
-        var terms =
-                new CommissionTerms(new BigDecimal(rate), CommissionBase.REVENUE, CommissionRateSource.SELLER, null);
-        return Commission.calculate(source, "Miora Rakoto", terms);
     }
 
-    private static @Nullable BigDecimal purchaseCost(CommissionSourceType type) {
-        return type == CommissionSourceType.SALE ? BigDecimal.ZERO : null;
+    private static @Nullable PurchaseCost purchaseCost(CommissionSourceType type) {
+        return type == CommissionSourceType.SALE ? new PurchaseCost(BigDecimal.ZERO, false) : null;
     }
 }

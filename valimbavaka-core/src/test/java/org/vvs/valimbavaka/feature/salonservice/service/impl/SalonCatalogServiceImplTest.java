@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -27,6 +28,7 @@ import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
+import org.vvs.valimbavaka.feature.commission.service.SalonServiceRateRecorder;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.salonservice.domain.ConsumedProduct;
@@ -56,12 +58,15 @@ class SalonCatalogServiceImplTest {
     @Mock
     private JournalService journalService;
 
+    @Mock
+    private SalonServiceRateRecorder rateRecorder;
+
     private SalonCatalogServiceImpl sut;
 
     @BeforeEach
     void setUp() {
         var checker = new ConsumedProductChecker(articleService);
-        sut = new SalonCatalogServiceImpl(serviceRepository, serviceMapper, checker, journalService);
+        sut = new SalonCatalogServiceImpl(serviceRepository, serviceMapper, checker, journalService, rateRecorder);
     }
 
     @Test
@@ -84,6 +89,7 @@ class SalonCatalogServiceImplTest {
         var expected = new ConsumedProduct(COCONUT_OIL, new BigDecimal("15"));
         assertThat(saved.getValue().getProducts()).containsExactly(expected);
         assertThat(saved.getValue().isActive()).isTrue();
+        verify(rateRecorder).recordSalonServiceRate(any(), eq(new BigDecimal("12.50")));
         verify(journalService)
                 .record(
                         eq(JournalAction.CREATE),
@@ -105,6 +111,7 @@ class SalonCatalogServiceImplTest {
         verify(serviceRepository).save(saved.capture());
         assertThat(saved.getValue().getProducts()).isEmpty();
         assertThat(saved.getValue().getCommissionRate()).isNull();
+        verify(rateRecorder).recordSalonServiceRate(any(), isNull());
     }
 
     @Test

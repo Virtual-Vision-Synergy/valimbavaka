@@ -1632,17 +1632,20 @@
     "searchPlaceholder": "Nom de la règle…",
     "count": "{{count}} règle(s)",
     "unknownChannel": "Canal inactif",
+    "sinceOrigin": "Depuis l'origine",
     "field": {
       "name": "Nom",
       "salesChannel": "Canal de vente",
       "rate": "Taux (%)",
-      "base": "Base de calcul"
+      "base": "Base de calcul",
+      "effectiveFrom": "Date d'effet"
     },
     "base": {
       "REVENUE": "Chiffre d'affaires",
       "MARGIN": "Marge brute"
     },
     "col": {
+      "effectiveFrom": "En vigueur depuis le",
       "status": "Statut",
       "actions": "Actions"
     },
@@ -1658,8 +1661,8 @@
     "confirm": {
       "activateTitle": "Activer cette règle ?",
       "deactivateTitle": "Désactiver cette règle ?",
-      "activateMessage": "La règle {{name}} s'appliquera de nouveau aux ventes de son canal.",
-      "deactivateMessage": "La règle {{name}} ne s'appliquera plus : le taux de la vendeuse reprendra le relais."
+      "activateMessage": "La règle {{name}} s'appliquera de nouveau aux ventes de son canal à partir d'aujourd'hui.",
+      "deactivateMessage": "La règle {{name}} ne s'appliquera plus à partir d'aujourd'hui : le taux de la vendeuse reprendra le relais. Les ventes précédentes gardent la règle."
     },
     "empty": {
       "title": "Aucune règle de commission",
@@ -1671,6 +1674,8 @@
       "back": "← Retour aux règles",
       "chooseChannel": "Choisir un canal",
       "baseHint": "Le taux s'applique au chiffre d'affaires de la vente (après remises) ou à sa marge brute.",
+      "effectiveFromHint": "Les ventes antérieures à cette date gardent leur taux. Une date passée s'applique aussi aux commissions non validées, au prochain recalcul.",
+      "effectiveFromInvalid": "La date d'effet est obligatoire et ne peut pas être dans le futur.",
       "nameRequired": "Le nom est obligatoire.",
       "tooLong": "{{max}} caractères au maximum.",
       "channelRequired": "Le canal de vente est obligatoire.",
@@ -1691,7 +1696,7 @@
     "recalculate": {
       "button": "Recalculer",
       "confirmTitle": "Recalculer les commissions ?",
-      "confirmMessage": "Recalculer les commissions non validées du mois affiché, pour toutes les vendeuses, avec les taux en vigueur ? Les commissions validées et annulées ne sont pas modifiées.",
+      "confirmMessage": "Recalculer les commissions non validées du mois affiché, pour toutes les vendeuses ? Chaque vente garde le taux en vigueur à sa date. Les commissions validées et annulées ne sont pas modifiées.",
       "done": "Recalcul terminé : {{updated}} commission(s) mise(s) à jour, {{unchanged}} inchangée(s), {{validated}} validée(s) laissée(s) telle(s) quelle(s)."
     },
     "export": {

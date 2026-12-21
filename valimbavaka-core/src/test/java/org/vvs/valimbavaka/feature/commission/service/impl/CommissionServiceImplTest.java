@@ -86,7 +86,7 @@ class CommissionServiceImplTest {
                 .thenReturn(Optional.empty());
         when(userService.isActiveSeller(SELLER_ID)).thenReturn(true);
         when(userService.getUserById(SELLER_ID)).thenReturn(seller());
-        when(rateResolver.resolve(SELLER_ID, CHANNEL_ID, null))
+        when(rateResolver.resolve(SELLER_ID, CHANNEL_ID, null, LocalDate.of(2026, 11, 8)))
                 .thenReturn(new ApplicableCommissionRDto(
                         new BigDecimal("4.00"), CommissionBase.REVENUE, CommissionRateSource.SALES_CHANNEL, RULE_ID));
         when(commissionRepository.save(any(Commission.class)))

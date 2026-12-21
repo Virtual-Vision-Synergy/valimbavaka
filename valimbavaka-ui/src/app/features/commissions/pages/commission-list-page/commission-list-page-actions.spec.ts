@@ -109,6 +109,7 @@ describe('CommissionListPage : recalcul et export', () => {
     expect(element.textContent).toContain(
       'Les commissions validées et annulées ne sont pas modifiées',
     );
+    expect(element.textContent).toContain('Chaque vente garde le taux en vigueur à sa date');
     httpMock.expectNone(RECALCULATION_URL);
     (element.querySelector('dialog .btn-primary') as HTMLButtonElement).click();
 

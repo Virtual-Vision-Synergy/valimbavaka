@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
+import org.vvs.valimbavaka.feature.commission.service.SalonServiceRateRecorder;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.salonservice.domain.ConsumedProduct;
@@ -45,16 +46,19 @@ public class SalonCatalogServiceImpl implements SalonCatalogService {
     private final SalonServiceMapper serviceMapper;
     private final ConsumedProductChecker productChecker;
     private final JournalService journalService;
+    private final SalonServiceRateRecorder rateRecorder;
 
     public SalonCatalogServiceImpl(
             SalonServiceRepository serviceRepository,
             SalonServiceMapper serviceMapper,
             ConsumedProductChecker productChecker,
-            JournalService journalService) {
+            JournalService journalService,
+            SalonServiceRateRecorder rateRecorder) {
         this.serviceRepository = serviceRepository;
         this.serviceMapper = serviceMapper;
         this.productChecker = productChecker;
         this.journalService = journalService;
+        this.rateRecorder = rateRecorder;
     }
 
     @Override
@@ -80,6 +84,7 @@ public class SalonCatalogServiceImpl implements SalonCatalogService {
         SalonService saved = serviceRepository.save(SalonService.create(details));
         String description = "Création du service salon " + label(saved);
         journalService.record(JournalAction.CREATE, RESOURCE_TYPE, saved.getId(), description);
+        rateRecorder.recordSalonServiceRate(saved.getId(), saved.getCommissionRate());
         log.info("Service salon {} créé", saved.getId());
         return serviceMapper.toRDto(saved);
     }
@@ -99,6 +104,7 @@ public class SalonCatalogServiceImpl implements SalonCatalogService {
         if (service.update(details)) {
             String description = "Modification du service salon " + label(service);
             journalService.record(JournalAction.UPDATE, RESOURCE_TYPE, serviceId, description);
+            rateRecorder.recordSalonServiceRate(serviceId, service.getCommissionRate());
         }
         return serviceMapper.toRDto(service);
     }

@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.commission.service;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
@@ -18,7 +19,8 @@ public interface CommissionRateResolver {
      * @param salesChannelId channel of the sale
      * @param salonServiceId salon service sold, {@code null} for a product sale (level plugged in by SRV-01 through
      *         {@link SalonServiceCommissionRates})
+     * @param date business day of the sale: the rates in force on that day apply (COM-05)
      * @throws org.vvs.valimbavaka.core.exception.NotFoundException if the seller is needed and does not exist
      */
-    ApplicableCommissionRDto resolve(UUID sellerId, UUID salesChannelId, @Nullable UUID salonServiceId);
+    ApplicableCommissionRDto resolve(UUID sellerId, UUID salesChannelId, @Nullable UUID salonServiceId, LocalDate date);
 }

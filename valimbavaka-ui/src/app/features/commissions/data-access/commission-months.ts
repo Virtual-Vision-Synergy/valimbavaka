@@ -16,3 +16,15 @@ export function daysLeftInMonth(month: string, today: Date): number {
   }
   return month === current ? daysInMonth - today.getDate() + 1 : daysInMonth;
 }
+
+/** Première et dernière journée (`AAAA-MM-JJ`) du mois `AAAA-MM`. */
+export function monthRange(month: string): { from: string; to: string } {
+  const [year, monthNumber] = month.split('-').map(Number);
+  const lastDay = new Date(year, monthNumber, 0).getDate();
+  return { from: `${month}-01`, to: `${month}-${String(lastDay).padStart(2, '0')}` };
+}
+
+/** Journée en cours à Madagascar (`AAAA-MM-JJ`), comme les dates d'effet du serveur. */
+export function businessToday(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Indian/Antananarivo' }).format(now);
+}

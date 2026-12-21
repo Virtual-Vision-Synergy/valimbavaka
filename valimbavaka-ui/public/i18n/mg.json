@@ -1632,17 +1632,20 @@
     "searchPlaceholder": "Anaran'ny fitsipika…",
     "count": "Fitsipika {{count}}",
     "unknownChannel": "Fantsona tsy miasa",
+    "sinceOrigin": "Hatramin'ny voalohany",
     "field": {
       "name": "Anarana",
       "salesChannel": "Fantsona fivarotana",
       "rate": "Taha (%)",
-      "base": "Fototra kajiana"
+      "base": "Fototra kajiana",
+      "effectiveFrom": "Daty fampiharana"
     },
     "base": {
       "REVENUE": "Vola niditra",
       "MARGIN": "Tombony"
     },
     "col": {
+      "effectiveFrom": "Mihatra nanomboka ny",
       "status": "Sata",
       "actions": "Hetsika"
     },
@@ -1658,8 +1661,8 @@
     "confirm": {
       "activateTitle": "Hampandehanana ve ity fitsipika ity ?",
       "deactivateTitle": "Hajanona ve ity fitsipika ity ?",
-      "activateMessage": "Hampiharina indray amin'ny varotra amin'ny fantsony ny fitsipika {{name}}.",
-      "deactivateMessage": "Tsy hampiharina intsony ny fitsipika {{name}} : ny tahan'ny mpivarotra no handray ny toerany."
+      "activateMessage": "Hampiharina indray amin'ny varotra amin'ny fantsony manomboka androany ny fitsipika {{name}}.",
+      "deactivateMessage": "Tsy hampiharina intsony manomboka androany ny fitsipika {{name}} : ny tahan'ny mpivarotra no handray ny toerany. Tsy miova ny varotra teo aloha."
     },
     "empty": {
       "title": "Tsy misy fitsipiky ny kaomisiona",
@@ -1671,6 +1674,8 @@
       "back": "← Hiverina amin'ny fitsipika",
       "chooseChannel": "Misafidiana fantsona",
       "baseHint": "Ampiharina amin'ny vola niditra tamin'ny varotra (aorian'ny fihenam-bidy) na amin'ny tombony ny taha.",
+      "effectiveFromHint": "Mitazona ny tahany ny varotra talohan'io daty io. Raha daty efa lasa dia mihatra koa amin'ny kaomisiona tsy mbola voaaiky, rehefa averina kajy.",
+      "effectiveFromInvalid": "Tsy maintsy fenoina ny daty fampiharana ary tsy azo atao ho avy.",
       "nameRequired": "Tsy maintsy fenoina ny anarana.",
       "tooLong": "Litera {{max}} farafahabetsany.",
       "channelRequired": "Tsy maintsy fenoina ny fantsona fivarotana.",
@@ -1691,7 +1696,7 @@
     "recalculate": {
       "button": "Avereno kajy",
       "confirmTitle": "Avereno kajy ny kaomisiona ?",
-      "confirmMessage": "Avereno kajy ny kaomisiona tsy mbola voaaiky amin'ny volana aseho, ho an'ny mpivarotra rehetra, amin'ny taha mihatra ankehitriny ? Tsy ovana ny kaomisiona voaaiky sy ny nofoanana.",
+      "confirmMessage": "Avereno kajy ny kaomisiona tsy mbola voaaiky amin'ny volana aseho, ho an'ny mpivarotra rehetra ? Ny varotra tsirairay dia mitazona ny taha nihatra tamin'ny datiny. Tsy ovana ny kaomisiona voaaiky sy ny nofoanana.",
       "done": "Vita ny kajy indray : kaomisiona {{updated}} novaina, {{unchanged}} tsy niova, {{validated}} voaaiky navela toy izy."
     },
     "export": {

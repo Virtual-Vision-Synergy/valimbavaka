@@ -1,5 +1,8 @@
 package org.vvs.valimbavaka.feature.commission.service.impl;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -38,57 +41,64 @@ public class CommissionRuleServiceImpl implements CommissionRuleService {
             "Ce canal de vente a déjà une règle de commission active : désactivez-la d'abord.";
     private static final String STALE_VERSION =
             "La règle a été modifiée entre-temps : rechargez la fiche puis réessayez.";
+    private static final DateTimeFormatter JOURNAL_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final Set<String> SORT_FIELDS = Set.of("createdAt", "name", "rate");
 
     private final CommissionRuleRepository ruleRepository;
     private final CommissionRuleMapper ruleMapper;
     private final ReferentialService referentialService;
     private final JournalService journalService;
+    private final CommissionRateHistory rateHistory;
 
-    public CommissionRuleServiceImpl(
+    CommissionRuleServiceImpl(
             CommissionRuleRepository ruleRepository,
             CommissionRuleMapper ruleMapper,
             ReferentialService referentialService,
-            JournalService journalService) {
+            JournalService journalService,
+            CommissionRateHistory rateHistory) {
         this.ruleRepository = ruleRepository;
         this.ruleMapper = ruleMapper;
         this.referentialService = referentialService;
         this.journalService = journalService;
+        this.rateHistory = rateHistory;
     }
 
     @Override
     public PageResponse<CommissionRuleRDto> getRules(
             PageQuery query, @Nullable UUID salesChannelId, @Nullable Boolean active) {
         var pageable = query.toPageable(SORT_FIELDS, "createdAt", SortDirection.DESC);
-        return PageResponse.from(ruleRepository
-                .search(query.searchTerm(), salesChannelId, active, pageable)
-                .map(ruleMapper::toRDto));
+        var rules = ruleRepository.search(query.searchTerm(), salesChannelId, active, pageable);
+        var since = rateHistory.inForceSince(rules.getContent());
+        return PageResponse.from(rules.map(rule -> ruleMapper.toRDto(rule, since.get(rule.getId()))));
     }
 
     @Override
     public CommissionRuleRDto getRuleById(UUID ruleId) {
-        return ruleMapper.toRDto(findRule(ruleId));
+        return toRDto(findRule(ruleId));
     }
 
     @Override
     @Transactional
     public CommissionRuleRDto createRule(CommissionRuleWDto request) {
+        var from = rateHistory.effectiveDate(request.effectiveFrom());
         requireActiveChannel(request.salesChannelId());
         if (ruleRepository.existsByNameIgnoreCase(request.name().strip())) {
             throw new ConflictException(NAME_ALREADY_USED);
         }
         requireNoOtherActiveRule(request.salesChannelId(), null);
         CommissionRule saved = ruleRepository.save(CommissionRule.create(toDetails(request)));
-        String description = "Création de la règle de commission " + label(saved);
+        rateHistory.applyRule(saved, from);
+        String description = "Création de la règle de commission " + label(saved) + since(from);
         journalService.record(JournalAction.CREATE, RESOURCE_TYPE, saved.getId(), description);
         log.info("Règle de commission {} créée", saved.getId());
-        return ruleMapper.toRDto(saved);
+        return toRDto(saved);
     }
 
     @Override
     @Transactional
     public CommissionRuleRDto updateRule(UUID ruleId, CommissionRuleWDto request) {
         CommissionRule rule = findRule(ruleId);
+        var from = rateHistory.effectiveDate(request.effectiveFrom());
         if (request.version() != null && request.version() != rule.getVersion()) {
             throw new ConflictException(STALE_VERSION);
         }
@@ -101,11 +111,13 @@ public class CommissionRuleServiceImpl implements CommissionRuleService {
         if (rule.isActive()) {
             requireNoOtherActiveRule(request.salesChannelId(), ruleId);
         }
-        if (rule.update(toDetails(request))) {
-            String description = "Modification de la règle de commission " + label(rule);
+        var previousChannelId = rule.getSalesChannelId();
+        var updated = rule.update(toDetails(request));
+        if (reschedule(rule, previousChannelId, from) || updated) {
+            String description = "Modification de la règle de commission " + label(rule) + since(from);
             journalService.record(JournalAction.UPDATE, RESOURCE_TYPE, ruleId, description);
         }
-        return ruleMapper.toRDto(rule);
+        return toRDto(rule);
     }
 
     @Override
@@ -113,19 +125,37 @@ public class CommissionRuleServiceImpl implements CommissionRuleService {
     public CommissionRuleRDto setActive(UUID ruleId, boolean active) {
         CommissionRule rule = findRule(ruleId);
         if (rule.isActive() == active) {
-            return ruleMapper.toRDto(rule);
+            return toRDto(rule);
         }
         if (active) {
             requireNoOtherActiveRule(rule.getSalesChannelId(), ruleId);
             rule.activate();
+            rateHistory.applyRule(rule, rateHistory.today());
         } else {
             rule.deactivate();
+            rateHistory.withdrawRule(ruleId, rule.getSalesChannelId(), rateHistory.today());
         }
         String action = active ? "Activation" : "Désactivation";
         String description = action + " de la règle de commission " + label(rule);
         journalService.record(JournalAction.UPDATE, RESOURCE_TYPE, ruleId, description);
         log.info("Règle de commission {} {}", ruleId, active ? "activée" : "désactivée");
-        return ruleMapper.toRDto(rule);
+        return toRDto(rule);
+    }
+
+    /** Dates the new terms of an active rule; an inactive one governs nothing until its activation. */
+    private boolean reschedule(CommissionRule rule, UUID previousChannelId, LocalDate from) {
+        if (!rule.isActive()) {
+            return false;
+        }
+        if (!previousChannelId.equals(rule.getSalesChannelId())) {
+            rateHistory.withdrawRule(rule.getId(), previousChannelId, from);
+        }
+        return rateHistory.applyRule(rule, from);
+    }
+
+    private CommissionRuleRDto toRDto(CommissionRule rule) {
+        var since = rateHistory.inForceSince(List.of(rule));
+        return ruleMapper.toRDto(rule, since.get(rule.getId()));
     }
 
     private CommissionRule findRule(UUID ruleId) {
@@ -150,6 +180,11 @@ public class CommissionRuleServiceImpl implements CommissionRuleService {
 
     private static String label(CommissionRule rule) {
         return rule.getName() + " (" + rule.getRate().toPlainString() + " %)";
+    }
+
+    /** Only a backdated change says so in the journal: it reaches the sales already made. */
+    private String since(LocalDate from) {
+        return from.isBefore(rateHistory.today()) ? ", à compter du " + from.format(JOURNAL_DATE) : "";
     }
 
     private static CommissionRuleDetails toDetails(CommissionRuleWDto request) {

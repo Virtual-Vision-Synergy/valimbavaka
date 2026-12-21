@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -44,6 +46,7 @@ import org.vvs.valimbavaka.support.IntegrationTest;
 @AutoConfigureMockMvc
 class SalonServiceSecurityIT {
 
+    private static final LocalDate TODAY = LocalDate.now(ZoneId.of("Indian/Antananarivo"));
     private static final String SERVICES = "/api/v1/salon-services";
     private static final String ADMIN_EMAIL = "admin.test@valimbavaka.mg";
     private static final String ADMIN_PASSWORD = "mot-de-passe-de-test-tres-long";
@@ -274,8 +277,8 @@ class SalonServiceSecurityIT {
         var withoutRate = createService(token, uniqueName(), null);
 
         // Act
-        var salon = rateResolver.resolve(sellerId, channelId, withRate);
-        var fallback = rateResolver.resolve(sellerId, channelId, withoutRate);
+        var salon = rateResolver.resolve(sellerId, channelId, withRate, TODAY);
+        var fallback = rateResolver.resolve(sellerId, channelId, withoutRate, TODAY);
 
         // Assert
         assertThat(salon.source()).isEqualTo(CommissionRateSource.SALON_SERVICE);
