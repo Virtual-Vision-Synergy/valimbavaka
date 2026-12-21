@@ -126,13 +126,20 @@ public class CommissionServiceImpl implements CommissionService {
 
     /** E.g. {@code Commission VTE-0042 · Miora Rakoto · 4.00 % de 25500.00 Ar (CA) = 1020.00 Ar}. */
     private static String description(Commission commission) {
-        return "Commission %s · %s · %s %% de %s Ar (%s) = %s Ar"
+        return "Commission %s · %s · %s %% de %s Ar (%s) = %s Ar%s"
                 .formatted(
                         commission.getSourceNumber(),
                         commission.getSellerName(),
                         commission.getRate().toPlainString(),
                         commission.getBaseAmount().toPlainString(),
                         commission.getBase() == CommissionBase.MARGIN ? "marge" : "CA",
-                        commission.getAmount().toPlainString());
+                        commission.getAmount().toPlainString(),
+                        commission.isCostMissing() ? " (coût d'achat manquant)" : "");
+    }
+
+    private static void checkPeriod(LocalDate from, LocalDate to) {
+        if (from.isAfter(to)) {
+            throw new BusinessException("La date de début doit précéder la date de fin.");
+        }
     }
 }

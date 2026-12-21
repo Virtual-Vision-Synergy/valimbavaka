@@ -105,6 +105,9 @@ export class CommissionListPage {
   protected readonly notice = signal<string | null>(null);
   protected readonly isLoading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly hasMissingCost = computed(() =>
+    this.commissions().some((commission) => commission.costMissing),
+  );
   protected readonly months = computed(() => {
     const today = new Date();
     return Array.from({ length: MONTH_COUNT }, (_, index) => {

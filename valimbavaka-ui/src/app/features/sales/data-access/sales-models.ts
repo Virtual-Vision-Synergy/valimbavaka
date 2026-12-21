@@ -169,6 +169,8 @@ export interface SaleDetailCommissionRDto {
   readonly ruleName: string | null;
   readonly amount: number;
   readonly status: CommissionStatus;
+  /** Calculée sur la marge alors qu'un article vendu n'a aucun coût d'achat connu : il ne rapporte aucune marge. */
+  readonly costMissing: boolean;
 }
 
 /**

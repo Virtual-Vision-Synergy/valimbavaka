@@ -34,6 +34,7 @@ import org.vvs.valimbavaka.feature.commission.domain.CommissionSource;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionSourceType;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionStatus;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionTerms;
+import org.vvs.valimbavaka.feature.commission.domain.PurchaseCost;
 import org.vvs.valimbavaka.feature.commission.dto.ApplicableCommissionRDto;
 import org.vvs.valimbavaka.feature.commission.mapper.CommissionMapper;
 import org.vvs.valimbavaka.feature.commission.repository.CommissionRepository;
@@ -215,7 +216,7 @@ class CommissionServiceImplTest {
                 null,
                 LocalDate.of(2026, 11, 8),
                 new BigDecimal("25500.00"),
-                new BigDecimal("9361.50"));
+                new PurchaseCost(new BigDecimal("9361.50"), false));
     }
 
     private static CommissionTerms terms() {

@@ -524,6 +524,7 @@
         "rate": "Taux",
         "amount": "Commission",
         "status": "Statut",
+        "costMissing": "Coût d'achat manquant : un article de cette vente n'a pas de coût connu, il ne rapporte aucune marge. L'administrateur corrige la commission en renseignant son coût ou sa réception, puis en la recalculant.",
         "statuses": {
           "CALCULATED": "À valider",
           "VALIDATED": "Validée",
@@ -1703,6 +1704,10 @@
       "confirmTitle": "Valider les commissions ?",
       "confirmMessage": "Valider {{count}} commission(s) de {{name}}, soit {{amount}} Ar, sur le mois affiché ? Une commission validée est définitive.",
       "done": "{{count}} commission(s) de {{name}} validée(s)."
+    },
+    "costMissing": {
+      "badge": "Coût d'achat manquant",
+      "help": "Une commission sur la marge a été calculée sans le coût d'achat d'un article : cet article ne rapporte aucune marge. Renseignez son coût ou sa réception, puis cliquez sur « Recalculer »."
     },
     "month": "Mois",
     "count": "{{count}} commission(s)",

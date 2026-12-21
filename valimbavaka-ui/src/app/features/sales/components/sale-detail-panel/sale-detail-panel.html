@@ -137,6 +137,11 @@
             </dd>
           </div>
         </dl>
+        @if (commission.costMissing) {
+          <p class="alert alert-warning cost-missing">
+            {{ 'sales.detail.commission.costMissing' | translate }}
+          </p>
+        }
       } @else {
         <p class="note">{{ 'sales.detail.commission.none' | translate }}</p>
       }

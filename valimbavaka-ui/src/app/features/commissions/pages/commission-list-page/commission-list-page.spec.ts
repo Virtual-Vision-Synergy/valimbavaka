@@ -43,6 +43,7 @@ const commission = (overrides: Partial<CommissionRDto> = {}): CommissionRDto => 
   ruleId: 'r1',
   amount: 1020,
   status: 'CALCULATED',
+  costMissing: false,
   createdAt: '2026-11-08T08:30:00Z',
   ...overrides,
 });
@@ -107,6 +108,30 @@ describe('CommissionListPage', () => {
     expect(request.request.params.get('sortDirection')).toBe('DESC');
     request.flush(pageOf([]));
     httpMock.expectOne(isSellersRequest).flush(pageOf([]));
+  });
+
+  it('should flag a commission whose purchase cost is missing and explain how to correct it', async () => {
+    httpMock
+      .expectOne(isListRequest)
+      .flush(
+        pageOf([
+          commission(),
+          commission({ id: 'c2', base: 'MARGIN', baseAmount: 0, amount: 0, costMissing: true }),
+        ]),
+      );
+    await flushSellers();
+
+    const rows = element.querySelectorAll('section table')[1].querySelectorAll('tbody tr');
+    expect(rows[0].textContent).not.toContain("Coût d'achat manquant");
+    expect(rows[1].textContent).toContain("Coût d'achat manquant");
+    expect(element.querySelector('.alert-warning')?.textContent).toContain('Recalculer');
+  });
+
+  it('should show no missing cost help when every cost is known', async () => {
+    httpMock.expectOne(isListRequest).flush(pageOf([commission()]));
+    await flushSellers();
+
+    expect(element.querySelector('.alert-warning')).toBeNull();
   });
 
   it('should show the operation, the seller, the base, the rate with its origin and the commission', async () => {

@@ -19,6 +19,7 @@ import org.vvs.valimbavaka.feature.commission.domain.Commission;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionSourceType;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionStatus;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionTerms;
+import org.vvs.valimbavaka.feature.commission.domain.PurchaseCost;
 import org.vvs.valimbavaka.feature.commission.dto.CommissionRecalculationRDto;
 import org.vvs.valimbavaka.feature.commission.dto.CommissionRecalculationWDto;
 import org.vvs.valimbavaka.feature.commission.repository.CommissionRepository;
@@ -108,11 +109,12 @@ public class CommissionRecalculationServiceImpl implements CommissionRecalculati
         return commission.recalculate(purchaseCost(commission), terms);
     }
 
-    private @Nullable BigDecimal purchaseCost(Commission commission) {
+    private @Nullable PurchaseCost purchaseCost(Commission commission) {
         if (commission.getSourceType() != CommissionSourceType.SALE) {
             return null;
         }
-        return saleService.getPurchaseCost(commission.getSourceId());
+        var cost = saleService.getPurchaseCost(commission.getSourceId());
+        return new PurchaseCost(cost.amount(), cost.incomplete());
     }
 
     /** E.g. {@code Commission VTE-0042 · Miora Rakoto recalculée : 1020.00 → 1275.00 Ar}. */

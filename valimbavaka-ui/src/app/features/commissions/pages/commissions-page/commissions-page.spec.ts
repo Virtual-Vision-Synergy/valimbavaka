@@ -48,6 +48,7 @@ const commission = (overrides: Partial<CommissionRDto> = {}): CommissionRDto => 
   ruleId: null,
   amount: 425,
   status: 'CALCULATED',
+  costMissing: false,
   createdAt: '2026-11-08T08:30:00Z',
   ...overrides,
 });

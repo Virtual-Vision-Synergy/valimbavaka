@@ -29,4 +29,4 @@ public record CommissionSource(
         @Nullable UUID salonServiceId,
         LocalDate businessDate,
         BigDecimal revenue,
-        @Nullable BigDecimal purchaseCost) {}
+        @Nullable PurchaseCost purchaseCost) {}

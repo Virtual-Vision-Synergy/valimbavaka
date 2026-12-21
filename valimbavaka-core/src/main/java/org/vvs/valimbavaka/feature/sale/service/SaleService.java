@@ -1,9 +1,9 @@
 package org.vvs.valimbavaka.feature.sale.service;
 
-import java.math.BigDecimal;
 import java.util.UUID;
 
 import org.vvs.valimbavaka.feature.sale.domain.SaleCommand;
+import org.vvs.valimbavaka.feature.sale.domain.SalePurchaseCost;
 import org.vvs.valimbavaka.feature.sale.dto.SaleFormRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SalePromotionRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
@@ -42,10 +42,11 @@ public interface SaleService {
     SaleRDto getSaleById(UUID saleId);
 
     /**
-     * Purchase cost of the goods sold (margin of the sale, COM-02): sum of quantity × unit cost frozen on the lines, a
-     * line without cost counting zero. 404 if the sale is unknown.
+     * Purchase cost of the goods sold (margin of the sale, COM-02): sum of quantity × unit cost frozen on the lines. A
+     * line frozen without cost is resolved at each reading (article sheet, otherwise last supplier receipt), never
+     * rewritten; without any cost it brings no margin and the result is incomplete. 404 if the sale is unknown.
      */
-    BigDecimal getPurchaseCost(UUID saleId);
+    SalePurchaseCost getPurchaseCost(UUID saleId);
 
     /** Channels, active sellers and sellable articles with their stock, for the sale form. */
     SaleFormRDto getForm();

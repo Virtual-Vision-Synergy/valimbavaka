@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import jakarta.persistence.CollectionTable;
@@ -137,17 +138,23 @@ public class Sale extends BaseEntity {
 
     /**
      * Purchase cost of the goods sold (margin, COM-02): sum of quantity × unit cost frozen on the lines, rounded half
-     * up to 2 decimals; a line without cost counts zero.
+     * up to 2 decimals. A line without cost takes the one given for its article; still unknown, it costs its net total:
+     * it brings no margin and the cost is reported incomplete.
      */
-    public BigDecimal purchaseCost() {
+    public SalePurchaseCost purchaseCost(Map<UUID, BigDecimal> knownCosts) {
         var cost = BigDecimal.ZERO;
+        var incomplete = false;
         for (var line : lines) {
-            var unitCost = line.getUnitCost();
-            if (unitCost != null) {
+            var frozen = line.getUnitCost();
+            var unitCost = frozen != null ? frozen : knownCosts.get(line.getArticleId());
+            if (unitCost == null) {
+                incomplete = true;
+                cost = cost.add(line.getNetTotal());
+            } else {
                 cost = cost.add(unitCost.multiply(line.getQuantity()));
             }
         }
-        return cost.setScale(2, RoundingMode.HALF_UP);
+        return new SalePurchaseCost(cost.setScale(2, RoundingMode.HALF_UP), incomplete);
     }
 
     /** Hot cancellation (JNL-02, used by the undo of LIV-05): 409 unless the sale is still validated. */

@@ -524,6 +524,7 @@
         "rate": "Taha",
         "amount": "Komisiona",
         "status": "Sata",
+        "costMissing": "Tsy fantatra ny vidiny nividianana : misy entana amin'ity varotra ity tsy fantatra ny vidiny, ka tsy misy tombony raisina aminy. Ny mpitantana no manitsy ny komisiona : fenoiny ny vidiny na ny fandraisana azy, dia averiny kajiana.",
         "statuses": {
           "CALCULATED": "Hovoaekena",
           "VALIDATED": "Voaekena",
@@ -1703,6 +1704,10 @@
       "confirmTitle": "Ekena ny kaomisiona ?",
       "confirmMessage": "Ekena ny kaomisiona {{count}} an'i {{name}}, dia {{amount}} Ar, amin'ny volana aseho ? Tsy azo foana intsony ny kaomisiona voaaiky.",
       "done": "Voaekena ny kaomisiona {{count}} an'i {{name}}."
+    },
+    "costMissing": {
+      "badge": "Tsy fantatra ny vidiny nividianana",
+      "help": "Nisy kaomisiona amin'ny tombony nokajiana tsy nisy ny vidiny nividianana entana iray : tsy misy tombony raisina amin'io entana io. Fenoy ny vidiny na ny fandraisana azy, dia tsindrio « Avereno kajy »."
     },
     "month": "Volana",
     "count": "Kaomisiona {{count}}",
