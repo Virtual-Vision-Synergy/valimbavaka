@@ -24,7 +24,6 @@ export class TransferDetail {
   private readonly transferService = inject(TransferService);
 
   readonly transferId = input.required<string>();
-  readonly print = output<void>();
   readonly createReturn = output<void>();
 
   protected readonly icons = { MoveRight };
@@ -33,4 +32,9 @@ export class TransferDetail {
     params: () => this.transferId(),
     stream: ({ params }) => this.transferService.get(params),
   });
+
+  /** Imprime le bon seul : la zone `.print-area` masque la coquille, la liste et les boutons (`base.css`). */
+  protected print(): void {
+    window.print();
+  }
 }

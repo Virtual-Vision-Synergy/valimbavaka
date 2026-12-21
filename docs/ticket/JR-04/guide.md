@@ -110,7 +110,8 @@ this.dayService.closing(); // Observable<DayClosing> : lignes par colonne, compt
 - **Hypothèse (« retour »)** : mouvements `RETURN` (vente annulée, shooting réintégré), qui augmentent le stock de l'emplacement.
 - **Hypothèse (« livré »)** : vente sur l'emplacement Livraison (commande livrée devenue vente, LIV-03) ou mouvement `DELIVERY` (type réservé, aucun code ne l'écrit aujourd'hui).
 - **Permission** : `days.close` créée par ce ticket (migration 20), plutôt que `reports.read` ou `sales.read`, pour que JR-06 verrouille avec le même droit. La vendeuse ne voit plus l'entrée « Clôture » du menu (elle avait `sales.read`).
-- **Reste en démonstration** : la caisse (espèces attendues / comptées / autres moyens), la liste de contrôle (livraisons soldées, tickets en attente, shootings en retard) et le verrouillage de l'écran (`closingExtras()`, `DayService.lock()`) ; chacun relève de JR-05 / JR-06 (liste de contrôle et caisse comprises). La route garde `underConstruction`.
+- **Caisse, liste de contrôle, verrouillage** : réels, voir [JR-06](../JR-06/guide.md). La route n'a plus `underConstruction`.
+- **Avoir après clôture (décision client du 21/12/2026)** : les articles d'une vente d'une autre journée contre-passée aujourd'hui reviennent par des mouvements `RETURN` du jour ; ils sont comptés dans « Retour » d'aujourd'hui, car le classement ne dépend que de la date et du type du mouvement.
 - **Journée non ouverte** : 409, contrairement à JR-03 qui reste lisible ; une journée close reste lisible (le verrouillage JR-06 ne devra pas l'interdire).
 - **Limites** : lecture complète sans pagination (au plus quelques centaines de lignes : articles finis du catalogue × 3 emplacements) ; la lecture fait trois requêtes d'agrégat et une lecture des articles.
 - La recette manuelle 🧪 reste à passer (trois étapes, voir le scénario).

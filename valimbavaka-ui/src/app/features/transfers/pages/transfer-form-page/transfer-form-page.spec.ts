@@ -12,7 +12,7 @@ import { StockRDto } from '../../../stocks/data-access/stock-models';
 import { StockService } from '../../../stocks/data-access/stock-service';
 import { TransferRDto } from '../../data-access/transfer-models';
 import { TransferService } from '../../data-access/transfer-service';
-import { StockReturnPage } from './stock-return-page';
+import { TransferFormPage } from './transfer-form-page';
 
 const LOCATIONS = [
   { id: 'warehouse-id', code: 'WAREHOUSE', label: 'Entrepôt' },
@@ -49,16 +49,16 @@ const RECORDED: TransferRDto = {
   createdBy: null,
 };
 
-describe('StockReturnPage', () => {
+describe('TransferFormPage (retour de stock)', () => {
   const recordReturn = vi.fn();
-  let fixture: ComponentFixture<StockReturnPage>;
+  let fixture: ComponentFixture<TransferFormPage>;
   let element: HTMLElement;
   let navigate: MockInstance<Router['navigate']>;
   let toast: ToastService;
 
   const open = async (role: 'ADMIN' | 'SELLER' = 'SELLER'): Promise<void> => {
     await TestBed.configureTestingModule({
-      imports: [StockReturnPage],
+      imports: [TransferFormPage],
       providers: [
         provideRouter([]),
         provideTestTranslations(),
@@ -76,7 +76,7 @@ describe('StockReturnPage', () => {
     TestBed.inject(AuthStore).signIn('jeton', buildUser(role));
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     toast = TestBed.inject(ToastService);
-    fixture = TestBed.createComponent(StockReturnPage);
+    fixture = TestBed.createComponent(TransferFormPage);
     element = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     await fixture.whenStable();
@@ -199,6 +199,31 @@ describe('StockReturnPage', () => {
 
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(refusal);
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('signale une quantité au-delà du stock affiché, sans remplacer le contrôle du serveur', async () => {
+    recordReturn.mockReturnValue(of({ queued: true }));
+    await open();
+    await fillLine('soap', '20');
+
+    expect(element.querySelector('#quantity-error-0')?.textContent).toContain('stock disponible');
+    await submit();
+    expect(recordReturn).toHaveBeenCalledOnce();
+  });
+
+  it('vide la ligne quand son article manque au nouvel emplacement d’origine', async () => {
+    await open();
+    await fillLine('soap', '1');
+    const from = select('#fromLocationId');
+    from.value = 'warehouse-id';
+    from.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    await submit();
+
+    expect(recordReturn).not.toHaveBeenCalled();
+    expect(element.querySelector('#article-error-0')?.textContent).toContain('Choisissez');
   });
 
   it('ajoute et retire des lignes, sans descendre sous une ligne', async () => {

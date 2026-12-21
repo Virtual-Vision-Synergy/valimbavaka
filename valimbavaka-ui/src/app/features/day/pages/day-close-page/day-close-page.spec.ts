@@ -11,10 +11,13 @@ import { errorInterceptor } from '../../../../core/http/error-interceptor';
 import { ApiError } from '../../../../core/http/problem-detail';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { OutboxService } from '../../../../core/offline/outbox-service';
+import { ClosingCashLineRDto, ClosingCashRDto } from '../../data-access/closing-cash-models';
 import { DayClosingRDto } from '../../data-access/day-models';
 import { DayClosePage } from './day-close-page';
 
 const URL = '/api/v1/days/closing';
+const CASH_URL = '/api/v1/days/closing/cash';
+const CHECKLIST_URL = '/api/v1/days/closing/checklist';
 const COUNTS_URL = '/api/v1/days/closing/counts';
 
 const CLOSING: DayClosingRDto = {
@@ -73,6 +76,33 @@ const CLOSING: DayClosingRDto = {
   ],
 };
 
+function till(code: string, label: string, expected: number): ClosingCashLineRDto {
+  const id = { STORE: 'store-id', DELIVERY: 'delivery-id', TRADE_SHOW: 'salon-id' }[code] ?? code;
+  return {
+    locationId: id,
+    code,
+    label,
+    expected,
+    otherMethods: 7000,
+    counted: null,
+    gap: null,
+    countedAt: null,
+  };
+}
+
+/** Caisse non comptée : 486 500 Ar attendus à la boutique, rien ailleurs. */
+const CASH: ClosingCashRDto = {
+  businessDate: '2026-11-11',
+  status: 'OPEN',
+  locations: [
+    till('STORE', 'Boutique', 486500),
+    till('DELIVERY', 'Livraison', 0),
+    till('TRADE_SHOW', 'Salon', 0),
+  ],
+  servicesCount: 2,
+  servicesTotal: 60000,
+};
+
 /** Réconciliation de clôture (JR-04) : les six composantes, le théorique, le compté et l'écart. */
 describe('DayClosePage', () => {
   let httpMock: HttpTestingController;
@@ -100,6 +130,10 @@ describe('DayClosePage', () => {
 
   const answer = async (body: DayClosingRDto): Promise<void> => {
     httpMock.expectOne(URL).flush(body);
+    httpMock.expectOne(CASH_URL).flush(CASH);
+    httpMock
+      .expectOne(CHECKLIST_URL)
+      .flush({ deliveriesDone: 12, deliveriesTotal: 14, lateShootings: 2 });
     await fixture.whenStable();
     fixture.detectChanges();
   };
@@ -271,6 +305,10 @@ describe('DayClosePage', () => {
         { code: 'CONFLICT', detail: "La journée du 11/11/2026 n'est pas ouverte." },
         { status: 409, statusText: 'Conflict' },
       );
+    httpMock.expectOne(CASH_URL).flush({}, { status: 409, statusText: 'Conflict' });
+    httpMock
+      .expectOne(CHECKLIST_URL)
+      .flush({ deliveriesDone: 0, deliveriesTotal: 0, lateShootings: 0 });
     await fixture.whenStable();
     fixture.detectChanges();
 

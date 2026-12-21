@@ -3,6 +3,8 @@ import {
   Component,
   computed,
   inject,
+  input,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -68,7 +70,11 @@ export class ServicesPage {
   protected readonly canTrackShooting = computed(() =>
     this.authStore.hasPermission('shootings.track'),
   );
-  protected readonly tab = signal<ServicesTab>('salon');
+  /** Onglet demandé dans l'adresse (`/services?view=shooting`, lien de la clôture de journée). */
+  readonly view = input<string>();
+  protected readonly tab = linkedSignal<ServicesTab>(() =>
+    this.view() === 'shooting' ? 'shooting' : 'salon',
+  );
   /** Articles et stock par emplacement, chargés à l'ouverture de l'onglet Shooting si la saisie est permise. */
   protected readonly shootingStock = rxResource({
     params: () => this.canRecordShooting() && this.tab() === 'shooting',

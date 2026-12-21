@@ -22,6 +22,9 @@ export interface StockReturnWDto {
   readonly note: string | null;
 }
 
+/** `POST /api/v1/transfers` (permission `transfers.create`) : transfert manuel, mêmes champs et mêmes bornes. */
+export type TransferWDto = StockReturnWDto;
+
 export interface TransferLineRDto {
   readonly articleId: string;
   readonly quantity: number;

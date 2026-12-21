@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -17,31 +18,48 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { finalize } from 'rxjs';
+import { Observable, finalize } from 'rxjs';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
+import { SubmitResult } from '../../../../core/offline/outbox-models';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { StockLocationRDto } from '../../../referential/data-access/referential-models';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
 import { StockRDto } from '../../../stocks/data-access/stock-models';
 import { StockService } from '../../../stocks/data-access/stock-service';
-import { StockReturnWDto } from '../../data-access/transfer-models';
+import { TransferRDto, TransferWDto } from '../../data-access/transfer-models';
 import { TransferService } from '../../data-access/transfer-service';
 
-/** Mêmes bornes que le serveur (`StockReturnWDto`). */
-export const MAX_RETURN_LINES = 100;
+/** Mêmes bornes que le serveur (`TransferWDto`, `StockReturnWDto`). */
+export const MAX_TRANSFER_LINES = 100;
 const MAX_NOTE_LENGTH = 500;
 /** 9 chiffres et 3 décimales au maximum (`@Digits(integer = 9, fraction = 3)`), virgule ou point. */
 const QUANTITY_PATTERN = /^\d{1,9}([.,]\d{1,3})?$/;
+
+/** Saisie demandée par la route (`data.kind`) : retour de stock par défaut, ou transfert manuel. */
+export type TransferFormKind = 'RETURN' | 'MANUAL';
+
+interface FormSettings {
+  /** Préfixe des textes propres à la saisie. */
+  readonly keys: string;
+  /** Emplacements proposés à l'ouverture (codes du référentiel). */
+  readonly from: string;
+  readonly to: string;
+}
+
+const SETTINGS: Readonly<Record<TransferFormKind, FormSettings>> = {
+  RETURN: { keys: 'transfers.return', from: 'STORE', to: 'WAREHOUSE' },
+  MANUAL: { keys: 'transfers.create', from: 'WAREHOUSE', to: 'STORE' },
+};
 
 type ReturnLineForm = FormGroup<{
   articleId: FormControl<string>;
   quantity: FormControl<string>;
 }>;
 
-/** Article proposé pour un retour : stock disponible à l'emplacement d'origine. */
+/** Article proposé : stock disponible à l'emplacement d'origine. */
 export interface ReturnableArticle {
   readonly articleId: string;
   readonly code: string;
@@ -71,17 +89,18 @@ function distinctRoute(group: AbstractControl): ValidationErrors | null {
 }
 
 /**
- * Retour de stock (TRF-03) : articles non écoulés renvoyés d'un emplacement vers un autre, par défaut de la
- * boutique vers l'entrepôt. Le serveur déplace le stock et donne au transfert le statut dédié `RETURN`.
+ * Saisie d'un transfert de stock : retour des articles non écoulés (TRF-03, statut dédié `RETURN`, de la boutique vers
+ * l'entrepôt par défaut) ou transfert manuel de l'administrateur (de l'entrepôt vers la boutique par défaut). Le
+ * serveur déplace le stock et refuse un stock insuffisant.
  */
 @Component({
-  selector: 'vvs-stock-return-page',
+  selector: 'vvs-transfer-form-page',
   imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
-  templateUrl: './stock-return-page.html',
-  styleUrl: './stock-return-page.css',
+  templateUrl: './transfer-form-page.html',
+  styleUrl: './transfer-form-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class StockReturnPage {
+export class TransferFormPage {
   private readonly transferService = inject(TransferService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -92,7 +111,10 @@ export class StockReturnPage {
   protected readonly backLink = inject(AuthStore).hasPermission('transfers.read')
     ? '/transfers'
     : '/stocks';
-  protected readonly maxLines = MAX_RETURN_LINES;
+  private readonly kind =
+    (inject(ActivatedRoute).snapshot.data['kind'] as TransferFormKind | undefined) ?? 'RETURN';
+  protected readonly keys = SETTINGS[this.kind].keys;
+  protected readonly maxLines = MAX_TRANSFER_LINES;
   protected readonly locations = signal<readonly StockLocationRDto[]>([]);
   private readonly stocks = signal<readonly StockRDto[]>([]);
   protected readonly isSaving = signal(false);
@@ -126,6 +148,7 @@ export class StockReturnPage {
   });
 
   constructor() {
+    effect(() => this.dropUnavailable(this.articles()));
     inject(ReferentialService)
       .listStockLocations()
       .pipe(takeUntilDestroyed())
@@ -152,8 +175,15 @@ export class StockReturnPage {
     return this.articles().find((article) => article.articleId === articleId)?.available ?? null;
   }
 
+  /** Quantité au-delà du stock affiché : simple alerte, le serveur a le dernier mot (409). */
+  protected exceedsStock(index: number): boolean {
+    const available = this.available(index);
+    const { quantity } = this.lines.at(index).controls;
+    return available !== null && quantity.valid && toQuantity(quantity.value) > available;
+  }
+
   protected addLine(): void {
-    if (this.lines.length < MAX_RETURN_LINES) {
+    if (this.lines.length < MAX_TRANSFER_LINES) {
       this.lines.push(this.newLine());
     }
   }
@@ -174,8 +204,7 @@ export class StockReturnPage {
     }
     this.isSaving.set(true);
     this.errorMessage.set(null);
-    this.transferService
-      .recordReturn(this.body())
+    this.send(this.body())
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isSaving.set(false)),
@@ -185,7 +214,7 @@ export class StockReturnPage {
           if (result.queued) {
             this.toast.show('common.queuedSaved', {}, 'info');
           } else if (result.body) {
-            this.toast.show('transfers.return.saved', { number: result.body.number });
+            this.toast.show(`${this.keys}.saved`, { number: result.body.number });
           }
           void this.router.navigate([this.backLink]);
         },
@@ -193,7 +222,23 @@ export class StockReturnPage {
       });
   }
 
-  private body(): StockReturnWDto {
+  private send(body: TransferWDto): Observable<SubmitResult<TransferRDto>> {
+    return this.kind === 'MANUAL'
+      ? this.transferService.create(body)
+      : this.transferService.recordReturn(body);
+  }
+
+  /** L'origine a changé : un article sans stock au nouvel emplacement n'est plus proposé, la ligne est à refaire. */
+  private dropUnavailable(articles: readonly ReturnableArticle[]): void {
+    for (const line of this.lines.controls) {
+      const chosen = line.controls.articleId;
+      if (chosen.value && !articles.some((article) => article.articleId === chosen.value)) {
+        chosen.setValue('');
+      }
+    }
+  }
+
+  private body(): TransferWDto {
     const value = this.form.getRawValue();
     return {
       fromLocationId: value.fromLocationId,
@@ -206,13 +251,12 @@ export class StockReturnPage {
     };
   }
 
-  /** Par défaut : de la boutique vers l'entrepôt (cas courant des invendus). */
   private useLocations(locations: readonly StockLocationRDto[]): void {
     this.locations.set(locations);
     const idOf = (code: string) => locations.find((location) => location.code === code)?.id ?? '';
     this.form.patchValue({
-      fromLocationId: this.form.controls.fromLocationId.value || idOf('STORE'),
-      toLocationId: this.form.controls.toLocationId.value || idOf('WAREHOUSE'),
+      fromLocationId: this.form.controls.fromLocationId.value || idOf(SETTINGS[this.kind].from),
+      toLocationId: this.form.controls.toLocationId.value || idOf(SETTINGS[this.kind].to),
     });
   }
 

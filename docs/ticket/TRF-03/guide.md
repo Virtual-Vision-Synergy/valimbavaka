@@ -31,7 +31,7 @@ Ce ticket pose le **modèle de transfert de stock** entre deux emplacements : un
 
 ### Frontend (`features/transfers`)
 
-- Route `/transfers/return` (garde `permissionGuard('transfers.return')`) : page `pages/stock-return-page` (formulaire de retour). Les permissions sont désormais posées **par route** dans `transfers.routes.ts` (la liste `/transfers` garde `transfers.read`) ; le garde global de `app.routes.ts` a été retiré pour que la vendeuse accède au retour sans voir l'historique.
+- Route `/transfers/return` (garde `permissionGuard('transfers.return')`) : page `pages/transfer-form-page` (formulaire de retour). Les permissions sont désormais posées **par route** dans `transfers.routes.ts` (la liste `/transfers` garde `transfers.read`) ; le garde global de `app.routes.ts` a été retiré pour que la vendeuse accède au retour sans voir l'historique.
 - Accès : bouton « Retour de stock » de `/transfers` (administrateur) et de `/stocks` (si `transfers.return`, donc aussi la vendeuse). Après l'enregistrement : `/transfers` si l'utilisateur a `transfers.read`, sinon `/stocks`.
 - `data-access/transfer-service.ts` : `recordReturn(body)` → `OutboxService.submit('POST', '/api/v1/transfers/returns', body)` (`SubmitResult<TransferRDto>`, `queued` si hors ligne). `list()` et `get()` restent des **données de démonstration** (TRF-01, TRF-04).
 - `data-access/transfer-models.ts` : types du serveur `TransferRDto`, `TransferLineRDto`, `StockReturnWDto`, `TransferLineWDto`, `TransferOrigin`, `TransferStatus` (`VALIDATED` | `RETURN`). Les types de la maquette ont été renommés `TransferRowRDto`, `TransferRowStatus`, `TransferDetailLineRDto` pour libérer les noms du serveur.
@@ -59,6 +59,17 @@ Ce ticket pose le **modèle de transfert de stock** entre deux emplacements : un
 - Article **désactivé** : accepté par le serveur (un retour reste possible, STK-01) ; l'écran ne propose que les articles actifs.
 - Droits : `transfers.return` (administrateur, vendeuse) pour saisir un retour ; `transfers.read` (administrateur) pour l'historique (TRF-01).
 
+## Complément du 21/12/2026 : transfert manuel
+
+| Méthode | URL | Permission | Entrée | Sortie | Erreurs |
+|---|---|---|---|---|---|
+| POST | `/api/v1/transfers` | `transfers.create` (administrateur, migration `2026_12_21-41`) | `TransferWDto` (mêmes champs et bornes que `StockReturnWDto`) | 201 `TransferRDto`, `Location` | 401, 403, 404, 409 (stock insuffisant), 422 |
+
+- `TransferService.createTransfer` passe par le même `record` que le retour : mêmes règles, mêmes mouvements `TRANSFER`, même journal, même numérotation `TRF-…` ; origine `MANUAL`, statut `VALIDATED`. `Idempotency-Key` accepté.
+- **Clôture** : un transfert manuel compte dans « Transféré » de ses deux emplacements ; le théorique reste égal au stock du système.
+- **Écran** : `/transfers/new`, bouton « Nouveau transfert » visible avec `transfers.create` seulement. `TransferFormPage` sert les deux saisies ; la route donne `data.kind` (`RETURN` par défaut, `MANUAL`). Une quantité au-delà du stock affiché est signalée sans bloquer : le serveur décide. Changer l'origine vide les lignes dont l'article n'y a pas de stock.
+- **Limite** : un transfert saisi après le verrouillage de la journée reste accepté, comme un retour (voir « Trous non comblés » de [JR-06](../JR-06/guide.md)).
+
 ## Fichiers concernés
 
 **Backend** (`valimbavaka-core/src/main/java/org/vvs/valimbavaka/feature/transfer/`)
@@ -73,13 +84,13 @@ Ce ticket pose le **modèle de transfert de stock** entre deux emplacements : un
 - `valimbavaka-core/src/main/resources/db/changelog/changes/2026_11_08-21-changelog.sql`, déclarée dans `db.changelog-master.yaml`
 
 **Frontend** (`valimbavaka-ui/src/app/`)
-- `features/transfers/pages/stock-return-page/` (`.ts`, `.html`, `.css`) ; `transfers.routes.ts` ; `data-access/transfer-service.ts`, `transfer-models.ts`, `transfer-fixtures.ts`, `transfer-tones.ts` (renommages) ; `pages/transfer-list-page/` (bouton « Retour de stock »)
+- `features/transfers/pages/transfer-form-page/` (`.ts`, `.html`, `.css`) ; `transfers.routes.ts` ; `data-access/transfer-service.ts`, `transfer-models.ts`, `transfer-fixtures.ts`, `transfer-tones.ts` (renommages) ; `pages/transfer-list-page/` (bouton « Retour de stock »)
 - `features/stocks/data-access/stock-service.ts` (`quantities()`), `features/stocks/pages/stock-page/` (bouton « Retour de stock »)
 - `app.routes.ts` (garde déplacé), `core/auth/auth-testing.ts` (`transfers.return`), `public/i18n/fr.json`, `mg.json`
 
 **Tests**
 - Backend : `feature/transfer/` (`TransferOriginTest`, `TransferPolicyTest`, `TransferLedgerTest`, `TransferServiceImplTest`, `StockReturnIT`, `TransferServiceIT`) ; `feature/stock/service/impl/StockMovementServiceImplTest` (ajout) ; `StockApiTestSupport` rendu `public` pour être réutilisé
-- Frontend : `features/transfers/data-access/transfer-service.spec.ts`, `pages/stock-return-page/stock-return-page.spec.ts`
+- Frontend : `features/transfers/data-access/transfer-service.spec.ts`, `pages/transfer-form-page/transfer-form-page.spec.ts`
 
 ## Dépendances
 
@@ -119,8 +130,8 @@ this.transferService.recordReturn({ fromLocationId, toLocationId, lines: [{ arti
 - **Hypothèse (statut dédié)** : le critère « identifiable par un statut dédié » est lu au pied de la lettre, comme dans la maquette (badge « Retour ») : le **statut** vaut `RETURN`, en plus de l'**origine** `RETURN`. Les statuts de la maquette `IN_TRANSIT`, `RECEIVED`, `DISCREPANCY` (réception avec écart) ne relèvent d'aucun ticket : non implémentés. Un statut `CANCELLED` (annulation, JNL-02) ajoutera une migration de la contrainte `ck_transfers_status`.
 - **Hypothèse (destination libre)** : l'énoncé dit « ex. boutique → entrepôt » ; toute paire d'emplacements actifs différents est acceptée, l'écran propose Boutique → Entrepôt par défaut.
 - **Hypothèse (mouvements)** : un retour bouge le stock par deux mouvements `TRANSFER` (règle de STK-01 « un transfert = deux mouvements »), pas par `RETURN` (type d'entrée seule, réservé aux retours client).
-- **Historique et détail non livrés** : `GET /api/v1/transfers` (TRF-01) et `GET /api/v1/transfers/{id}` (TRF-04) restent à faire ; la liste `/transfers` reste en données de démonstration. TRF-01 remplacera `TransferRowRDto` / `TransferRowStatus` par les types du serveur et résoudra libellés d'emplacements, noms d'articles et nom de l'émetteur (`createdBy`).
+- **Historique et détail** : livrés par [TRF-01](../TRF-01/guide.md) et [TRF-04](../TRF-04/guide.md) ; la route `/transfers` n'a plus `underConstruction`.
 - **Écran limité à 100 articles actifs** (une page de `GET /api/v1/stocks`) : au-delà, il faudra une recherche d'article.
-- Le bouton « Créer un retour » du détail (maquette TRF-04) reste une action de démonstration : à brancher sur `/transfers/return` (avec préremplissage) par TRF-04 si souhaité.
+- Le bouton « Créer un retour » du détail ouvre `/transfers/return`, sans préremplissage.
 - `demo-pages.a11y.spec.ts` ne couvre pas la nouvelle page (elle appelle l'API) ; champs étiquetés, `fieldset`/`legend`, boutons nommés par `aria-label`.
 - Tests exécutés et verts en CI le 2026-11-08 ; la recette manuelle (🧪) reste à passer.

@@ -144,72 +144,96 @@
       <aside class="aside">
         <section class="card pad">
           <vvs-closing-checklist
-            [checklist]="data.checklist"
-            [lateShootings]="state.lateShootings()"
+            [checklist]="checklistData()"
+            [heldTickets]="heldTickets()"
             [missingReasons]="state.missingReasons()"
+            [missingCash]="cashState.missing().length"
             [locked]="locked()"
             (action)="onChecklist($event)"
           />
         </section>
 
-        @if (cash(); as c) {
-          <section class="card pad cash" aria-labelledby="cash-title">
-            <h2 id="cash-title" class="caption">
-              {{
-                'day.close.cash.title'
-                  | translate: { location: ('day.destination.' + location() | translate) }
-              }}
-            </h2>
+        <section class="card pad cash" aria-labelledby="cash-title">
+          <h2 id="cash-title" class="caption">
+            {{
+              'day.close.cash.title'
+                | translate: { location: ('day.destination.' + location() | translate) }
+            }}
+          </h2>
+          @if (cashRow(); as c) {
             <dl>
               <div class="cash-row">
                 <dt>{{ 'day.close.cash.expected' | translate }}</dt>
-                <dd class="num strong">{{ c.expected | ariary }}</dd>
+                <dd class="num strong cash-expected">{{ amount(c.line.expected) }}</dd>
               </div>
               <div class="cash-row">
                 <dt>
-                  <label for="cash-counted">{{ 'day.close.cash.counted' | translate }}</label>
+                  @if (locked()) {
+                    {{ 'day.close.cash.counted' | translate }}
+                  } @else {
+                    <label for="cash-counted">{{ 'day.close.cash.counted' | translate }}</label>
+                  }
                 </dt>
-                <dd>
-                  <input
-                    #cashInput
-                    id="cash-counted"
-                    class="input num cash-input"
-                    inputmode="numeric"
-                    [value]="c.counted"
-                    [disabled]="locked()"
-                    (input)="state.setCash(location(), cashInput.value)"
-                  />
+                <dd class="num">
+                  @if (locked()) {
+                    {{ amount(c.line.counted) }}
+                  } @else {
+                    <input
+                      #cashInput
+                      id="cash-counted"
+                      class="input num cash-input"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      aria-describedby="cash-error"
+                      [value]="c.text"
+                      [attr.aria-invalid]="c.invalid"
+                      (input)="cashState.setCounted(c.line.locationId, cashInput.value)"
+                    />
+                  }
                 </dd>
               </div>
               <div class="cash-row total">
                 <dt>{{ 'day.close.cash.gap' | translate }}</dt>
                 <dd
-                  class="num strong"
-                  [attr.data-sign]="c.gap === 0 ? 'zero' : c.gap > 0 ? 'plus' : 'minus'"
+                  class="num strong cash-gap"
+                  [attr.data-sign]="
+                    c.gap === null ? null : c.gap === 0 ? 'zero' : c.gap > 0 ? 'plus' : 'minus'
+                  "
                 >
-                  {{ c.gap > 0 ? '+' : c.gap < 0 ? '−' : ''
-                  }}{{ (c.gap < 0 ? -c.gap : c.gap) | ariary }}
+                  {{ signedAmount(c.gap) }}
                 </dd>
               </div>
               <div class="cash-row other">
                 <dt>{{ 'day.close.cash.other' | translate }}</dt>
-                <dd>
-                  {{
-                    'day.close.cash.reconciled' | translate: { amount: (c.otherMethods | ariary) }
-                  }}
-                </dd>
+                <dd class="num">{{ amount(c.line.otherMethods) }}</dd>
               </div>
+              @if (cashState.data(); as total) {
+                <div class="cash-row other services">
+                  <dt>
+                    {{ 'day.close.cash.services' | translate: { count: total.servicesCount } }}
+                  </dt>
+                  <dd class="num">{{ amount(total.servicesTotal) }}</dd>
+                </div>
+              }
             </dl>
-          </section>
-        }
+            <p id="cash-error" class="count-error" aria-live="polite">
+              @if (c.invalid) {
+                {{ 'day.close.cash.invalid' | translate }}
+              }
+            </p>
+          } @else if (cash.error()) {
+            <vvs-list-state kind="error" (retry)="cash.reload()" />
+          } @else if (cash.isLoading()) {
+            <vvs-list-state kind="loading" [rows]="3" />
+          } @else {
+            <p class="muted">—</p>
+          }
+        </section>
 
         <section class="card pad count" aria-labelledby="count-title">
           <h2 id="count-title" class="caption">{{ 'day.close.count.title' | translate }}</h2>
           <p id="count-hint" class="hint">
-            {{
-              (state.missingReasons() ? 'day.close.count.missing' : 'day.close.count.ready')
-                | translate: { count: state.missingReasons() }
-            }}
+            {{ countHint().key | translate: countHint().params }}
           </p>
           <button
             class="btn btn-secondary btn-block"
@@ -220,8 +244,17 @@
           >
             {{ 'day.close.count.save' | translate }}
           </button>
-          @if (saveError(); as message) {
-            <p class="count-error" role="alert">{{ message }}</p>
+          @if (saveReport().length) {
+            <div class="count-error" role="alert">
+              @for (outcome of saveReport(); track outcome.part) {
+                <p [attr.data-status]="outcome.status">
+                  {{
+                    'day.close.count.outcome.' + outcome.part + '.' + outcome.status
+                      | translate: { message: outcome.message }
+                  }}
+                </p>
+              }
+            </div>
           }
         </section>
 

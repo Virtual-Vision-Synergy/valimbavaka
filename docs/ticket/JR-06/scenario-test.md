@@ -66,7 +66,26 @@ Critère unique : « Un message confirme l'enregistrement et l'écart est consig
 - **Pas de réouverture** : le ticket ne demande pas de rouvrir une journée close ; aucune route ne repasse en `OPEN` (les corrections passent par une contre-opération du lendemain, texte de l'écran).
 - **Journée clôturée lisible** : `GET /api/v1/days/closing` répond 200 avec `status` `CLOSED` ; `GET /api/v1/days/live` (JR-03) idem.
 - **Base partagée entre classes de test** : `DayClosingLockIT` remet la journée à `OPEN` et supprime les lignes de `day_closing_counts` après chaque test ; elle ne laisse jamais la journée du jour `CLOSED`. Elle crée une vendeuse (prénom « Zoé ») qu'elle désactive ensuite.
-- **Saisies encore en démonstration** : la caisse et la liste de contrôle (livraisons soldées, tickets en attente, shootings) restent des données fictives, ne bloquent pas le verrouillage et gardent la route sous `underConstruction`.
+- **Journée clôturée avant la caisse** : aucune ligne dans `day_closing_cash`, l'écran affiche « — » (scénario C9).
+
+## Complément du 21/12/2026 : caisse et liste de contrôle
+
+| # | Étant donné / Quand | Résultat attendu | Test auto | OK |
+|---|---|---|---|---|
+| C1 | Ventes du jour : 10 000 CASH, 4 000 MVola, 2 000 Orange Money, 1 000 carte | attendu +10 000, autres moyens +7 000, compté vide | `DayClosingCashIT.getCash_salesOfTheDay_splitsTheCashFromTheOtherMethods` | ☐ |
+| C2 | Livraison payée 8 500 `ON_DELIVERY` | attendu Livraison +8 500 | `DayClosingCashIT.getCash_paymentOnDelivery_isExpectedCashOfTheDeliveryLocation` | ☐ |
+| C3 | Vente annulée le jour même | attendu inchangé | `DayClosingCashIT.getCash_saleCancelledTheSameDay_doesNotCount` | ☐ |
+| C4 | Ventes de la veille contre-passées aujourd'hui (3 000 CASH, 1 200 MVola) | attendu −3 000, autres moyens −1 200 | `DayClosingCashIT.getCash_yesterdaysSalesReversedToday_areTakenOffTheirOwnMethod`, `SalePaymentServiceImplTest` (2 tests) | ☐ |
+| C5 | Articles de cette vente remis en stock aujourd'hui | colonne « Retour » du jour, écart nul | `DayClosingCashIT.getClosing_yesterdaysSaleReversedToday_countsTheArticlesAsReturnedToday` | ☐ |
+| C6 | Comptage enregistré, puis rejoué | montant, auteur, date, écart ; une seule ligne de journal ; les autres emplacements gardent leur comptage | `DayClosingCashIT.saveCash_countedAmount_isSavedWithItsAuthorTheGapAndOneJournalLine`, `saveCash_oneLocation_keepsTheCountOfTheOthers`, `DayClosingCashTest` (3 tests) | ☐ |
+| C7 | Attendu non nul, rien de compté, verrouillage | 422 qui nomme l'emplacement ; journée `OPEN` | `DayClosingCashIT.lock_expectedCashNotCounted_returns422NamingTheLocationAndLeavesTheDayOpen`, `ClosingCashFreezerTest` (4 tests), `DayClosingLockServiceImplTest.lock_cashNotCounted_throwsBusinessExceptionAndLeavesTheDayOpen` | ☐ |
+| C8 | Caisse comptée, verrouillage | attendu figé, écart au journal, nouveau comptage refusé (409) | `DayClosingCashIT.lock_cashCounted_freezesTheExpectedCashAndRefusesANewCount`, `DayClosingLockServiceImplTest.lock_everyLineCounted_freezesTheCashBeforeClosingTheDay` | ☐ |
+| C9 | Journée clôturée avant la caisse | tous les montants à `null`, « — » à l'écran | `DayClosingCashIT.getCash_dayClosedBeforeTheCashWasRecorded_hasNoAmount`, `day-close-lock.spec.ts` « should show dashes for the cash of a day closed before it was recorded » | ☐ |
+| C10 | Montant négatif, 3 décimales, vide, doublon, liste vide ; entrepôt ; journée non ouverte | 422 ; 404 ; 409 | `DayClosingCashIT.saveCash_invalidAmountOrDuplicateOrEmpty_returns422`, `saveCash_warehouse_returns404`, `cash_dayNotOpened_returns409` | ☐ |
+| C11 | Sans jeton ; vendeuse, livreur | 401 ; 403 | `DayClosingCashIT.cashAndChecklist_withoutToken_return401`, `cashAndChecklist_sellerAndDeliveryDriver_return403` | ☐ |
+| C12 | 7 livraisons terminées sur 10, 2 shootings en retard | `7 / 10`, `2` | `DayClosingChecklistServiceImplTest.getChecklist_mixedStatuses_countsDeliveredFailedAndCancelledAsDone`, `DayClosingCashIT.getChecklist_administrator_returnsTheServerCounts` | ☐ |
+| C13 | Écran : champ vide, écart, montant illisible, échec partiel, liste de contrôle | voir les noms des tests | `day-close-cash.spec.ts` (6 tests), `day-close-lock.spec.ts` (5 tests ajoutés), `closing-cash-state.spec.ts` (5 tests), `day-service.spec.ts` (2 tests ajoutés) | ☐ |
+| C14 | `/services?view=shooting` | onglet Shooting ouvert | `services-page.spec.ts` « ouvre l'onglet Shooting quand l'adresse le demande (lien de la clôture de journée) » | ☐ |
 
 ## Tests existants
 
@@ -77,7 +96,7 @@ Critère unique : « Un message confirme l'enregistrement et l'écart est consig
 
 | # | Étape | Résultat attendu | Statut |
 |---|---|---|---|
-| R1 | Ouvrir `/day/close`, enregistrer le comptage avec un motif pour chaque écart | le bouton « Verrouiller la journée » devient actif et dit « Tout est vert » | 🧪 recette |
+| R1 | Ouvrir `/day/close`, enregistrer le comptage avec un motif pour chaque écart | le bouton « Verrouiller la journée » devient actif une fois stock et caisse enregistrés | 🧪 recette |
 | R2 | Faire une vente au comptoir, revenir sur `/day/close` sans recharger puis verrouiller | refus 422 si un écart sans motif est apparu (message nommant l'article) ; sinon verrouillage | 🧪 recette |
 | R3 | Verrouiller | toast et bandeau « Journée verrouillée à hh:mm », saisies désactivées | 🧪 recette |
 | R4 | Tenter une vente au comptoir après le verrouillage | refus « La journée du … est déjà clôturée » | 🧪 recette |
@@ -89,3 +108,4 @@ Critère unique : « Un message confirme l'enregistrement et l'écart est consig
 - Date : 12/11/2026
 - Environnement : CI GitHub Actions sur la branche `feature/JR-06-verrouillage-cloture-jour` (commit `c3dd1ec4`) : `ci.yml` verte (Backend Spring Boot : 995 tests, 0 échec, dont `DayClosingLockIT` 15 tests, `DayClosingLockServiceImplTest` 9, `BusinessDayServiceImplTest` 13 ; Frontend Angular : 878 tests, 0 échec) ; `conventions.yml` verte (Spotless, Checkstyle, Prettier, ESLint, migrations) ; Qodana for JVM : aucun nouveau problème.
 - Anomalies ouvertes : aucune connue. Constats en cours de route : la base de test est partagée, la journée du jour porte des centaines de lignes laissées par les autres classes (dont des théoriques négatifs) : `DayClosingLockIT` compte toutes les lignes (0 avec motif `OTHER` pour un théorique négatif) et ne vérifie pas le nom de son article dans le libellé du journal, limité à 10 écarts. 6 étapes 🧪 restantes.
+- Complément du 21/12/2026 (C1 à C14) : tests écrits, **à lancer en CI**.

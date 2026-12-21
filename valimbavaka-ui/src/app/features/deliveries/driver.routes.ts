@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-/** Espace mobile du livreur (LIV-02, LIV-08) : données de démonstration pour l'instant. */
+/** Espace mobile du livreur (LIV-02 à LIV-05, LIV-08) : tournée du jour, arrêts terminés et profil. */
 export const DRIVER_ROUTES: Routes = [
   {
     path: '',

@@ -83,9 +83,9 @@ const todo = computed(() => (round.value()?.stops ?? []).filter((stop) => isPend
   - une commande `TO_PREPARE` figure dans la tournée comme arrêt à faire : le départ en tournée (`ON_ROUND`) n'est pas exposé (LIV-01 l'attribue à LIV-02 ou JR-01) ; LIV-02 ne l'ajoute pas, faute de critère. À exposer par JR-01 (répartition du matin) ou un ticket dédié si le client veut distinguer « chargé » de « à préparer » ;
   - le montant des arrêts suivants est affiché en entier (« 25 500 Ar ») au lieu de « 26 k » : le livreur encaisse un montant exact ;
   - un administrateur ou une vendeuse sur `/round` voit une tournée vide (leur propre `driverId`).
-- **Simulation restante** : « Livrée » et « Échec » appellent `DeliveryService.updateStatus` (démonstration) : après rechargement, l'arrêt redevient à faire (LIV-03, LIV-04). L'historique (`/round/history`) ne montrera donc des arrêts terminés qu'une fois LIV-03 et LIV-04 livrés.
+- **Plus de simulation (21/12/2026)** : tournée, arrêts terminés et profil sont réels ; la coquille `DriverLayout` n'affiche plus « En construction ».
+- **Rechargement (21/12/2026)** : `permissionGuard` attend la restauration de la session. `/round/history` et `/round/profile` restent donc ouverts après un rechargement, avec un seul appel de refresh partagé avec `authGuard`. `/round` est la seule route qui porte les deux guards ; ailleurs, `authGuard` est sur la route parente et passe avant.
 - **Hors ligne** : la tournée n'est pas mise en cache ; sans réseau à l'ouverture, l'écran affiche l'erreur et « Réessayer ». Cache local de la tournée à prévoir par LIV-08.
 - **Plus de 100 arrêts** : une seule page (100) est lue. Largement au-delà d'une tournée réelle ; pagination à ajouter si besoin.
 - Jour pris sur l'horloge du téléphone (fuseau forcé à Antananarivo) : un téléphone dont la **date** est fausse lit la tournée d'un autre jour.
-- `DRIVER_ROUND_FIXTURE` (`data-access/delivery-fixtures.ts`) n'est plus utilisé par le code ; gardé avec les autres fixtures de la maquette, à supprimer quand LIV-06 retirera la démonstration du tableau.
 - PR empilée sur LIV-01 (`feature/LIV-01-creation-commande-a-livrer`) : à merger après elle.

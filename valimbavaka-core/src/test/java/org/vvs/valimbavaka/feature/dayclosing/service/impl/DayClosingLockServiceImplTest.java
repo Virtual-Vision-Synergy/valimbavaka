@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -61,6 +62,9 @@ class DayClosingLockServiceImplTest {
     private DayClosingCountRepository countRepository;
 
     @Mock
+    private ClosingCashFreezer cashFreezer;
+
+    @Mock
     private JournalService journalService;
 
     private DayClosingLockServiceImpl sut;
@@ -71,6 +75,7 @@ class DayClosingLockServiceImplTest {
                 businessDayService,
                 dayClosingService,
                 countRepository,
+                cashFreezer,
                 journalService,
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
@@ -93,6 +98,38 @@ class DayClosingLockServiceImplTest {
                 .record(any(JournalAction.class), any(String.class), any(UUID.class), description.capture());
         var expected = "Clôture de la journée du 11/11/2026 : 2 ligne(s) comptée(s), 1 écart(s) (ART-0031 -2 LOSS)";
         assertThat(description.getValue()).isEqualTo(expected);
+    }
+
+    @Test
+    void lock_everyLineCounted_freezesTheCashBeforeClosingTheDay() {
+        // Arrange
+        stubClosing(line(SOAP_ID, "ART-0031", "10"));
+        stubSaved(saved(SOAP_ID, "10", "10", null));
+
+        // Act
+        sut.lock();
+
+        // Assert
+        var order = inOrder(cashFreezer, businessDayService);
+        order.verify(cashFreezer).freeze(DAY_ID, LocalDate.of(2026, 11, 11));
+        order.verify(businessDayService).closeDay();
+    }
+
+    @Test
+    void lock_cashNotCounted_throwsBusinessExceptionAndLeavesTheDayOpen() {
+        // Arrange
+        stubClosing(line(SOAP_ID, "ART-0031", "10"));
+        stubSaved(saved(SOAP_ID, "10", "10", null));
+        doThrow(new BusinessException("Comptez les espèces avant le verrouillage : Boutique."))
+                .when(cashFreezer)
+                .freeze(any(), any());
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.lock())
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Boutique");
+        verify(businessDayService, never()).closeDay();
+        verifyNoInteractions(journalService);
     }
 
     @Test

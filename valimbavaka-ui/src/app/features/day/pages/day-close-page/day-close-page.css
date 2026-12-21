@@ -219,8 +219,20 @@ tbody th {
   margin-top: 0;
 }
 .count-error {
+  margin: 0;
   color: var(--danger-dark);
   font-size: var(--text-sm);
+}
+.count-error [data-status='saved'],
+.count-error [data-status='queued'] {
+  color: var(--gris-moyen);
+}
+.cash-row.services {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+.cash-input[aria-invalid='true'] {
+  border: 2px solid var(--danger-dark);
 }
 .lock {
   display: flex;

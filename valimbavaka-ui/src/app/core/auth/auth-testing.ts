@@ -21,6 +21,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'production.update',
     'production.complete',
     'transfers.read',
+    'transfers.create',
     'transfers.return',
     'days.open',
     'days.close',

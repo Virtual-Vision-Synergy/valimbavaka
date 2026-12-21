@@ -88,4 +88,14 @@ describe('ServicesPage', () => {
 
     expect(rows()).toEqual(["Aucune prestation enregistrée aujourd'hui."]);
   });
+
+  it("ouvre l'onglet Shooting quand l'adresse le demande (lien de la clôture de journée)", async () => {
+    await render([]);
+
+    fixture.componentRef.setInput('view', 'shooting');
+    await fixture.whenStable();
+
+    const selected = element.querySelector('[role="tab"][aria-selected="true"]');
+    expect(selected?.textContent).toContain('Shooting');
+  });
 });

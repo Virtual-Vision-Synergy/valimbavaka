@@ -66,6 +66,25 @@ Vérifié dans le code existant, rien n'a été recodé :
 - **Lendemain** : l'ouverture (JR-01 / JR-02) ne dépend pas du statut de la veille ; la reprise des quantités lit les transferts du matin de la dernière journée ouverte avant aujourd'hui, close ou non.
 - **Droit** : `days.close` (administrateur seul).
 
+## Complément du 21/12/2026 : caisse et liste de contrôle réelles
+
+**Décision client du 21/12/2026** : la clôture ne montre plus aucun montant inventé.
+
+| Méthode | URL | Permission | Entrée | Sortie | Erreurs |
+|---|---|---|---|---|---|
+| GET | `/api/v1/days/closing/cash` | `days.close` | aucune | 200 `ClosingCashRDto` | 401, 403, 409 (journée non ouverte) |
+| PUT | `/api/v1/days/closing/cash` | `days.close` | `ClosingCashWDto` : `counts` (1 à 20 : `locationId`, `counted` ≥ 0, 2 décimales) | 200 `ClosingCashRDto` | 401, 403, 404 (emplacement hors clôture), 409, 422 |
+| GET | `/api/v1/days/closing/checklist` | `days.close` | aucune | 200 `ClosingChecklistRDto` | 401, 403 |
+
+- **Espèces attendues** d'un emplacement (`sales.stock_location_id`) = ventes `CASH` et `ON_DELIVERY` du jour (`VALIDATED` ou `REVERSED`) − ventes remboursées ce jour (`reversed_on`). `otherMethods` : même calcul pour MVola, Orange Money et carte. Une vente `CANCELLED` ne compte pas. Port : `SalePaymentService.getPaymentTotals(LocalDate)`.
+- **Prestations salon** : `service_records` porte un prix mais pas de moyen de paiement. Leur total (`servicesCount`, `servicesTotal`) est affiché à part, jamais ajouté aux espèces attendues.
+- **Verrouillage** : 422 « Comptez les espèces avant le verrouillage : <emplacements>. » si un emplacement dont l'attendu n'est pas nul n'est pas compté. L'attendu et les autres moyens sont figés (`ClosingCashFreezer`), et une ligne de journal « Caisse de la journée du … » donne attendu, compté et écart. Un écart de caisse n'exige pas de motif.
+- **Table** `day_closing_cash` (migration `2026_12_21-40`) : une ligne par journée et emplacement ; `counted_amount` vaut `NULL` si rien n'était attendu ni compté. Une journée clôturée avant cette version n'a pas de ligne : montants `null`, « — » à l'écran.
+- **Écran** : champ « compté » vide tant que rien n'est enregistré ; « Enregistrer le comptage » envoie le stock puis la caisse et nomme la partie refusée (`ClosingCashState`, `DayClosePage.saveCounts`). La route n'a plus `underConstruction`, `day-fixtures.ts` est supprimé.
+- **Liste de contrôle** : livraisons du jour livrées, en échec ou annulées sur le total prévu ; shootings au retour prévu dépassé (lien `/services?view=shooting`) ; tickets en attente **sur ce poste** (`HeldTicketStore.count`). Ce sont des avertissements : ils ne bloquent pas.
+- **Limites** : une vente validée pendant la transaction du verrouillage échappe à l'attendu figé (même fenêtre que le stock) ; le total des prestations n'est pas figé.
+- **Tests** : une classe qui enregistre une caisse doit supprimer ses lignes de `day_closing_cash` (clé étrangère vers `business_days`).
+
 ## Fichiers concernés
 
 **Backend** (`valimbavaka-core/src/main/java/org/vvs/valimbavaka/feature/`)
@@ -105,7 +124,7 @@ this.dayService.lock(); // Observable<SubmitResult<DayClosing>> : body.status ==
 - **Hypothèse (pas de réouverture)** : aucune route ne rouvre une journée close ; non demandé.
 - **Trous non comblés** : seules les écritures qui passent par `requireOpenDay()` sont refusées après le verrouillage (vente, annulation, avoir, annulation de livraison, livraison réussie, comptage). Les écritures non rattachées à une journée ne le sont pas : sortie shooting et son retour (SHO), prestation salon (SRV-02), transfert (TRF), réception, production, inventaire. Les refuser toucherait à des gestes physiques (un retour de shooting ne se refuse pas) et à plusieurs tickets ; à décider avec le PO (un garde « jamais sur une journée close » dans la sortie shooting et la prestation salon serait peu coûteux).
 - **Course vente / verrouillage** : une vente validée entre la relecture et le passage à `CLOSED` n'est pas dans le comptage figé ; la fenêtre est celle d'une transaction. Le verrou de la journée n'est pas pris par la vente (elle lit sans verrou).
-- **Reste en démonstration** : la caisse (espèces attendues / comptées) et la liste de contrôle (livraisons soldées, tickets en attente, shootings en retard) ne viennent pas du serveur, ne bloquent pas le verrouillage et la route `/day/close` garde `underConstruction`. Consommation salon dans la clôture : SRV-04, non touché.
+- **Caisse et liste de contrôle** : réelles depuis le 21/12/2026, voir le complément ci-dessus. Consommation salon dans la clôture : SRV-04.
 - **Traduction malgache** : les trois textes ajoutés en `mg.json` sont à faire relire.
 - **Base de test partagée** : `DayClosingLockIT` clôture la journée du jour ; elle la remet à `OPEN` et supprime les lignes de comptage après chaque test. Toute nouvelle classe qui clôture la journée doit faire de même.
 - La recette manuelle 🧪 reste à passer (six étapes, voir le scénario).

@@ -1216,7 +1216,22 @@
         "save": "Enregistrer le comptage",
         "saved": "Comptage enregistré ({{count}} lignes)",
         "missing": "{{count}} écart sans motif : choisissez un motif pour enregistrer.",
-        "ready": "Chaque écart a son motif : le comptage peut être enregistré."
+        "missingCash": "Espèces à compter : {{locations}}.",
+        "invalidCash": "Un montant de caisse est illisible : corrigez-le pour enregistrer.",
+        "savedCashMissing": "Comptage enregistré, mais il reste des espèces à compter : {{locations}}",
+        "ready": "Stock motivé et espèces saisies : le comptage peut être enregistré.",
+        "outcome": {
+          "stock": {
+            "saved": "Stock : enregistré.",
+            "queued": "Stock : en attente du réseau.",
+            "failed": "Stock non enregistré : {{message}}"
+          },
+          "cash": {
+            "saved": "Caisse : enregistrée.",
+            "queued": "Caisse : en attente du réseau.",
+            "failed": "Caisse non enregistrée : {{message}}"
+          }
+        }
       },
       "cash": {
         "title": "Caisse {{location}}",
@@ -1224,27 +1239,29 @@
         "counted": "Espèces comptées",
         "gap": "Écart de caisse",
         "other": "MVola / Orange / Carte",
-        "reconciled": "{{amount}} rapprochés"
+        "services": "Prestations du jour (moyen de paiement non saisi) · {{count}}",
+        "invalid": "Montant positif, 2 décimales au maximum."
       },
       "lockWarning": "Après verrouillage, aucune opération ne peut plus être saisie sur le {{date}}. Les corrections passeront par une contre-opération datée du lendemain.",
       "lock": "Verrouiller la journée",
-      "lockHint": "Disponible quand chaque écart a son motif et que le comptage est enregistré.",
-      "lockReady": "Tout est vert : vous pouvez verrouiller.",
+      "lockHint": "Disponible quand chaque écart a son motif, que les espèces sont comptées et que le comptage est enregistré.",
+      "lockReady": "Stock et caisse enregistrés : vous pouvez verrouiller.",
       "confirmTitle": "Verrouiller la journée ?",
       "lockedBanner": "Journée verrouillée à {{time}} · consultation seule.",
       "lockedToast": "Journée verrouillée à {{time}} : la clôture est enregistrée au journal.",
       "lockedBannerNoTime": "Journée verrouillée · consultation seule.",
-      "reintegrated": "Shooting réintégré au stock (démonstration)",
       "check": {
         "title": "Avant de verrouiller",
         "deliveries": "Livraisons soldées",
-        "tickets": "Tickets en attente traités",
+        "tickets": "Tickets en attente traités (sur ce poste)",
         "shootings": "Shootings réintégrés",
         "reasons": "Motifs d'écart saisis",
+        "cash": "Espèces comptées",
         "deliveriesValue": "{{done}} / {{total}}",
         "ticketsValue": "{{count}} restant",
-        "shootingsLate": "{{count}} en retard · réintégrer",
-        "reasonsMissing": "{{count}} manquant · voir",
+        "shootingsLate": "{{count}} en retard · voir",
+        "missing": "{{count}} manquant · voir",
+        "unknown": "—",
         "allDone": "Fait",
         "okSr": "validé",
         "todoSr": "à faire"
@@ -1401,6 +1418,13 @@
     },
     "print": "Imprimer le bon",
     "createReturn": "Créer un retour",
+    "create": {
+      "title": "Nouveau transfert",
+      "subtitle": "Déplacer du stock d'un emplacement à un autre, par exemple de l'entrepôt vers la boutique.",
+      "lines": "Articles transférés",
+      "submit": "Enregistrer le transfert",
+      "saved": "Transfert {{number}} enregistré."
+    },
     "return": {
       "title": "Retour de stock",
       "subtitle": "Renvoyer les articles non écoulés vers un autre emplacement, par exemple de la boutique vers l'entrepôt.",
@@ -1418,6 +1442,8 @@
       "note": "Note",
       "submit": "Enregistrer le retour",
       "saved": "Retour {{number}} enregistré.",
+      "locationRequired": "Choisissez un emplacement.",
+      "quantityExceeds": "Quantité supérieure au stock disponible.",
       "sameLocation": "L'origine et la destination doivent être différentes."
     }
   },
