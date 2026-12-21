@@ -20,7 +20,8 @@ public interface ArticleService {
 
     /**
      * Rows of the article export (ART-08): same filters and search as the list, sorted by code by default, without
-     * the purchase cost.
+     * the purchase cost. With {@code filter.ids()}, only these articles (selection of the list screen); an unknown
+     * id is left out.
      */
     PageResponse<ArticleExportRDto> getExportableArticles(PageQuery query, ArticleFilter filter);
 

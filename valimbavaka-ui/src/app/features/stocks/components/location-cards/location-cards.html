@@ -20,7 +20,7 @@
         {{ 'stocks.units' | translate }}
       </span>
       <span class="value num">
-        {{ 'stocks.value' | translate: { amount: (card.value | ariary: 'compact') } }}
+        {{ 'stocks.value' | translate: { amount: (card.value | ariary: card.valueFormat) } }}
       </span>
       @if (card.unvaluedUnits) {
         <span class="unvalued">

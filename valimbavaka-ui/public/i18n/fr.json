@@ -434,11 +434,9 @@
       "filterLabel": "Catégorie d'articles",
       "category": {
         "ALL": "Tout",
-        "FAVORITES": "Favoris",
         "BOTANIKA": "Botanika",
         "ZEZIKA": "Zezika",
-        "SOLIKA": "Solika",
-        "BOXES": "Coffrets"
+        "SOLIKA": "Solika"
       },
       "out": "Rupture",
       "remaining": "{{count}} restants",
@@ -448,13 +446,13 @@
     },
     "ticket": {
       "title": "Ticket",
+      "expectedNumber": "n° prévu {{number}}",
       "channelLabel": "Canal de vente",
       "channel": {
         "SHOP": "Boutique",
         "FACEBOOK": "Facebook",
         "PHONE": "Téléphone"
       },
-      "customer": "Associer une cliente (facultatif)",
       "emptyTitle": "Ticket vide",
       "emptyMessage": "Scannez un article ou touchez une carte pour l'ajouter.",
       "linesLabel": "Articles du ticket",
@@ -485,6 +483,12 @@
         "CARD": "Carte"
       },
       "received": "Reçu",
+      "exact": "Montant exact ({{amount}})",
+      "blocked": {
+        "SELLER": "Choisissez la vendeuse pour encaisser.",
+        "NO_CASH": "Saisissez le montant reçu en espèces, ou touchez « Montant exact ».",
+        "MISSING_CASH": "Montant reçu insuffisant : il manque {{amount}}."
+      },
       "change": "Rendu",
       "missing": "Manque {{amount}}",
       "keypad": "Pavé numérique du montant reçu",
@@ -509,7 +513,11 @@
     "toast": {
       "paid": "Vente {{ticket}} encaissée · {{amount}}",
       "totalAdjusted": "Vente {{ticket}} encaissée au prix du serveur : {{amount}} (affiché {{displayed}}). Vérifiez le rendu.",
-      "held": "Ticket {{ticket}} mis en attente",
+      "held": "Ticket mis en attente sur ce poste · aucune vente enregistrée",
+      "heldMemoryOnly": "Ticket en attente, mais ce navigateur ne peut pas le garder : il sera perdu si vous fermez la page",
+      "resumed": "Ticket repris · prix et stock du moment",
+      "resumedPartly": "Ticket repris sans tout son contenu. Retirés de la vente ou stock insuffisant : {{names}}",
+      "resumeImpossible": "Ticket laissé en attente : plus aucun de ses articles n'est disponible ({{names}})",
       "holdEmpty": "Ticket vide : rien à mettre en attente",
       "cannotCheckout": "Montant reçu insuffisant pour encaisser",
       "outOfStock": "Stock insuffisant pour {{name}}",
@@ -518,6 +526,20 @@
       "promoCodeNoGain": "Code {{code}} enregistré, mais il ne baisse pas le net de ce ticket",
       "promoCodeRefused": "Code promo refusé : {{message}}",
       "failed": "Vente refusée : {{message}}"
+    },
+    "heldTickets": {
+      "title": "Tickets en attente",
+      "hint": "Gardés sur ce poste seulement. Aucune vente n'est enregistrée tant que le ticket n'est pas encaissé.",
+      "empty": "Aucun ticket en attente.",
+      "noSeller": "Vendeuse non choisie",
+      "items": "{{count}} article(s)",
+      "promoCode": "(code {{code}} à vérifier à la reprise)",
+      "resume": "Reprendre",
+      "resumeOne": "Reprendre le ticket de {{time}}",
+      "remove": "Supprimer",
+      "removeOne": "Supprimer le ticket de {{time}}",
+      "confirmTitle": "Supprimer ce ticket ?",
+      "confirmMessage": "Ses articles seront effacés de ce poste. Aucune vente n'est concernée."
     }
   },
   "sales": {
@@ -687,6 +709,8 @@
     "title": "Stocks",
     "subtitle": "Calculé à partir des mouvements du journal — jamais modifié à la main.",
     "reception": "Réception fournisseur",
+    "exportPdf": "État du stock (PDF)",
+    "exportXlsx": "État du stock (Excel)",
     "locationFilter": "Filtrer par emplacement",
     "alerts": "{{count}} rupture(s) dans cet emplacement",
     "units": "unités",
@@ -731,7 +755,12 @@
       "inHouse": "Fabrication interne (atelier)",
       "expectedDelivery": "Livraison prévue le {{date}} si la commande part aujourd'hui.",
       "generated": "Bon de réapprovisionnement {{reference}} généré · {{count}} article(s)",
-      "failed": "Le bon n'a pas été généré : {{message}}"
+      "failed": "Le bon n'a pas été généré : {{message}}",
+      "nothing": "Aucun article n'est sous son seuil minimum : aucun bon à préparer.",
+      "nothingSelected": "Les articles cochés sont tous au-dessus de leur seuil minimum : il n'y a rien à commander.",
+      "alertsUnavailable": "Les articles sous le seuil n'ont pas pu être lus : rechargez la page.",
+      "ready": "Bon {{reference}} enregistré.",
+      "downloadOrder": "Télécharger le bon (PDF)"
     },
     "receipt": {
       "title": "Réception fournisseur",
@@ -751,6 +780,7 @@
       "articleRequired": "Choisissez un article.",
       "quantity": "Quantité",
       "quantityInvalid": "Quantité supérieure à zéro, 3 décimales au maximum.",
+      "quantityWhole": "Quantité entière obligatoire : cet article se compte à la pièce.",
       "unitCost": "Coût unitaire (Ar)",
       "unitCostInvalid": "Coût positif ou nul, 2 décimales au maximum.",
       "removeLine": "Retirer la ligne {{index}}",
@@ -765,7 +795,6 @@
     "subtitle": "{{total}} articles.",
     "active": "Actif",
     "inactive": "Inactif",
-    "stockPending": "Stock disponible avec le suivi du stock",
     "import": "Importer",
     "importReport": {
       "title": "Compte rendu de l'import",
@@ -798,9 +827,7 @@
       "searchPlaceholder": "Nom, référence, code-barres…",
       "rangeLabel": "Gamme",
       "allRanges": "Toutes gammes",
-      "typeLabel": "Type d'article",
-      "lowOnly": "Stock faible",
-      "lowOnlyPending": "Disponible avec le suivi du stock"
+      "typeLabel": "Type d'article"
     },
     "range": {
       "BOTANIKA": "Botanika",
@@ -840,17 +867,26 @@
       "range": "Gamme",
       "type": "Type",
       "price": "Prix",
-      "stock": "Stock total",
       "status": "Statut"
     },
     "selection": {
       "label": "Actions sur la sélection",
       "count": "{{count}} sélectionné(s)",
+      "tooMany": "{{max}} articles au plus à la fois : décochez-en.",
       "export": "Exporter la sélection",
       "changeRange": "Changer de gamme",
       "clear": "Désélectionner",
       "all": "Sélectionner les articles de la page",
       "one": "Sélectionner {{name}}"
+    },
+    "rangeChange": {
+      "title": "Changer la gamme de {{count}} article(s)",
+      "hint": "Seuls les produits finis ont une gamme. Si un article ne peut pas changer, aucun n'est modifié.",
+      "label": "Nouvelle gamme",
+      "choose": "Choisir une gamme",
+      "confirm": "Changer la gamme",
+      "done": "Gamme changée pour {{updated}} article(s), {{unchanged}} déjà dans cette gamme.",
+      "failed": "Gamme non modifiée : {{reason}}"
     },
     "form": {
       "title": "Nouvel article",
@@ -891,7 +927,7 @@
       "previewName": "Nom de l'article",
       "previewNotSold": "Cet article n'apparaît pas en caisse.",
       "bulkTitle": "Import en masse",
-      "bulkText": "Plus de 10 articles ? Importez un fichier Excel à partir du modèle.",
+      "bulkText": "Plus de 10 articles ? Importez un fichier CSV à partir du modèle.",
       "downloadTemplate": "Télécharger le modèle",
       "editTitle": "Modifier l'article",
       "updated": "Article {{reference}} « {{name}} » modifié.",
@@ -1571,7 +1607,6 @@
     "code": "Code",
     "uses": "Utilisations",
     "unlimited": "illimité",
-    "granted": "Remise accordée",
     "empty": "Aucune promotion dans ce filtre",
     "new": "Nouvelle promotion",
     "name": "Nom",
@@ -1592,10 +1627,9 @@
     "codeInvalid": "3 à 12 lettres ou chiffres, sans espace.",
     "scopeLabel": "S'applique à",
     "scope": {
-      "ALL": "Tout le catalogue ({{count}} articles)",
-      "BOTANIKA": "Gamme Botanika ({{count}} articles)",
-      "ZEZIKA": "Gamme Zezika ({{count}} articles)",
-      "SOLIKA": "Gamme Solika ({{count}} articles)"
+      "ALL": "Tout le catalogue",
+      "range": "Gamme {{label}}",
+      "count": "({{count}} articles)"
     },
     "from": "Du",
     "to": "Au",

@@ -88,7 +88,7 @@ const answerApiCalls = async (): Promise<void> => {
               ranges: { revenue: 0, items: [] },
               ranking: { size: 10, revenue: 0, items: [] },
             }
-          : { items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0 },
+          : { ranges: [], items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0 },
     );
   }
 };

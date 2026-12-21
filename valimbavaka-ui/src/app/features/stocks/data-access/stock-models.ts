@@ -1,7 +1,7 @@
-import { StockLocation } from '../../../shared/data-access/demo-catalog';
+import { StockLocation } from '../../../shared/models/stock-location';
 import { ProductRange } from '../../../shared/models/tone';
 
-export type { StockLocation } from '../../../shared/data-access/demo-catalog';
+export type { StockLocation } from '../../../shared/models/stock-location';
 
 /** Quantité d'un article dans un emplacement ; `code` est le code du référentiel (ex. `STORE`). */
 export interface StockLocationQuantityRDto {
@@ -163,10 +163,7 @@ export interface StockValuationRDto {
   readonly locations: readonly StockLocationValueRDto[];
 }
 
-/**
- * Ligne affichée par la page des stocks, déduite d'un `StockRDto` (voir `stock-mapping.ts`).
- * Fournisseur, délai et ventes journalières sont provisoires jusqu'à STK-05.
- */
+/** Ligne affichée par la page des stocks, déduite d'un `StockRDto` (voir `stock-mapping.ts`). */
 export interface StockRowRDto {
   readonly articleId: string;
   readonly reference: string;
@@ -175,8 +172,4 @@ export interface StockRowRDto {
   readonly quantities: Readonly<Record<StockLocation, number>>;
   readonly threshold: number;
   readonly unitCost: number;
-  /** Fournisseur principal ; `null` = fabrication interne (atelier). */
-  readonly supplierName: string | null;
-  readonly leadTimeDays: number | null;
-  readonly dailySales: number;
 }

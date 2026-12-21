@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { formatAriary } from '../../../shared/pipes/ariary-pipe';
 import { PosCart } from './pos-cart';
-import { POS_FIXTURE } from './pos-fixtures';
+import { POS_FIXTURE, POS_TICKET_FIXTURE } from './pos-fixtures';
 import { PosArticleRDto, PosPromotionRDto } from './pos-models';
 
 const article = (id: string, name: string, price: number, stock = 10): PosArticleRDto => ({
@@ -12,8 +12,6 @@ const article = (id: string, name: string, price: number, stock = 10): PosArticl
   price,
   range: 'BOTANIKA',
   stock,
-  favorite: false,
-  box: false,
 });
 
 const SAVON = article('art-0031', 'Savon noir 100 g', 8500, 2);
@@ -54,12 +52,7 @@ describe('PosCart', () => {
   });
 
   it('applique la remise de ligne de la promotion aux seuls articles ciblés', () => {
-    cart.start(
-      POS_FIXTURE.articles,
-      POS_FIXTURE.promotions,
-      POS_FIXTURE.openTicket,
-      POS_FIXTURE.openTicketReceived,
-    );
+    cart.start(POS_FIXTURE.articles, POS_FIXTURE.promotions, POS_TICKET_FIXTURE, 60000);
 
     expect(totals()).toEqual({ subtotal: 64000, discount: 5700, total: 58300 });
     const discounted = cart.priced().filter((line) => line.discount > 0);
@@ -197,7 +190,7 @@ describe('PosCart', () => {
   });
 
   it("calcule le rendu monnaie et bloque l'encaissement en espèces si le reçu ne couvre pas le net", () => {
-    cart.start(POS_FIXTURE.articles, POS_FIXTURE.promotions, POS_FIXTURE.openTicket, 60000);
+    cart.start(POS_FIXTURE.articles, POS_FIXTURE.promotions, POS_TICKET_FIXTURE, 60000);
     cart.seller.set('seller-miora');
     expect(cart.change()).toBe(1700);
     expect(cart.canCheckout()).toBe(true);

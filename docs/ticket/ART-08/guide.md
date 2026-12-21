@@ -86,3 +86,9 @@ this.articleService
 - **Route `/exportable`** : choix d'ingénierie dû à la route jumelle de SYS-01 (permission héritée). Si SYS-01 permettait une permission propre à la route jumelle, l'export pourrait revenir sur `GET /api/v1/articles/export`.
 - Flux limité à une page de 10 000 lignes (`Page`, pas de `Stream`) : pas de souci de transaction ouverte.
 - Frontend non compilé ni testé dans cet environnement (`node_modules` absent) : à vérifier par la CI.
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+- **Export d'une sélection** : paramètre `ids` (100 au plus, sinon 422) sur `/api/v1/articles/exportable` et ses routes
+  d'export. Il remplace les autres critères ; un identifiant inconnu est ignoré. `ArticleFilter.ids`.
+- Écran : « Exporter la sélection » dans `vvs-article-selection-bar`, avec `articles.export`.

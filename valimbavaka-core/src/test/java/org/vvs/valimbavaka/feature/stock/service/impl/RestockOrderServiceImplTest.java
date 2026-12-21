@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -148,6 +149,34 @@ class RestockOrderServiceImplTest {
         // Act + Assert
         assertThatThrownBy(() -> sut.generate(new RestockOrderWDto(null))).isInstanceOf(ConflictException.class);
         verify(restockOrderRepository, never()).nextNumber();
+    }
+
+    @Test
+    void previewLines_selectedArticle_returnsItsNumberedLineAndWritesNothing() {
+        // Arrange
+        givenAlerts(OUT, LOW);
+
+        // Act
+        var lines = sut.previewLines(new RestockOrderWDto(List.of(LOW.articleId())));
+
+        // Assert
+        assertThat(lines).hasSize(1);
+        assertThat(lines.getFirst().lineNumber()).isEqualTo(1);
+        assertThat(lines.getFirst().articleCode()).isEqualTo("ART-0001");
+        assertThat(lines.getFirst().quantity()).isEqualByComparingTo("30");
+        verifyNoInteractions(restockOrderRepository, restockOrderLineRepository, journalService);
+    }
+
+    @Test
+    void previewLines_noSelectedArticleUnderThreshold_throwsConflict() {
+        // Arrange
+        givenAlerts(OUT);
+        var request = new RestockOrderWDto(List.of(LOW.articleId()));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.previewLines(request))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage(RestockOrderServiceImpl.NOTHING_TO_ORDER);
     }
 
     @Test

@@ -25,8 +25,6 @@ const SAVON: PosArticleRDto = {
   price: 8500,
   range: 'BOTANIKA',
   stock: 10,
-  favorite: false,
-  box: false,
 };
 
 const CONTEXT: PosContextRDto = {
@@ -37,11 +35,8 @@ const CONTEXT: PosContextRDto = {
   channelIds: { SHOP: 'channel-store' },
   ticketNumber: 42,
   openedAt: '08:30',
-  heldTickets: 0,
   articles: [SAVON],
   promotions: [],
-  openTicket: [],
-  openTicketReceived: 0,
 };
 
 const CODE_PROMOTION: SalePromotionRDto = {

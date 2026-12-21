@@ -434,11 +434,9 @@
       "filterLabel": "Sokajin'entana",
       "category": {
         "ALL": "Rehetra",
-        "FAVORITES": "Ankafizina",
         "BOTANIKA": "Botanika",
         "ZEZIKA": "Zezika",
-        "SOLIKA": "Solika",
-        "BOXES": "Fonosana"
+        "SOLIKA": "Solika"
       },
       "out": "Lany",
       "remaining": "{{count}} sisa",
@@ -448,13 +446,13 @@
     },
     "ticket": {
       "title": "Tapakila",
+      "expectedNumber": "laharana vinavina {{number}}",
       "channelLabel": "Fantsona fivarotana",
       "channel": {
         "SHOP": "Fivarotana",
         "FACEBOOK": "Facebook",
         "PHONE": "Telefaonina"
       },
-      "customer": "Hampifandray mpanjifa (tsy voatery)",
       "emptyTitle": "Tapakila foana",
       "emptyMessage": "Vakio ny entana na tsindrio ny karatra hanampiana azy.",
       "linesLabel": "Entana ao amin'ny tapakila",
@@ -485,6 +483,12 @@
         "CARD": "Karatra"
       },
       "received": "Voaray",
+      "exact": "Vola marina ({{amount}})",
+      "blocked": {
+        "SELLER": "Safidio ny mpivarotra vao mandray vola.",
+        "NO_CASH": "Soraty ny vola voaray, na tsindrio ny « Vola marina ».",
+        "MISSING_CASH": "Tsy ampy ny vola voaray : mbola ilaina {{amount}}."
+      },
       "change": "Famerenana",
       "missing": "Mbola tsy ampy {{amount}}",
       "keypad": "Kitendry isa ho an'ny vola voaray",
@@ -509,7 +513,11 @@
     "toast": {
       "paid": "Voaray ny varotra {{ticket}} · {{amount}}",
       "totalAdjusted": "Voaray ny varotra {{ticket}} amin'ny vidin'ny mpizara : {{amount}} ({{displayed}} no naseho). Hamarino ny famerenana.",
-      "held": "Nampiandrasina ny tapakila {{ticket}}",
+      "held": "Nampiandrasina eto amin'ity solosaina ity ny tapakila · tsy misy varotra voatahiry",
+      "heldMemoryOnly": "Miandry ny tapakila, saingy tsy voatahiry : ho very izy raha mihidy ny pejy",
+      "resumed": "Naverina ny tapakila · vidiny sy tahiry ankehitriny",
+      "resumedPartly": "Naverina ny tapakila fa tsy feno. Tsy amidy intsony na tsy ampy ny tahiry : {{names}}",
+      "resumeImpossible": "Mbola miandry ny tapakila : tsy misy intsony ny entana ao aminy ({{names}})",
       "holdEmpty": "Tapakila foana: tsy misy hampiandrasana",
       "cannotCheckout": "Tsy ampy ny vola voaray",
       "outOfStock": "Tsy ampy ny tahiry ho an'ny {{name}}",
@@ -518,6 +526,20 @@
       "promoCodeNoGain": "Voatahiry ny kaody {{code}}, saingy tsy mampihena ny tokony haloa amin'ity tapakila ity",
       "promoCodeRefused": "Nolavina ny kaody promo : {{message}}",
       "failed": "Nolavina ny varotra : {{message}}"
+    },
+    "heldTickets": {
+      "title": "Tapakila miandry",
+      "hint": "Voatahiry eto amin'ity solosaina ity ihany. Tsy misy varotra voatahiry raha tsy voaray ny vola.",
+      "empty": "Tsy misy tapakila miandry.",
+      "noSeller": "Mbola tsy voafidy ny mpivarotra",
+      "items": "Entana {{count}}",
+      "promoCode": "(kaody {{code}} hohamarinina rehefa averina)",
+      "resume": "Averina",
+      "resumeOne": "Averina ny tapakila tamin'ny {{time}}",
+      "remove": "Hofafana",
+      "removeOne": "Hofafana ny tapakila tamin'ny {{time}}",
+      "confirmTitle": "Hofafana ve ity tapakila ity ?",
+      "confirmMessage": "Hesorina eto amin'ity solosaina ity ny entana ao aminy. Tsy misy varotra voakasika."
     }
   },
   "sales": {
@@ -687,6 +709,8 @@
     "title": "Tahiry",
     "subtitle": "Kajiana avy amin'ny fivezivezena ao amin'ny diary — tsy ovaina amin'ny tanana mihitsy.",
     "reception": "Fandraisana avy amin'ny mpamatsy",
+    "exportPdf": "Toetry ny tahiry (PDF)",
+    "exportXlsx": "Toetry ny tahiry (Excel)",
     "locationFilter": "Sivanina araka ny toerana",
     "alerts": "Entana {{count}} lany amin'ity toerana ity",
     "units": "isa",
@@ -731,7 +755,12 @@
       "inHouse": "Vita an-trano (atelier)",
       "expectedDelivery": "Ho tonga ny {{date}} raha alefa androany ny baiko.",
       "generated": "Vita ny baiko famenoana {{reference}} · entana {{count}}",
-      "failed": "Tsy vita ny baiko : {{message}}"
+      "failed": "Tsy vita ny baiko : {{message}}",
+      "nothing": "Tsy misy entana latsaky ny fetra ambany : tsy misy baiko homanina.",
+      "nothingSelected": "Ambonin'ny fetra ambany avokoa ny entana voamarika : tsy misy hobaikoana.",
+      "alertsUnavailable": "Tsy azo novakiana ny entana latsaky ny fetra : avaozy ny pejy.",
+      "ready": "Voatahiry ny baiko {{reference}}.",
+      "downloadOrder": "Haka ny baiko (PDF)"
     },
     "receipt": {
       "title": "Fandraisana avy amin'ny mpamatsy",
@@ -751,6 +780,7 @@
       "articleRequired": "Mifidiana entana iray.",
       "quantity": "Isa",
       "quantityInvalid": "Isa mihoatra ny aotra, desimaly 3 farafahabetsany.",
+      "quantityWhole": "Tsy maintsy isa feno : isaina isaky ny iray ity entana ity.",
       "unitCost": "Vidiny isaky ny iray (Ar)",
       "unitCostInvalid": "Vidiny tsy latsaky ny aotra, desimaly 2 farafahabetsany.",
       "removeLine": "Esory ny andalana {{index}}",
@@ -765,7 +795,6 @@
     "subtitle": "Entana {{total}}.",
     "active": "Miasa",
     "inactive": "Tsy miasa",
-    "stockPending": "Hita rehefa misy ny fanaraha-maso tahiry",
     "import": "Hampiditra",
     "importReport": {
       "title": "Tatitra momba ny fampidirana",
@@ -798,9 +827,7 @@
       "searchPlaceholder": "Anarana, kaody, kaody bara…",
       "rangeLabel": "Karazany",
       "allRanges": "Karazany rehetra",
-      "typeLabel": "Sokajin'entana",
-      "lowOnly": "Tahiry ambany",
-      "lowOnlyPending": "Hita rehefa misy ny fanaraha-maso tahiry"
+      "typeLabel": "Sokajin'entana"
     },
     "range": {
       "BOTANIKA": "Botanika",
@@ -840,17 +867,26 @@
       "range": "Karazany",
       "type": "Sokajy",
       "price": "Vidiny",
-      "stock": "Tahiry rehetra",
       "status": "Toe-javatra"
     },
     "selection": {
       "label": "Asa amin'ny voafantina",
       "count": "{{count}} voafantina",
+      "tooMany": "Entana {{max}} farafahabetsany indray mandeha : esory ny sasany.",
       "export": "Hamoaka ny voafantina",
       "changeRange": "Hanova karazany",
       "clear": "Hanala ny fifantenana",
       "all": "Hifantina ny entana ao amin'ny pejy",
       "one": "Hifantina {{name}}"
+    },
+    "rangeChange": {
+      "title": "Hanova ny karazan'ny entana {{count}}",
+      "hint": "Ny entana vita ihany no manana karazany. Raha misy iray tsy azo ovaina, dia tsy misy ovaina.",
+      "label": "Karazany vaovao",
+      "choose": "Hisafidy karazany",
+      "confirm": "Hanova ny karazany",
+      "done": "Voaova ny karazan'ny entana {{updated}}, {{unchanged}} efa tao.",
+      "failed": "Tsy voaova ny karazany : {{reason}}"
     },
     "form": {
       "title": "Entana vaovao",
@@ -891,7 +927,7 @@
       "previewName": "Anaran'ny entana",
       "previewNotSold": "Tsy hita amin'ny kesy ity entana ity.",
       "bulkTitle": "Fampidirana betsaka",
-      "bulkText": "Entana mihoatra ny 10 ? Ampidiro rakitra Excel avy amin'ny modely.",
+      "bulkText": "Entana mihoatra ny 10 ? Ampidiro rakitra CSV avy amin'ny modely.",
       "downloadTemplate": "Haka ny modely",
       "editTitle": "Fanovana ny entana",
       "updated": "Voaova ny entana {{reference}} « {{name}} »",
@@ -1571,7 +1607,6 @@
     "code": "Kaody",
     "uses": "Fampiasana",
     "unlimited": "tsy voatery",
-    "granted": "Fihenam-bidy nomena",
     "empty": "Tsy misy fampiroboroboana amin'io sivana io",
     "new": "Fampiroboroboana vaovao",
     "name": "Anarana",
@@ -1592,10 +1627,9 @@
     "codeInvalid": "Litera na isa 3 ka hatramin'ny 12, tsy misy elanelana.",
     "scopeLabel": "Mihatra amin'ny",
     "scope": {
-      "ALL": "Entana rehetra ({{count}})",
-      "BOTANIKA": "Karazana Botanika ({{count}})",
-      "ZEZIKA": "Karazana Zezika ({{count}})",
-      "SOLIKA": "Karazana Solika ({{count}})"
+      "ALL": "Entana rehetra",
+      "range": "Karazana {{label}}",
+      "count": "({{count}})"
     },
     "from": "Manomboka",
     "to": "Hatramin'ny",

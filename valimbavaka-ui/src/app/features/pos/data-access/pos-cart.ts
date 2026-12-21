@@ -112,7 +112,7 @@ export class PosCart {
       (this.payment() !== 'CASH' || this.change() >= 0),
   );
 
-  /** Ouvre le poste : promotions automatiques du jour et éventuel ticket repris. */
+  /** Ouvre le poste ou reprend un ticket : promotions automatiques du jour et lignes au prix du catalogue. */
   start(
     articles: readonly PosArticleRDto[],
     promotions: readonly PosPromotionRDto[],
@@ -144,7 +144,7 @@ export class PosCart {
   /** Ajoute une unité ; refuse au-delà du stock de l'emplacement. */
   add(article: PosArticleRDto): boolean {
     const quantity = this.quantities().get(article.id) ?? 0;
-    if (quantity >= article.stock) {
+    if (quantity + 1 > article.stock) {
       this.announce('pos.toast.outOfStock', { name: article.name });
       return false;
     }

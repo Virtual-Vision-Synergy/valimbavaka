@@ -1,7 +1,9 @@
 package org.vvs.valimbavaka.feature.stock.service;
 
+import java.util.List;
 import java.util.UUID;
 
+import org.vvs.valimbavaka.feature.stock.dto.RestockOrderLineRDto;
 import org.vvs.valimbavaka.feature.stock.dto.RestockOrderRDto;
 import org.vvs.valimbavaka.feature.stock.dto.RestockOrderWDto;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
@@ -16,6 +18,12 @@ public interface RestockOrderService {
      * is left to order.
      */
     RestockOrderRDto generate(RestockOrderWDto request);
+
+    /**
+     * Lines that {@link #generate} would write now, without writing anything (draft). 409 if no article is left to
+     * order.
+     */
+    List<RestockOrderLineRDto> previewLines(RestockOrderWDto request);
 
     /** Orders with their lines, newest first by default; sort on {@code createdAt} or {@code reference}. */
     PageResponse<RestockOrderRDto> getRestockOrders(PageQuery query);

@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { STOCK_LOCATIONS } from '../../../../shared/data-access/demo-catalog';
-import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
+import { STOCK_LOCATIONS } from '../../../../shared/models/stock-location';
+import { AriaryFormat, AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { StockRowRDto } from '../../data-access/stock-models';
 import { LocationFilter, quantityAt } from '../../data-access/stock-levels';
 import { LocationTotals } from '../../data-access/stock-mapping';
+
+const MILLION = 1_000_000;
 
 const FILTERS: readonly LocationFilter[] = ['ALL', ...STOCK_LOCATIONS];
 
@@ -28,12 +30,15 @@ export class LocationCards {
     FILTERS.map((location) => {
       const rows = this.rows();
       const total = this.totals()?.[location];
+      const value =
+        total?.value ??
+        rows.reduce((sum, row) => sum + quantityAt(row, location) * row.unitCost, 0);
       return {
         location,
         units: total?.units ?? rows.reduce((sum, row) => sum + quantityAt(row, location), 0),
-        value:
-          total?.value ??
-          rows.reduce((sum, row) => sum + quantityAt(row, location) * row.unitCost, 0),
+        value,
+        // « 0,02 M Ar » ne dit rien : sous le million, le montant est écrit en entier.
+        valueFormat: (value < MILLION ? 'plain' : 'compact') as AriaryFormat,
         unvaluedUnits: total?.unvaluedUnits ?? 0,
         // Ruptures locales d'articles vendables : ce qu'il faut transférer en priorité.
         alerts:

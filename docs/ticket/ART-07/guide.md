@@ -84,8 +84,15 @@ Ne jamais rejouer le fichier entier en `OVERWRITE` : une ligne sans code ni code
 ## Points d'attention
 
 - **`rangeId` et `supplierId` sont des UUID** dans le fichier : l'administrateur ne peut pas écrire « Botanika » ou le nom d'un fournisseur. À décider avec le porteur de projet (recherche par libellé dans `ReferentialService` et `SupplierService`, qui n'ont pas cette recherche).
-- Pas de fichier modèle téléchargeable ni d'export au même format : voir [ART-08](../ART-08/description.md) pour l'export, qui devrait produire ce format pour permettre l'aller-retour.
 - Limite de taille : Spring accepte 1 Mo par fichier par défaut, largement assez pour 1 000 lignes ; la limite de lignes (1 000) est dans `ArticleCsvParser.MAX_ROWS`.
 - Le numéro de ligne est celui de l'enregistrement après l'en-tête, pas celui de la ligne physique du fichier (différent si un champ entre guillemets contient un retour à la ligne). Les lignes vides sont ignorées sans être comptées.
 - `advanceCodeSequence` lit puis écrit la séquence sans verrou : deux imports simultanés avec des codes de fichier pourraient la faire reculer ; la contrainte `uq_articles_code` empêche tout doublon (la ligne concernée devient un conflit).
 - Les traductions malgaches de `articles.importReport.*` sont à faire relire.
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+- **Modèle** : « Télécharger le modèle » (formulaire « Nouvel article ») donne un CSV UTF-8 avec les colonnes du serveur et
+  une ligne d'exemple valide (`article-csv-template.ts`). L'exemple porte l'identifiant d'une vraie gamme. **Le remplacer
+  avant l'import**, sinon l'article d'exemple est créé.
+- « Importer » du formulaire passe le fichier choisi à la liste (`ArticleImportStore`), seul endroit de l'import et de son
+  compte rendu ; la saisie reste en brouillon. Visible avec `articles.import`, en création seulement.

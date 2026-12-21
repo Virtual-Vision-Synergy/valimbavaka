@@ -28,19 +28,17 @@
         {{ p.uses }} / {{ p.limit ?? ('promotions.unlimited' | translate) }}
       </strong>
     </p>
-    <div
-      class="bar"
-      role="progressbar"
-      [attr.aria-label]="'promotions.uses' | translate"
-      aria-valuemin="0"
-      [attr.aria-valuemax]="p.limit ?? p.uses"
-      [attr.aria-valuenow]="p.uses"
-    >
-      <span [style.width.%]="usage()"></span>
-    </div>
+    @if (p.limit) {
+      <div
+        class="bar"
+        role="progressbar"
+        [attr.aria-label]="'promotions.uses' | translate"
+        aria-valuemin="0"
+        [attr.aria-valuemax]="p.limit"
+        [attr.aria-valuenow]="p.uses"
+      >
+        <span [style.width.%]="usage()"></span>
+      </div>
+    }
   </div>
-  <p class="granted">
-    <span class="muted">{{ 'promotions.granted' | translate }}</span>
-    <strong class="num">{{ p.discountGranted ? (p.discountGranted | ariary) : '—' }}</strong>
-  </p>
 </article>

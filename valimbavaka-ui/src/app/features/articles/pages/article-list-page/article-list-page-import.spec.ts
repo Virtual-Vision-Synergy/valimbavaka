@@ -11,6 +11,7 @@ import { buildUser } from '../../../../core/auth/auth-testing';
 import { errorInterceptor } from '../../../../core/http/error-interceptor';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { ArticleImportRDto } from '../../../article/data-access/article-models';
+import { ArticleImportStore } from '../../data-access/article-import-store';
 import { ArticleListPage } from './article-list-page';
 import {
   ARTICLES_URL,
@@ -47,7 +48,7 @@ describe('ArticleListPage — import CSV', () => {
   let fixture: ComponentFixture<ArticleListPage>;
   let element: HTMLElement;
 
-  const open = async (role: 'ADMIN' | 'SELLER'): Promise<void> => {
+  const configure = async (role: 'ADMIN' | 'SELLER'): Promise<void> => {
     await TestBed.configureTestingModule({
       imports: [ArticleListPage],
       providers: [
@@ -59,10 +60,18 @@ describe('ArticleListPage — import CSV', () => {
     }).compileComponents();
     TestBed.inject(AuthStore).signIn('jeton', buildUser(role));
     httpMock = TestBed.inject(HttpTestingController);
+  };
+
+  const create = (): void => {
     fixture = TestBed.createComponent(ArticleListPage);
     element = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     httpMock.expectOne((req) => req.url === RANGES_URL).flush({ items: [botanika] });
+  };
+
+  const open = async (role: 'ADMIN' | 'SELLER'): Promise<void> => {
+    await configure(role);
+    create();
     await settle(httpMock.expectOne((req) => req.url === ARTICLES_URL));
   };
 
@@ -147,6 +156,23 @@ describe('ArticleListPage — import CSV', () => {
     await settle(httpMock.expectOne((req) => req.url === ARTICLES_URL));
 
     httpMock.expectNone((req) => req.url === IMPORT_URL);
+  });
+
+  it('importe le fichier choisi depuis le formulaire « Nouvel article » dès l’ouverture', async () => {
+    await configure('ADMIN');
+    const file = new File(['name;type;unit;threshold\n'], 'articles.csv', { type: 'text/csv' });
+    TestBed.inject(ArticleImportStore).put(file);
+    create();
+
+    importRequest('SKIP').flush(withConflict);
+    httpMock
+      .match((req) => req.url === ARTICLES_URL)
+      .filter((request) => !request.cancelled)
+      .forEach((request) => request.flush(pageOf([savonNoir])));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element.querySelector('vvs-article-import-report')).not.toBeNull();
   });
 
   it("signale l'échec d'un fichier refusé sans afficher de compte rendu", async () => {

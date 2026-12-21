@@ -126,3 +126,8 @@ protected exportBook(format: ExportFormat): void {
 - **Écran Articles** : la route PDF existe mais aucun bouton PDF n'a été ajouté à la page (choix de ne pas modifier ART-08 dans ce ticket).
 - **Flux JPA** : une feature qui renvoie un `Stream` issu d'un repository doit garder la transaction ouverte pendant l'écriture ; aucun test ne le couvre encore.
 - `@ExcelColumn` sur un DTO partagé : le même `XxxRDto` sert au JSON et aux fichiers ; ne pas annoter ce qui ne doit pas sortir.
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+- Nouveaux usages : `/api/v1/stocks/exportable` (état du stock, xlsx et PDF) et les PDF des bons de réapprovisionnement
+  (`PdfExporter.report`). `downloadBlob` (`shared/data-access/download-file.ts`) télécharge un contenu préparé à l'écran.

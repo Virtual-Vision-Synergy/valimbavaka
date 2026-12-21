@@ -100,6 +100,10 @@
               <span [id]="'quantity-error-' + i" class="field-error" aria-live="polite">{{
                 'stocks.receipt.quantityInvalid' | translate
               }}</span>
+            } @else if (line.controls.quantity.touched && line.hasError('wholeQuantity')) {
+              <span [id]="'quantity-error-' + i" class="field-error" aria-live="polite">{{
+                'stocks.receipt.quantityWhole' | translate
+              }}</span>
             }
           </div>
 

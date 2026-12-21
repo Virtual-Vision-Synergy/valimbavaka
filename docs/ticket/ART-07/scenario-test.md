@@ -140,6 +140,15 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 | R4 | Se connecter en vendeuse | pas de bouton « Importer » | 🧪 |
 | R5 | Couper le réseau puis importer | message d'échec, aucun rapport | 🧪 |
 
+## Ajouts du 21/12/2026
+
+| Cas | Exemple | Résultat attendu | Test auto | Statut |
+|---|---|---|---|---|
+| Modèle | gamme connue ; aucune gamme | produit fini valide ; matière première | `article-csv-template.spec.ts` (3 cas) | ☐ |
+| Import depuis le formulaire | fichier choisi | la liste fait l'import et affiche le compte rendu | `article-form-page-import.spec.ts`, `article-list-page-import.spec.ts` « importe le fichier choisi depuis le formulaire… » | ☐ |
+
+Recette : télécharger le modèle, remplacer l'exemple, l'importer : 1 article créé.
+
 ## Résultat de l'exécution
 
 - Date : 2026-10-29
@@ -147,3 +156,4 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 - Anomalies ouvertes : aucune.
 - Écarts à suivre : les colonnes `rangeId` et `supplierId` attendent des UUID (pas de recherche par libellé de gamme ou nom de fournisseur) ; les traductions malgaches de `articles.importReport.*` sont à faire relire.
 - Étapes 🧪 restantes : 7 (R1 à R5, hors ligne, fichier > 1 Mo), pour Njara.
+- Ajouts du 21/12/2026 : tests écrits, **à lancer en CI** (non exécutés).

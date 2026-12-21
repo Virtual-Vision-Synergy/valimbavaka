@@ -12,7 +12,7 @@ import { PosContextRDto, SaleFormRDto, SalePromotionRDto, SaleRDto, SaleWDto } f
  * Poste de caisse branché sur l'API des ventes (VTE-01) : formulaire `GET /api/v1/sales/form` (canaux,
  * vendeuses, articles vendables et leur stock) et enregistrement `POST /api/v1/sales` par la file hors ligne
  * (`OutboxService`, SYS-07). Le code promo est vérifié par `GET /api/v1/sales/promo-codes/{code}` (VTE-04).
- * Les tickets en attente restent à brancher (VTE-06).
+ * Les tickets en attente restent sur le poste (`HeldTicketStore`, VTE-06).
  */
 @Injectable({ providedIn: 'root' })
 export class PosService {

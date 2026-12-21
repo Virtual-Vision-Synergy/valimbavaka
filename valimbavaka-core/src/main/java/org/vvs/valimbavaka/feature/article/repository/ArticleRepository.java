@@ -91,6 +91,15 @@ public interface ArticleRepository extends Repository<Article, UUID> {
             """)
     Page<Article> searchActiveByTypes(String search, Collection<ArticleType> types, Pageable pageable);
 
+    /** Number of active articles of this type per range (PRO-01: what a promotion can reach). */
+    @Query("""
+            select new org.vvs.valimbavaka.feature.article.repository.ArticleRangeCount(a.rangeId, count(a))
+            from Article a
+            where a.active = true and a.type = :type
+            group by a.rangeId
+            """)
+    List<ArticleRangeCount> countActiveByRange(ArticleType type);
+
     /** Active articles whose minimum threshold is above {@code threshold}, by code (STK-04: threshold alerts). */
     List<Article> findByActiveTrueAndThresholdGreaterThanOrderByCodeAsc(BigDecimal threshold);
 
@@ -104,4 +113,7 @@ public interface ArticleRepository extends Repository<Article, UUID> {
 
     /** Articles with the given ids, active or not (TRF-04, PRO-01, ART-06); an unknown id is left out. */
     List<Article> findByIdIn(Collection<UUID> ids);
+
+    /** Same articles, paged and sorted (ART-08: export of a selection). */
+    Page<Article> findByIdIn(Collection<UUID> ids, Pageable pageable);
 }

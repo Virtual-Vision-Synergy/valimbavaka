@@ -33,6 +33,7 @@ import org.vvs.valimbavaka.feature.stock.repository.StockMovementRepository;
 import org.vvs.valimbavaka.feature.supplier.service.SupplierService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
+import org.vvs.valimbavaka.shared.dto.SortDirection;
 
 @ExtendWith(MockitoExtension.class)
 class StockServiceImplTest {
@@ -91,6 +92,29 @@ class StockServiceImplTest {
                 .containsExactly("WAREHOUSE", "STORE");
         assertThat(stock.locations().get(0).quantity()).isEqualByComparingTo("30");
         assertThat(stock.locations().get(1).quantity()).isEqualByComparingTo("12.5");
+    }
+
+    @Test
+    void getExportableStocks_defaultSort_flattensTheLocationsAndLeavesTheValueEmptyWithoutCost() {
+        // Arrange
+        var byName = new PageQuery(1, 20, null, "name", SortDirection.ASC);
+        var page = new PageResponse<>(List.of(StockTestData.article(ARTICLE_ID, "ART-0031")), 1, 20, 1, 1);
+        when(articleService.getArticles(eq(byName), any(ArticleFilter.class))).thenReturn(page);
+        when(referentialService.getStockLocations(any())).thenReturn(locations());
+        when(stockMovementRepository.balances(List.of(ARTICLE_ID)))
+                .thenReturn(List.of(new StockBalance(ARTICLE_ID, STORE.id(), new BigDecimal("12"))));
+
+        // Act
+        var result = sut.getExportableStocks(new PageQuery(1, 20, null, null, null));
+
+        // Assert
+        var row = result.items().getFirst();
+        assertThat(row.unit()).isEqualTo("pièce");
+        assertThat(row.store()).isEqualByComparingTo("12");
+        assertThat(row.warehouse()).isZero();
+        assertThat(row.tradeShow()).isZero();
+        assertThat(row.total()).isEqualByComparingTo("12");
+        assertThat(row.value()).isNull();
     }
 
     @Test

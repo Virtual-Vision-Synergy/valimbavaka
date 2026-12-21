@@ -6,13 +6,14 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { HttpResponse } from '@angular/common/http';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { FilePlus, Truck, Undo2 } from 'lucide';
-import { finalize, of } from 'rxjs';
+import { Download, FilePlus, FileText, Truck, Undo2 } from 'lucide';
+import { Observable, finalize, of } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
-import { errorMessage } from '../../../../core/http/problem-detail';
+import { ApiError, errorMessage } from '../../../../core/http/problem-detail';
 import { ChipOption, FilterChips } from '../../../../shared/components/filter-chips/filter-chips';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { ListState } from '../../../../shared/components/list-state/list-state';
@@ -20,7 +21,9 @@ import { PageHeader } from '../../../../shared/components/page-header/page-heade
 import { RangeTag } from '../../../../shared/components/range-tag/range-tag';
 import { StockGauge } from '../../../../shared/components/stock-gauge/stock-gauge';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
-import { STOCK_LOCATIONS } from '../../../../shared/data-access/demo-catalog';
+import { downloadFile, filenameOf } from '../../../../shared/data-access/download-file';
+import { ExportFormat, ExportService } from '../../../../shared/data-access/export-service';
+import { STOCK_LOCATIONS } from '../../../../shared/models/stock-location';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { LocationCards } from '../../components/location-cards/location-cards';
 import { RestockDraft } from '../../components/restock-draft/restock-draft';
@@ -33,7 +36,11 @@ import {
   segmentsOf,
   thresholdAt,
 } from '../../data-access/stock-levels';
+import { RestockOrderRDto } from '../../data-access/stock-models';
 import { StockService } from '../../data-access/stock-service';
+
+/** Lignes de l'état du stock : routes jumelles `/export` et `/export/pdf` (SYS-01). */
+const EXPORTABLE_STOCKS = '/api/v1/stocks/exportable';
 
 type LevelFilter = 'ALL' | Exclude<StockLevel, 'OK'>;
 
@@ -62,9 +69,10 @@ export class StockPage {
   private readonly stockService = inject(StockService);
   private readonly authStore = inject(AuthStore);
   private readonly toast = inject(ToastService);
+  private readonly exportService = inject(ExportService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly icons = { FilePlus, Truck, Undo2 };
+  protected readonly icons = { Download, FilePlus, FileText, Truck, Undo2 };
   /** Retour de stock (TRF-03) : administrateur et vendeuse. */
   protected readonly canRecordReturn = this.authStore.hasPermission('transfers.return');
   /** Réception d'une livraison fournisseur (STK-06) : administrateur seulement. */
@@ -81,6 +89,13 @@ export class StockPage {
   );
   /** Articles sous leur seuil (STK-04) : calculés par le serveur sur tout le stock, pas sur la page chargée. */
   protected readonly alerts = rxResource({ stream: () => this.stockService.alerts() });
+  /** `value()` lève une exception tant que la ressource est en erreur : toujours passer par `hasValue()`. */
+  protected readonly alertItems = computed(() =>
+    this.alerts.hasValue() ? this.alerts.value().items : [],
+  );
+  protected readonly alertTotal = computed(() =>
+    this.alerts.hasValue() ? this.alerts.value().totalCount : 0,
+  );
   protected readonly location = signal<LocationFilter>('ALL');
   protected readonly level = signal<LevelFilter>('ALL');
   protected readonly selection = signal<ReadonlySet<string>>(new Set());
@@ -124,8 +139,11 @@ export class StockPage {
   protected readonly generating = signal(false);
   /** Lignes du brouillon : alertes du serveur parmi les articles cochés ; un article au-dessus du seuil n'y est pas. */
   protected readonly selectedAlerts = computed(() =>
-    (this.alerts.value()?.items ?? []).filter((alert) => this.selection().has(alert.articleId)),
+    this.alertItems().filter((alert) => this.selection().has(alert.articleId)),
   );
+  /** Dernier bon généré depuis cet écran, proposé en PDF. */
+  protected readonly lastOrder = signal<RestockOrderRDto | null>(null);
+  protected readonly exporting = signal(false);
 
   protected toggle(id: string): void {
     this.selection.update((current) => {
@@ -137,14 +155,42 @@ export class StockPage {
     });
   }
 
-  /** Bon de réappro : par défaut, tous les articles sous leur seuil selon le serveur (STK-04). */
+  /**
+   * Bon de réappro : par défaut, tous les articles sous leur seuil selon le serveur (STK-04). Un message dit
+   * pourquoi rien ne s'ouvre quand il n'y a rien à commander ou que les alertes n'ont pas été lues.
+   */
   protected startRestock(): void {
-    const ids = (this.alerts.value()?.items ?? []).map((alert) => alert.articleId);
-    this.selection.set(new Set(ids));
+    if (!this.alerts.hasValue()) {
+      this.toast.show('stocks.restock.alertsUnavailable', {}, 'warning');
+      return;
+    }
+    if (!this.alertItems().length) {
+      this.toast.show('stocks.restock.nothing', {}, 'info');
+      return;
+    }
+    this.selection.set(new Set(this.alertItems().map((alert) => alert.articleId)));
   }
 
-  protected demoAction(): void {
-    this.toast.show('common.demoAction', {}, 'info');
+  /** État de tout le stock en PDF ou Excel ; le service confirme ou signale l'échec. */
+  protected exportStocks(format: ExportFormat): void {
+    this.exporting.set(true);
+    this.exportService
+      .download(EXPORTABLE_STOCKS, format)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.exporting.set(false)),
+      )
+      .subscribe({ error: () => undefined });
+  }
+
+  /** PDF du brouillon affiché : aucun bon n'est créé. */
+  protected exportDraft(): void {
+    const ids = this.selectedAlerts().map((alert) => alert.articleId);
+    this.save(this.stockService.restockDraftPdf(ids), 'brouillon.pdf');
+  }
+
+  protected exportOrder(order: RestockOrderRDto): void {
+    this.save(this.stockService.restockOrderPdf(order.id), `${order.reference}.pdf`);
   }
 
   /** Le serveur génère le bon à partir des articles encore sous le seuil et confirme sa référence (STK-05). */
@@ -162,6 +208,7 @@ export class StockPage {
           if (result.body) {
             const { reference, lines } = result.body;
             this.toast.show('stocks.restock.generated', { reference, count: lines.length });
+            this.lastOrder.set(result.body);
           } else {
             this.toast.show('common.queuedSaved', {}, 'info');
           }
@@ -169,6 +216,25 @@ export class StockPage {
         },
         error: (error: unknown) =>
           this.toast.show('stocks.restock.failed', { message: errorMessage(error) }, 'danger'),
+      });
+  }
+
+  private save(file: Observable<HttpResponse<Blob>>, fallbackName: string): void {
+    this.exporting.set(true);
+    file
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.exporting.set(false)),
+      )
+      .subscribe({
+        next: (response) => {
+          downloadFile(response, fallbackName);
+          this.toast.show('export.done', { filename: filenameOf(response, fallbackName) });
+        },
+        error: (error: unknown) => {
+          const nothingLeft = error instanceof ApiError && error.status === 409;
+          this.toast.show(nothingLeft ? 'stocks.restock.nothing' : 'export.failed', {}, 'danger');
+        },
       });
   }
 }

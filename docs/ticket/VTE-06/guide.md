@@ -25,7 +25,6 @@ Aucun : l'action est purement locale au poste (aucun appel réseau, rien dans la
 - Méthode `PosPage.hold()` (`valimbavaka-ui/src/app/features/pos/pages/pos-page/pos-page.ts`), appelée par le bouton
   (`pos-ticket.html`, sortie `hold`) et par `F8` (`pos-shortcuts.ts`, action `hold`).
 - Clés i18n : `pos.toast.held` (existante), `pos.toast.holdEmpty` (nouvelle, `public/i18n/fr.json` et `mg.json`).
-- Compteur « En attente » : signal `heldCount` de `PosPage`, initialisé depuis `PosContextRDto.heldTickets`.
 
 ### Données
 
@@ -60,8 +59,23 @@ PosPage.hold() : à appeler pour vider le poste sans vendre (ex. changement de v
 
 ## Points d'attention
 
-- **Hypothèse** : le seul critère du ticket est « vider le panier sans enregistrer de vente ». Le contenu du ticket
-  mis en attente n'est **pas conservé** : le compteur « En attente » est un simple compteur d'écran, et la **reprise**
-  d'un ticket en attente n'existe pas. Elle demandera une décision (stockage local ou serveur) et un ticket dédié.
-- Un ticket en attente ne survit pas au rechargement de la page ; le compteur repart de `heldTickets` fourni par le contexte.
 - Tests exécutés en CI le 2026-11-11 (vert).
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+**Décision client du 21/12/2026 : les tickets en attente sont gardés sur le poste (navigateur), pas sur le serveur.**
+Ce paragraphe remplace l'ancienne hypothèse (contenu perdu, simple compteur).
+
+- **Stockage** : `shared/data-access/held-ticket-store.ts` (`HeldTicketStore` : `tickets`, `count`, `hold`, `remove`), clé
+  `vvs-held-tickets` du stockage local, avec un numéro de version. Survit au rechargement et à la déconnexion ; commun
+  aux onglets et à toutes les vendeuses du poste. Donnée illisible, abîmée ou d'une autre version : ignorée. Écriture
+  refusée par le navigateur : le ticket vit en mémoire et la caissière est avertie. Jamais de jeton ni de prix.
+- **`count` est un contrat stable** : la clôture du jour le lit.
+- **Liste** : bouton « En attente » → `vvs-pos-held-dialog` (heure, vendeuse, nombre d'articles, total recalculé avec les
+  promotions automatiques, hors code promo) ; Reprendre, Supprimer (avec confirmation).
+- **Reprise** (`PosPage.resume`) : relit le catalogue (sans réseau, garde celui affiché). Prix, stock et promotions sont
+  ceux du moment ; canal, vendeuse et règlement sont repris ; le code promo est revérifié par le serveur. Le panier en
+  cours est d'abord mis en attente à son tour. Article retiré ou stock insuffisant : lignes possibles reprises, les autres
+  nommées. Aucun article disponible : le ticket reste en attente.
+- **Numéro** : le ticket affiche « n° prévu VTE-0042 » ; mettre en attente ne consomme plus de numéro.
+- Limite : vider les données du navigateur efface les tickets ; un autre poste ne les voit pas.

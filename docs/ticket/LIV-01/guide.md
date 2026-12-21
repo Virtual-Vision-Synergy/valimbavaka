@@ -167,3 +167,9 @@ this.http.get<PageResponse<DeliveryOrderRDto>>('/api/v1/deliveries', { params })
 - Pas de recherche texte sur `GET /api/v1/deliveries` (le paramètre `search` est ignoré) : à ajouter par LIV-06 si besoin.
 - Pas d'endpoint d'annulation ni de réaffectation de livreur : `CANCELLED` existe dans le domaine, l'exposition revient à LIV-06 ou à un ticket dédié.
 - Taille de la PR au-delà de 400 lignes (domaine complet + écran + tests) : avertissement P2 du contrôle de convention.
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+- **Quantités** : un article dont l'unité est `PIECE` n'accepte qu'une quantité entière ; `KILOGRAM` et `LITER` gardent
+  3 décimales. Règle unique : `ArticleUnit.requireValid`, appelée par la vente (`SalePolicy`), la commande à livrer
+  (`DeliveryOrderPolicy`) et la réception fournisseur (`SupplierReceiptPolicy`). Refus : 422, message qui nomme l'article.

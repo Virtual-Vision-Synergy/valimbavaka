@@ -16,6 +16,24 @@
         {{ 'stocks.reception' | translate }}
       </a>
     }
+    <button
+      class="btn btn-secondary"
+      type="button"
+      [disabled]="exporting()"
+      (click)="exportStocks('pdf')"
+    >
+      <svg [vvsIcon]="icons.FileText" [size]="18"></svg>
+      {{ 'stocks.exportPdf' | translate }}
+    </button>
+    <button
+      class="btn btn-secondary"
+      type="button"
+      [disabled]="exporting()"
+      (click)="exportStocks('xlsx')"
+    >
+      <svg [vvsIcon]="icons.Download" [size]="18"></svg>
+      {{ 'stocks.exportXlsx' | translate }}
+    </button>
     @if (canRestock()) {
       <button class="btn btn-primary" type="button" (click)="startRestock()">
         <svg [vvsIcon]="icons.FilePlus" [size]="18"></svg>
@@ -29,10 +47,8 @@
   } @else if (stock.value(); as all) {
     <vvs-location-cards [rows]="all" [totals]="totals()" [(selected)]="location" />
 
-    @if (alerts.value(); as alertPage) {
-      @if (alertPage.totalCount > 0) {
-        <vvs-threshold-alerts [alerts]="alertPage.items" [total]="alertPage.totalCount" />
-      }
+    @if (alertTotal(); as total) {
+      <vvs-threshold-alerts [alerts]="alertItems()" [total]="total" />
     }
 
     <section class="card flush" [attr.aria-label]="'stocks.listLabel' | translate">
@@ -121,13 +137,33 @@
       </div>
     </section>
 
-    @if (canRestock() && selectedAlerts().length) {
-      <vvs-restock-draft
-        [alerts]="selectedAlerts()"
-        [busy]="generating()"
-        (exported)="demoAction()"
-        (validated)="validateRestock()"
-      />
+    @if (canRestock()) {
+      @if (selectedAlerts().length) {
+        <vvs-restock-draft
+          [alerts]="selectedAlerts()"
+          [busy]="generating()"
+          [exporting]="exporting()"
+          (exported)="exportDraft()"
+          (validated)="validateRestock()"
+        />
+      } @else if (selection().size) {
+        <p class="card notice" role="status">
+          {{ 'stocks.restock.nothingSelected' | translate }}
+        </p>
+      }
+      @if (lastOrder(); as order) {
+        <p class="card notice" role="status">
+          <span>{{ 'stocks.restock.ready' | translate: { reference: order.reference } }}</span>
+          <button
+            class="btn btn-secondary btn-sm"
+            type="button"
+            [disabled]="exporting()"
+            (click)="exportOrder(order)"
+          >
+            {{ 'stocks.restock.downloadOrder' | translate }}
+          </button>
+        </p>
+      }
     }
   } @else {
     <div class="card"><vvs-list-state kind="loading" [rows]="8" /></div>

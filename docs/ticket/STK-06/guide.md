@@ -154,3 +154,10 @@ inject(StockService).recordReceipt({ supplierId, locationId: null, restockOrderI
 - L'écran ne propose que les 100 articles actifs triés par nom (`StockService.quantities()`) et les 100 bons les plus
   récents encore `PENDING` : au-delà, passer par l'API.
 - Tests automatiques verts en CI le 08/11/2026 ; la recette manuelle reste à passer (voir le scénario).
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+- **Quantités** : un article dont l'unité est `PIECE` n'accepte qu'une quantité entière ; `KILOGRAM` et `LITER` gardent
+  3 décimales. Règle unique : `ArticleUnit.requireValid`, appelée par la vente (`SalePolicy`), la commande à livrer
+  (`DeliveryOrderPolicy`) et la réception fournisseur (`SupplierReceiptPolicy`). Refus : 422, message qui nomme l'article.
+- Le formulaire de réception fait le même contrôle avant l'envoi.

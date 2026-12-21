@@ -17,6 +17,8 @@ export class RestockDraft {
   readonly alerts = input.required<readonly StockAlertRDto[]>();
   /** Génération en cours : le bouton de validation est désactivé pour éviter un double bon. */
   readonly busy = input(false);
+  /** PDF en préparation : le bouton d'export est désactivé. */
+  readonly exporting = input(false);
   readonly exported = output();
   readonly validated = output();
 

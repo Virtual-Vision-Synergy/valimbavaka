@@ -1,4 +1,4 @@
-import { STOCK_LOCATIONS, StockLocation } from '../../../shared/data-access/demo-catalog';
+import { STOCK_LOCATIONS, StockLocation } from '../../../shared/models/stock-location';
 import { StockGaugeSegment } from '../../../shared/components/stock-gauge/stock-gauge';
 import { StockRowRDto } from './stock-models';
 

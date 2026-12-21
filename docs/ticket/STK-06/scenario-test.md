@@ -116,6 +116,13 @@ Le contrôle de solde de STK-01 s'applique : si la marchandise a déjà quitté 
 |---|---|---|---|---|
 | Dernier coût de réception | 2 000, puis 3 000, puis 9 000 contre-passée | 3 000 | `CommissionPurchaseCostIT.createSale_articleWithoutCostButReceived_usesAndFreezesTheLastValidatedReceiptCost` | ☐ |
 
+## Ajouts du 21/12/2026
+
+| Cas | Exemple | Résultat attendu | Test auto | Statut |
+|---|---|---|---|---|
+| Demi-pièce (serveur) | 12,5 savons | 422 nommant l'article | `SupplierReceiptPolicyTest.check_halfAPiece_throwsBusinessExceptionNamingTheArticle` | ☐ |
+| Demi-pièce (écran) | 12,5 savons | rien n'est envoyé, message sous la quantité | `supplier-receipt-page.spec.ts` « refuse une quantité décimale pour un article compté à la pièce » | ☐ |
+
 ## Résultat de l'exécution
 
 - Date : 08/11/2026, CI GitHub (workflows `CI`, `Convention VVS` et `Qodana`, lancés à la main sur la branche) au

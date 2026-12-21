@@ -10,13 +10,17 @@ export function filenameOf(response: HttpResponse<Blob>, fallback: string): stri
 
 /** Fait télécharger au navigateur le corps d'une réponse `blob`. */
 export function downloadFile(response: HttpResponse<Blob>, fallbackName: string): void {
-  if (!response.body) {
-    return;
+  if (response.body) {
+    downloadBlob(response.body, filenameOf(response, fallbackName));
   }
-  const url = URL.createObjectURL(response.body);
+}
+
+/** Fait télécharger au navigateur un contenu préparé à l'écran. */
+export function downloadBlob(content: Blob, filename: string): void {
+  const url = URL.createObjectURL(content);
   const link = document.createElement('a');
   link.href = url;
-  link.download = filenameOf(response, fallbackName);
+  link.download = filename;
   link.click();
   URL.revokeObjectURL(url);
 }

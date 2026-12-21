@@ -10,6 +10,8 @@ import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -67,16 +69,16 @@ public class ArticleServiceImpl implements ArticleService {
     @Override
     public PageResponse<ArticleRDto> getArticles(PageQuery query, ArticleFilter filter) {
         var pageable = query.toPageable(SORT_FIELDS, "createdAt", SortDirection.DESC);
-        var page = articleRepository.search(
-                query.searchTerm(), filter.type(), filter.rangeId(), filter.supplierId(), filter.active(), pageable);
-        return PageResponse.from(page.map(articleMapper::toRDto));
+        return PageResponse.from(search(query, filter, pageable).map(articleMapper::toRDto));
     }
 
     @Override
     public PageResponse<ArticleExportRDto> getExportableArticles(PageQuery query, ArticleFilter filter) {
         var pageable = query.toPageable(SORT_FIELDS, "code", SortDirection.ASC);
-        var page = articleRepository.search(
-                query.searchTerm(), filter.type(), filter.rangeId(), filter.supplierId(), filter.active(), pageable);
+        var ids = filter.ids();
+        var page = ids == null || ids.isEmpty()
+                ? search(query, filter, pageable)
+                : articleRepository.findByIdIn(Set.copyOf(ids), pageable);
         return PageResponse.from(page.map(articleMapper::toExportRDto));
     }
 
@@ -143,7 +145,7 @@ public class ArticleServiceImpl implements ArticleService {
         var code = "ART-%04d".formatted(articleRepository.nextCodeNumber());
         Article saved = articleRepository.save(Article.create(code, details));
         journalService.record(
-                JournalAction.CREATE, RESOURCE_TYPE, saved.getId(), "Création de l'article " + label(saved));
+                JournalAction.CREATE, RESOURCE_TYPE, saved.getId(), "Création de l'article " + saved.label());
         log.info("Article {} créé", saved.getId());
         return articleMapper.toRDto(saved);
     }
@@ -162,7 +164,7 @@ public class ArticleServiceImpl implements ArticleService {
         }
         if (article.update(details)) {
             journalService.record(
-                    JournalAction.UPDATE, RESOURCE_TYPE, articleId, "Modification de l'article " + label(article));
+                    JournalAction.UPDATE, RESOURCE_TYPE, articleId, "Modification de l'article " + article.label());
         }
         return articleMapper.toRDto(article);
     }
@@ -180,19 +182,20 @@ public class ArticleServiceImpl implements ArticleService {
             article.deactivate();
         }
         String action = active ? "Activation de l'article " : "Désactivation de l'article ";
-        journalService.record(JournalAction.UPDATE, RESOURCE_TYPE, articleId, action + label(article));
+        journalService.record(JournalAction.UPDATE, RESOURCE_TYPE, articleId, action + article.label());
         log.info("Article {} {}", articleId, active ? "activé" : "désactivé");
         return articleMapper.toRDto(article);
+    }
+
+    private Page<Article> search(PageQuery query, ArticleFilter filter, Pageable pageable) {
+        return articleRepository.search(
+                query.searchTerm(), filter.type(), filter.rangeId(), filter.supplierId(), filter.active(), pageable);
     }
 
     private Article findArticle(UUID articleId) {
         return articleRepository
                 .findById(articleId)
                 .orElseThrow(() -> new NotFoundException("Article introuvable : " + articleId));
-    }
-
-    private static String label(Article article) {
-        return article.getCode() + " · " + article.getName();
     }
 
     private static ArticleDetails toDetails(ArticleWDto request) {

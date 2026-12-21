@@ -55,6 +55,14 @@ describe('shortcutAction', () => {
     expect(shortcutAction(press('F12', {}, button))).toBeUndefined();
   });
 
+  it('ne réagit pas dans une fenêtre <dialog> native (tickets en attente, confirmation)', () => {
+    const dialog = document.body.appendChild(document.createElement('dialog'));
+    const button = dialog.appendChild(document.createElement('button'));
+
+    expect(shortcutAction(press('F8', {}, button))).toBeUndefined();
+    dialog.remove();
+  });
+
   it('respecte une frappe déjà traitée par un autre composant', () => {
     const event = press('F2', { cancelable: true });
     event.preventDefault();

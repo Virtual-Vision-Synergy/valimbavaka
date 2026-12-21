@@ -2,23 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  computed,
   effect,
   inject,
   input,
   output,
   viewChild,
 } from '@angular/core';
-import {
-  Banknote,
-  CreditCard,
-  Minus,
-  Plus,
-  Smartphone,
-  Tag,
-  Trash2,
-  UserRound,
-  WalletCards,
-} from 'lucide';
+import { Banknote, CreditCard, Minus, Plus, Smartphone, Tag, Trash2, WalletCards } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Icon } from '../../../../shared/components/icon/icon';
 import {
@@ -46,6 +37,8 @@ const PAYMENTS: readonly { value: PaymentMethod; icon: typeof Banknote }[] = [
 /** Montant maximal saisissable au pavé (garde-fou contre une frappe en rafale). */
 const MAX_RECEIVED = 99_999_999;
 
+type BlockedReason = 'SELLER' | 'NO_CASH' | 'MISSING_CASH';
+
 /** Ticket en cours (VTE-03 à VTE-06) : lignes, canal, remises, paiement et encaissement. */
 @Component({
   selector: 'vvs-pos-ticket',
@@ -55,7 +48,7 @@ const MAX_RECEIVED = 99_999_999;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PosTicket {
-  protected readonly icons = { Minus, Plus, Tag, Trash2, UserRound };
+  protected readonly icons = { Minus, Plus, Tag, Trash2 };
   protected readonly cart = inject(PosCart);
 
   readonly ticketNumber = input.required<number>();
@@ -68,11 +61,26 @@ export class PosTicket {
   readonly promoCode = output();
   /** Code promo saisi, à faire vérifier par le serveur (VTE-04). */
   readonly promoCodeSubmit = output<string>();
-  readonly customer = output();
 
   protected readonly channels = CHANNELS;
   protected readonly payments = PAYMENTS;
   protected readonly channel = this.cart.channel;
+  /** Même forme que le numéro donné par le serveur (`VTE-0042`), présenté comme prévu : rien n'est enregistré. */
+  protected readonly expectedNumber = computed(
+    () => `VTE-${String(this.ticketNumber()).padStart(4, '0')}`,
+  );
+  /** Net à payer arrondi à l'ariary supérieur : le montant reçu se saisit sans décimale. */
+  protected readonly exactAmount = computed(() => Math.ceil(this.cart.total()));
+  /** Ce qui empêche d'encaisser un ticket non vide, affiché à côté du bouton. */
+  protected readonly blocked = computed<BlockedReason | null>(() => {
+    if (this.cart.isEmpty() || this.cart.canCheckout()) {
+      return null;
+    }
+    if (this.cart.seller() === null) {
+      return 'SELLER';
+    }
+    return this.cart.received() === 0 ? 'NO_CASH' : 'MISSING_CASH';
+  });
   private readonly codeField = viewChild<ElementRef<HTMLInputElement>>('codeField');
 
   constructor() {
@@ -107,6 +115,10 @@ export class PosTicket {
   protected typeReceived(value: string): void {
     const digits = value.replace(/\D/g, '');
     this.cart.received.set(Math.min(MAX_RECEIVED, Number(digits || '0')));
+  }
+
+  protected receiveExact(): void {
+    this.cart.received.set(this.exactAmount());
   }
 
   protected pressKey(key: KeypadKey): void {

@@ -18,9 +18,9 @@ import org.vvs.valimbavaka.feature.user.service.UserService;
 
 /**
  * Rules of a sale checked before anything is written: active channel, active seller (if any), 1 to 100 lines, each
- * article once, positive quantities, active finished articles with a price. A line with an agreed price (an order
- * delivered, LIV-03) only needs a finished article: the order was accepted when the article was still sold. The stock
- * balance is checked by the movements.
+ * article once, positive quantities (whole for an article counted by the piece), active finished articles with a
+ * price. A line with an agreed price (an order delivered, LIV-03) only needs a finished article: the order was
+ * checked and accepted when the article was still sold. The stock balance is checked by the movements.
  */
 @Component
 class SalePolicy {
@@ -75,6 +75,9 @@ class SalePolicy {
         }
         if (unitPrice.signum() < 0 || unitPrice.stripTrailingZeros().scale() > 2) {
             throw new BusinessException("Le prix unitaire doit être positif, avec 2 décimales au maximum.");
+        }
+        if (agreed == null) {
+            article.unit().requireValid(line.quantity(), article.code() + " · " + article.name());
         }
         return new PricedSaleLine(article.id(), line.quantity(), unitPrice, article.cost());
     }

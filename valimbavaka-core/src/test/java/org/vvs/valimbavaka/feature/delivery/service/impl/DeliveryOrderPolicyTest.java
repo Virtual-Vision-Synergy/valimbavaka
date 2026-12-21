@@ -150,6 +150,19 @@ class DeliveryOrderPolicyTest {
     }
 
     @Test
+    void check_halfAPiece_throwsBusinessExceptionNamingTheArticle() {
+        // Arrange
+        when(userService.isActiveDriver(DRIVER_ID)).thenReturn(true);
+        when(articleService.getArticleById(ARTICLE_ID)).thenReturn(article(ArticleType.FINISHED, true, "8500.00"));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.check(request(TODAY, null, null, line(ARTICLE_ID, "1.5"))))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("ART-0031 · Savon noir 100 g")
+                .hasMessageContaining("nombre entier");
+    }
+
+    @Test
     void check_unknownArticle_propagatesNotFound() {
         // Arrange
         when(userService.isActiveDriver(DRIVER_ID)).thenReturn(true);
