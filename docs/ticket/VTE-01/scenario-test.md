@@ -77,9 +77,9 @@ Classes : `SaleIT` (`valimbavaka-core/src/test/java/org/vvs/valimbavaka/feature/
 
 | Cas | Exemple | Résultat attendu | Test auto | Statut |
 |---|---|---|---|---|
-| Demi-pièce | 0,5 savon (`PIECE`) | 422, aucune vente | `SaleIT.createSale_halfAPiece_returns422AndRecordsNothing`, `SalePolicyTest.check_halfAPiece_throwsBusinessExceptionNamingTheArticle` | ☐ |
-| Unités | 1 ; 2,000 ; 0,5 kg ; 1,125 L | acceptés | `ArticleUnitTest.requireValid_quantityAllowedByTheUnit_isAccepted` | ☐ |
-| Commande ancienne | 0,5 pièce, prix convenu | acceptée | `SalePolicyTest.check_halfAPieceWithAnAgreedPrice_isKeptSoThatAnOldOrderCanBeDelivered` | ☐ |
+| Demi-pièce | 0,5 savon (`PIECE`) | 422, aucune vente | `SaleIT.createSale_halfAPiece_returns422AndRecordsNothing`, `SalePolicyTest.check_halfAPiece_throwsBusinessExceptionNamingTheArticle` | ✅ auto |
+| Unités | 1 ; 2,000 ; 0,5 kg ; 1,125 L | acceptés | `ArticleUnitTest.requireValid_quantityAllowedByTheUnit_isAccepted` | ✅ auto |
+| Commande ancienne | 0,5 pièce, prix convenu | acceptée | `SalePolicyTest.check_halfAPieceWithAnAgreedPrice_isKeptSoThatAnOldOrderCanBeDelivered` | ✅ auto |
 
 ## Résultat de l'exécution
 
@@ -88,4 +88,4 @@ Classes : `SaleIT` (`valimbavaka-core/src/test/java/org/vvs/valimbavaka/feature/
 - Tests VTE-01 : 36 backend (`SaleIT` 19, `SalePolicyTest` 12, `SaleServiceImplTest` 2, `SaleTest` 2, `SaleLedgerTest` 1) et 6 frontend (`pos-mapping.spec.ts` 4, `pos-service.spec.ts` 2), tous verts ; suite complète : 618 tests backend, 105 fichiers de test frontend, 0 échec (`BusinessDayIT` 20 et `MorningTransferIT` 4 verts avec le nettoyage des ventes)
 - Anomalies ouvertes : aucune
 - Étapes 🧪 restantes : 5
-- Ajouts du 21/12/2026 : tests écrits, **à lancer en CI** (non exécutés).
+- Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

@@ -77,8 +77,8 @@ Critère : « Format d'export à préciser avant développement » — précisé
 
 | Cas | Exemple | Résultat attendu | Test auto | Statut |
 |---|---|---|---|---|
-| Sélection | 1 article coché sur 2, 1 id inconnu | 1 seule ligne | `ArticleExportIT.exportArticles_selectedIds_containsOnlyTheseArticles`, `article-selection-bar.spec.ts` « exporte seulement les articles cochés » | ☐ |
-| Trop d'articles | 101 ids | 422 ; boutons bloqués à l'écran | `ArticleExportIT.exportArticles_moreThan100Ids_returns422`, `article-selection-bar.spec.ts` « bloque les deux actions au-delà de 100 articles » | ☐ |
+| Sélection | 1 article coché sur 2, 1 id inconnu | 1 seule ligne | `ArticleExportIT.exportArticles_selectedIds_containsOnlyTheseArticles`, `article-selection-bar.spec.ts` « exporte seulement les articles cochés » | ✅ auto |
+| Trop d'articles | 101 ids | 422 ; boutons bloqués à l'écran | `ArticleExportIT.exportArticles_moreThan100Ids_returns422`, `article-selection-bar.spec.ts` « bloque les deux actions au-delà de 100 articles » | ✅ auto |
 
 ## Résultat de l'exécution
 
@@ -86,4 +86,4 @@ Critère : « Format d'export à préciser avant développement » — précisé
 - Environnement : le code backend compile (`test-compile` sans erreur) ; le frontend n'a pas pu être compilé ici (`node_modules` absent).
 - Anomalies ouvertes : 1. (faible) l'export n'est pas tracé dans le journal, il faudrait une action `EXPORT` (migration du CHECK + `JournalAction`), à confier au ticket journal ; 2. (faible) tri par défaut sans test.
 - Étapes 🧪 restantes : 2.
-- Ajouts du 21/12/2026 : tests écrits, **à lancer en CI** (non exécutés).
+- Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

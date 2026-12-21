@@ -65,4 +65,4 @@ Tests unitaires : `SalesBookServiceImplTest` (période à l'envers, 367 jours re
 - Date : 11/11/2026
 - Environnement : CI GitHub (ci.yml, conventions.yml, Qodana : 0 annotation) sur c040afc9 ; backend 870 tests, 0 échec (dont `SalesBookIT` 22 et `SalesBookServiceImplTest` 7) ; frontend Vitest vert ; rien lancé en local (consigne n°3)
 - Anomalies ouvertes : aucune connue
-- Corrections du 21/12/2026 : tests écrits, **non exécutés** en local (consigne n°3), à lancer en CI
+- Corrections du 21/12/2026 : tests écrits, **non exécutés** en local (consigne n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256)

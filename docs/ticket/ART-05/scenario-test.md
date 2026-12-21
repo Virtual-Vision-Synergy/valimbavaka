@@ -58,14 +58,14 @@ Ce ticket est **uniquement frontend** : la recherche et les filtres sont faits p
 
 | Cas | Exemple | Résultat attendu | Test auto | Statut |
 |---|---|---|---|---|
-| Changement de gamme | 2 produits finis | 2 modifiés, 1 ligne de journal chacun | `ArticleRangeIT.changeRange_twoFinishedProducts_movesThemAndTracesOneLineEach`, `ArticleRangeServiceImplTest.changeRange_oneArticleAlreadyThere_movesTheOtherAndTracesOnlyIt` | ☐ |
-| Tout ou rien | 1 article inconnu ; 1 matière première ; gamme inconnue | 404 ; 422 ; 422, rien de modifié | `ArticleRangeIT.changeRange_oneUnknownArticle_returns404AndMovesNothing`, `ArticleRangeIT.changeRange_rawMaterialOrUnknownRange_returns422AndMovesNothing` | ☐ |
-| Bornes et droits | 0 et 101 articles ; sans jeton ; vendeuse | 422 ; 401 ; 403 | `ArticleRangeIT.changeRange_noArticleOrMoreThan100_returns422`, `…_withoutToken_returns401`, `…_withSellerRole_returns403` | ☐ |
-| Écran | choix de la gamme, refus, annulation | confirmation, motif, focus rendu | `article-selection-bar.spec.ts` (3 cas) | ☐ |
+| Changement de gamme | 2 produits finis | 2 modifiés, 1 ligne de journal chacun | `ArticleRangeIT.changeRange_twoFinishedProducts_movesThemAndTracesOneLineEach`, `ArticleRangeServiceImplTest.changeRange_oneArticleAlreadyThere_movesTheOtherAndTracesOnlyIt` | ✅ auto |
+| Tout ou rien | 1 article inconnu ; 1 matière première ; gamme inconnue | 404 ; 422 ; 422, rien de modifié | `ArticleRangeIT.changeRange_oneUnknownArticle_returns404AndMovesNothing`, `ArticleRangeIT.changeRange_rawMaterialOrUnknownRange_returns422AndMovesNothing` | ✅ auto |
+| Bornes et droits | 0 et 101 articles ; sans jeton ; vendeuse | 422 ; 401 ; 403 | `ArticleRangeIT.changeRange_noArticleOrMoreThan100_returns422`, `…_withoutToken_returns401`, `…_withSellerRole_returns403` | ✅ auto |
+| Écran | choix de la gamme, refus, annulation | confirmation, motif, focus rendu | `article-selection-bar.spec.ts` (3 cas) | ✅ auto |
 
 ## Résultat de l'exécution
 
 - Date : non exécuté (consigne : pas de `ng test` par l'auteur) ; `tsc --noEmit`, ESLint et Prettier passent sur les fichiers modifiés.
 - Environnement : à lancer en local ou en CI (`ng test`).
 - Anomalies ouvertes : aucune connue ; colonnes de stock à brancher par STK-01.
-- Ajouts du 21/12/2026 : tests écrits, **à lancer en CI** (non exécutés).
+- Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

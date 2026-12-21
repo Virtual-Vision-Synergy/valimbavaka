@@ -40,8 +40,8 @@ Tests unitaires : `CreditNoteServiceImplTest` (émission, déjà contre-passée,
 | Facture inconnue | 404 `NOT_FOUND` | `CreditNoteIT.issueCreditNote_unknownInvoice_returns404` | ✅ auto |
 | Identifiant mal formé | 400 `MALFORMED_REQUEST` | `CreditNoteIT.issueCreditNote_malformedInvoiceId_returns400` | ✅ auto |
 | Facture déjà créditée | 409 `CONFLICT`, aucun second numéro ni retour en stock | `CreditNoteIT.issueCreditNote_alreadyCredited_returns409AndUsesNoSecondNumberNorSecondRestock` | ✅ auto |
-| Aucune journée ouverte | 409 `CONFLICT` « Ouvrez la journée pour émettre un avoir. », rien ne change | `CreditNoteAfterClosingIT.issueCreditNote_noDayOpenedToday_returns409SayingToOpenTheDay`, `CreditNoteServiceImplTest.issue_noDayOpened_throwsConflictSayingToOpenTheDayAndUsesNoNumber` | ☐ |
-| Journée du jour déjà clôturée | 409 `CONFLICT` renvoyant à la prochaine journée, rien ne change | `CreditNoteAfterClosingIT.issueCreditNote_todayAlreadyClosed_returns409AndChangesNothing` | ☐ |
+| Aucune journée ouverte | 409 `CONFLICT` « Ouvrez la journée pour émettre un avoir. », rien ne change | `CreditNoteAfterClosingIT.issueCreditNote_noDayOpenedToday_returns409SayingToOpenTheDay`, `CreditNoteServiceImplTest.issue_noDayOpened_throwsConflictSayingToOpenTheDayAndUsesNoNumber` | ✅ auto |
+| Journée du jour déjà clôturée | 409 `CONFLICT` renvoyant à la prochaine journée, rien ne change | `CreditNoteAfterClosingIT.issueCreditNote_todayAlreadyClosed_returns409AndChangesNothing` | ✅ auto |
 | Deux requêtes simultanées sur la même facture | un seul avoir, l'autre refusée | `CreditNoteIT.issueCreditNote_twoRequestsAtTheSameTime_issuesOneCreditNoteAndRejectsTheOther` | ✅ auto |
 | Lecture sans jeton / livreur | 401 / 403 | `CreditNoteIT.getCreditNote_withoutTokenOrAsDeliveryDriver_returns401Or403` | ✅ auto |
 
@@ -57,19 +57,19 @@ Vente de 3 savons (25 500 Ar) en J1, J1 clôturée, J2 ouverte ; classe `CreditN
 
 | Cas | Résultat attendu | Test auto | OK |
 |---|---|---|---|
-| Avoir en J2 | 201, avoir daté J2 et numéroté sur l'année de J2, vente `REVERSED` avec `reversed_on` = J2, stock remis | `issueCreditNote_saleOfAClosedDay_reversesTheSaleOnTheOpenDayAndPutsTheArticlesBack` | ☐ |
-| Facture de J1 | date et montant intacts, journal `REVERSE` sur la vente | `issueCreditNote_saleOfAClosedDay_leavesTheInvoiceOnItsDayAndTracesTheReversal` | ☐ |
-| Livre des ventes | J1 : +25 500 inchangé ; J2 : −25 500 | `issueCreditNote_saleOfAClosedDay_keepsTheSalesBookOfThatDayAndIsNegativeToday` | ☐ |
-| Réconciliation de clôture de J2 | ouverture 7 + retour 3 = théorique 10 = stock système, écart 0 | `issueCreditNote_saleOfAClosedDay_isAReturnOfTodayInTheClosingReconciliation` | ☐ |
-| Commission | `CANCELLED` | `issueCreditNote_saleOfAClosedDay_cancelsItsCommission` | ☐ |
-| Double avoir | 409, un seul retour | `issueCreditNote_secondOneForTheSameSale_returns409WithoutASecondReturn` | ☐ |
-| Deux avoirs simultanés | 201 et 409, un seul retour de stock | `issueCreditNote_twoRequestsAtTheSameTime_issuesOneCreditNoteAndReturnsTheStockOnce` | ☐ |
-| Règles du service | même jour → `cancel` ; jour antérieur → `reverse` ; aucune journée, déjà contre-passée, inconnue | `SaleServiceImplTest.reverse_*`, `SaleLedgerTest.unpost_saleReversedAfterItsDay_putsTheStockBackAndJournalsAReversal` | ☐ |
-| Écran `/sales`, jour J1 | badge « Avoir émis », distinct de « Annulée » | `sales-page.spec.ts` | ☐ |
+| Avoir en J2 | 201, avoir daté J2 et numéroté sur l'année de J2, vente `REVERSED` avec `reversed_on` = J2, stock remis | `issueCreditNote_saleOfAClosedDay_reversesTheSaleOnTheOpenDayAndPutsTheArticlesBack` | ✅ auto |
+| Facture de J1 | date et montant intacts, journal `REVERSE` sur la vente | `issueCreditNote_saleOfAClosedDay_leavesTheInvoiceOnItsDayAndTracesTheReversal` | ✅ auto |
+| Livre des ventes | J1 : +25 500 inchangé ; J2 : −25 500 | `issueCreditNote_saleOfAClosedDay_keepsTheSalesBookOfThatDayAndIsNegativeToday` | ✅ auto |
+| Réconciliation de clôture de J2 | ouverture 7 + retour 3 = théorique 10 = stock système, écart 0 | `issueCreditNote_saleOfAClosedDay_isAReturnOfTodayInTheClosingReconciliation` | ✅ auto |
+| Commission | `CANCELLED` | `issueCreditNote_saleOfAClosedDay_cancelsItsCommission` | ✅ auto |
+| Double avoir | 409, un seul retour | `issueCreditNote_secondOneForTheSameSale_returns409WithoutASecondReturn` | ✅ auto |
+| Deux avoirs simultanés | 201 et 409, un seul retour de stock | `issueCreditNote_twoRequestsAtTheSameTime_issuesOneCreditNoteAndReturnsTheStockOnce` | ✅ auto |
+| Règles du service | même jour → `cancel` ; jour antérieur → `reverse` ; aucune journée, déjà contre-passée, inconnue | `SaleServiceImplTest.reverse_*`, `SaleLedgerTest.unpost_saleReversedAfterItsDay_putsTheStockBackAndJournalsAReversal` | ✅ auto |
+| Écran `/sales`, jour J1 | badge « Avoir émis », distinct de « Annulée » | `sales-page.spec.ts` | ✅ auto |
 
 ## Résultat de l'exécution
 
 - Date : 11/11/2026
 - Environnement : CI GitHub (ci.yml, conventions.yml, Qodana : 0 annotation) sur 72a8d47 ; backend 807 tests, 0 échec ; frontend Vitest vert ; rien lancé en local (consigne n°3)
 - Anomalies ouvertes : aucune connue
-- Corrections du 21/12/2026 : tests écrits, **non exécutés** en local (consigne n°3), à lancer en CI
+- Corrections du 21/12/2026 : tests écrits, **non exécutés** en local (consigne n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256)

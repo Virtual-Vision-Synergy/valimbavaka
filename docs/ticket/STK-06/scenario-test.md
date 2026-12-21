@@ -114,14 +114,14 @@ Le contrôle de solde de STK-01 s'applique : si la marchandise a déjà quitté 
 
 | Cas | Exemple | Résultat attendu | Test | Statut |
 |---|---|---|---|---|
-| Dernier coût de réception | 2 000, puis 3 000, puis 9 000 contre-passée | 3 000 | `CommissionPurchaseCostIT.createSale_articleWithoutCostButReceived_usesAndFreezesTheLastValidatedReceiptCost` | ☐ |
+| Dernier coût de réception | 2 000, puis 3 000, puis 9 000 contre-passée | 3 000 | `CommissionPurchaseCostIT.createSale_articleWithoutCostButReceived_usesAndFreezesTheLastValidatedReceiptCost` | ✅ auto |
 
 ## Ajouts du 21/12/2026
 
 | Cas | Exemple | Résultat attendu | Test auto | Statut |
 |---|---|---|---|---|
-| Demi-pièce (serveur) | 12,5 savons | 422 nommant l'article | `SupplierReceiptPolicyTest.check_halfAPiece_throwsBusinessExceptionNamingTheArticle` | ☐ |
-| Demi-pièce (écran) | 12,5 savons | rien n'est envoyé, message sous la quantité | `supplier-receipt-page.spec.ts` « refuse une quantité décimale pour un article compté à la pièce » | ☐ |
+| Demi-pièce (serveur) | 12,5 savons | 422 nommant l'article | `SupplierReceiptPolicyTest.check_halfAPiece_throwsBusinessExceptionNamingTheArticle` | ✅ auto |
+| Demi-pièce (écran) | 12,5 savons | rien n'est envoyé, message sous la quantité | `supplier-receipt-page.spec.ts` « refuse une quantité décimale pour un article compté à la pièce » | ✅ auto |
 
 ## Résultat de l'exécution
 
@@ -135,4 +135,4 @@ Le contrôle de solde de STK-01 s'applique : si la marchandise a déjà quitté 
 - Qodana : aucun problème dans les fichiers du ticket (les 2 signalés concernent `shared/excel/PdfTableWriter.java`,
   venu de `develop`).
 - Anomalies ouvertes : aucune connue. Étapes 🧪 restantes : 5.
-- Compléments du 21/12/2026 : tests écrits, **à lancer en CI** (statuts ☐ ci-dessus).
+- Compléments du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

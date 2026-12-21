@@ -110,7 +110,7 @@ Endpoints : `POST /api/v1/deliveries`, `GET /api/v1/deliveries`, `GET /api/v1/de
 
 | Cas | Exemple | Résultat attendu | Test auto | Statut |
 |---|---|---|---|---|
-| Demi-pièce | 1,5 savon | 422 nommant l'article | `DeliveryOrderPolicyTest.check_halfAPiece_throwsBusinessExceptionNamingTheArticle` | ☐ |
+| Demi-pièce | 1,5 savon | 422 nommant l'article | `DeliveryOrderPolicyTest.check_halfAPiece_throwsBusinessExceptionNamingTheArticle` | ✅ auto |
 
 ## Résultat de l'exécution
 
@@ -120,4 +120,4 @@ Endpoints : `POST /api/v1/deliveries`, `GET /api/v1/deliveries`, `GET /api/v1/de
 - Premier passage : 1 test d'intégration en échec (500 « could not determine data type of parameter » sur le filtre de jour `:scheduledDate is null` en PostgreSQL, corrigé par `coalesce` dans `DeliveryOrderRepository.search`), 1 test front à adapter (`main-layout.spec.ts`, la vendeuse a désormais le menu « Livraisons ») et formatage Spotless ; corrigés (`fix(delivery)`, `style(delivery)`).
 - Anomalies ouvertes : aucune.
 - Étapes 🧪 restantes : 6.
-- Ajouts du 21/12/2026 : tests écrits, **à lancer en CI** (non exécutés).
+- Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

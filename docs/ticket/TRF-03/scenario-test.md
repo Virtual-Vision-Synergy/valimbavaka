@@ -76,15 +76,15 @@ Endpoint : `POST /api/v1/transfers/returns` (permission `transfers.return`). Le 
 
 | # | Étant donné / Quand | Résultat attendu | Test auto | OK |
 |---|---|---|---|---|
-| M1 | 10 pièces à l'entrepôt, transfert de 2,125 vers la boutique | 201, `MANUAL`, `VALIDATED`, `TRF-…` ; entrepôt 7,875, boutique 2,125 ; une ligne de journal | `ManualTransferIT.createTransfer_warehouseToStore_returns201AndMovesTheStock`, `TransferServiceImplTest.createTransfer_validRequest_savesAValidatedManualTransferNumberedLikeTheOthers` | ☐ |
-| M2 | Entrepôt → Boutique 6, puis Boutique → Livraison 2 | clôture : transféré, théorique et stock 4 et 2, écart nul | `ManualTransferIT.createTransfer_toTheStore_isTransferredInTheClosingWithoutGap` | ☐ |
-| M3 | Sans jeton ; vendeuse, livreur | 401 ; 403 | `ManualTransferIT.createTransfer_withoutToken_returns401`, `createTransfer_sellerAndDeliveryDriver_return403` | ☐ |
-| M4 | Stock insuffisant sur une ligne | 409, rien n'est écrit | `ManualTransferIT.createTransfer_insufficientStockOnOneLine_returns409AndMovesNothing` | ☐ |
-| M5 | Même emplacement, aucune ligne, quantité nulle ou à 4 décimales, article en double, emplacement inconnu ; article inconnu | 422 ; 404 | `ManualTransferIT` (7 tests `createTransfer_…_returns422` / `returns404`) | ☐ |
-| M6 | `id`, `number`, `status`, `origin` envoyés ; même `Idempotency-Key` rejouée | ignorés ; un seul transfert | `ManualTransferIT.createTransfer_massAssignmentOfIdNumberAndStatus_isIgnored`, `createTransfer_replayedWithSameIdempotencyKey_recordsOneTransfer` | ☐ |
-| M7 | Écran `/transfers/new` | défaut Entrepôt → Boutique, envoi, numéro annoncé, accessibilité | `manual-transfer.spec.ts` (3 tests), `transfer-service.spec.ts` « envoie le transfert manuel par la file hors ligne (POST /api/v1/transfers) » | ☐ |
-| M8 | Bouton « Nouveau transfert » | visible avec `transfers.create` seulement | `transfer-list-page.spec.ts` « should offer a new transfer only with its permission » | ☐ |
-| M9 | Quantité au-delà du stock ; origine changée | alerte sans blocage ; ligne vidée | `transfer-form-page.spec.ts` (2 tests ajoutés) | ☐ |
+| M1 | 10 pièces à l'entrepôt, transfert de 2,125 vers la boutique | 201, `MANUAL`, `VALIDATED`, `TRF-…` ; entrepôt 7,875, boutique 2,125 ; une ligne de journal | `ManualTransferIT.createTransfer_warehouseToStore_returns201AndMovesTheStock`, `TransferServiceImplTest.createTransfer_validRequest_savesAValidatedManualTransferNumberedLikeTheOthers` | ✅ auto |
+| M2 | Entrepôt → Boutique 6, puis Boutique → Livraison 2 | clôture : transféré, théorique et stock 4 et 2, écart nul | `ManualTransferIT.createTransfer_toTheStore_isTransferredInTheClosingWithoutGap` | ✅ auto |
+| M3 | Sans jeton ; vendeuse, livreur | 401 ; 403 | `ManualTransferIT.createTransfer_withoutToken_returns401`, `createTransfer_sellerAndDeliveryDriver_return403` | ✅ auto |
+| M4 | Stock insuffisant sur une ligne | 409, rien n'est écrit | `ManualTransferIT.createTransfer_insufficientStockOnOneLine_returns409AndMovesNothing` | ✅ auto |
+| M5 | Même emplacement, aucune ligne, quantité nulle ou à 4 décimales, article en double, emplacement inconnu ; article inconnu | 422 ; 404 | `ManualTransferIT` (7 tests `createTransfer_…_returns422` / `returns404`) | ✅ auto |
+| M6 | `id`, `number`, `status`, `origin` envoyés ; même `Idempotency-Key` rejouée | ignorés ; un seul transfert | `ManualTransferIT.createTransfer_massAssignmentOfIdNumberAndStatus_isIgnored`, `createTransfer_replayedWithSameIdempotencyKey_recordsOneTransfer` | ✅ auto |
+| M7 | Écran `/transfers/new` | défaut Entrepôt → Boutique, envoi, numéro annoncé, accessibilité | `manual-transfer.spec.ts` (3 tests), `transfer-service.spec.ts` « envoie le transfert manuel par la file hors ligne (POST /api/v1/transfers) » | ✅ auto |
+| M8 | Bouton « Nouveau transfert » | visible avec `transfers.create` seulement | `transfer-list-page.spec.ts` « should offer a new transfer only with its permission » | ✅ auto |
+| M9 | Quantité au-delà du stock ; origine changée | alerte sans blocage ; ligne vidée | `transfer-form-page.spec.ts` (2 tests ajoutés) | ✅ auto |
 
 ## Tests existants
 
@@ -117,4 +117,4 @@ Endpoint : `POST /api/v1/transfers/returns` (permission `transfers.return`). Le 
 - Premier passage : 2 tests front en échec (espion du toast posé avant l'ouverture de l'écran, défaut du test) et formatage Spotless ; corrigés (`fix(transfers)`, `style(transfer)`).
 - Anomalies ouvertes : aucune.
 - Étapes 🧪 restantes : 5.
-- Complément du 21/12/2026 (M1 à M9) : tests écrits, **à lancer en CI**.
+- Complément du 21/12/2026 (M1 à M9) : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

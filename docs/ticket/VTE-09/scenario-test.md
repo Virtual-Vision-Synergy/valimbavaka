@@ -71,8 +71,8 @@ Ce que `/sales` affichait déjà (vérifié avant de coder) : la ligne de la ven
 
 | Cas | Exemple | Résultat attendu | Test | Statut |
 |---|---|---|---|---|
-| Coût d'achat manquant | `commission.costMissing` vrai | message « Coût d'achat manquant… » dans le bloc commission | `sale-detail-panel.spec.ts` › signale une commission calculée sans le coût d'achat d'un article ; `CommissionPurchaseCostIT.createSale_noCostAnywhere_commissionIsZeroAndFlaggedInTheListAndInTheDetail` | ☐ |
-| Coûts connus | `costMissing` faux | aucun message | `sale-detail-panel.spec.ts` › ne signale rien quand tous les coûts d'achat sont connus | ☐ |
+| Coût d'achat manquant | `commission.costMissing` vrai | message « Coût d'achat manquant… » dans le bloc commission | `sale-detail-panel.spec.ts` › signale une commission calculée sans le coût d'achat d'un article ; `CommissionPurchaseCostIT.createSale_noCostAnywhere_commissionIsZeroAndFlaggedInTheListAndInTheDetail` | ✅ auto |
+| Coûts connus | `costMissing` faux | aucun message | `sale-detail-panel.spec.ts` › ne signale rien quand tous les coûts d'achat sont connus | ✅ auto |
 
 ## Résultat de l'exécution
 
@@ -81,4 +81,4 @@ Ce que `/sales` affichait déjà (vérifié avant de coder) : la ligne de la ven
 - Tests VTE-09 : 17 backend (`SaleDetailIT` 7, `SaleDetailServiceImplTest` 7, `InvoiceServiceImplTest` 3 ajoutés) et 6 frontend (`sale-detail-panel.spec.ts` 5, `sales-service.spec.ts` 1 ajouté), tous verts
 - Anomalies ouvertes : aucune connue
 - Étapes 🧪 restantes : 4
-- Compléments du 21/12/2026 : tests écrits, **à lancer en CI** (statuts ☐ ci-dessus).
+- Compléments du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

@@ -83,7 +83,7 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 
 | Cas | Exemple | Résultat attendu | Test | Statut |
 |---|---|---|---|---|
-| Taux daté à la création | service à 12,5 %, service sans taux | le taux (ou son absence) est daté du jour | `SalonCatalogServiceImplTest.createService_validRequest_savesNormalizedActiveServiceAndTracesInJournal`, `createService_withoutProductsNorRate_savesEmptyRecipe` ; `CommissionRateHistoryTest.recordSalonServiceRate_newServiceWithoutRate_recordsTheAbsenceOfRate` | ☐ |
+| Taux daté à la création | service à 12,5 %, service sans taux | le taux (ou son absence) est daté du jour | `SalonCatalogServiceImplTest.createService_validRequest_savesNormalizedActiveServiceAndTracesInJournal`, `createService_withoutProductsNorRate_savesEmptyRecipe` ; `CommissionRateHistoryTest.recordSalonServiceRate_newServiceWithoutRate_recordsTheAbsenceOfRate` | ✅ auto |
 
 ## Résultat de l'exécution
 
@@ -92,4 +92,4 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 - Relance du 2026-11-08 (commit `0de549a`, correction Qodana « Constant values » sur `SalonCatalogServiceImpl.toDetails` et fusion de `feature/COM-01-regles-commission-canal`) : `ci.yml` vert (backend : 518 tests unitaires + 528 tests d'intégration, dont `SalonCatalogServiceImplTest` 11 et `SalonServiceSecurityIT` 14) ; `conventions.yml` vert ; Qodana for JVM : aucun nouveau problème.
 - Anomalies ouvertes : aucune.
 - Étapes 🧪 restantes : 4.
-- Compléments du 21/12/2026 : tests écrits, **à lancer en CI** (statuts ☐ ci-dessus).
+- Compléments du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

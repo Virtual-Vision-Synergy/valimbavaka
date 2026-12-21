@@ -78,23 +78,23 @@ Non applicable : mass assignment, 404 et 409 (lecture seule, pas d'identifiant d
 
 | Cas | Résultat attendu | Test | Statut |
 |---|---|---|---|
-| Ruptures et seuils | 5 ruptures nommées au plus, le reste regroupé, rien sans alerte | `notification-sources.spec.ts` | ☐ |
-| Journée précédente ouverte ; 17:59 puis 18:00 | signalée ; journée du jour signalée à partir de 18:00 seulement | `notification-sources.spec.ts` | ☐ |
-| Permissions, échec d'appel, « lu » par compte, 5 minutes, onglet caché, déconnexion | voir le guide | `notification-service.spec.ts` | ☐ |
-| État vide, indisponible, ouverture d'une notification | texte propre, aucune ancienneté inventée | `notification-panel.spec.ts` | ☐ |
+| Ruptures et seuils | 5 ruptures nommées au plus, le reste regroupé, rien sans alerte | `notification-sources.spec.ts` | ✅ auto |
+| Journée précédente ouverte ; 17:59 puis 18:00 | signalée ; journée du jour signalée à partir de 18:00 seulement | `notification-sources.spec.ts` | ✅ auto |
+| Permissions, échec d'appel, « lu » par compte, 5 minutes, onglet caché, déconnexion | voir le guide | `notification-service.spec.ts` | ✅ auto |
+| État vide, indisponible, ouverture d'une notification | texte propre, aucune ancienneté inventée | `notification-panel.spec.ts` | ✅ auto |
 
 ## Ajouts du 21/12/2026
 
 | Cas | Exemple | Résultat attendu | Test auto | Statut |
 |---|---|---|---|---|
-| Export xlsx | 10 à l'entrepôt, 2 en boutique, coût 3 000 | total 12, valeur 36 000 | `StockExportIT.exportStocks_xlsx_hasOneRowPerArticleWithItsQuantitiesAndValue` | ☐ |
-| Export PDF, droits | vendeuse ; livreur ; sans jeton | 200 ; 403 ; 401 | `StockExportIT.exportStocks_pdfBySeller_isAllowedLikeTheList`, `StockExportIT.exportStocks_withoutTokenOrWithDeliveryDriverRole_isRefused` | ☐ |
-| Article sans coût | coût absent | valeur vide | `StockServiceImplTest.getExportableStocks_defaultSort_flattensTheLocationsAndLeavesTheValueEmptyWithoutCost` | ☐ |
-| Petite valeur | 10 × 1 000 Ar | « Valeur 10 000 Ar » | `stock-page.spec.ts` « garde le calcul sur les articles chargés si la valorisation échoue » | ☐ |
+| Export xlsx | 10 à l'entrepôt, 2 en boutique, coût 3 000 | total 12, valeur 36 000 | `StockExportIT.exportStocks_xlsx_hasOneRowPerArticleWithItsQuantitiesAndValue` | ✅ auto |
+| Export PDF, droits | vendeuse ; livreur ; sans jeton | 200 ; 403 ; 401 | `StockExportIT.exportStocks_pdfBySeller_isAllowedLikeTheList`, `StockExportIT.exportStocks_withoutTokenOrWithDeliveryDriverRole_isRefused` | ✅ auto |
+| Article sans coût | coût absent | valeur vide | `StockServiceImplTest.getExportableStocks_defaultSort_flattensTheLocationsAndLeavesTheValueEmptyWithoutCost` | ✅ auto |
+| Petite valeur | 10 × 1 000 Ar | « Valeur 10 000 Ar » | `stock-page.spec.ts` « garde le calcul sur les articles chargés si la valorisation échoue » | ✅ auto |
 
 ## Résultat de l'exécution
 
 - Date : à lancer (CI ou local) — aucun test exécuté par le traiteur.
 - Environnement : `mvn -o test-compile` réussi (back) ; `tsc -p tsconfig.spec.json` et `eslint src/app/features/stocks` sans erreur (front).
 - Anomalies ouvertes : aucune connue.
-- Ajouts du 21/12/2026 : tests écrits, **à lancer en CI** (non exécutés).
+- Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

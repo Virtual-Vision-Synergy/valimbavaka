@@ -84,18 +84,18 @@ Règle appliquée (**décision PO du 07/11/2026**) : la commission la plus préc
 
 | Cas | Exemple | Résultat attendu | Test | Statut |
 |---|---|---|---|---|
-| Fiche sans coût, article réceptionné | reçu à 2 000 puis 3 000 Ar, réception à 9 000 contre-passée, vendu 8 500, règle 20 % de la marge | marge 5 500, commission 1 100, coût 3 000 figé | `CommissionPurchaseCostIT.createSale_articleWithoutCostButReceived_usesAndFreezesTheLastValidatedReceiptCost` | ☐ |
-| Aucun coût connu | vendu 8 500 | marge 0, commission 0, `costMissing` dans la liste et le détail | `CommissionPurchaseCostIT.createSale_noCostAnywhere_commissionIsZeroAndFlaggedInTheListAndInTheDetail` | ☐ |
-| Coût connu après la vente | réception à 3 000, puis recalcul | 1 100 Ar, repère levé, ligne de vente inchangée | `CommissionPurchaseCostIT.recalculate_costKnownSinceTheSale_correctsTheCommissionWithoutRewritingTheSale` | ☐ |
-| Exemple client | 35 000 Ar, coût 14 000, 20 % | marge 21 000, commission 4 200 | `CommissionTest.recalculate_costFoundAfterwards_liftsTheMissingCostFlagAndCorrectsTheAmount` | ☐ |
-| Remise sur une ligne sans coût | 10 000 − 2 000 | coût réputé 8 000, marge 0 | `SaleTest.purchaseCost_discountOnALineWithoutCost_countsItsNetTotal` | ☐ |
-| Ordre des coûts | fiche, puis réception | la fiche gagne ; une lecture pour toute la vente | `SaleCostsTest` (4 tests) ; `SaleServiceImplTest.createSale_articleWithoutCost_freezesTheCostOfItsLastReceipt` | ☐ |
-| Règle sur le CA | coût manquant | pas de repère | `CommissionTest.calculate_revenueRuleWithMissingCost_isNotFlagged` | ☐ |
-| Écran | une ligne marquée | « Coût d'achat manquant » et l'aide | `commission-list-page.spec.ts` › should flag a commission whose purchase cost is missing and explain how to correct it | ☐ |
+| Fiche sans coût, article réceptionné | reçu à 2 000 puis 3 000 Ar, réception à 9 000 contre-passée, vendu 8 500, règle 20 % de la marge | marge 5 500, commission 1 100, coût 3 000 figé | `CommissionPurchaseCostIT.createSale_articleWithoutCostButReceived_usesAndFreezesTheLastValidatedReceiptCost` | ✅ auto |
+| Aucun coût connu | vendu 8 500 | marge 0, commission 0, `costMissing` dans la liste et le détail | `CommissionPurchaseCostIT.createSale_noCostAnywhere_commissionIsZeroAndFlaggedInTheListAndInTheDetail` | ✅ auto |
+| Coût connu après la vente | réception à 3 000, puis recalcul | 1 100 Ar, repère levé, ligne de vente inchangée | `CommissionPurchaseCostIT.recalculate_costKnownSinceTheSale_correctsTheCommissionWithoutRewritingTheSale` | ✅ auto |
+| Exemple client | 35 000 Ar, coût 14 000, 20 % | marge 21 000, commission 4 200 | `CommissionTest.recalculate_costFoundAfterwards_liftsTheMissingCostFlagAndCorrectsTheAmount` | ✅ auto |
+| Remise sur une ligne sans coût | 10 000 − 2 000 | coût réputé 8 000, marge 0 | `SaleTest.purchaseCost_discountOnALineWithoutCost_countsItsNetTotal` | ✅ auto |
+| Ordre des coûts | fiche, puis réception | la fiche gagne ; une lecture pour toute la vente | `SaleCostsTest` (4 tests) ; `SaleServiceImplTest.createSale_articleWithoutCost_freezesTheCostOfItsLastReceipt` | ✅ auto |
+| Règle sur le CA | coût manquant | pas de repère | `CommissionTest.calculate_revenueRuleWithMissingCost_isNotFlagged` | ✅ auto |
+| Écran | une ligne marquée | « Coût d'achat manquant » et l'aide | `commission-list-page.spec.ts` › should flag a commission whose purchase cost is missing and explain how to correct it | ✅ auto |
 
 ## Résultat de l'exécution
 
 - Date : 11/11/2026, commit `29616059` de la branche (après fusion de `develop`).
 - Environnement : CI GitHub : `ci.yml` vert (backend 754 tests, 0 échec ; frontend 122 fichiers de test, tous réussis), `conventions.yml` vert (Spotless, Checkstyle, Prettier, ESLint, gitleaks), `qodana_code_quality.yml` vert, 0 annotation sur « Qodana for JVM ».
 - Anomalies ouvertes : aucune connue. Les lignes 🔍 (code) et 🧪 (recette Njara) restent à confirmer à la main.
-- Compléments du 21/12/2026 : tests écrits, **à lancer en CI** (statuts ☐ ci-dessus).
+- Compléments du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

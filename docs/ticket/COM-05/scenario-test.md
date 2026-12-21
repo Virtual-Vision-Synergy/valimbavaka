@@ -94,14 +94,14 @@ Critère : « Les actions Recalculer et Exporter confirment leur exécution. »
 
 | Cas | Exemple | Résultat attendu | Test | Statut |
 |---|---|---|---|---|
-| Taux relevé aujourd'hui | 8 % jusqu'à hier, 12 % aujourd'hui, une vente chaque jour | 680 Ar gardés, 1 020 Ar ; 2e lancement : 0 modifiée | `CommissionDatedRateIT.recalculate_ruleRaisedToday_keepsTheFormerRateOnTheFormerSales` | ☐ |
-| Règle antidatée | 3 % à compter d'hier | vente d'hier à 255 Ar, avant-hier reste à 425 | `CommissionDatedRateIT.recalculate_backdatedRule_appliesItToTheFormerSales` | ☐ |
-| Désactivation | aujourd'hui | hier garde la règle, aujourd'hui prend le taux de la vendeuse | `CommissionDatedRateIT.recalculate_ruleDeactivatedToday_fallsBackToTheSellerRateFromTodayOnly` | ☐ |
-| Taux de la vendeuse | 5 % puis 10 % aujourd'hui (fiche) | hier 425, aujourd'hui 850 | `CommissionDatedRateIT.recalculate_sellerRateChangedToday_keepsTheFormerRateOnTheFormerSales` ; `SellerTermsChangesTest` (3 tests) | ☐ |
-| Commission validée | règle antidatée ensuite | jamais modifiée | `CommissionDatedRateIT.recalculate_validatedCommission_isNeverChangedByABackdatedRule` | ☐ |
-| Export administrateur | une validée, une annulée, une à valider | l'annulée absente, statuts en français, somme = totaux de la vendeuse | `CommissionExportIT.exportCommissions_cancelledCommission_isLeftOutAndTheAmountsMatchTheSellerTotals` | ☐ |
-| Relevé de la vendeuse | une annulée | absente du fichier, présente à l'écran | `CommissionExportIT.exportStatement_cancelledCommission_isLeftOutButStaysOnTheScreen` | ☐ |
-| Confirmation du recalcul | clic sur « Recalculer » | « Chaque vente garde le taux en vigueur à sa date » | `commission-list-page-actions.spec.ts` › should recalculate the displayed month for all sellers only after the confirmation, then say what changed | ☐ |
+| Taux relevé aujourd'hui | 8 % jusqu'à hier, 12 % aujourd'hui, une vente chaque jour | 680 Ar gardés, 1 020 Ar ; 2e lancement : 0 modifiée | `CommissionDatedRateIT.recalculate_ruleRaisedToday_keepsTheFormerRateOnTheFormerSales` | ✅ auto |
+| Règle antidatée | 3 % à compter d'hier | vente d'hier à 255 Ar, avant-hier reste à 425 | `CommissionDatedRateIT.recalculate_backdatedRule_appliesItToTheFormerSales` | ✅ auto |
+| Désactivation | aujourd'hui | hier garde la règle, aujourd'hui prend le taux de la vendeuse | `CommissionDatedRateIT.recalculate_ruleDeactivatedToday_fallsBackToTheSellerRateFromTodayOnly` | ✅ auto |
+| Taux de la vendeuse | 5 % puis 10 % aujourd'hui (fiche) | hier 425, aujourd'hui 850 | `CommissionDatedRateIT.recalculate_sellerRateChangedToday_keepsTheFormerRateOnTheFormerSales` ; `SellerTermsChangesTest` (3 tests) | ✅ auto |
+| Commission validée | règle antidatée ensuite | jamais modifiée | `CommissionDatedRateIT.recalculate_validatedCommission_isNeverChangedByABackdatedRule` | ✅ auto |
+| Export administrateur | une validée, une annulée, une à valider | l'annulée absente, statuts en français, somme = totaux de la vendeuse | `CommissionExportIT.exportCommissions_cancelledCommission_isLeftOutAndTheAmountsMatchTheSellerTotals` | ✅ auto |
+| Relevé de la vendeuse | une annulée | absente du fichier, présente à l'écran | `CommissionExportIT.exportStatement_cancelledCommission_isLeftOutButStaysOnTheScreen` | ✅ auto |
+| Confirmation du recalcul | clic sur « Recalculer » | « Chaque vente garde le taux en vigueur à sa date » | `commission-list-page-actions.spec.ts` › should recalculate the displayed month for all sellers only after the confirmation, then say what changed | ✅ auto |
 
 ## Résultat de l'exécution
 
@@ -109,4 +109,4 @@ Critère : « Les actions Recalculer et Exporter confirment leur exécution. »
 - Environnement : CI GitHub sur la branche `feature/COM-05-recalcul-export-commissions` (commit `110e8945`) : « CI » (backend Spring Boot : 935 tests au dernier relevé détaillé, dont 8 `CommissionRecalculationServiceImplTest`, 12 `CommissionRecalculationIT`, 12 `CommissionExportIT` et 4 tests ajoutés à `CommissionTest` ; frontend Angular : 134 fichiers de test), « Convention VVS » (Spotless, Checkstyle, Prettier, ESLint, migrations) et « Qodana for JVM » : tous verts, 0 annotation Qodana.
 - Anomalies ouvertes : aucune connue.
 - Étapes 🧪 restantes : 7 (recette manuelle ci-dessus).
-- Compléments du 21/12/2026 : tests écrits, **à lancer en CI** (statuts ☐ ci-dessus).
+- Compléments du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

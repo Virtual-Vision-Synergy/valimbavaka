@@ -67,9 +67,9 @@ Aucun nouvel endpoint : l'écran utilise `GET /api/v1/sales/form` et `POST /api/
 
 | Cas | Exemple | Résultat attendu | Test auto | Statut |
 |---|---|---|---|---|
-| Motif du blocage | vendeuse absente, reçu 0, reçu 5 000 pour 8 500 | un message différent à chaque fois | `pos-ticket.spec.ts` « dit pourquoi « Encaisser » est bloqué, puis « Montant exact » débloque en un geste » | ☐ |
-| Montant exact | net 8 500 | reçu 8 500, « Encaisser » actif | même test | ☐ |
-| Plus de commande sans effet | ouverture du poste | pas de « Associer une cliente » | `pos-ticket.spec.ts` « ne propose plus d'associer une cliente… » | ☐ |
+| Motif du blocage | vendeuse absente, reçu 0, reçu 5 000 pour 8 500 | un message différent à chaque fois | `pos-ticket.spec.ts` « dit pourquoi « Encaisser » est bloqué, puis « Montant exact » débloque en un geste » | ✅ auto |
+| Montant exact | net 8 500 | reçu 8 500, « Encaisser » actif | même test | ✅ auto |
+| Plus de commande sans effet | ouverture du poste | pas de « Associer une cliente » | `pos-ticket.spec.ts` « ne propose plus d'associer une cliente… » | ✅ auto |
 
 ## Résultat de l'exécution
 
@@ -77,4 +77,4 @@ Aucun nouvel endpoint : l'écran utilise `GET /api/v1/sales/form` et `POST /api/
 - Environnement : CI GitHub Actions — `ci.yml` vert (Frontend : 109 fichiers de test, dont `pos-pricing.spec.ts` 6, `pos-cart.spec.ts` 7, `pos-ticket.spec.ts` 2, `pos-page.spec.ts` 3 ; Backend : 620 tests, 0 échec), `conventions.yml` vert (Prettier, ESLint, Spotless, Checkstyle, gitleaks), Qodana for JVM vert sans annotation
 - Recette manuelle 🧪 : à passer par Njara après le merge
 - Anomalies ouvertes : aucune connue
-- Ajouts du 21/12/2026 : tests écrits, **à lancer en CI** (non exécutés).
+- Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

@@ -60,10 +60,10 @@ Endpoint lu : `GET /api/v1/deliveries` (écrit par LIV-01, permission `deliverie
 
 | # | Quand | Résultat attendu | Test auto | OK |
 |---|---|---|---|---|
-| L1 | Rechargement de `/round/history` par un livreur connecté | la page reste ouverte, un seul `POST /api/v1/auth/refresh` | `permission-guard.spec.ts` « should stay on the page once the session is restored, with a single refresh » | ☐ |
-| L2 | Rechargement avec une session expirée | `/login` | `permission-guard.spec.ts` « should go to the login page when the session cannot be restored » | ☐ |
-| L3 | Livreur sur `/deliveries` | renvoyé vers `/round`, aucun appel à `/deliveries/drivers` | `home-guard.spec.ts` « fieldProfileGuard should send a delivery driver to his round » | ☐ |
-| L4 | Vendeuse ou administrateur sur `/deliveries` | tableau affiché | `home-guard.spec.ts` « fieldProfileGuard should let the seller and the administrator follow the deliveries » | ☐ |
+| L1 | Rechargement de `/round/history` par un livreur connecté | la page reste ouverte, un seul `POST /api/v1/auth/refresh` | `permission-guard.spec.ts` « should stay on the page once the session is restored, with a single refresh » | ✅ auto |
+| L2 | Rechargement avec une session expirée | `/login` | `permission-guard.spec.ts` « should go to the login page when the session cannot be restored » | ✅ auto |
+| L3 | Livreur sur `/deliveries` | renvoyé vers `/round`, aucun appel à `/deliveries/drivers` | `home-guard.spec.ts` « fieldProfileGuard should send a delivery driver to his round » | ✅ auto |
+| L4 | Vendeuse ou administrateur sur `/deliveries` | tableau affiché | `home-guard.spec.ts` « fieldProfileGuard should let the seller and the administrator follow the deliveries » | ✅ auto |
 
 ## Tests existants
 
@@ -89,4 +89,4 @@ Endpoint lu : `GET /api/v1/deliveries` (écrit par LIV-01, permission `deliverie
 - Résultat : vert. Backend `mvn verify` : 394 tests, 0 échec (dont `DeliveryDriverRoundIT` 4/4, `DeliveryOrderIT` 22/22) ; frontend `ng test` : 407 tests, 68 fichiers, 0 échec (dont `driver-round-page.spec.ts` 4/4, `delivery-mapping.spec.ts` 7/7) ; Spotless, Checkstyle, Prettier, ESLint, gitleaks verts. Qodana tourne seulement sur la PR : à vérifier à son ouverture
 - Anomalies ouvertes : aucune
 - Étapes 🧪 restantes : 4 (R1 à R4)
-- Complément du 21/12/2026 (L1 à L4) : tests écrits, **à lancer en CI**.
+- Complément du 21/12/2026 (L1 à L4) : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

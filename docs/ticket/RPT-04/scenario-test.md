@@ -66,14 +66,14 @@ Même endpoint que RPT-01, aucun nouveau paramètre ni corps : `ReportIT.getRepo
 
 | Règle | Cas | Résultat attendu | Test auto | OK |
 |---|---|---|---|---|
-| Somme des gammes = CA | Remise globale, puis remise sur une gamme | Même total que la synthèse | `ReportTurnoverIT.getReport_globalDiscount_rangesArticlesAndChannelsAddUpToTheNetTurnover`, `ReportTurnoverIT.getReport_discountOnOneRange_lowersOnlyThatRange` | ☐ |
-| Article sans gamme | Savon 8 500 et article sans gamme 25 500 | Entrée « Sans gamme » à 75,0 %, somme 34 000 | `ReportTurnoverIT.getReport_articleWithoutRange_isListedApartSoTheRangesAddUp`, `ReportSalesServiceImplTest.getRanges_articlesWithoutRange_makeOneNamedEntrySortedWithTheOthers`, `reports-page.spec.ts` « should list the articles without a range apart, with the ranges » | ☐ |
-| Gamme négative | 10 000 et -4 000 | Parts 100,0 et 0,0 ; total 6 000 | `ReportSalesServiceImplTest.getRanges_rangeInTheRed_keepsItsAmountWithAZeroShare` | ☐ |
-| Note d’écart supprimée | Écran `/reports` | Aucune note | `reports-page.spec.ts` « should not mention a gap when the ranges add up to the summary » | ☐ |
+| Somme des gammes = CA | Remise globale, puis remise sur une gamme | Même total que la synthèse | `ReportTurnoverIT.getReport_globalDiscount_rangesArticlesAndChannelsAddUpToTheNetTurnover`, `ReportTurnoverIT.getReport_discountOnOneRange_lowersOnlyThatRange` | ✅ auto |
+| Article sans gamme | Savon 8 500 et article sans gamme 25 500 | Entrée « Sans gamme » à 75,0 %, somme 34 000 | `ReportTurnoverIT.getReport_articleWithoutRange_isListedApartSoTheRangesAddUp`, `ReportSalesServiceImplTest.getRanges_articlesWithoutRange_makeOneNamedEntrySortedWithTheOthers`, `reports-page.spec.ts` « should list the articles without a range apart, with the ranges » | ✅ auto |
+| Gamme négative | 10 000 et -4 000 | Parts 100,0 et 0,0 ; total 6 000 | `ReportSalesServiceImplTest.getRanges_rangeInTheRed_keepsItsAmountWithAZeroShare` | ✅ auto |
+| Note d’écart supprimée | Écran `/reports` | Aucune note | `reports-page.spec.ts` « should not mention a gap when the ranges add up to the summary » | ✅ auto |
 
 ## Résultat de l'exécution
 
 - Date : 2026-11-12
 - Environnement : CI GitHub Actions sur la branche (ci.yml, conventions.yml, Qodana : verts, 0 annotation Qodana) ; backend 1019 tests dont `ReportIT` 29, frontend 140 fichiers de test, tous passés. Recette manuelle 🧪 : à passer par Njara après le merge
 - Anomalies ouvertes : aucune connue
-- Évolution du 21/12/2026 : tests écrits, non exécutés en local (règle n°3) ; à lancer en CI.
+- Évolution du 21/12/2026 : tests écrits, non exécutés en local (règle n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256).
