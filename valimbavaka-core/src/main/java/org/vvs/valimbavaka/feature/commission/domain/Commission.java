@@ -134,8 +134,8 @@ public class Commission extends BaseEntity {
 
     /**
      * Applies the terms in force on the business day to a commission not yet validated (COM-05), with the same
-     * computation as {@link #calculate}. The revenue, the operation and the seller never change. Returns whether anything
-     * changed: recalculating twice in a row changes nothing the second time.
+     * computation as {@link #calculate}. The revenue, the operation and the seller never change. Returns whether
+     * anything changed: recalculating twice in a row changes nothing the second time.
      */
     public boolean recalculate(@Nullable PurchaseCost purchaseCost, CommissionTerms terms) {
         if (status != CommissionStatus.CALCULATED) {

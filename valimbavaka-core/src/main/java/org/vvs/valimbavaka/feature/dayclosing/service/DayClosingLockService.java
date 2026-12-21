@@ -11,13 +11,13 @@ public interface DayClosingLockService {
     /**
      * Rereads the reconciliation of today (a sale after the count changes the theoretical quantity), checks that every
      * line is counted and every gap justified, freezes the count lines on the theoretical quantity of the lock,
-     * freezes the expected cash of each location, closes the day and traces the closing, with its gaps, in the journal. All or nothing; returns the reconciliation
-     * of the closed day.
+     * freezes the expected cash of each location, closes the day and traces the closing, with its gaps, in the
+     * journal. All or nothing; returns the reconciliation of the closed day.
      *
      * @throws org.vvs.valimbavaka.core.exception.ConflictException 409 if today's day is not open (not opened,
      *     already closed, or closed by a simultaneous request)
-     * @throws org.vvs.valimbavaka.core.exception.BusinessException 422 if a line is not counted, a gap has no reason, or
-     *     a location that expects cash has no counted amount
+     * @throws org.vvs.valimbavaka.core.exception.BusinessException 422 if a line is not counted, a gap has no reason,
+     *     or a location that expects cash has no counted amount
      */
     DayClosingRDto lock();
 }

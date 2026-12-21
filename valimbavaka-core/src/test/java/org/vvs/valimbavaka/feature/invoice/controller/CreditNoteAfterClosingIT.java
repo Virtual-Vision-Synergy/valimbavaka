@@ -242,7 +242,8 @@ class CreditNoteAfterClosingIT extends StockApiTestSupport {
     private void moveToTheClosedDay() {
         jdbcTemplate.update(
                 "insert into business_days (id, business_date, status, created_at, updated_at) "
-                        + "values (gen_random_uuid(), ?, 'CLOSED', now(), now()) on conflict (business_date) do nothing",
+                        + "values (gen_random_uuid(), ?, 'CLOSED', now(), now()) "
+                        + "on conflict (business_date) do nothing",
                 CLOSED_DAY);
         var dayId = jdbcTemplate.queryForObject(
                 "select id from business_days where business_date = ?", UUID.class, CLOSED_DAY);
