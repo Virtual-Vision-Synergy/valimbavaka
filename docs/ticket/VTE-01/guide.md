@@ -145,3 +145,11 @@ this.posService.record({ salesChannelId, sellerId, paymentMethod: 'CASH', lines:
 - **Poste** : le numéro affiché avant encaissement est `nextNumber` (indicatif, format `VTE-42`) ; le vrai numéro (`VTE-0042`) est celui du toast. Le stock du catalogue n'est pas relu après chaque vente : le serveur refuse (409) si une autre caisse a vendu le dernier article. Formulaire limité à 100 vendeuses et 2 000 articles.
 - **Tests d'intégration** : `sales` référence `business_days` (FK) ; tout test qui vide `business_days` doit d'abord vider `sale_lines` et `sales` (fait dans `BusinessDayIT` et `MorningTransferIT`). `SaleIT` ouvre la journée dans son `@BeforeEach` (201 ou 409 si déjà ouverte).
 - Base `develop` (JR-01 mergé) : `develop` a été fusionné dans la branche ; migration en voie A (`2026_11_08-11`), après celles de `develop` dans `db.changelog-master.yaml`.
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+- **Quantités** : un article dont l'unité est `PIECE` n'accepte qu'une quantité entière ; `KILOGRAM` et `LITER` gardent
+  3 décimales. Règle unique : `ArticleUnit.requireValid`, appelée par la vente (`SalePolicy`), la commande à livrer
+  (`DeliveryOrderPolicy`) et la réception fournisseur (`SupplierReceiptPolicy`). Refus : 422, message qui nomme l'article.
+- Une ligne à prix convenu (commande déjà acceptée, LIV-03) n'est pas recontrôlée : une ancienne commande à 1,5 pièce reste
+  livrable.

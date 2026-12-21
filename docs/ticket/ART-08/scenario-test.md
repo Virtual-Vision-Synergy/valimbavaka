@@ -73,9 +73,17 @@ Critère : « Format d'export à préciser avant développement » — précisé
 | Ouverture du fichier | connecté en admin, filtrer « Botanika » + « Produit fini », cliquer « Exporter », ouvrir `articles.xlsx` dans Excel | accents corrects, prix `8 500,00`, pas de colonne coût, seulement les articles filtrés | 🧪 recette |
 | Vendeuse | connectée en vendeuse, ouvrir la liste | pas de bouton « Exporter » | 🧪 recette |
 
+## Ajouts du 21/12/2026
+
+| Cas | Exemple | Résultat attendu | Test auto | Statut |
+|---|---|---|---|---|
+| Sélection | 1 article coché sur 2, 1 id inconnu | 1 seule ligne | `ArticleExportIT.exportArticles_selectedIds_containsOnlyTheseArticles`, `article-selection-bar.spec.ts` « exporte seulement les articles cochés » | ☐ |
+| Trop d'articles | 101 ids | 422 ; boutons bloqués à l'écran | `ArticleExportIT.exportArticles_moreThan100Ids_returns422`, `article-selection-bar.spec.ts` « bloque les deux actions au-delà de 100 articles » | ☐ |
+
 ## Résultat de l'exécution
 
 - Date : à lancer (CI ou local : `mvn -B -ntp verify` dans `valimbavaka-core`, `npx ng test --watch=false` dans `valimbavaka-ui`).
 - Environnement : le code backend compile (`test-compile` sans erreur) ; le frontend n'a pas pu être compilé ici (`node_modules` absent).
 - Anomalies ouvertes : 1. (faible) l'export n'est pas tracé dans le journal, il faudrait une action `EXPORT` (migration du CHECK + `JournalAction`), à confier au ticket journal ; 2. (faible) tri par défaut sans test.
 - Étapes 🧪 restantes : 2.
+- Ajouts du 21/12/2026 : tests écrits, **à lancer en CI** (non exécutés).

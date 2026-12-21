@@ -77,7 +77,6 @@ Pour les tests frontend, `ROLE_PERMISSIONS.ADMIN` (`core/auth/auth-testing.ts`) 
 
 ## Points d'attention
 
-- **Liste et détail encore sur données de démonstration** : leurs identifiants (`art-art-0031`) ne sont pas des UUID du serveur. Le bouton « Modifier » du détail d'un article de démonstration ouvre donc une fiche qui répond « introuvable ». Cela se résout quand [ART-05](../ART-05/description.md) (liste) et [ART-06](../ART-06/description.md) (détail 360°) lisent `GET /api/v1/articles`. Avec un article réel, `/articles/<uuid>/edit` fonctionne dès maintenant.
 - **À trancher avec le métier** : `PACKAGING` (emballage), « fabriqué » et « utilisable au salon » figuraient dans la maquette, pas dans le contrat d'ART-01 ; ils ont été retirés du formulaire (voir ART-04). La liste de démonstration filtre encore sur `PACKAGING`.
 - **Photo** : `PhotoDrop` fait un aperçu local seulement ; aucun ticket ne prévoit le stockage.
 - **Code-barres** : le formulaire exige la clé EAN-13, le serveur seulement 13 chiffres. Un code-barres saisi par une autre voie (import [ART-07](../ART-07/description.md)) peut donc avoir une clé fausse : il reste modifiable car la clé n'est contrôlée que pour un code-barres changé.
@@ -87,3 +86,8 @@ Pour les tests frontend, `ROLE_PERMISSIONS.ADMIN` (`core/auth/auth-testing.ts`) 
 - Les tests de ce ticket n'ont pas été exécutés par l'auteur : voir le scénario avant de s'appuyer sur ce guide pour un comportement limite.
 
 > **Mise à jour SYS-07** : l'enregistrement de ce formulaire passe maintenant par `OutboxService.submit` (file hors ligne, clé d'idempotence) ; hors connexion la saisie est conservée puis envoyée une seule fois. Voir le [guide SYS-07](../SYS-07/guide.md).
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+- Colonne de droite : modèle CSV et import réels, voir le [guide ART-07](../ART-07/guide.md).
+- Reste sans effet : le dépôt de photo (aucun stockage serveur).

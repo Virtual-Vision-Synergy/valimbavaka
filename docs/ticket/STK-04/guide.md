@@ -108,3 +108,11 @@ DSH-03 (compteur) : lire totalCount de GET /api/v1/stocks/alerts?size=1
 - **Échec de chargement** : si `/alerts` échoue (hors ligne ou erreur 5xx), le bloc ne s'affiche pas, sans message.
   La page des stocks reste utilisable.
 - Les tests n'ont pas encore été exécutés : se reporter au scénario.
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+- **État du stock** : `GET /api/v1/stocks/exportable` (JSON paginé), `/exportable/export` (xlsx) et `/exportable/export/pdf`,
+  permission `stocks.read` comme la liste. Colonnes : code, article, unité, 4 emplacements, total, seuil, valeur au coût
+  (vide sans coût). Boutons « État du stock (PDF) » et « (Excel) » en haut de `/stocks`. Tri par nom, articles actifs.
+- La valeur d'une carte s'écrit en entier sous le million (21 500 Ar), en « M » au-delà.
+- Si la lecture des alertes échoue, la page reste utilisable et « Bon de réapprovisionnement » le dit.

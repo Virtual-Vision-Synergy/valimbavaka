@@ -55,7 +55,16 @@ this.articleService.list({ page: 1, size: 10, sortBy: 'name', search: 'savon', t
 
 - **Stock vide** : `ArticleRDto` n'a ni stock ni état de stock. La colonne « Stock total » affiche `—` et le bouton « Stock faible » est désactivé ; [STK-01](../STK-01/description.md) devra les brancher (un filtre « stock faible » demandera un paramètre côté serveur).
 - Le statut affiché est l'état actif / inactif de l'article, pas la disponibilité.
-- Les actions groupées (exporter, changer de gamme) et les boutons Importer / Exporter restent des actions de démonstration ([ART-07](../ART-07/description.md), [ART-08](../ART-08/description.md)). La sélection porte sur la page courante seulement.
 - `features/articles/data-access/article-service.ts` et ses fixtures servent encore à la fiche détail ([ART-06](../ART-06/description.md)) et à la recherche globale (`core/layout/search-dialog/search-index.ts`) ; à supprimer quand ces deux usages seront branchés.
 - Si `/product-ranges` échoue, la liste fonctionne mais seule la pastille « Toutes gammes » est proposée.
 - Les tests n'ont pas été exécutés par l'auteur : voir le scénario.
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+- **Changement de gamme en lot** : `PATCH /api/v1/articles/range` (`articles.update`), `{ articleIds: 1 à 100, rangeId }` →
+  `{ updated, unchanged }`. Tout ou rien : 404 (article inconnu), 422 (gamme inconnue ou inactive, article qui n'est pas un
+  produit fini, nommé), 409 (article modifié entre-temps). Une ligne `UPDATE` au journal par article réellement modifié.
+  `ArticleRangeService.changeRange`.
+- Retirés de la liste, faute de donnée : la colonne « Stock total » (toujours « — ») et le filtre « Stock faible » (toujours
+  désactivé). Le stock se lit sur `/stocks` et sur la fiche 360°.
+- `article-fixtures.ts` et la liste de démonstration sont supprimés ; la route n'est plus « en construction ».

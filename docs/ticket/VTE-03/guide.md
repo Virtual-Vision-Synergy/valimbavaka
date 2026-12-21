@@ -75,3 +75,7 @@ const action = shortcutAction(event); // 'checkout' pour F12, undefined si la to
 - `F12` ouvre les outils de développement de certains navigateurs : `preventDefault` l'empêche, mais à vérifier en
   recette (R2).
 - Le test `search-dialog.spec.ts` est connu comme instable en CI (hors périmètre).
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+- Les raccourcis ignorent aussi les frappes faites dans une fenêtre `<dialog>` native (tickets en attente, confirmation).

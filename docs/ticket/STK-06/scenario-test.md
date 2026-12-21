@@ -110,6 +110,13 @@ Le contrôle de solde de STK-01 s'applique : si la marchandise a déjà quitté 
 4. Couper le réseau puis valider une réception : saisie en file ; au retour, une seule réception créée.
 5. En vendeuse : pas de bouton « Réception fournisseur » ; `/stocks/receipt` refusé ; l'API répond 403.
 
+## Ajouts du 21/12/2026
+
+| Cas | Exemple | Résultat attendu | Test auto | Statut |
+|---|---|---|---|---|
+| Demi-pièce (serveur) | 12,5 savons | 422 nommant l'article | `SupplierReceiptPolicyTest.check_halfAPiece_throwsBusinessExceptionNamingTheArticle` | ☐ |
+| Demi-pièce (écran) | 12,5 savons | rien n'est envoyé, message sous la quantité | `supplier-receipt-page.spec.ts` « refuse une quantité décimale pour un article compté à la pièce » | ☐ |
+
 ## Résultat de l'exécution
 
 - Date : 08/11/2026, CI GitHub (workflows `CI`, `Convention VVS` et `Qodana`, lancés à la main sur la branche) au
@@ -122,3 +129,4 @@ Le contrôle de solde de STK-01 s'applique : si la marchandise a déjà quitté 
 - Qodana : aucun problème dans les fichiers du ticket (les 2 signalés concernent `shared/excel/PdfTableWriter.java`,
   venu de `develop`).
 - Anomalies ouvertes : aucune connue. Étapes 🧪 restantes : 5.
+- Ajouts du 21/12/2026 : tests écrits, **à lancer en CI** (non exécutés).

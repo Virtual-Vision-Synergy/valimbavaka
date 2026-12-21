@@ -109,3 +109,12 @@ const net = cart.total();     // même valeur que SaleRDto.total si les prix n'o
 - Montants affichés sans décimale (`AriaryPipe`) : une ligne à 0,83 Ar s'affiche « 1 Ar » mais le calcul garde les
   centimes.
 - Base : `feature/VTE-01-enregistrement-vente-multicanal` (PR empilée, à merger après VTE-01).
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+- « Associer une cliente », « Favoris » et « Coffrets » sont retirés : aucune donnée ne les alimentait. `PosArticleRDto`
+  n'a plus `favorite` ni `box` ; `PosContextRDto` n'a plus `heldTickets`, `openTicket` ni `openTicketReceived`.
+- « Encaisser » bloqué : le motif est écrit au-dessus du bouton (vendeuse, montant reçu, montant qui manque) et
+  « Montant exact » remplit le reçu en un geste (net arrondi à l'ariary supérieur).
+- Quantités entières pour un article à la pièce : voir le [guide VTE-01](../VTE-01/guide.md).
+- La route n'est plus « en construction ».

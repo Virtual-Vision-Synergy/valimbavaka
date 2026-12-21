@@ -74,8 +74,18 @@ Non applicable : mass assignment, 404 et 409 (lecture seule, pas d'identifiant d
 2. Porter le stock à 40 : l'article disparaît du bloc ; si plus aucune alerte, le bloc disparaît.
 3. Se connecter en vendeuse : même bloc visible. En livreur : `GET /api/v1/stocks/alerts` répond 403 (le serveur décide).
 
+## Ajouts du 21/12/2026
+
+| Cas | Exemple | Résultat attendu | Test auto | Statut |
+|---|---|---|---|---|
+| Export xlsx | 10 à l'entrepôt, 2 en boutique, coût 3 000 | total 12, valeur 36 000 | `StockExportIT.exportStocks_xlsx_hasOneRowPerArticleWithItsQuantitiesAndValue` | ☐ |
+| Export PDF, droits | vendeuse ; livreur ; sans jeton | 200 ; 403 ; 401 | `StockExportIT.exportStocks_pdfBySeller_isAllowedLikeTheList`, `StockExportIT.exportStocks_withoutTokenOrWithDeliveryDriverRole_isRefused` | ☐ |
+| Article sans coût | coût absent | valeur vide | `StockServiceImplTest.getExportableStocks_defaultSort_flattensTheLocationsAndLeavesTheValueEmptyWithoutCost` | ☐ |
+| Petite valeur | 10 × 1 000 Ar | « Valeur 10 000 Ar » | `stock-page.spec.ts` « garde le calcul sur les articles chargés si la valorisation échoue » | ☐ |
+
 ## Résultat de l'exécution
 
 - Date : à lancer (CI ou local) — aucun test exécuté par le traiteur.
 - Environnement : `mvn -o test-compile` réussi (back) ; `tsc -p tsconfig.spec.json` et `eslint src/app/features/stocks` sans erreur (front).
 - Anomalies ouvertes : aucune connue.
+- Ajouts du 21/12/2026 : tests écrits, **à lancer en CI** (non exécutés).

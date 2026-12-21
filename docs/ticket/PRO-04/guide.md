@@ -74,7 +74,11 @@ this.promotionService.list({ page: 1, size: 20, status: 'ACTIVE' }).subscribe((p
 ## Points d'attention
 
 - **Hypothèses (non validées par le PO)** : la liste et la fiche sont ouvertes à la vendeuse (permission `promotions.read` déjà accordée par PRO-01) ; tri par défaut sur la date de début décroissante ; filtre « Toutes » par défaut ; pas de compteur par statut dans les puces (il demanderait une requête par statut).
-- **Route encore « en construction »** : les nombres d'articles du choix de périmètre viennent du catalogue de démonstration et la « remise accordée » des cartes reste « — » (PRO-03).
 - **Fiche en lecture seule** : ni modification ni désactivation (aucun endpoint d'écriture hors création) ; le périmètre `ARTICLES` est affiché en nombre d'articles, pas en noms.
 - **Recherche** : exposée par l'API (`search`) mais pas encore de champ à l'écran.
 - **Gammes inconnues** : une gamme visée absente du référentiel actif s'affiche « Gammes introuvables dans le référentiel ».
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+- La route n'est plus « en construction ». La carte n'affiche plus « Remise accordée » (jamais calculée) ni de jauge pour une
+  promotion sans limite d'utilisation.
