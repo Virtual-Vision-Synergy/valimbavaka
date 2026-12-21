@@ -10,7 +10,12 @@
       </p>
     </div>
     <div class="actions">
-      <button class="btn btn-secondary" type="button" (click)="exported.emit()">
+      <button
+        class="btn btn-secondary"
+        type="button"
+        [disabled]="exporting()"
+        (click)="exported.emit()"
+      >
         {{ 'stocks.restock.exportPdf' | translate }}
       </button>
       <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="validated.emit()">

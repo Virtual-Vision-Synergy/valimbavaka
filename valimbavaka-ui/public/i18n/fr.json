@@ -675,6 +675,8 @@
     "title": "Stocks",
     "subtitle": "Calculé à partir des mouvements du journal — jamais modifié à la main.",
     "reception": "Réception fournisseur",
+    "exportPdf": "État du stock (PDF)",
+    "exportXlsx": "État du stock (Excel)",
     "locationFilter": "Filtrer par emplacement",
     "alerts": "{{count}} rupture(s) dans cet emplacement",
     "units": "unités",
@@ -719,7 +721,12 @@
       "inHouse": "Fabrication interne (atelier)",
       "expectedDelivery": "Livraison prévue le {{date}} si la commande part aujourd'hui.",
       "generated": "Bon de réapprovisionnement {{reference}} généré · {{count}} article(s)",
-      "failed": "Le bon n'a pas été généré : {{message}}"
+      "failed": "Le bon n'a pas été généré : {{message}}",
+      "nothing": "Aucun article n'est sous son seuil minimum : aucun bon à préparer.",
+      "nothingSelected": "Les articles cochés sont tous au-dessus de leur seuil minimum : il n'y a rien à commander.",
+      "alertsUnavailable": "Les articles sous le seuil n'ont pas pu être lus : rechargez la page.",
+      "ready": "Bon {{reference}} enregistré.",
+      "downloadOrder": "Télécharger le bon (PDF)"
     },
     "receipt": {
       "title": "Réception fournisseur",

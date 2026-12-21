@@ -1,4 +1,4 @@
-import { STOCK_LOCATIONS, StockLocation } from '../../../shared/data-access/demo-catalog';
+import { STOCK_LOCATIONS, StockLocation } from '../../../shared/models/stock-location';
 import { ProductRange } from '../../../shared/models/tone';
 import { ProductRangeRDto } from '../../referential/data-access/referential-models';
 import { LocationFilter } from './stock-levels';
@@ -21,9 +21,6 @@ const LOCATION_BY_CODE: Readonly<Record<string, StockLocation>> = {
   TRADE_SHOW: 'SALON',
 };
 
-/** Colonnes que l'API ne fournit pas encore (STK-05 : fournisseur principal, délai, ventes journalières). */
-const PENDING_RESTOCK_FIELDS = { supplierName: null, leadTimeDays: null, dailySales: 0 } as const;
-
 export function toStockRow(stock: StockRDto, ranges: readonly ProductRangeRDto[]): StockRowRDto {
   return {
     articleId: stock.articleId,
@@ -33,7 +30,6 @@ export function toStockRow(stock: StockRDto, ranges: readonly ProductRangeRDto[]
     quantities: quantitiesOf(stock),
     threshold: stock.threshold,
     unitCost: stock.cost ?? 0,
-    ...PENDING_RESTOCK_FIELDS,
   };
 }
 

@@ -1,12 +1,11 @@
+import { STOCK_LOCATIONS, StockLocation } from '../models/stock-location';
 import { ProductRange } from '../models/tone';
 
-/** Nature d'un article (miroir de l'énumération backend ArticleType). */
+/** Ancien emplacement de ces types réels, gardé pour les imports existants. */
+export { STOCK_LOCATIONS, type StockLocation } from '../models/stock-location';
+
+/** Nature d'un article de démonstration ; le vrai type est dans `features/article/data-access`. */
 export type ArticleType = 'FINISHED' | 'RAW_MATERIAL' | 'PACKAGING';
-
-/** Emplacements de stock (miroir de l'énumération backend StockLocation). */
-export type StockLocation = 'WAREHOUSE' | 'SHOP' | 'DELIVERY' | 'SALON';
-
-export const STOCK_LOCATIONS: readonly StockLocation[] = ['WAREHOUSE', 'SHOP', 'DELIVERY', 'SALON'];
 
 /** Article du catalogue de démonstration, partagé par les écrans en attente de leur API. */
 export interface DemoArticle {

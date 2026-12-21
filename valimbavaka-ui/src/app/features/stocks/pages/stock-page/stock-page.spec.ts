@@ -16,7 +16,7 @@ const page = (items: unknown[]) => ({
   totalPages: 1,
 });
 
-/** Un article de 10 unités à l'entrepôt au coût de 1 000 Ar : 0,01 M Ar si la valeur est calculée localement. */
+/** Un article de 10 unités à l'entrepôt au coût de 1 000 Ar : 10 000 Ar si la valeur est calculée localement. */
 const STOCK = {
   articleId: 'art-1',
   code: 'ART-0031',
@@ -121,7 +121,7 @@ describe('StockPage', () => {
     await settle();
 
     expect(card('Entrepôt')).toMatch(/10 unités/);
-    expect(card('Entrepôt')).toContain('Valeur 0,01 M Ar');
+    expect(card('Entrepôt')).toMatch(/Valeur 10\s000 Ar/);
   });
 
   it('affiche les articles sous le seuil avec stock, seuil, manque et quantité suggérée (STK-04)', async () => {

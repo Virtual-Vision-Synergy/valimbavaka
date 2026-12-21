@@ -2,14 +2,13 @@ import { Routes } from '@angular/router';
 import { permissionGuard } from '../../core/auth/permission-guard';
 
 /**
- * Stocks par emplacement (STK-01). Réapprovisionnement : fournisseur, délai et ventes encore provisoires (STK-05).
+ * Stocks par emplacement (STK-01), bons de réapprovisionnement (STK-05) et état du stock en PDF ou Excel.
  * Réception d'une livraison fournisseur réservée à `stocks.receive` (STK-06).
  */
 export const STOCKS_ROUTES: Routes = [
   {
     path: '',
     title: 'stocks.title',
-    data: { underConstruction: true },
     loadComponent: () => import('./pages/stock-page/stock-page').then((m) => m.StockPage),
   },
   {

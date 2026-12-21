@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, map } from 'rxjs';
 import { OutboxService } from '../../../core/offline/outbox-service';
@@ -79,6 +79,23 @@ export class StockService {
   generateRestockOrder(articleIds: readonly string[]): Observable<SubmitResult<RestockOrderRDto>> {
     const body: RestockOrderWDto = { articleIds };
     return this.outbox.submit<RestockOrderRDto>('POST', `${this.baseUrl}/restock-orders`, body);
+  }
+
+  /** PDF du brouillon affiché (STK-05) : le serveur n'enregistre rien ; 409 si plus rien n'est sous le seuil. */
+  restockDraftPdf(articleIds: readonly string[]): Observable<HttpResponse<Blob>> {
+    const body: RestockOrderWDto = { articleIds };
+    return this.http.post(`${this.baseUrl}/restock-orders/draft/pdf`, body, {
+      observe: 'response',
+      responseType: 'blob',
+    });
+  }
+
+  /** PDF d'un bon généré, à sa référence (STK-05). */
+  restockOrderPdf(id: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.baseUrl}/restock-orders/${id}/pdf`, {
+      observe: 'response',
+      responseType: 'blob',
+    });
   }
 
   /** Bons de réapprovisionnement encore en attente de livraison (STK-05), les plus récents d'abord. */
