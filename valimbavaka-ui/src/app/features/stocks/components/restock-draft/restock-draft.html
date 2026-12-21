@@ -1,7 +1,7 @@
-<section class="draft" aria-labelledby="restock-title">
+<section class="draft" [attr.aria-labelledby]="titleId">
   <header class="head">
     <div>
-      <h2 id="restock-title">
+      <h2 [id]="titleId" tabindex="-1">
         {{ 'stocks.restock.title' | translate }}
       </h2>
       <p class="subtitle">

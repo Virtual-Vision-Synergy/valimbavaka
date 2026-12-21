@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   signal,
@@ -26,7 +28,7 @@ import { ExportFormat, ExportService } from '../../../../shared/data-access/expo
 import { STOCK_LOCATIONS } from '../../../../shared/models/stock-location';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { LocationCards } from '../../components/location-cards/location-cards';
-import { RestockDraft } from '../../components/restock-draft/restock-draft';
+import { RESTOCK_TITLE_ID, RestockDraft } from '../../components/restock-draft/restock-draft';
 import { ThresholdAlerts } from '../../components/threshold-alerts/threshold-alerts';
 import {
   LocationFilter,
@@ -74,6 +76,7 @@ export class StockPage {
   private readonly toast = inject(ToastService);
   private readonly exportService = inject(ExportService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   protected readonly icons = { Download, FilePlus, FileText, Truck, Undo2 };
   /** Retour de stock (TRF-03) : administrateur et vendeuse. */
@@ -173,6 +176,14 @@ export class StockPage {
       return;
     }
     this.selection.set(new Set(this.alertItems().map((alert) => alert.articleId)));
+    afterNextRender(() => this.showDraft(), { injector: this.injector });
+  }
+
+  /** Le brouillon suit tout le tableau : on l'amène à l'écran, sinon le bouton semble ne rien faire. */
+  private showDraft(): void {
+    const title = document.getElementById(RESTOCK_TITLE_ID);
+    title?.focus({ preventScroll: true });
+    title?.scrollIntoView?.({ block: 'start' });
   }
 
   /** État de tout le stock en PDF ou Excel ; le service confirme ou signale l'échec. */

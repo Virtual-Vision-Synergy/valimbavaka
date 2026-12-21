@@ -3,6 +3,9 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { StockAlertRDto } from '../../data-access/stock-models';
 import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
+/** Identifiant du titre : la page y place le focus à l'ouverture du brouillon. */
+export const RESTOCK_TITLE_ID = 'restock-title';
+
 /**
  * Brouillon du bon de réapprovisionnement (STK-05), regroupé par fournisseur ou par atelier. Les lignes sont les
  * alertes de seuil du serveur (STK-04) : la quantité affichée est celle que le bon enregistrera.
@@ -23,6 +26,7 @@ export class RestockDraft {
   readonly exported = output();
   readonly validated = output();
 
+  protected readonly titleId = RESTOCK_TITLE_ID;
   protected readonly groups = computed(() => {
     const groups = new Map<string | null, StockAlertRDto[]>();
     for (const alert of this.alerts()) {
