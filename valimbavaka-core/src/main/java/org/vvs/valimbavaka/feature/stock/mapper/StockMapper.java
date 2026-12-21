@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.stock.mapper;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -9,12 +10,15 @@ import org.springframework.stereotype.Component;
 
 import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.referential.dto.StockLocationRDto;
+import org.vvs.valimbavaka.feature.stock.dto.StockExportRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockLocationQuantityRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockRDto;
 
 /** Builds the stock view of an article from its sheet, the active locations and its balances per location. */
 @Component
 public class StockMapper {
+
+    private static final int MONEY_SCALE = 2;
 
     /** @param balances quantity per location id; a location absent from the map holds zero */
     public StockRDto toRDto(ArticleRDto article, List<StockLocationRDto> locations, Map<UUID, BigDecimal> balances) {
@@ -37,5 +41,29 @@ public class StockMapper {
                 article.cost(),
                 total,
                 quantities);
+    }
+
+    /** Line of the stock report; the value is rounded to the hundredth, {@code null} without purchase cost. */
+    public StockExportRDto toExportRDto(StockRDto stock) {
+        var cost = stock.cost();
+        return new StockExportRDto(
+                stock.code(),
+                stock.name(),
+                stock.unit().label(),
+                quantityAt(stock, "WAREHOUSE"),
+                quantityAt(stock, "STORE"),
+                quantityAt(stock, "DELIVERY"),
+                quantityAt(stock, "TRADE_SHOW"),
+                stock.total(),
+                stock.threshold(),
+                cost == null ? null : stock.total().multiply(cost).setScale(MONEY_SCALE, RoundingMode.HALF_UP));
+    }
+
+    private static BigDecimal quantityAt(StockRDto stock, String locationCode) {
+        return stock.locations().stream()
+                .filter(location -> location.code().equals(locationCode))
+                .map(StockLocationQuantityRDto::quantity)
+                .findFirst()
+                .orElse(BigDecimal.ZERO);
     }
 }

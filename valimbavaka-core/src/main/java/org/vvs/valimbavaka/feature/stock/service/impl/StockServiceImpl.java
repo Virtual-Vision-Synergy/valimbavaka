@@ -25,6 +25,7 @@ import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.referential.dto.StockLocationRDto;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.feature.stock.dto.StockAlertRDto;
+import org.vvs.valimbavaka.feature.stock.dto.StockExportRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockLocationValueRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockValuationRDto;
@@ -36,6 +37,7 @@ import org.vvs.valimbavaka.feature.supplier.dto.SupplierLeadTimeRDto;
 import org.vvs.valimbavaka.feature.supplier.service.SupplierService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
+import org.vvs.valimbavaka.shared.dto.SortDirection;
 
 @Service
 @Transactional(readOnly = true)
@@ -78,6 +80,19 @@ public class StockServiceImpl implements StockService {
                 .toList();
         return new PageResponse<>(
                 items, articles.page(), articles.pageSize(), articles.totalCount(), articles.totalPages());
+    }
+
+    @Override
+    public PageResponse<StockExportRDto> getExportableStocks(PageQuery query) {
+        var sortBy = query.sortBy() == null ? "name" : query.sortBy();
+        var direction = query.sortDirection() == null ? SortDirection.ASC : query.sortDirection();
+        var stocks = getStocks(new PageQuery(query.page(), query.size(), query.search(), sortBy, direction));
+        return new PageResponse<>(
+                stocks.items().stream().map(stockMapper::toExportRDto).toList(),
+                stocks.page(),
+                stocks.pageSize(),
+                stocks.totalCount(),
+                stocks.totalPages());
     }
 
     @Override

@@ -18,6 +18,7 @@ import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.stock.domain.RestockOrder;
 import org.vvs.valimbavaka.feature.stock.domain.RestockOrderLine;
+import org.vvs.valimbavaka.feature.stock.dto.RestockOrderLineRDto;
 import org.vvs.valimbavaka.feature.stock.dto.RestockOrderRDto;
 import org.vvs.valimbavaka.feature.stock.dto.RestockOrderWDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockAlertRDto;
@@ -63,9 +64,6 @@ public class RestockOrderServiceImpl implements RestockOrderService {
     @Transactional
     public RestockOrderRDto generate(RestockOrderWDto request) {
         var alerts = alertsToOrder(request.articleIds());
-        if (alerts.isEmpty()) {
-            throw new ConflictException(NOTHING_TO_ORDER);
-        }
         var order = restockOrderRepository.save(RestockOrder.create(restockOrderRepository.nextNumber()));
         var lines = new ArrayList<RestockOrderLine>();
         for (var alert : alerts) {
@@ -80,6 +78,15 @@ public class RestockOrderServiceImpl implements RestockOrderService {
                 "Génération du bon de réapprovisionnement %s : %d article(s)"
                         .formatted(order.getReference(), saved.size()));
         return restockOrderMapper.toRDto(order, saved);
+    }
+
+    @Override
+    public List<RestockOrderLineRDto> previewLines(RestockOrderWDto request) {
+        var lines = new ArrayList<RestockOrderLineRDto>();
+        for (var alert : alertsToOrder(request.articleIds())) {
+            lines.add(restockOrderMapper.toDraftLine(lines.size() + 1, alert));
+        }
+        return lines;
     }
 
     @Override
@@ -119,8 +126,17 @@ public class RestockOrderServiceImpl implements RestockOrderService {
                 .orElseThrow(() -> new NotFoundException(NOT_FOUND + restockOrderId));
     }
 
-    /** Alerts of the moment (STK-04), restricted to the requested articles; none requested = all of them. */
+    /** Alerts to order, at least one (409 otherwise). */
     private List<StockAlertRDto> alertsToOrder(@Nullable List<UUID> articleIds) {
+        var alerts = requestedAlerts(articleIds);
+        if (alerts.isEmpty()) {
+            throw new ConflictException(NOTHING_TO_ORDER);
+        }
+        return alerts;
+    }
+
+    /** Alerts of the moment (STK-04), restricted to the requested articles; none requested = all of them. */
+    private List<StockAlertRDto> requestedAlerts(@Nullable List<UUID> articleIds) {
         var alerts = stockService.getAllAlerts();
         if (articleIds == null || articleIds.isEmpty()) {
             return alerts;
