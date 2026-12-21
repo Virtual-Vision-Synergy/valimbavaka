@@ -25,7 +25,7 @@ function shortAmount(amount: number): string {
   if (amount === 0) {
     return '0';
   }
-  return formatAriary(amount, amount >= 1_000_000 ? 'compact' : 'kilo');
+  return formatAriary(amount, Math.abs(amount) >= 1_000_000 ? 'compact' : 'kilo');
 }
 
 /**
@@ -70,10 +70,14 @@ export class RevenueChartCard {
     }));
   });
   protected readonly ticks = computed<ChartTick[]>(() => {
-    const highest = Math.max(...this.points().map((point) => point.revenue), 0);
-    const step = tickStep(highest);
-    const max = Math.ceil(highest / step) * step || step;
-    return Array.from({ length: max / step + 1 }, (_, i) => max - i * step).map((value) => ({
+    const revenues = this.points().map((point) => point.revenue);
+    const highest = Math.max(...revenues, 0);
+    // Un jour dont les avoirs dépassent les ventes descend sous 0.
+    const deepest = Math.max(...revenues.map((revenue) => -revenue), 0);
+    const step = tickStep(Math.max(highest, deepest));
+    const below = Math.ceil(deepest / step);
+    const above = Math.ceil(highest / step) || (below ? 0 : 1);
+    return Array.from({ length: above + below + 1 }, (_, i) => (above - i) * step).map((value) => ({
       value,
       label: shortAmount(value),
     }));

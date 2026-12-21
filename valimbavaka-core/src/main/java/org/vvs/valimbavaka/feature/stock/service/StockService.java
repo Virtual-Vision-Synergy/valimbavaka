@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.vvs.valimbavaka.feature.stock.dto.StockAlertRDto;
+import org.vvs.valimbavaka.feature.stock.dto.StockExportRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockValuationRDto;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
@@ -17,6 +18,9 @@ public interface StockService {
 
     /** Active articles with their quantity per location and their total; sorting and search follow the articles. */
     PageResponse<StockRDto> getStocks(PageQuery query);
+
+    /** Stock report (xlsx and PDF): the stocks of {@link #getStocks} flattened per location, by article name. */
+    PageResponse<StockExportRDto> getExportableStocks(PageQuery query);
 
     /** 404 if the article is unknown. */
     StockRDto getStock(UUID articleId);

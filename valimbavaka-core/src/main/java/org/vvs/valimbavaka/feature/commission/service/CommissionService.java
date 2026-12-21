@@ -33,6 +33,13 @@ public interface CommissionService {
             PageQuery query, @Nullable UUID sellerId, @Nullable LocalDate from, @Nullable LocalDate to);
 
     /**
+     * Rows of the export for the payroll (COM-05): same filters as {@link #getCommissions}, cancelled commissions left
+     * out, so that the amounts add up to the totals of the sellers.
+     */
+    PageResponse<CommissionRDto> getPayableCommissions(
+            PageQuery query, @Nullable UUID sellerId, @Nullable LocalDate from, @Nullable LocalDate to);
+
+    /**
      * Cancels the commission of a cancelled operation, in the caller's transaction, and traces it in the journal.
      * Nothing happens when the operation earned no commission or when it is already cancelled. A commission already
      * validated (COM-03) is cancelled too, keeps its validation date and the journal says it had been validated.

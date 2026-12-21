@@ -30,7 +30,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
+import org.vvs.valimbavaka.feature.day.domain.DayStatus;
+import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
+import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.invoice.domain.CreditNote;
+import org.vvs.valimbavaka.feature.invoice.domain.CreditNoteHeader;
 import org.vvs.valimbavaka.feature.invoice.domain.Invoice;
 import org.vvs.valimbavaka.feature.invoice.domain.InvoiceDraft;
 import org.vvs.valimbavaka.feature.invoice.domain.InvoiceLineDraft;
@@ -73,6 +77,9 @@ class CreditNoteServiceImplTest {
     @Mock
     private JournalService journalService;
 
+    @Mock
+    private BusinessDayService businessDayService;
+
     @Captor
     private ArgumentCaptor<CreditNote> saved;
 
@@ -87,6 +94,7 @@ class CreditNoteServiceImplTest {
                 invoiceService,
                 saleService,
                 journalService,
+                businessDayService,
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -109,7 +117,8 @@ class CreditNoteServiceImplTest {
         assertThat(saved.getValue().getNumber()).isEqualTo("AV-2026-0007");
         assertThat(saved.getValue().getReason()).isEqualTo("Produit défectueux");
         assertThat(saved.getValue().getIssuedAt()).isEqualTo(NOW);
-        verify(saleService).cancel(SALE_ID, "avoir AV-2026-0007 : Produit défectueux");
+        assertThat(saved.getValue().getBusinessDate()).isEqualTo(DAY);
+        verify(saleService).reverse(SALE_ID, "avoir AV-2026-0007 : Produit défectueux");
         verify(journalService)
                 .record(
                         eq(JournalAction.REVERSE),
@@ -129,7 +138,55 @@ class CreditNoteServiceImplTest {
         // Act + Assert
         assertThatThrownBy(() -> sut.issue(INVOICE_ID, "Erreur de caisse")).isInstanceOf(ConflictException.class);
         verify(creditNoteRepository, never()).nextNumber(anyInt());
-        verify(saleService, never()).cancel(any(), anyString());
+        verify(saleService, never()).reverse(any(), anyString());
+    }
+
+    @Test
+    void issue_saleOfAnEarlierYear_datesAndNumbersTheCreditNoteOnTheOpenDay() {
+        // Arrange
+        var openDay = LocalDate.of(2027, 1, 2);
+        var invoice = invoice();
+        when(invoiceRepository.findById(INVOICE_ID)).thenReturn(Optional.of(invoice));
+        when(businessDayService.findToday()).thenReturn(day(openDay, DayStatus.OPEN));
+        when(creditNoteRepository.nextNumber(2027)).thenReturn(1L);
+        when(creditNoteRepository.save(any(CreditNote.class))).thenAnswer(call -> call.getArgument(0));
+        when(saleService.getSaleById(SALE_ID)).thenReturn(sale(OperationStatus.VALIDATED));
+        when(creditNoteMapper.toRDto(any(CreditNote.class))).thenReturn(view("AV-2027-0001"));
+
+        // Act
+        sut.issue(INVOICE_ID, "Retour client");
+
+        // Assert
+        verify(creditNoteRepository).save(saved.capture());
+        assertThat(saved.getValue().getNumber()).isEqualTo("AV-2027-0001");
+        assertThat(saved.getValue().getBusinessDate()).isEqualTo(openDay);
+        assertThat(invoice.getBusinessDate()).isEqualTo(DAY);
+    }
+
+    @Test
+    void issue_noDayOpened_throwsConflictSayingToOpenTheDayAndUsesNoNumber() {
+        // Arrange
+        when(invoiceRepository.findById(INVOICE_ID)).thenReturn(Optional.of(invoice()));
+        when(businessDayService.findToday()).thenReturn(null);
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.issue(INVOICE_ID, "Retour client"))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("Ouvrez la journée pour émettre un avoir.");
+        verify(creditNoteRepository, never()).nextNumber(anyInt());
+    }
+
+    @Test
+    void issue_todayAlreadyClosed_throwsConflictPointingToTheNextDay() {
+        // Arrange
+        when(invoiceRepository.findById(INVOICE_ID)).thenReturn(Optional.of(invoice()));
+        when(businessDayService.findToday()).thenReturn(day(DAY, DayStatus.CLOSED));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.issue(INVOICE_ID, "Retour client"))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("prochaine journée");
+        verify(creditNoteRepository, never()).nextNumber(anyInt());
     }
 
     @Test
@@ -153,17 +210,17 @@ class CreditNoteServiceImplTest {
         sut.issue(INVOICE_ID, "Livraison annulée avant FAC-04");
 
         // Assert
-        verify(saleService, never()).cancel(any(), anyString());
+        verify(saleService, never()).reverse(any(), anyString());
     }
 
     @Test
-    void issue_dayOfTheSaleClosed_letsTheConflictRollBackTheCreditNote() {
+    void issue_saleCannotBeReversed_letsTheConflictRollBackTheCreditNote() {
         // Arrange
         stubNewCreditNote(invoice(), 9L);
         when(saleService.getSaleById(SALE_ID)).thenReturn(sale(OperationStatus.VALIDATED));
-        doThrow(new ConflictException("La vente ne peut plus être annulée : sa journée est clôturée."))
+        doThrow(new ConflictException("L'opération ne peut pas être contre-passée : statut REVERSED"))
                 .when(saleService)
-                .cancel(eq(SALE_ID), anyString());
+                .reverse(eq(SALE_ID), anyString());
 
         // Act + Assert
         assertThatThrownBy(() -> sut.issue(INVOICE_ID, "Retour client")).isInstanceOf(ConflictException.class);
@@ -174,6 +231,7 @@ class CreditNoteServiceImplTest {
         // Arrange
         var invoice = invoice();
         when(invoiceRepository.findBySaleId(SALE_ID)).thenReturn(Optional.of(invoice));
+        when(businessDayService.findToday()).thenReturn(day(DAY, DayStatus.OPEN));
         when(creditNoteRepository.nextNumber(2026)).thenReturn(10L);
         when(creditNoteRepository.save(any(CreditNote.class))).thenAnswer(call -> call.getArgument(0));
 
@@ -185,7 +243,7 @@ class CreditNoteServiceImplTest {
         verify(creditNoteRepository).save(saved.capture());
         assertThat(saved.getValue().getNumber()).isEqualTo("AV-2026-0010");
         assertThat(saved.getValue().getReason()).isEqualTo("Annulation de la vente VTE-0042");
-        verify(saleService, never()).cancel(any(), anyString());
+        verify(saleService, never()).reverse(any(), anyString());
     }
 
     @Test
@@ -252,12 +310,17 @@ class CreditNoteServiceImplTest {
 
     private void stubNewCreditNote(Invoice invoice, long sequence) {
         when(invoiceRepository.findById(INVOICE_ID)).thenReturn(Optional.of(invoice));
+        when(businessDayService.findToday()).thenReturn(day(DAY, DayStatus.OPEN));
         when(creditNoteRepository.nextNumber(2026)).thenReturn(sequence);
         when(creditNoteRepository.save(any(CreditNote.class))).thenAnswer(call -> call.getArgument(0));
     }
 
     private static CreditNote creditNote() {
-        return CreditNote.issue("AV-2026-0007", invoice(), "Produit défectueux", NOW);
+        return CreditNote.issue(new CreditNoteHeader("AV-2026-0007", "Produit défectueux", NOW, DAY), invoice());
+    }
+
+    private static BusinessDayRDto day(LocalDate date, DayStatus status) {
+        return new BusinessDayRDto(UUID.randomUUID(), date, status, List.of(), NOW, null);
     }
 
     private static Invoice invoice() {

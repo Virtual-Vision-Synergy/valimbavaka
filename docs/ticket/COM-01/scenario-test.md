@@ -81,9 +81,23 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 | Vendeuse : l'entrée de menu n'apparaît pas, `/commissions/rules` redirige (guard) | pas d'accès | 🧪 |
 | Mobile (≤ 640 px) : formulaire sur une colonne | lisible | 🧪 |
 
+## Compléments du 21/12/2026 (décision client)
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Date d'effet future | `effectiveFrom` = demain | 422 `VALIDATION_FAILED`, rien d'écrit | `CommissionDatedRateIT.createRule_futureDate_returns422AndTodayIsTheDefault` ; `CommissionRuleServiceImplTest.createRule_effectiveInTheFuture_isRefusedBeforeAnyWriting` | ✅ auto |
+| Deux changements le même jour | 8 %, puis 12 % et 15 % aujourd'hui | une seule période aujourd'hui, à 15 % | `CommissionDatedRateIT.updateRule_twiceTheSameDay_keepsOnePeriodWithTheLastRate` | ✅ auto |
+| Règle antidatée au journal | même taux, effet au 01/12/2026 | « …, à compter du 01/12/2026 » | `CommissionRuleServiceImplTest.updateRule_sameValuesBackdated_datesTheRuleAndSaysItInTheJournal` | ✅ auto |
+| Changement de canal | règle déplacée | l'ancien canal n'a plus de règle à partir de la date d'effet | `CommissionRuleServiceImplTest.updateRule_movedToAnotherChannel_leavesTheFirstOneFromTheEffectiveDate` | ✅ auto |
+| Périodes | bornes, remplacement, retrait, origine | voir les noms | `CommissionRateHistoryTest` (10 tests) | ✅ auto |
+| Résolution à une date | taux daté, service sans taux ce jour-là | le taux du jour gagne sur le taux actuel | `CommissionRateResolverImplTest.resolve_datedSellerRate_winsOverHerCurrentRate`, `resolve_serviceWithoutRateThatDay_ignoresItsCurrentRate` | ✅ auto |
+| Formulaire | date passée, date future | envoyée ; refusée sur place | `commission-rule-form-page.spec.ts` › should send a past effective date and refuse a future one | ✅ auto |
+| Liste | active datée, active d'origine, inactive | « 01/12… », « Depuis l'origine », « — » | `commission-rule-list-page.spec.ts` › should say since when each active rule applies its rate | ✅ auto |
+
 ## Résultat de l'exécution
 
 - Date : 2026-11-08.
 - Environnement : CI GitHub sur `feature/COM-01-regles-commission-canal` (commit `78608d2`) : `ci.yml` vert (backend `mvn verify` : 288 tests unitaires + 256 tests d'intégration, dont `CommissionRuleServiceImplTest` 12, `CommissionRateResolverImplTest` 6, `CommissionRuleSecurityIT` 14 ; frontend `ng test` : 321 tests, dont 19 pour les règles de commission et `menu.spec.ts` 4) ; `conventions.yml` vert (Spotless, Checkstyle, Prettier, ESLint, gitleaks).
 - Anomalies ouvertes : aucune à ce stade.
 - Étapes 🧪 restantes : 5.
+- Compléments du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

@@ -96,11 +96,12 @@ public class DayClosingController {
     @PostMapping("/closing/lock")
     @Operation(
             summary = "Locks the closing of today",
-            description = "Checks that every line is counted and every gap has its reason, freezes the counts, closes"
-                    + " the day and records the closing with its gaps in the journal. No body.")
+            description =
+                    "Checks that every line is counted, every gap has its reason and the expected cash is counted,"
+                            + " freezes the counts, closes the day and records the gaps in the journal. No body.")
     @ApiResponse(responseCode = "200", description = "Reconciliation of the closed day")
     @ApiResponse(responseCode = "409", description = "Today's day is not open or already closed (CONFLICT)")
-    @ApiResponse(responseCode = "422", description = "Line not counted or gap without reason (VALIDATION_FAILED)")
+    @ApiResponse(responseCode = "422", description = "Line or cash not counted, gap without reason (VALIDATION_FAILED)")
     @HasPermission("days.close")
     public DayClosingRDto lock() {
         return dayClosingLockService.lock();

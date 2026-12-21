@@ -11,7 +11,7 @@ Hypothèses prises (la description ne les tranche pas) :
 - Le recalcul ne touche que les commissions `CALCULATED`. Une `VALIDATED` est définitive (COM-03) et une `CANCELLED` ne compte plus : ni l'une ni l'autre n'est modifiée ; le résultat compte les validées laissées telles quelles.
 - Le recalcul applique les taux et règles en vigueur au jour du recalcul et relit le coût d'achat de la vente ; le chiffre d'affaires, l'opération, la vendeuse et la journée ne changent jamais.
 - Période obligatoire (`from`, `to`, incluses), un an au plus (366 jours d'écart ou plus : 422). La vendeuse est facultative : sans elle, toutes les vendeuses.
-- L'export réutilise les routes jumelles de SYS-01 sur deux listes existantes : `GET /api/v1/commissions/export` (administrateur, toutes vendeuses ou une) et `GET /api/v1/commissions/follow-up/lines/export` (relevé du mois : la vendeuse n'a que le sien, l'administrateur désigne la vendeuse). Les annulées figurent dans le fichier avec leur statut. Aucune trace de l'export au journal (SYS-01 ne l'a pas prévu).
+- L'export réutilise les routes jumelles de SYS-01 sur deux listes existantes : `GET /api/v1/commissions/exportable/export` (administrateur, toutes vendeuses ou une) et `GET /api/v1/commissions/follow-up/statement/export` (relevé du mois : la vendeuse n'a que le sien, l'administrateur désigne la vendeuse). Les annulées figurent dans le fichier avec leur statut. Aucune trace de l'export au journal (SYS-01 ne l'a pas prévu).
 
 ## Pré-requis
 
@@ -43,7 +43,7 @@ Critère : « Les actions Recalculer et Exporter confirment leur exécution. »
 | 7 | Recalcul d'une seule vendeuse | deux vendeuses passent à 8 %, `sellerId` = Miora | Miora 680 Ar, Hanta reste à 425 Ar | `CommissionRecalculationIT.recalculate_oneSellerOnly_doesNotTouchTheOthers` | ✅ auto |
 | 8 | Export Excel du relevé de la vendeuse | Miora : 2 ventes ; Hanta : 1 vente ; Miora exporte son relevé du mois | feuille « Relevé » : en-têtes (Date, Opération, Vendeuse, CA (Ar), Base (Ar), Taux (%), Commission (Ar), Statut), 2 lignes de Miora, aucune de Hanta, commission numérique 425 | `CommissionExportIT.exportStatement_seller_returnsOnlyHerCommissionsAsXlsx` | ✅ auto |
 | 8b | Export PDF du relevé | Miora exporte en PDF | 200 `application/pdf`, fichier qui commence par `%PDF-` | `CommissionExportIT.exportStatement_pdf_returnsAPdfOfHerCommissions` | ✅ auto |
-| 8c | Export de l'administrateur : toutes les vendeuses ou une | `/commissions/export` avec puis sans `sellerId` | une seule vendeuse, ou les deux vendeuses du test ; aucun identifiant dans le fichier | `CommissionExportIT.exportCommissions_adminForOneSeller_returnsHerRowsOnlyWithoutIdentifiers` ; `CommissionExportIT.exportCommissions_adminWithoutSeller_containsEverySellersCommissions` | ✅ auto |
+| 8c | Export de l'administrateur : toutes les vendeuses ou une | `/commissions/exportable/export` avec puis sans `sellerId` | une seule vendeuse, ou les deux vendeuses du test ; aucun identifiant dans le fichier | `CommissionExportIT.exportCommissions_adminForOneSeller_returnsHerRowsOnlyWithoutIdentifiers` ; `CommissionExportIT.exportCommissions_adminWithoutSeller_containsEverySellersCommissions` | ✅ auto |
 | 8d | Relevé d'une vendeuse choisie par l'administrateur | `sellerId` de Hanta | ses commissions, nom de fichier `releve-commissions.xlsx` | `CommissionExportIT.exportStatement_adminNamingASeller_returnsThatSellersCommissionsWithTheFileName` | ✅ auto |
 | 8e | Confirmation de l'export à l'écran | clic sur « Exporter mon relevé » (Excel) puis « Relevé en PDF » ; l'administrateur sur Commissions calculées : « Exporter en Excel » / « Exporter en PDF » | route `/export` ou `/export/pdf` appelée avec le mois (et la vendeuse pour l'administrateur), fichier téléchargé, notification « Fichier … généré. » | `commissions-page.spec.ts` › should download the xlsx of the month without naming any seller, then confirm it ; › should export the seller and the month chosen by the administrator, as PDF too ; `commission-list-page-actions.spec.ts` › should export the displayed month as xlsx and confirm the file ; › should export the displayed month as PDF | ✅ auto |
 | 8f | Échec d'export signalé | 403 (relevé) ou 500 (Commissions calculées) | aucun fichier, notification d'erreur (`export.forbidden`, `export.failed`), bouton de nouveau actif | `commissions-page.spec.ts` › should tell the user when the export is refused and let her try again ; `commission-list-page-actions.spec.ts` › should tell the administrator when the export fails | ✅ auto |
@@ -53,14 +53,14 @@ Critère : « Les actions Recalculer et Exporter confirment leur exécution. »
 
 | Cas | Exemple | Résultat attendu | Test | Statut |
 |---|---|---|---|---|
-| Sans jeton | `POST /commissions/recalculation`, `GET /commissions/export`, `GET /commissions/follow-up/lines/export` | 401 `UNAUTHENTICATED` | `CommissionRecalculationIT.recalculate_withoutToken_returns401` ; `CommissionExportIT.exportStatement_withoutToken_returns401` ; `CommissionExportIT.exportCommissions_sellerOrWithoutToken_returns403Or401` | ✅ auto |
+| Sans jeton | `POST /commissions/recalculation`, `GET /commissions/exportable/export`, `GET /commissions/follow-up/statement/export` | 401 `UNAUTHENTICATED` | `CommissionRecalculationIT.recalculate_withoutToken_returns401` ; `CommissionExportIT.exportStatement_withoutToken_returns401` ; `CommissionExportIT.exportCommissions_sellerOrWithoutToken_returns403Or401` | ✅ auto |
 | Mauvais rôle : recalcul | jeton vendeuse ou livreur sur `POST /commissions/recalculation` | 403 `FORBIDDEN`, rien n'est modifié (425 Ar) | `CommissionRecalculationIT.recalculate_sellerOrDeliveryDriver_returns403AndChangesNothing` | ✅ auto |
-| Mauvais rôle : export | vendeuse sur `/commissions/export` et `/export/pdf` (réservés à `commissions.read-all`) ; livreur sur le relevé | 403 `FORBIDDEN` | `CommissionExportIT.exportCommissions_sellerOrWithoutToken_returns403Or401` ; `CommissionExportIT.exportStatement_deliveryDriver_returns403` | ✅ auto |
+| Mauvais rôle : export | vendeuse sur `/commissions/exportable/export` et `/export/pdf` (réservés à `commissions.read-all`) ; livreur sur le relevé | 403 `FORBIDDEN` | `CommissionExportIT.exportCommissions_sellerOrWithoutToken_returns403Or401` ; `CommissionExportIT.exportStatement_deliveryDriver_returns403` | ✅ auto |
 | Le serveur impose la vendeuse (règle VTE-07) | la vendeuse envoie le `sellerId` d'une collègue sur le relevé | elle ne reçoit que ses lignes | `CommissionExportIT.exportStatement_sellerNamingAnotherSeller_stillGetsHerOwn` | ✅ auto |
 | Mass assignment | corps du recalcul avec `status = VALIDATED`, `amount = 1` | champs ignorés : 200, montant calculé par le serveur (680 Ar), commission toujours `CALCULATED` | `CommissionRecalculationIT.recalculate_extraFieldsInTheBody_areIgnored` | ✅ auto |
 | Période invalide ou champ absent | `from` après `to` ; période de 729 jours ; `to` absent | 422 `VALIDATION_FAILED` | `CommissionRecalculationIT.recalculate_invalidPeriodOrMissingField_returns422` ; `CommissionRecalculationServiceImplTest.recalculate_periodInverted_throwsBusinessException` ; `CommissionRecalculationServiceImplTest.recalculate_periodLongerThanAYear_throwsBusinessException` | ✅ auto |
 | Période d'exactement 365 jours d'écart | `from` + 365 jours | acceptée | `CommissionRecalculationServiceImplTest.recalculate_periodOfExactlyAYear_isAccepted` | ✅ auto |
-| Export : période inversée | `from` après `to` sur `/commissions/export` | 422 `VALIDATION_FAILED` | `CommissionExportIT.exportCommissions_periodInverted_returns422` | ✅ auto |
+| Export : période inversée | `from` après `to` sur `/commissions/exportable/export` | 422 `VALIDATION_FAILED` | `CommissionExportIT.exportCommissions_periodInverted_returns422` | ✅ auto |
 | Relevé : administrateur sans vendeuse | aucun `sellerId` | 422 `VALIDATION_FAILED` (comme COM-04) | `CommissionExportIT.exportStatement_adminWithoutSeller_returns422` | ✅ auto |
 | Ressource introuvable / conflit | sans objet : le recalcul d'une période vide répond 200 avec des compteurs à 0 (pas de 404) ; il n'y a pas de doublon possible (idempotent, pas de 409) | | | |
 
@@ -90,9 +90,23 @@ Critère : « Les actions Recalculer et Exporter confirment leur exécution. »
 | Vendeuse : vérifier l'absence du bouton « Recalculer » et l'appel direct `POST /commissions/recalculation` | bouton absent ; 403 | 🧪 |
 | Accessibilité : boutons d'action, dialogue de confirmation au clavier | libellés lus, focus visible, Échap ferme le dialogue | 🧪 |
 
+## Compléments du 21/12/2026 (décision client)
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Taux relevé aujourd'hui | 8 % jusqu'à hier, 12 % aujourd'hui, une vente chaque jour | 680 Ar gardés, 1 020 Ar ; 2e lancement : 0 modifiée | `CommissionDatedRateIT.recalculate_ruleRaisedToday_keepsTheFormerRateOnTheFormerSales` | ✅ auto |
+| Règle antidatée | 3 % à compter d'hier | vente d'hier à 255 Ar, avant-hier reste à 425 | `CommissionDatedRateIT.recalculate_backdatedRule_appliesItToTheFormerSales` | ✅ auto |
+| Désactivation | aujourd'hui | hier garde la règle, aujourd'hui prend le taux de la vendeuse | `CommissionDatedRateIT.recalculate_ruleDeactivatedToday_fallsBackToTheSellerRateFromTodayOnly` | ✅ auto |
+| Taux de la vendeuse | 5 % puis 10 % aujourd'hui (fiche) | hier 425, aujourd'hui 850 | `CommissionDatedRateIT.recalculate_sellerRateChangedToday_keepsTheFormerRateOnTheFormerSales` ; `SellerTermsChangesTest` (3 tests) | ✅ auto |
+| Commission validée | règle antidatée ensuite | jamais modifiée | `CommissionDatedRateIT.recalculate_validatedCommission_isNeverChangedByABackdatedRule` | ✅ auto |
+| Export administrateur | une validée, une annulée, une à valider | l'annulée absente, statuts en français, somme = totaux de la vendeuse | `CommissionExportIT.exportCommissions_cancelledCommission_isLeftOutAndTheAmountsMatchTheSellerTotals` | ✅ auto |
+| Relevé de la vendeuse | une annulée | absente du fichier, présente à l'écran | `CommissionExportIT.exportStatement_cancelledCommission_isLeftOutButStaysOnTheScreen` | ✅ auto |
+| Confirmation du recalcul | clic sur « Recalculer » | « Chaque vente garde le taux en vigueur à sa date » | `commission-list-page-actions.spec.ts` › should recalculate the displayed month for all sellers only after the confirmation, then say what changed | ✅ auto |
+
 ## Résultat de l'exécution
 
 - Date : 11/11/2026.
 - Environnement : CI GitHub sur la branche `feature/COM-05-recalcul-export-commissions` (commit `110e8945`) : « CI » (backend Spring Boot : 935 tests au dernier relevé détaillé, dont 8 `CommissionRecalculationServiceImplTest`, 12 `CommissionRecalculationIT`, 12 `CommissionExportIT` et 4 tests ajoutés à `CommissionTest` ; frontend Angular : 134 fichiers de test), « Convention VVS » (Spotless, Checkstyle, Prettier, ESLint, migrations) et « Qodana for JVM » : tous verts, 0 annotation Qodana.
 - Anomalies ouvertes : aucune connue.
 - Étapes 🧪 restantes : 7 (recette manuelle ci-dessus).
+- Compléments du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

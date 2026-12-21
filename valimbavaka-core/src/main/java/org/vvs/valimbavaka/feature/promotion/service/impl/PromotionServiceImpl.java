@@ -113,8 +113,7 @@ public class PromotionServiceImpl implements PromotionService {
         }
         return promotionRepository.findAutomaticActive(today()).stream()
                 .filter(promotion -> promotion.isOpenTo(salesChannelId))
-                .map(promotion -> new PromotionDiscount(
-                        promotion.getId(), promotion.getName(), PromotionPricing.discountOf(promotion, lines)))
+                .map(promotion -> discountOf(promotion, lines))
                 .filter(discount -> discount.amount().signum() > 0)
                 .reduce((best, next) -> next.amount().compareTo(best.amount()) > 0 ? next : best)
                 .orElse(PromotionDiscount.NONE);
@@ -128,13 +127,20 @@ public class PromotionServiceImpl implements PromotionService {
     @Override
     public PromotionDiscount priceBasket(UUID salesChannelId, String code, List<PromotionBasketLine> lines) {
         var promotion = requireUsable(code, salesChannelId);
-        var coded = new PromotionDiscount(
-                promotion.getId(), promotion.getName(), PromotionPricing.discountOf(promotion, lines));
+        var coded = discountOf(promotion, lines);
         if (coded.amount().signum() <= 0) {
             throw new BusinessException(CODE_WITHOUT_EFFECT);
         }
         var automatic = priceBasket(salesChannelId, lines);
         return automatic.amount().compareTo(coded.amount()) > 0 ? automatic : coded;
+    }
+
+    private static PromotionDiscount discountOf(Promotion promotion, List<PromotionBasketLine> lines) {
+        return new PromotionDiscount(
+                promotion.getId(),
+                promotion.getName(),
+                PromotionPricing.discountOf(promotion, lines),
+                PromotionPricing.sharesOf(promotion, lines));
     }
 
     @Override

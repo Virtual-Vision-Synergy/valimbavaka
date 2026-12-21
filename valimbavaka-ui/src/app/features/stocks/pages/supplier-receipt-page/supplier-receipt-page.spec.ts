@@ -23,13 +23,13 @@ function supplier(id: string, name: string, active: boolean): SupplierRDto {
   return { id, name, active } as SupplierRDto;
 }
 
-function stock(articleId: string, name: string, cost: number | null): StockRDto {
+function stock(articleId: string, name: string, cost: number | null, unit = 'PIECE'): StockRDto {
   return {
     articleId,
     code: `ART-${articleId}`,
     name,
     rangeId: null,
-    unit: 'PIECE',
+    unit,
     threshold: 40,
     cost,
     total: 0,
@@ -79,7 +79,10 @@ describe('SupplierReceiptPage', () => {
             recordReceipt,
             pendingRestockOrders: () => of([ORDER]),
             quantities: () =>
-              of([stock('soap', 'Savon noir', 3120.5), stock('oil', 'Huile de coco', null)]),
+              of([
+                stock('soap', 'Savon noir', 3120.5),
+                stock('oil', 'Huile de coco', null, 'LITER'),
+              ]),
           },
         },
       ],
@@ -156,6 +159,7 @@ describe('SupplierReceiptPage', () => {
     await open();
     const show = vi.spyOn(toast, 'show');
     await fillFreeEntry('12,5', '3000');
+    await choose('#article-0', 'oil');
 
     await submit();
 
@@ -163,11 +167,21 @@ describe('SupplierReceiptPage', () => {
       supplierId: 'ravo',
       locationId: 'warehouse-id',
       restockOrderId: null,
-      lines: [{ articleId: 'soap', quantity: 12.5, unitCost: 3000 }],
+      lines: [{ articleId: 'oil', quantity: 12.5, unitCost: 3000 }],
       note: null,
     });
     expect(show).toHaveBeenCalledWith('stocks.receipt.saved', { number: 'REC-000012' });
     expect(navigate).toHaveBeenCalledWith(['/stocks']);
+  });
+
+  it('refuse une quantité décimale pour un article compté à la pièce', async () => {
+    await open();
+    await fillFreeEntry('12,5', '3000');
+
+    await submit();
+
+    expect(recordReceipt).not.toHaveBeenCalled();
+    expect(element.querySelector('#quantity-error-0')?.textContent).toContain('Quantité entière');
   });
 
   it('refuse une quantité nulle ou un coût négatif sans rien envoyer', async () => {

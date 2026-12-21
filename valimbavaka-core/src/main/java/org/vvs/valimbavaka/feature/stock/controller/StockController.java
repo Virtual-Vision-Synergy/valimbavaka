@@ -16,12 +16,14 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.vvs.valimbavaka.feature.stock.dto.StockAlertRDto;
+import org.vvs.valimbavaka.feature.stock.dto.StockExportRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockValuationRDto;
 import org.vvs.valimbavaka.feature.stock.service.StockService;
 import org.vvs.valimbavaka.security.annotation.HasPermission;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
+import org.vvs.valimbavaka.shared.excel.annotation.ExcelExport;
 
 /** Read only: a stock is never written through the API, it results from the typed movements (STK-01). */
 @Tag(name = "Stocks")
@@ -47,6 +49,17 @@ public class StockController {
     @HasPermission("stocks.read")
     public PageResponse<StockRDto> getStocks(@Valid PageQuery query) {
         return stockService.getStocks(query);
+    }
+
+    @GetMapping("/exportable")
+    @Operation(
+            summary = "Rows of the stock report; /exportable/export downloads the xlsx, /exportable/export/pdf the PDF")
+    @ApiResponse(responseCode = "200", description = "Page of report rows")
+    @ApiResponse(responseCode = "422", description = "Invalid paging or more than 10,000 rows (VALIDATION_FAILED)")
+    @HasPermission("stocks.read")
+    @ExcelExport(target = "stocks", filename = "etat-du-stock", sheet = "Stock", title = "État du stock")
+    public PageResponse<StockExportRDto> getExportableStocks(@Valid PageQuery query) {
+        return stockService.getExportableStocks(query);
     }
 
     @GetMapping("/alerts")

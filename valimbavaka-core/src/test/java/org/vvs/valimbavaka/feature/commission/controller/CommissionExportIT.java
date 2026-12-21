@@ -17,8 +17,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 import org.apache.poi.ss.usermodel.DataFormatter;
@@ -36,6 +38,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.jayway.jsonpath.JsonPath;
 
+import org.vvs.valimbavaka.feature.sale.service.SaleService;
 import org.vvs.valimbavaka.feature.stock.controller.StockApiTestSupport;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
 import org.vvs.valimbavaka.feature.user.domain.RoleName;
@@ -54,8 +57,8 @@ import org.vvs.valimbavaka.shared.excel.web.ExcelHttpMessageConverter;
 class CommissionExportIT extends StockApiTestSupport {
 
     private static final String COMMISSIONS = "/api/v1/commissions";
-    private static final String ADMIN_EXPORT = COMMISSIONS + "/export";
-    private static final String STATEMENT = COMMISSIONS + "/follow-up/lines";
+    private static final String ADMIN_EXPORT = COMMISSIONS + "/exportable/export";
+    private static final String STATEMENT = COMMISSIONS + "/follow-up/statement";
     private static final String STATEMENT_EXPORT = STATEMENT + "/export";
     private static final String FROM = "2020-01-01";
     private static final String TO = "2099-12-31";
@@ -72,6 +75,9 @@ class CommissionExportIT extends StockApiTestSupport {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private SaleService saleService;
 
     private UUID channelId;
     private User seller;
@@ -96,6 +102,8 @@ class CommissionExportIT extends StockApiTestSupport {
                 .getStatus();
         assertThat(status).isIn(201, 409);
         endAutomaticPromotions();
+        // The list of sellers is read as one page of 100: the sellers of the other test classes would fill it.
+        jdbcTemplate.update("delete from commissions");
         channelId = UUID.randomUUID();
         var code = "IT-" + channelId.toString().substring(0, 8);
         jdbcTemplate.update("insert into sales_channels (id, code, label) values (?, ?, ?)", channelId, code, code);
@@ -125,7 +133,7 @@ class CommissionExportIT extends StockApiTestSupport {
             for (int index = 1; index <= 2; index++) {
                 assertThat(texts(sheet.getRow(index)).get(2)).isEqualTo("Miora Rakoto");
                 assertThat(sheet.getRow(index).getCell(6).getNumericCellValue()).isEqualTo(425.0);
-                assertThat(texts(sheet.getRow(index)).get(7)).isEqualTo("CALCULATED");
+                assertThat(texts(sheet.getRow(index)).get(7)).isEqualTo("À valider");
             }
         }
     }
@@ -268,6 +276,56 @@ class CommissionExportIT extends StockApiTestSupport {
     }
 
     @Test
+    void exportCommissions_cancelledCommission_isLeftOutAndTheAmountsMatchTheSellerTotals() throws Exception {
+        // Arrange : trois ventes, l'une annulée ; les commissions restantes sont validées, puis une autre vente arrive
+        var kept = createSale(seller);
+        var cancelled = createSale(seller);
+        cancelSale(cancelled);
+        validate(seller);
+        var late = createSale(seller);
+
+        // Act
+        var bytes = download(adminRequest(adminToken(), seller.getId()));
+
+        // Assert : statuts en français, sans l'annulée, somme = à valider + validé de l'écran
+        try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
+            var sheet = workbook.getSheet("Commissions");
+            var statuses = new HashMap<String, String>();
+            var sum = BigDecimal.ZERO;
+            for (int index = 1; index <= sheet.getLastRowNum(); index++) {
+                var row = sheet.getRow(index);
+                statuses.put(texts(row).get(1), texts(row).get(7));
+                sum = sum.add(BigDecimal.valueOf(row.getCell(6).getNumericCellValue()));
+            }
+            assertThat(statuses).isEqualTo(Map.of(kept, "Validée", late, "À valider"));
+            assertThat(sum).isEqualByComparingTo(sellerTotal(seller));
+        }
+        mockMvc.perform(get(COMMISSIONS)
+                        .param("sellerId", seller.getId().toString())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
+                .andExpect(jsonPath("$.totalCount").value(3));
+    }
+
+    @Test
+    void exportStatement_cancelledCommission_isLeftOutButStaysOnTheScreen() throws Exception {
+        // Arrange
+        var kept = createSale(seller);
+        cancelSale(createSale(seller));
+
+        // Act
+        var bytes = download(statementRequest(sellerToken, null));
+
+        // Assert
+        try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
+            var sheet = workbook.getSheet("Relevé");
+            assertThat(sheet.getLastRowNum()).isEqualTo(1);
+            assertThat(texts(sheet.getRow(1)).get(1)).isEqualTo(kept);
+        }
+        mockMvc.perform(get(COMMISSIONS + "/follow-up/lines").header(HttpHeaders.AUTHORIZATION, bearer(sellerToken)))
+                .andExpect(jsonPath("$.totalCount").value(2));
+    }
+
+    @Test
     void exportCommissions_sellerOrWithoutToken_returns403Or401() throws Exception {
         mockMvc.perform(get(ADMIN_EXPORT).header(HttpHeaders.AUTHORIZATION, bearer(sellerToken)))
                 .andExpect(status().isForbidden())
@@ -314,6 +372,38 @@ class CommissionExportIT extends StockApiTestSupport {
                 .andReturn()
                 .getResponse()
                 .getContentAsByteArray();
+    }
+
+    private void cancelSale(String saleNumber) {
+        var saleId = jdbcTemplate.queryForObject("select id from sales where number = ?", UUID.class, saleNumber);
+        saleService.cancel(saleId, "erreur de caisse");
+    }
+
+    private void validate(User validated) throws Exception {
+        var body = "{\"sellerId\":\"%s\",\"from\":\"%s\",\"to\":\"%s\"}".formatted(validated.getId(), FROM, TO);
+        mockMvc.perform(post(COMMISSIONS + "/validation")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk());
+    }
+
+    /** Total shown by the screen for a seller: to validate + validated. */
+    private BigDecimal sellerTotal(User shown) throws Exception {
+        var json = mockMvc.perform(get(COMMISSIONS + "/sellers")
+                        .param("from", FROM)
+                        .param("to", TO)
+                        .param("size", "100")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        var path = "$.items[?(@.sellerId == '" + shown.getId() + "')]";
+        List<Number> toValidate = JsonPath.read(json, path + ".toValidateAmount");
+        List<Number> validated = JsonPath.read(json, path + ".validatedAmount");
+        return new BigDecimal(toValidate.getFirst().toString())
+                .add(new BigDecimal(validated.getFirst().toString()));
     }
 
     private static List<String> texts(Row row) {

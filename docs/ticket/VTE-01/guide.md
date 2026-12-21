@@ -59,7 +59,7 @@ Ce ticket pose le **domaine « vente »** (`feature/sale`) : une vente est enreg
 - **Journée** : toute vente exige la journée du jour ouverte (`BusinessDayService.requireOpenDay()`, sinon 409) ; la vente garde `businessDayId` et `businessDate` → filtrer les ventes du jour sur `business_date` (VTE-07, JR-03, JR-04, RPT-*, DSH-*).
 - **Canal → emplacement** (`SaleChannels`) : l'emplacement actif portant le même code que le canal (`STORE` → Boutique, `DELIVERY` → Livraison), sinon la **Boutique** (`FACEBOOK`, `PHONE`). Ne pas recalculer : lire `sales.stock_location_id`.
 - **Vendeuse** : compte actif de rôle `SELLER` (`UserService.isActiveSeller`, sinon 422) ; l'administrateur peut saisir pour une vendeuse, la vendeuse peut choisir une collègue (caisse partagée). `seller_id` peut être `NULL` pour une vente du port (LIV-03) : les classements et rapports par vendeuse (VTE-07/08, RPT-*, DSH-*, COM-03) doivent l'afficher « Sans vendeuse » et non la perdre (jointure externe).
-- **Commission (COM-02)** : non calculée ici. COM-02 s'abonne à `SaleRecordedEvent`, relit la vente et appelle `CommissionRateResolver.resolve(sellerId, salesChannelId, null)` (`feature/commission/service/CommissionRateResolver.java`, COM-01, mergé) ; base `REVENUE` = `total`, base `MARGIN` = `total − Σ quantity × unit_cost` (coût figé, nul = ligne sans coût) ; **aucune commission si `sellerId` est `null`**.
+- **Commission (COM-02)** : non calculée ici. COM-02 s'abonne à `SaleRecordedEvent`, relit la vente et appelle `CommissionRateResolver.resolve(sellerId, salesChannelId, null, businessDate)` (`feature/commission/service/CommissionRateResolver.java`, COM-01, mergé) ; base `REVENUE` = `total`, base `MARGIN` = `total − getPurchaseCost(saleId).amount()` (coût figé ; décision client du 21/12/2026 : sans coût sur la fiche, dernière réception ; sans aucun coût, la ligne ne rapporte aucune marge) ; **aucune commission si `sellerId` est `null`**.
 - **Articles vendables** : produit fini (`FINISHED`), actif, avec un prix (sinon 422) ; 1 à 100 lignes, chaque article une fois (422).
 - **Prix figés** : `unit_price` est lu sur la fiche au moment de la vente (ou le prix convenu du port) ; `line_total = unit_price × quantity` arrondi HALF_UP à 2 décimales ; `subtotal = Σ line_total` ; `total = subtotal − discount_amount`. Une modification de prix ultérieure ne change jamais une vente.
 - **Promotions** (PRO-02, VTE-04) : `discount_amount` vaut 0 ; elles le renseigneront (et ajouteront la référence de la promotion par migration) sans toucher aux lignes. PRO-01 est mergé mais volontairement non appliqué ici (autre ticket).
@@ -145,3 +145,11 @@ this.posService.record({ salesChannelId, sellerId, paymentMethod: 'CASH', lines:
 - **Poste** : le numéro affiché avant encaissement est `nextNumber` (indicatif, format `VTE-42`) ; le vrai numéro (`VTE-0042`) est celui du toast. Le stock du catalogue n'est pas relu après chaque vente : le serveur refuse (409) si une autre caisse a vendu le dernier article. Formulaire limité à 100 vendeuses et 2 000 articles.
 - **Tests d'intégration** : `sales` référence `business_days` (FK) ; tout test qui vide `business_days` doit d'abord vider `sale_lines` et `sales` (fait dans `BusinessDayIT` et `MorningTransferIT`). `SaleIT` ouvre la journée dans son `@BeforeEach` (201 ou 409 si déjà ouverte).
 - Base `develop` (JR-01 mergé) : `develop` a été fusionné dans la branche ; migration en voie A (`2026_11_08-11`), après celles de `develop` dans `db.changelog-master.yaml`.
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+- **Quantités** : un article dont l'unité est `PIECE` n'accepte qu'une quantité entière ; `KILOGRAM` et `LITER` gardent
+  3 décimales. Règle unique : `ArticleUnit.requireValid`, appelée par la vente (`SalePolicy`), la commande à livrer
+  (`DeliveryOrderPolicy`) et la réception fournisseur (`SupplierReceiptPolicy`). Refus : 422, message qui nomme l'article.
+- Une ligne à prix convenu (commande déjà acceptée, LIV-03) n'est pas recontrôlée : une ancienne commande à 1,5 pièce reste
+  livrable.

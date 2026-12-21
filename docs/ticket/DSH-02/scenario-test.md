@@ -49,8 +49,15 @@ Critère : « Le graphique affiche une valeur par jour avec infobulle au survol.
 | « 4 semaines » de la maquette | bascule 7 jours / 4 semaines | non livré : la description ne demande que 7 jours ; le sélecteur et les chiffres de démonstration sont retirés | ⏭ hors périmètre | ⏭ hors périmètre |
 | Répartition par gamme et canal | carte voisine | reste en démonstration | ⏭ DSH-04 | ⏭ hors périmètre |
 
+## Évolution du 21/12/2026
+
+| Règle | Cas | Résultat attendu | Test auto | OK |
+|---|---|---|---|---|
+| Jour négatif | 1 000 000 puis -1 000 000 | Seconde barre sous la ligne de 0, sans `NaN` | `dashboard-overview.spec.ts` « dessine sous la ligne de zéro un jour dont les avoirs dépassent les ventes » | ✅ auto |
+
 ## Résultat de l'exécution
 
 - Date : 12/11/2026 (CI `ci.yml` backend et frontend verts, `conventions.yml` vert, Qodana for JVM vert sans annotation, commit `bdb1ea44`)
 - Environnement : CI GitHub Actions (aucune exécution locale, règle n°3 de CLAUDE.md) ; recette manuelle 🧪 à faire par Njara après le merge (survol des barres)
 - Anomalies ouvertes : aucune connue
+- Évolution du 21/12/2026 : tests écrits, non exécutés en local (règle n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256).

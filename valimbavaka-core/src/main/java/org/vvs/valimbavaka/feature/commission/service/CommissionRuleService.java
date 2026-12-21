@@ -17,7 +17,8 @@ public interface CommissionRuleService {
     CommissionRuleRDto getRuleById(UUID ruleId);
 
     /**
-     * Creates an active rule.
+     * Creates an active rule, in force from {@code effectiveFrom} (today by default): a past date replaces what was in
+     * force on the channel since then, and the recalculation (COM-05) follows. 422 on a future date.
      *
      * @throws org.vvs.valimbavaka.core.exception.ConflictException if the name is taken or the channel already has
      *         an active rule
@@ -25,11 +26,14 @@ public interface CommissionRuleService {
      */
     CommissionRuleRDto createRule(CommissionRuleWDto request);
 
-    /** Updates a rule; same checks as {@link #createRule}, plus 409 on a stale version. */
+    /**
+     * Updates a rule; same checks and effective date as {@link #createRule}, plus 409 on a stale version. An inactive
+     * rule governs nothing: its effective date is ignored.
+     */
     CommissionRuleRDto updateRule(UUID ruleId, CommissionRuleWDto request);
 
     /**
-     * Activates or deactivates a rule (idempotent: no trace if the state is already the requested one).
+     * Activates or deactivates a rule from today on (idempotent: no trace if the state is already the requested one).
      *
      * @throws org.vvs.valimbavaka.core.exception.ConflictException on activation if the channel already has an
      *         active rule

@@ -1,0 +1,36 @@
+<dialog
+  #dialog
+  class="dialog"
+  aria-labelledby="range-change-title"
+  (cancel)="$event.preventDefault(); cancelled.emit()"
+>
+  <form (submit)="$event.preventDefault(); submit()">
+    <h2 id="range-change-title">
+      {{ 'articles.rangeChange.title' | translate: { count: count() } }}
+    </h2>
+    <p class="hint">{{ 'articles.rangeChange.hint' | translate }}</p>
+    <div class="field">
+      <label for="range-change-select">{{ 'articles.rangeChange.label' | translate }}</label>
+      <select
+        #select
+        id="range-change-select"
+        class="input"
+        required
+        (change)="rangeId.set(select.value)"
+      >
+        <option value="">{{ 'articles.rangeChange.choose' | translate }}</option>
+        @for (range of ranges(); track range.id) {
+          <option [value]="range.id">{{ range.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" (click)="cancelled.emit()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button class="btn btn-primary" type="submit" [disabled]="busy() || !rangeId()">
+        {{ 'articles.rangeChange.confirm' | translate }}
+      </button>
+    </div>
+  </form>
+</dialog>

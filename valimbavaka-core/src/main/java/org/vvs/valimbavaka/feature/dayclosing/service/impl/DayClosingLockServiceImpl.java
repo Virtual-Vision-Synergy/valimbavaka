@@ -25,7 +25,7 @@ import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingService;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 
-/** Locks today's closing on the saved counts and closes the business day (JR-06). */
+/** Locks today's closing on the saved counts (stock, then cash) and closes the business day (JR-06). */
 @Service
 @Transactional(readOnly = true)
 public class DayClosingLockServiceImpl implements DayClosingLockService {
@@ -39,6 +39,7 @@ public class DayClosingLockServiceImpl implements DayClosingLockService {
     private final BusinessDayService businessDayService;
     private final DayClosingService dayClosingService;
     private final DayClosingCountRepository countRepository;
+    private final ClosingCashFreezer cashFreezer;
     private final JournalService journalService;
     private final Clock clock;
 
@@ -46,11 +47,13 @@ public class DayClosingLockServiceImpl implements DayClosingLockService {
             BusinessDayService businessDayService,
             DayClosingService dayClosingService,
             DayClosingCountRepository countRepository,
+            ClosingCashFreezer cashFreezer,
             JournalService journalService,
             Clock clock) {
         this.businessDayService = businessDayService;
         this.dayClosingService = dayClosingService;
         this.countRepository = countRepository;
+        this.cashFreezer = cashFreezer;
         this.journalService = journalService;
         this.clock = clock;
     }
@@ -63,6 +66,7 @@ public class DayClosingLockServiceImpl implements DayClosingLockService {
         var closing = dayClosingService.getClosing();
         var frozen = freeze(closing);
         countRepository.saveAll(frozen.changed());
+        cashFreezer.freeze(closing.businessDayId(), closing.businessDate());
         businessDayService.closeDay();
         journalService.record(
                 JournalAction.UPDATE, RESOURCE_TYPE, closing.businessDayId(), description(closing, frozen));

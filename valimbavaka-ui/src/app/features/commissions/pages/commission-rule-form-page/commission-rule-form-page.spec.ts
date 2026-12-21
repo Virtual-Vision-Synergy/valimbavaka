@@ -7,6 +7,7 @@ import { AuthStore } from '../../../../core/auth/auth-store';
 import { buildUser } from '../../../../core/auth/auth-testing';
 import { errorInterceptor } from '../../../../core/http/error-interceptor';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
+import { businessToday } from '../../data-access/commission-months';
 import { CommissionRuleRDto } from '../../data-access/commission-rule-models';
 import { CommissionRuleFormPage } from './commission-rule-form-page';
 
@@ -27,6 +28,7 @@ const rule: CommissionRuleRDto = {
   rate: 3.5,
   base: 'REVENUE',
   active: true,
+  effectiveFrom: '2026-11-08',
   createdAt: '2026-11-08T08:30:00Z',
   updatedAt: '2026-11-08T08:30:00Z',
   version: 2,
@@ -100,7 +102,13 @@ describe('CommissionRuleFormPage', () => {
         label.textContent?.trim(),
       );
 
-      expect(labels).toEqual(['Nom *', 'Canal de vente *', 'Taux (%) *', 'Base de calcul *']);
+      expect(labels).toEqual([
+        'Nom *',
+        'Canal de vente *',
+        'Taux (%) *',
+        'Base de calcul *',
+        "Date d'effet *",
+      ]);
       const channelOptions = Array.from(field<HTMLSelectElement>('salesChannelId').options);
       expect(channelOptions.map((option) => option.textContent?.trim())).toContain('Facebook');
       const baseOptions = Array.from(field<HTMLSelectElement>('base').options);
@@ -125,6 +133,7 @@ describe('CommissionRuleFormPage', () => {
         salesChannelId: FACEBOOK_ID,
         rate: 5.25,
         base: 'MARGIN',
+        effectiveFrom: businessToday(),
         version: null,
       });
       request.flush({ ...rule, name: 'Facebook live' });
@@ -145,6 +154,25 @@ describe('CommissionRuleFormPage', () => {
 
       httpMock.expectNone(RULES_URL);
       expect(element.querySelector('#rate-error')?.textContent).toContain('entre 0 et 100');
+    });
+
+    it('should send a past effective date and refuse a future one', async () => {
+      await type('name', 'Boutique standard');
+      await type('salesChannelId', SHOP_ID);
+      await type('rate', '3');
+      await type('effectiveFrom', '2999-01-01');
+
+      await save();
+
+      httpMock.expectNone(RULES_URL);
+      expect(element.querySelector('#effectiveFrom-error')?.textContent).toContain('futur');
+
+      await type('effectiveFrom', '2026-01-15');
+      await save();
+
+      expect(httpMock.expectOne(RULES_URL).request.body).toMatchObject({
+        effectiveFrom: '2026-01-15',
+      });
     });
 
     it('should accept a rate of exactly 100', async () => {
@@ -218,6 +246,7 @@ describe('CommissionRuleFormPage', () => {
         salesChannelId: SHOP_ID,
         rate: 4,
         base: 'REVENUE',
+        effectiveFrom: businessToday(),
         version: 2,
       });
       request.flush({ ...rule, rate: 4, version: 3 });

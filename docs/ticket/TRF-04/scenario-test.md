@@ -55,6 +55,13 @@ Endpoint en lecture seule : pas de corps (pas de mass assignment possible), pas 
 | Dates et fuseau | `createdAt` `2026-10-19T16:05:00Z` | affiché dans le fuseau du navigateur (`WhenPipe`) ; attribut `datetime` = valeur du serveur | `transfer-detail.spec.ts` (« should show the reference, status… ») | ✅ auto |
 | Hors ligne | ouverture du détail sans réseau | lecture seule, hors file d'attente : état d'erreur avec « Réessayer » | — | 🧪 |
 
+## Complément du 21/12/2026 : impression du bon
+
+| # | Quand | Résultat attendu | Test auto | OK |
+|---|---|---|---|---|
+| I1 | Clic sur « Imprimer le bon » | `window.print` ; seul le bon est imprimé, sans boutons | `transfer-detail.spec.ts` « should print the transfer alone, without its buttons » | ✅ auto |
+| I2 | Bon de plus de 40 lignes, aperçu avant impression | toutes les lignes, sur plusieurs pages | manuel | 🧪 recette |
+
 ## Tests existants
 
 - Backend : `valimbavaka-core/src/test/java/org/vvs/valimbavaka/feature/transfer/controller/TransferDetailIT.java` (8), `…/transfer/service/impl/TransferSheetTest.java` (4), `…/transfer/service/impl/TransferServiceImplTest.java` (2 ajoutés).
@@ -78,3 +85,4 @@ Endpoint en lecture seule : pas de corps (pas de mass assignment possible), pas 
 - Passages précédents : formatage Spotless de deux chaînes `stream()` ; `TransferServiceImplTest.getTransfer_existingTransfer_returnsItsSheet` en échec (le service passait par `Optional.map`, un résultat `null` du simulacre devenait un 404) ; `transfer-detail.spec.ts` « should offer to retry… » en échec : **défaut réel** du composant, qui lisait `value()` d'une ressource en erreur (exception Angular) au lieu d'afficher l'état d'erreur. Tous corrigés (`fix(transfer)`, `fix(transfers)`).
 - Anomalies ouvertes : aucune.
 - Étapes 🧪 restantes : 5 (+ 2 cas limites 🧪).
+- Complément du 21/12/2026 (I1) : test écrit, exécutés en CI le 21/12/2026 : tout est vert (PR #256) ; I2 à passer en recette.

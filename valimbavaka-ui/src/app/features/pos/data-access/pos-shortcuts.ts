@@ -33,7 +33,7 @@ function isTyping(event: KeyboardEvent): boolean {
 
 /** Vrai quand la frappe vise une fenêtre modale (recherche globale, panneau) : le poste ne réagit pas. */
 function isInDialog(event: KeyboardEvent): boolean {
-  return !!target(event)?.closest('[role="dialog"], [aria-modal="true"]');
+  return !!target(event)?.closest('dialog, [role="dialog"], [aria-modal="true"]');
 }
 
 /** Vrai quand la frappe n'est pas pour la caisse : déjà traitée, combinaison Ctrl/Alt/⌘ ou fenêtre modale. */

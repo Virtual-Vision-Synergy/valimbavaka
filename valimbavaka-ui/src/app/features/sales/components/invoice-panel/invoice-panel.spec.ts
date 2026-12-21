@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
+import { AuthStore } from '../../../../core/auth/auth-store';
+import { buildUser } from '../../../../core/auth/auth-testing';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { InvoiceDelivery } from '../../data-access/invoice-delivery';
 import { InvoiceRDto, SaleSummaryRDto } from '../../data-access/sales-models';
@@ -82,6 +84,7 @@ describe('InvoicePanel', () => {
       ],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
+    TestBed.inject(AuthStore).signIn('jeton', buildUser('ADMIN'));
     fixture = TestBed.createComponent(InvoicePanel);
     fixture.componentRef.setInput('sale', SALE);
     element = fixture.nativeElement as HTMLElement;
@@ -98,7 +101,27 @@ describe('InvoicePanel', () => {
     expect(text('#invoice-title .mono')).toBe('FAC-2026-0042');
     expect(text('.paper .ident .mono')).toBe('FAC-2026-0042');
     expect(text('.paper .lines tbody')).toContain('Savon coco');
-    expect(element.querySelector('.note')?.textContent).not.toContain('Aucune facture');
+    expect(element.querySelector('.note')?.textContent ?? '').not.toContain('Aucune facture');
+  });
+
+  it("omet la ligne NIF tant que le NIF de l'émetteur n'est pas configuré", async () => {
+    httpMock.expectOne('/api/v1/invoices/sales/vente-42').flush(INVOICE);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(text('.paper .parties')).toContain('By Valimbavaka Cosmetics');
+    expect(text('.paper')).not.toContain('NIF');
+    expect(text('.paper')).not.toContain('compléter');
+  });
+
+  it('affiche le NIF figé sur la facture quand elle en porte un', async () => {
+    httpMock
+      .expectOne('/api/v1/invoices/sales/vente-42')
+      .flush({ ...INVOICE, issuerNif: '4001234567' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(text('.paper .parties')).toContain('NIF 4001234567');
   });
 
   it("montre l'aperçu « À émettre » et son explication quand la vente n'a pas de facture", async () => {
@@ -191,6 +214,34 @@ describe('InvoicePanel', () => {
   };
 
   const lastToast = (): string => TestBed.inject(ToastService).toasts().at(-1)?.messageKey ?? '';
+
+  it("propose l'avoir à l'administrateur", async () => {
+    await loadInvoice();
+
+    expect(button('Émettre un avoir…').disabled).toBe(false);
+    expect(element.textContent).toContain('Une facture émise ne se supprime pas');
+  });
+
+  it("ne montre pas l'avoir à la vendeuse, qui garde les actions permises (invoices.credit)", async () => {
+    TestBed.inject(AuthStore).signIn('jeton', buildUser('SELLER'));
+    await loadInvoice();
+
+    expect(button('Émettre un avoir…')).toBeUndefined();
+    expect(element.textContent).not.toContain('Une facture émise ne se supprime pas');
+    expect(regenerateButton()).toBeDefined();
+    expect(button('PDF').disabled).toBe(false);
+  });
+
+  it('ne montre pas « Régénérer » sans la permission invoices.regenerate', async () => {
+    TestBed.inject(AuthStore).signIn('jeton', {
+      ...buildUser('SELLER'),
+      permissions: ['sales.read'],
+    });
+    await loadInvoice();
+
+    expect(regenerateButton()).toBeUndefined();
+    expect(button('Imprimer').disabled).toBe(false);
+  });
 
   it("imprime la facture et confirme l'impression", async () => {
     await loadInvoice();

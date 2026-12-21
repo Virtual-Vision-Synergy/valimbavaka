@@ -20,9 +20,9 @@ interface ChartBar {
 }
 
 /**
- * Courbe du chiffre d'affaires de la période (RPT-03) : une barre par jour (jour ou mois) ou par mois (année),
- * les jours sans vente valent 0. Décoratif pour les lecteurs d'écran, qui lisent le tableau de données
- * équivalent (WCAG 1.1.1) ; défilement horizontal sur mobile.
+ * Courbe du chiffre d'affaires de la période (RPT-03) : une barre par jour (jour ou mois) ou par mois (année), les
+ * jours sans vente valent 0 et un jour où les avoirs dépassent les ventes descend sous la ligne de 0. Décoratif pour
+ * les lecteurs d'écran, qui lisent le tableau de données équivalent (WCAG 1.1.1) ; défilement horizontal sur mobile.
  */
 @Component({
   selector: 'vvs-revenue-trend-chart',
@@ -63,18 +63,34 @@ export class RevenueTrendChart {
       };
     });
   });
-  protected readonly max = computed(() =>
-    niceMax(Math.max(...this.points().map((p) => p.revenue), 1)),
-  );
-  protected readonly ticks = computed(() =>
-    [0, 0.25, 0.5, 0.75, 1].map((ratio) => ({
-      ratio: ratio * 100,
-      label: ratio === 0 ? '0' : formatAriary(this.max() * ratio, 'compact'),
-    })),
-  );
+  /** Échelle : de 0 au plus haut jour, ou sous 0 quand les avoirs d'un jour dépassent ses ventes. */
+  private readonly scale = computed(() => {
+    const revenues = this.points().map((point) => point.revenue);
+    const highest = Math.max(...revenues, 0);
+    const lowest = Math.min(...revenues, 0);
+    const min = lowest < 0 ? -niceMax(-lowest) : 0;
+    return { min, max: highest > 0 || min === 0 ? niceMax(Math.max(highest, 1)) : 0 };
+  });
+  protected readonly ticks = computed(() => {
+    const { min, max } = this.scale();
+    const values =
+      min < 0 ? [min, 0, max / 2, max] : [0, 0.25, 0.5, 0.75, 1].map((ratio) => max * ratio);
+    return [...new Set(values)].map((value) => ({
+      value,
+      bottom: this.height(value - min),
+      label: value === 0 ? '0' : formatAriary(value, 'compact'),
+    }));
+  });
 
-  protected percent(value: number): number {
-    return (value / this.max()) * 100;
+  /** Hauteur d'un montant (sans son signe) en % du graphique. */
+  protected height(amount: number): number {
+    const { min, max } = this.scale();
+    return (Math.abs(amount) / (max - min)) * 100;
+  }
+
+  /** Bas de la barre en % : la ligne de 0, ou le montant lui-même s'il est négatif. */
+  protected bottom(revenue: number): number {
+    return this.height(Math.min(revenue, 0) - this.scale().min);
   }
 
   protected format(value: number): string {

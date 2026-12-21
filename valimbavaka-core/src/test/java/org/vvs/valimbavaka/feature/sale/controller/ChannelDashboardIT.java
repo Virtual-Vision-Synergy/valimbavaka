@@ -58,6 +58,7 @@ class ChannelDashboardIT extends StockApiTestSupport {
                 .getResponse()
                 .getStatus();
         assertThat(status).isIn(201, 409);
+        endAutomaticPromotions();
         var email = "vendeuse-" + UUID.randomUUID() + "@valimbavaka.mg";
         var role = roleRepository.findByName(RoleName.SELLER).orElseThrow();
         var terms = new SellerTerms(channel("STORE"), new BigDecimal("5.00"));

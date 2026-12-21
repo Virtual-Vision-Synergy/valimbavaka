@@ -1,4 +1,4 @@
-<section class="detail">
+<section class="detail print-area">
   @if (transfer.error()) {
     <vvs-list-state kind="error" (retry)="transfer.reload()" />
   } @else if (transfer.value(); as t) {
@@ -53,8 +53,8 @@
       }
     </ul>
 
-    <footer class="actions">
-      <button class="btn btn-secondary" type="button" (click)="print.emit()">
+    <footer class="actions no-print">
+      <button class="btn btn-secondary" type="button" (click)="print()">
         {{ 'transfers.print' | translate }}
       </button>
       <button class="btn btn-secondary" type="button" (click)="createReturn.emit()">

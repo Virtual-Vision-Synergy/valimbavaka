@@ -178,6 +178,7 @@ public class SaleDetailServiceImpl implements SaleDetailService {
                 ruleId,
                 ruleName,
                 commission.amount(),
-                commission.status());
+                commission.status(),
+                commission.costMissing());
     }
 }

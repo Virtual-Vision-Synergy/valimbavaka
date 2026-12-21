@@ -47,11 +47,8 @@ export function toPosContext(
     channelIds: toChannelIds(form),
     ticketNumber: form.nextNumber,
     openedAt: now.toTimeString().slice(0, 5),
-    heldTickets: 0,
     articles: toPosArticles(form, ranges, store?.stockLocationId),
     promotions: toPosPromotions(form),
-    openTicket: [],
-    openTicketReceived: 0,
   };
 }
 
@@ -123,8 +120,6 @@ function toPosArticles(
         price: article.price,
         range: range as ProductRange,
         stock: locationId ? (article.stock[locationId] ?? 0) : 0,
-        favorite: false,
-        box: false,
       },
     ];
   });

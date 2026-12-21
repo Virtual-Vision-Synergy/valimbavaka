@@ -18,8 +18,10 @@ import org.vvs.valimbavaka.feature.transfer.domain.TransferLineCommand;
 import org.vvs.valimbavaka.feature.transfer.domain.TransferOrigin;
 import org.vvs.valimbavaka.feature.transfer.dto.StockReturnWDto;
 import org.vvs.valimbavaka.feature.transfer.dto.TransferDetailRDto;
+import org.vvs.valimbavaka.feature.transfer.dto.TransferLineWDto;
 import org.vvs.valimbavaka.feature.transfer.dto.TransferRDto;
 import org.vvs.valimbavaka.feature.transfer.dto.TransferSummaryRDto;
+import org.vvs.valimbavaka.feature.transfer.dto.TransferWDto;
 import org.vvs.valimbavaka.feature.transfer.mapper.TransferMapper;
 import org.vvs.valimbavaka.feature.transfer.repository.TransferRepository;
 import org.vvs.valimbavaka.feature.transfer.service.TransferService;
@@ -69,11 +71,17 @@ public class TransferServiceImpl implements TransferService {
     @Override
     @Transactional
     public TransferRDto recordReturn(StockReturnWDto request) {
-        var lines = request.lines().stream()
-                .map(line -> new TransferLineCommand(line.articleId(), line.quantity()))
-                .toList();
+        var lines = toCommands(request.lines());
         return record(new TransferCommand(
                 TransferOrigin.RETURN, request.fromLocationId(), request.toLocationId(), lines, request.note()));
+    }
+
+    @Override
+    @Transactional
+    public TransferRDto createTransfer(TransferWDto request) {
+        var lines = toCommands(request.lines());
+        return record(new TransferCommand(
+                TransferOrigin.MANUAL, request.fromLocationId(), request.toLocationId(), lines, request.note()));
     }
 
     @Override
@@ -97,6 +105,12 @@ public class TransferServiceImpl implements TransferService {
         }
         return transferRepository.findAllByIdIn(Set.copyOf(ids)).stream()
                 .map(transferMapper::toRDto)
+                .toList();
+    }
+
+    private static List<TransferLineCommand> toCommands(List<TransferLineWDto> lines) {
+        return lines.stream()
+                .map(line -> new TransferLineCommand(line.articleId(), line.quantity()))
                 .toList();
     }
 

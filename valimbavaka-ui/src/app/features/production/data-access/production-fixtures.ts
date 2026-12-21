@@ -8,6 +8,7 @@ import {
   RecipeLineRDto,
 } from './production-models';
 
+/** Contexte de production fictif, réservé aux tests de l'écran : aucun écran ne l'affiche. */
 const MATERIALS: readonly MaterialRDto[] = [
   {
     id: 'mp-0008',

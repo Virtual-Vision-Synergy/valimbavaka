@@ -19,7 +19,7 @@ const DRAFT: PromotionDraft = {
   kind: 'PERCENT',
   value: 20,
   code: null,
-  scope: 'ZEZIKA',
+  scope: 'range-zezika',
   startsOn: '2026-11-09',
   endsOn: '2026-11-30',
   channels: ['FACEBOOK'],

@@ -277,6 +277,18 @@ class SaleIT extends StockApiTestSupport {
     }
 
     @Test
+    void createSale_halfAPiece_returns422AndRecordsNothing() throws Exception {
+        // Arrange
+        var articleId = createArticle(uniqueName());
+        move(articleId, "STORE", StockMovementType.RECEIPT, "5");
+        var before = countSales();
+
+        // Act + Assert
+        assertValidationFailed(storeSale("CASH", line(articleId, "0.5")));
+        assertThat(countSales()).isEqualTo(before);
+    }
+
+    @Test
     void createSale_missingSeller_returns422() throws Exception {
         var soap = createArticle(uniqueName());
         assertValidationFailed("{\"salesChannelId\":\"%s\",\"paymentMethod\":\"CASH\",\"lines\":[%s]}"

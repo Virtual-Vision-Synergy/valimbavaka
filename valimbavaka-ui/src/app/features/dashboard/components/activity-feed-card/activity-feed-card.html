@@ -4,34 +4,47 @@
       {{ 'dashboard.activity.title' | translate }}
       <span class="code-chip" aria-hidden="true">JR-03</span>
     </h2>
-    <span class="live">
-      <span class="pulse" aria-hidden="true"></span>
-      {{ 'dashboard.activity.live' | translate }}
-    </span>
   </header>
-  <ol class="feed">
-    @for (item of items(); track item.id) {
-      <li class="event">
-        <span class="icon" [attr.data-kind]="item.kind">
-          <svg [vvsIcon]="item.icon" [size]="18"></svg>
-        </span>
-        <div class="text">
-          <p class="what">
-            <strong>{{ item.actor }}</strong>
-            {{ 'dashboard.activity.kind.' + item.kind | translate: item.params }}
-          </p>
-          <p class="when">
-            {{ item.minutesAgo | relativeTime }}
-            @if (item.params['place']) {
-              · {{ item.params['place'] }}
-            }
-          </p>
-        </div>
-      </li>
-    }
-  </ol>
-  <a *vvsHasPermission="'journal.read'" class="link-arrow" routerLink="/journal">
-    {{ 'dashboard.activity.openJournal' | translate }}
+  @if (failed()) {
+    <vvs-list-state kind="error" (retry)="retry.emit()" />
+  } @else if (!live()) {
+    <vvs-list-state kind="loading" [rows]="4" />
+  } @else if (items().length === 0) {
+    <vvs-list-state
+      kind="empty"
+      titleKey="day.live.feed.emptyTitle"
+      messageKey="day.live.feed.emptyMessage"
+    />
+  } @else {
+    <ol class="feed">
+      @for (item of items(); track item.type + item.id) {
+        <li class="event">
+          <span class="icon" [attr.data-kind]="item.type" [attr.data-status]="item.status">
+            <svg [vvsIcon]="item.icon" [size]="18"></svg>
+          </span>
+          <div class="text">
+            <p class="what">
+              <strong>{{ 'day.live.feed.' + item.type | translate }} {{ item.reference }}</strong>
+              @if (item.amount !== null) {
+                · {{ item.amount | ariary }}
+              }
+            </p>
+            <p class="when">
+              {{ item.minutesAgo | relativeTime }}
+              @if (item.status) {
+                · {{ 'day.live.feedStatus.' + item.status | translate }}
+              }
+              @if (item.context) {
+                · {{ item.context }}
+              }
+            </p>
+          </div>
+        </li>
+      }
+    </ol>
+  }
+  <a class="link-arrow" routerLink="/day/live">
+    {{ 'dashboard.activity.openLive' | translate }}
     <svg [vvsIcon]="icons.ArrowRight" [size]="16"></svg>
   </a>
 </section>

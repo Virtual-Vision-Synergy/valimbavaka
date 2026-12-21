@@ -2,19 +2,28 @@
   <div class="plot" aria-hidden="true">
     <div class="axis">
       @for (tick of ticks(); track tick.value) {
-        <span class="tick" [style.bottom.%]="percent(tick.value)">{{ tick.label }}</span>
+        <span class="tick" [style.bottom.%]="position(tick.value)">{{ tick.label }}</span>
       }
     </div>
     <div class="area">
       <div class="grid">
         @for (tick of ticks(); track tick.value) {
-          <span class="gridline" [style.bottom.%]="percent(tick.value)"></span>
+          <span
+            class="gridline"
+            [class.zero]="tick.value === 0"
+            [style.bottom.%]="position(tick.value)"
+          ></span>
         }
       </div>
       @for (bar of bars(); track bar.label) {
         <div class="column" [class.highlight]="bar.highlight">
           <div class="bar-slot">
-            <span class="bar" [style.height.%]="percent(bar.value)">
+            <span
+              class="bar"
+              [class.negative]="bar.value < 0"
+              [style.height.%]="height(bar.value)"
+              [style.bottom.%]="bottom(bar.value)"
+            >
               <span class="value">{{ bar.display }}</span>
             </span>
           </div>

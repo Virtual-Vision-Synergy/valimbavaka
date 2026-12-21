@@ -33,6 +33,8 @@ import {
   ImportConflictMode,
 } from '../../../article/data-access/article-models';
 import { ArticleImportReport } from '../../components/article-import-report/article-import-report';
+import { ArticleSelectionBar } from '../../components/article-selection-bar/article-selection-bar';
+import { ArticleImportStore } from '../../data-access/article-import-store';
 import { ArticleService } from '../../../article/data-access/article-service';
 
 type RangeFilter = string;
@@ -63,6 +65,7 @@ const RANGE_CODES: readonly string[] = ['BOTANIKA', 'ZEZIKA', 'SOLIKA'];
     StatusBadge,
     ArticleThumb,
     ArticleImportReport,
+    ArticleSelectionBar,
   ],
   templateUrl: './article-list-page.html',
   styleUrl: './article-list-page.css',
@@ -81,7 +84,7 @@ export class ArticleListPage {
   private readonly rangeList = rxResource({
     stream: () => this.referentialService.listProductRanges(),
   });
-  private readonly rangeItems = computed(() =>
+  protected readonly rangeItems = computed(() =>
     this.rangeList.hasValue() ? this.rangeList.value() : [],
   );
   protected readonly ranges = computed<readonly ChipOption<RangeFilter>[]>(() => [
@@ -183,14 +186,26 @@ export class ArticleListPage {
   protected readonly importing = signal(false);
   protected readonly importReport = signal<ArticleImportRDto | null>(null);
 
+  constructor() {
+    // Fichier choisi depuis le formulaire « Nouvel article » : même import, même compte rendu.
+    const file = inject(ArticleImportStore).take();
+    if (file) {
+      this.startImport(file);
+    }
+  }
+
   protected chooseFile(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.item(0);
     input.value = '';
     if (file) {
-      this.importedFile = file;
-      this.runImport(file, 'SKIP', []);
+      this.startImport(file);
     }
+  }
+
+  private startImport(file: File): void {
+    this.importedFile = file;
+    this.runImport(file, 'SKIP', []);
   }
 
   /** Rejoue uniquement les lignes en conflit, en remplaçant les articles existants. */
@@ -241,7 +256,8 @@ export class ArticleListPage {
       });
   }
 
-  protected demoAction(): void {
-    this.toast.show('common.demoAction', {}, 'info');
+  protected afterRangeChange(): void {
+    this.clearSelection();
+    this.articles.reload();
   }
 }

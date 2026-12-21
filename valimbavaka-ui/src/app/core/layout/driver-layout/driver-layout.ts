@@ -3,7 +3,6 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { CircleUser, History, Route } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Icon } from '../../../shared/components/icon/icon';
-import { UnderConstruction } from '../../../shared/components/under-construction/under-construction';
 
 /**
  * Coquille mobile du livreur (LIV-02) : contenu plein écran et barre d'onglets en bas,
@@ -11,7 +10,7 @@ import { UnderConstruction } from '../../../shared/components/under-construction
  */
 @Component({
   selector: 'vvs-driver-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, Icon, UnderConstruction],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, Icon],
   templateUrl: './driver-layout.html',
   styleUrl: './driver-layout.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

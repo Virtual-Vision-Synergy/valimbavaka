@@ -289,19 +289,29 @@
           [range]="form.controls.type.value === 'FINISHED' ? previewRange() : null"
         />
       </section>
-      <section class="card">
-        <h2 class="aside-title">{{ 'articles.form.bulkTitle' | translate }}</h2>
-        <p class="aside-text">{{ 'articles.form.bulkText' | translate }}</p>
-        <div class="aside-actions">
-          <button class="btn btn-secondary btn-sm" type="button" (click)="demoAction()">
-            {{ 'articles.form.downloadTemplate' | translate }}
-          </button>
-          <button class="btn btn-secondary btn-sm" type="button" (click)="demoAction()">
-            {{ 'articles.import' | translate }}
-          </button>
-        </div>
-        <span class="code-chip" aria-hidden="true">ART-07</span>
-      </section>
+      @if (canImport()) {
+        <section class="card">
+          <h2 class="aside-title">{{ 'articles.form.bulkTitle' | translate }}</h2>
+          <p class="aside-text">{{ 'articles.form.bulkText' | translate }}</p>
+          <div class="aside-actions">
+            <button class="btn btn-secondary btn-sm" type="button" (click)="downloadTemplate()">
+              {{ 'articles.form.downloadTemplate' | translate }}
+            </button>
+            <button class="btn btn-secondary btn-sm" type="button" (click)="csvInput.click()">
+              {{ 'articles.import' | translate }}
+            </button>
+            <input
+              #csvInput
+              hidden
+              type="file"
+              accept=".csv,text/csv"
+              [attr.aria-label]="'articles.importReport.fileLabel' | translate"
+              (change)="importFile(csvInput.files?.item(0))"
+            />
+          </div>
+          <span class="code-chip" aria-hidden="true">ART-07</span>
+        </section>
+      }
       <a class="link-arrow back" routerLink="/articles">{{ 'articles.backToList' | translate }}</a>
     </aside>
   </div>

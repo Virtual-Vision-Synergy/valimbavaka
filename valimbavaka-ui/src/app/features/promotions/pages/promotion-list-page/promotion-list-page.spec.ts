@@ -64,9 +64,22 @@ describe('PromotionListPage', () => {
     httpMock
       .expectOne((req) => req.url.endsWith('/product-ranges'))
       .flush({ ...pageOf([]), items: PROMOTION_REFS.ranges });
+    httpMock
+      .expectOne('/api/v1/articles/sellable-counts')
+      .flush({ total: 7, ranges: [{ rangeId: 'range-zezika', count: 3 }] });
   });
 
   afterEach(() => httpMock.verify());
+
+  it('propose les gammes du référentiel avec le nombre de produits compté par le serveur', async () => {
+    nextList().flush(pageOf([]));
+    await settle();
+
+    const options = Array.from(element.querySelectorAll('#promo-scope option')).map((option) =>
+      option.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(options).toEqual(['Tout le catalogue (7 articles)', 'Gamme Zezika (3 articles)']);
+  });
 
   it('affiche les promotions renvoyées par le serveur avec leur statut', async () => {
     const request = nextList();

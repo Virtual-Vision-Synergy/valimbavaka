@@ -71,19 +71,32 @@ public class CommissionController {
     }
 
     @GetMapping
-    @Operation(
-            summary = "Paged list of computed commissions, filterable by seller and business days (inclusive)",
-            description = "/export (xlsx) and /export/pdf download the same rows for the payroll (COM-05).")
+    @Operation(summary = "Paged list of computed commissions, filterable by seller and business days (inclusive)")
     @ApiResponse(responseCode = "200", description = "Page of commissions")
     @ApiResponse(responseCode = "422", description = "Invalid page or period (VALIDATION_FAILED)")
     @HasPermission("commissions.read-all")
-    @ExcelExport(target = "commissions", filename = "commissions", sheet = "Commissions", title = "Commissions")
     public PageResponse<CommissionRDto> getCommissions(
             @Valid PageQuery query,
             @RequestParam(required = false) @Nullable UUID sellerId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate to) {
         return commissionService.getCommissions(query, sellerId, from, to);
+    }
+
+    @GetMapping("/exportable")
+    @Operation(
+            summary = "Rows of the payroll export: the list without the cancelled commissions",
+            description = "/exportable/export (xlsx) and /exportable/export/pdf download them (COM-05).")
+    @ApiResponse(responseCode = "200", description = "Page of commissions")
+    @ApiResponse(responseCode = "422", description = "Invalid page or period (VALIDATION_FAILED)")
+    @HasPermission("commissions.read-all")
+    @ExcelExport(target = "commissions", filename = "commissions", sheet = "Commissions", title = "Commissions")
+    public PageResponse<CommissionRDto> getPayableCommissions(
+            @Valid PageQuery query,
+            @RequestParam(required = false) @Nullable UUID sellerId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate to) {
+        return commissionService.getPayableCommissions(query, sellerId, from, to);
     }
 
     @GetMapping("/sellers")
@@ -116,18 +129,33 @@ public class CommissionController {
     @GetMapping("/follow-up/lines")
     @Operation(
             summary = "Commission of each sale of a seller for a month (base, rate, amount, status), paged",
-            description = "Same scope as the follow-up: a seller only sees her own lines. /export (xlsx) and "
-                    + "/export/pdf download her statement (COM-05); the server imposes her identifier.")
+            description = "Same scope as the follow-up: a seller only sees her own lines.")
     @ApiResponse(responseCode = "200", description = "Page of commissions, most recent business day first")
     @ApiResponse(responseCode = "404", description = "Not a seller (NOT_FOUND)")
     @ApiResponse(responseCode = "422", description = "Invalid page or administrator without sellerId")
     @HasPermission("commissions.read")
-    @ExcelExport(target = "commissions", filename = "releve-commissions", sheet = "Relevé", title = "Relevé")
     public PageResponse<CommissionRDto> getFollowUpLines(
             @Valid PageQuery query,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") @Nullable YearMonth month,
             @RequestParam(required = false) @Nullable UUID sellerId) {
         return followUpService.getLines(query, sellerId, month);
+    }
+
+    @GetMapping("/follow-up/statement")
+    @Operation(
+            summary = "Statement of a seller for a month: the lines without the cancelled commissions",
+            description = "/statement/export (xlsx) and /statement/export/pdf download it (COM-05); the server imposes "
+                    + "the identifier of a seller.")
+    @ApiResponse(responseCode = "200", description = "Page of commissions, most recent business day first")
+    @ApiResponse(responseCode = "404", description = "Not a seller (NOT_FOUND)")
+    @ApiResponse(responseCode = "422", description = "Invalid page or administrator without sellerId")
+    @HasPermission("commissions.read")
+    @ExcelExport(target = "commissions", filename = "releve-commissions", sheet = "Relevé", title = "Relevé")
+    public PageResponse<CommissionRDto> getStatement(
+            @Valid PageQuery query,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") @Nullable YearMonth month,
+            @RequestParam(required = false) @Nullable UUID sellerId) {
+        return followUpService.getStatement(query, sellerId, month);
     }
 
     @PostMapping("/validation")

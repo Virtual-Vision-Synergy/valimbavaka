@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { SubmitResult } from '../../../../core/offline/outbox-models';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
+import { HeldTicketStore } from '../../../../shared/data-access/held-ticket-store';
 import { PosCart } from '../../data-access/pos-cart';
 import { PosArticleRDto, PosContextRDto, SaleRDto } from '../../data-access/pos-models';
 import { PosService } from '../../data-access/pos-service';
@@ -18,8 +19,6 @@ const SAVON: PosArticleRDto = {
   price: 8500,
   range: 'BOTANIKA',
   stock: 10,
-  favorite: false,
-  box: false,
 };
 
 const CONTEXT: PosContextRDto = {
@@ -30,11 +29,8 @@ const CONTEXT: PosContextRDto = {
   channelIds: { SHOP: 'channel-store' },
   ticketNumber: 42,
   openedAt: '08:30',
-  heldTickets: 1,
   articles: [SAVON],
   promotions: [],
-  openTicket: [],
-  openTicketReceived: 0,
 };
 
 /** Mise en attente d'un ticket (VTE-06) : le panier est vidé, aucune vente n'est enregistrée. */
@@ -57,6 +53,7 @@ describe('PosPage - mise en attente', () => {
   beforeEach(async () => {
     record.mockReset();
     show.mockReset();
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [PosPage],
       providers: [
@@ -79,10 +76,16 @@ describe('PosPage - mise en attente', () => {
 
     expect(cart.isEmpty()).toBe(true);
     expect(record).not.toHaveBeenCalled();
-    expect(show).toHaveBeenCalledWith('pos.toast.held', { ticket: 'VTE-42' }, 'info');
+    expect(show).toHaveBeenCalledWith('pos.toast.held', {}, 'info');
+    expect(TestBed.inject(HeldTicketStore).tickets()[0]).toMatchObject({
+      channel: 'SHOP',
+      sellerId: 'seller-miora',
+      sellerName: 'Miora Rakoto',
+      lines: [{ articleId: 'art-0031', name: 'Savon noir 100 g', quantity: 1 }],
+    });
   });
 
-  it('le bouton Mettre en attente donne le même résultat que F8 et passe au numéro suivant', async () => {
+  it('le bouton Mettre en attente donne le même résultat que F8 sans consommer de numéro de vente', async () => {
     cart.add(SAVON);
     await settle();
 
@@ -91,7 +94,7 @@ describe('PosPage - mise en attente', () => {
 
     expect(cart.isEmpty()).toBe(true);
     expect(record).not.toHaveBeenCalled();
-    expect(root().textContent).toContain('VTE-43');
+    expect(root().textContent).toContain('n° prévu VTE-0042');
   });
 
   it('F8 sur un ticket vide ne change rien et prévient la caissière', async () => {

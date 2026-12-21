@@ -73,9 +73,20 @@ commander est la quantité suggérée de l'alerte. Le serveur attribue la réfé
 3. Deux administrateurs valident en même temps : deux bons de références différentes.
 4. En vendeuse : pas de bouton ; `POST /api/v1/stocks/restock-orders` répond 403.
 
+## Ajouts du 21/12/2026
+
+| Cas | Exemple | Résultat attendu | Test auto | Statut |
+|---|---|---|---|---|
+| PDF du brouillon | 1 article sous le seuil | PDF « BROUILLON », aucun bon créé | `StockExportIT.getDraftPdf_articleUnderThreshold_returnsADraftAndCreatesNoOrder`, `RestockOrderDocumentServiceImplTest.renderDraft_selectedArticles_printsTheLinesMarkedAsADraftOfTheDay`, `RestockOrderServiceImplTest.previewLines_selectedArticle_returnsItsNumberedLineAndWritesNothing` | ✅ auto |
+| Brouillon sans objet | article à son seuil | 409 | `StockExportIT.getDraftPdf_articleAtItsThreshold_returns409` | ✅ auto |
+| Droits | sans jeton ; vendeuse | 401 ; 403 | `StockExportIT.getDraftPdf_withoutTokenOrWithSellerRole_isRefused` | ✅ auto |
+| PDF d'un bon | bon généré ; id inconnu | `BR-….pdf` ; 404 | `StockExportIT.getRestockOrderPdf_generatedOrder_isNamedAfterItsReference`, `StockExportIT.getRestockOrderPdf_unknownOrder_returns404` | ✅ auto |
+| Écran | brouillon, bon généré, rien à commander | téléchargements et messages | `stock-page-export.spec.ts` (6 cas) | ✅ auto |
+
 ## Résultat de l'exécution
 
 - Date : 07/11/2026, CI GitHub (workflows `CI` et `Convention VVS`, lancés à la main sur la branche) au commit `31d19be`.
 - Back : `mvn -B -ntp verify` vert — 277 tests unitaires (dont `RestockOrderServiceImplTest` 7) et 252 tests d'intégration Testcontainers (dont `RestockOrderIT` 10 ; non-régression `StockAlertIT` 7, `SupplierLeadTimeIT` 8, `StockServiceImplAlertTest` 7) ; Spotless, Checkstyle et ArchUnit verts.
 - Front : `ng test` vert — 52 fichiers (`restock-draft.spec.ts` 2, `stock-page.spec.ts` 8, `stock-service.spec.ts` 5) ; Prettier et ESLint verts.
 - Anomalies ouvertes : aucune connue. Étapes 🧪 restantes : 4.
+- Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

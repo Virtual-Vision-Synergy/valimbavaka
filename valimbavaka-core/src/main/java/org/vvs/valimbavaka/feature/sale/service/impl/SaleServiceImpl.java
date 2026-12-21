@@ -1,6 +1,5 @@
 package org.vvs.valimbavaka.feature.sale.service.impl;
 
-import java.math.BigDecimal;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -15,6 +14,7 @@ import org.vvs.valimbavaka.feature.sale.domain.Sale;
 import org.vvs.valimbavaka.feature.sale.domain.SaleCommand;
 import org.vvs.valimbavaka.feature.sale.domain.SaleHeader;
 import org.vvs.valimbavaka.feature.sale.domain.SaleLineCommand;
+import org.vvs.valimbavaka.feature.sale.domain.SalePurchaseCost;
 import org.vvs.valimbavaka.feature.sale.dto.SaleFormRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SalePromotionRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
@@ -36,6 +36,7 @@ public class SaleServiceImpl implements SaleService {
     private final SaleLedger ledger;
     private final SaleFormAssembler formAssembler;
     private final SaleDiscounts discounts;
+    private final SaleCosts costs;
 
     SaleServiceImpl(
             SaleRepository saleRepository,
@@ -44,7 +45,8 @@ public class SaleServiceImpl implements SaleService {
             SalePolicy policy,
             SaleLedger ledger,
             SaleFormAssembler formAssembler,
-            SaleDiscounts discounts) {
+            SaleDiscounts discounts,
+            SaleCosts costs) {
         this.saleRepository = saleRepository;
         this.saleMapper = saleMapper;
         this.businessDayService = businessDayService;
@@ -52,6 +54,7 @@ public class SaleServiceImpl implements SaleService {
         this.ledger = ledger;
         this.formAssembler = formAssembler;
         this.discounts = discounts;
+        this.costs = costs;
     }
 
     @Override
@@ -66,9 +69,10 @@ public class SaleServiceImpl implements SaleService {
                 checked.channel().stockLocationId(),
                 command.sellerId(),
                 command.paymentMethod());
-        var discount = discounts.of(command, checked.lines());
+        var lines = costs.freeze(checked.lines());
+        var discount = discounts.of(command, lines);
         var number = "VTE-%04d".formatted(saleRepository.nextNumber());
-        var sale = saleRepository.save(Sale.record(number, header, checked.lines(), discount));
+        var sale = saleRepository.save(Sale.record(number, header, lines, discount));
         ledger.post(sale, checked.channel().label());
         log.info(
                 "Vente {} enregistrée ({} ligne(s))",
@@ -96,8 +100,25 @@ public class SaleServiceImpl implements SaleService {
             throw new ConflictException("La vente ne peut plus être annulée : sa journée est clôturée.");
         }
         sale.cancel();
+        return undo(sale, reason);
+    }
+
+    @Override
+    @Transactional
+    public SaleRDto reverse(UUID saleId, String reason) {
+        var sale = findSale(saleId);
+        var openDay = businessDayService.requireOpenDay();
+        if (openDay.id().equals(sale.getBusinessDayId())) {
+            sale.cancel();
+        } else {
+            sale.reverse(openDay.businessDate());
+        }
+        return undo(sale, reason);
+    }
+
+    private SaleRDto undo(Sale sale, String reason) {
         ledger.unpost(sale, reason.strip());
-        log.info("Vente {} annulée", sale.getNumber());
+        log.info("Vente {} : statut {}", sale.getNumber(), sale.getStatus());
         return saleMapper.toRDto(sale);
     }
 
@@ -107,8 +128,8 @@ public class SaleServiceImpl implements SaleService {
     }
 
     @Override
-    public BigDecimal getPurchaseCost(UUID saleId) {
-        return findSale(saleId).purchaseCost();
+    public SalePurchaseCost getPurchaseCost(UUID saleId) {
+        return costs.of(findSale(saleId));
     }
 
     private Sale findSale(UUID saleId) {

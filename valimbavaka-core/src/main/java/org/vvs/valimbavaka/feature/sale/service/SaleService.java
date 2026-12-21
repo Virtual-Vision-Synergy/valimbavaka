@@ -1,9 +1,9 @@
 package org.vvs.valimbavaka.feature.sale.service;
 
-import java.math.BigDecimal;
 import java.util.UUID;
 
 import org.vvs.valimbavaka.feature.sale.domain.SaleCommand;
+import org.vvs.valimbavaka.feature.sale.domain.SalePurchaseCost;
 import org.vvs.valimbavaka.feature.sale.dto.SaleFormRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SalePromotionRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
@@ -35,6 +35,16 @@ public interface SaleService {
      */
     SaleRDto cancel(UUID saleId, String reason);
 
+    /**
+     * Reversal of a validated sale by a credit note (FAC-04), dated the opened business day. A sale of that day is
+     * cancelled as {@link #cancel} does. A sale of an earlier day becomes {@code REVERSED} at the date of the opened
+     * day and its own day does not change: the articles come back into the location they left ({@code RETURN}
+     * movements of the opened day), the use of the promotion is given back, a {@code REVERSE} line is added to the
+     * journal and {@code SaleCancelledEvent} is published, all or nothing. 404 if the sale is unknown; 409 if it is no
+     * longer validated or if no day is opened today. Must be called in a transaction.
+     */
+    SaleRDto reverse(UUID saleId, String reason);
+
     /** Sale entered at the counter: {@link #record} with the current prices of the articles. */
     SaleRDto createSale(SaleWDto request);
 
@@ -42,10 +52,11 @@ public interface SaleService {
     SaleRDto getSaleById(UUID saleId);
 
     /**
-     * Purchase cost of the goods sold (margin of the sale, COM-02): sum of quantity × unit cost frozen on the lines, a
-     * line without cost counting zero. 404 if the sale is unknown.
+     * Purchase cost of the goods sold (margin of the sale, COM-02): sum of quantity × unit cost frozen on the lines. A
+     * line frozen without cost is resolved at each reading (article sheet, otherwise last supplier receipt), never
+     * rewritten; without any cost it brings no margin and the result is incomplete. 404 if the sale is unknown.
      */
-    BigDecimal getPurchaseCost(UUID saleId);
+    SalePurchaseCost getPurchaseCost(UUID saleId);
 
     /** Channels, active sellers and sellable articles with their stock, for the sale form. */
     SaleFormRDto getForm();

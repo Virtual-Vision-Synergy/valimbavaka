@@ -2,6 +2,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import axe from 'axe-core';
+import { vi } from 'vitest';
 import { errorInterceptor } from '../../../../core/http/error-interceptor';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { TransferDetailRDto } from '../../data-access/transfer-models';
@@ -145,6 +146,20 @@ describe('TransferDetail', () => {
     await refresh();
     await respond(sellerReturn);
     expect(element.querySelector('h2')?.textContent).toContain('RET-0015');
+  });
+
+  it('should print the transfer alone, without its buttons', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    await respond(sellerReturn);
+
+    Array.from(element.querySelectorAll('button'))
+      .find((button) => button.textContent?.includes('Imprimer le bon'))
+      ?.click();
+
+    expect(print).toHaveBeenCalledOnce();
+    expect(element.querySelector('.print-area')?.textContent).toContain('RET-0015');
+    expect(element.querySelector('.actions')?.classList).toContain('no-print');
+    print.mockRestore();
   });
 
   it('should have no detectable accessibility violation once loaded', async () => {

@@ -76,7 +76,15 @@ Même endpoint que RPT-01, aucun nouveau paramètre ni corps : `ReportIT.getRepo
 | Choisir un canal puis une gamme | La courbe se recalcule avec les mêmes filtres que la synthèse | 🧪 recette |
 | Comparer la somme des barres au CA de la synthèse | Identiques (hors filtre de gamme : voir RPT-01) | 🧪 recette |
 
+## Évolution du 21/12/2026
+
+| Règle | Cas | Résultat attendu | Test auto | OK |
+|---|---|---|---|---|
+| Avoir le lendemain | Vente le 1er, avoir le 2 | 8 500 puis -8 500 | `ReportSalesServiceImplTest.getTrend_creditNoteTheNextDay_leavesTheDayOfTheSaleAndTakesItOffItsOwnDay`, `ReportTurnoverIT.getReport_creditNoteTheNextDay_leavesTheClosedDayAndMakesTheDayOfTheReturnNegative` | ✅ auto |
+| Barre négative | 10 000 puis -10 000 | La seconde barre est sous la ligne de 0 | `reports-page.spec.ts` « should draw a day of credit notes below the zero line and keep the negative amounts » | ✅ auto |
+
 ## Résultat de l'exécution
 - Date : 2026-11-12.
 - Environnement : CI GitHub (`ci.yml`, `conventions.yml`, `qodana_code_quality.yml`) sur le commit `bdddeeab` : backend 993 tests, 0 échec (dont 24 `ReportIT`) ; frontend 139 fichiers de test verts (dont `reports-page.spec.ts` et l'accessibilité de `/reports`) ; Spotless/Checkstyle, Prettier/ESLint verts ; Qodana for JVM : 0 annotation.
 - Anomalies ouvertes : aucune connue. Étapes 🧪 restantes : 5.
+- Évolution du 21/12/2026 : tests écrits, non exécutés en local (règle n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256).

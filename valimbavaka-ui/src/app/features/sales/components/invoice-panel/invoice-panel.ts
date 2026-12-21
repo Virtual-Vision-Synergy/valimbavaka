@@ -12,6 +12,7 @@ import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { Printer } from 'lucide';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
 import { formatAriary } from '../../../../shared/pipes/ariary-pipe';
 import { Icon } from '../../../../shared/components/icon/icon';
@@ -43,12 +44,18 @@ import { INVOICE_TONES } from '../invoice-tones';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InvoicePanel {
+  private readonly authStore = inject(AuthStore);
   private readonly toast = inject(ToastService);
   private readonly invoiceService = inject(InvoiceService);
   private readonly delivery = inject(InvoiceDelivery);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** Actions proposées au rôle connecté seulement ; le serveur décide (403). */
+  protected readonly canRegenerate = computed(() =>
+    this.authStore.hasPermission('invoices.regenerate'),
+  );
+  protected readonly canCredit = computed(() => this.authStore.hasPermission('invoices.credit'));
   protected readonly icons = { Printer };
   protected readonly tones = INVOICE_TONES;
   readonly sale = input.required<SaleSummaryRDto>();
@@ -151,9 +158,5 @@ export class InvoicePanel {
     this.toast.show('sales.credit.issued', { number: creditNote.number });
     this.issued.reload();
     this.credited.emit(creditNote);
-  }
-
-  protected demoAction(): void {
-    this.toast.show('common.demoAction', {}, 'info');
   }
 }

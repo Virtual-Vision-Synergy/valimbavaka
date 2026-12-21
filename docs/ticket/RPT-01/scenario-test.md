@@ -84,8 +84,22 @@ Critère : « Le rapport se met à jour selon la période et les filtres gamme/c
 | Choisir une date future | Le sélecteur refuse les dates postérieures à aujourd'hui | 🧪 recette |
 | Connecté en vendeuse | Entrée « Rapports » absente ; `/reports` redirige | 🧪 recette |
 
+## Évolution du 21/12/2026
+
+| Règle | Cas | Résultat attendu | Test auto | OK |
+|---|---|---|---|---|
+| Avoir le jour même | Vente annulée le jour de la vente | Aucun effet sur le CA ni sur le nombre | `ReportTurnoverIT.getReport_creditNoteTheSameDay_countsTheSaleNowhere` | ✅ auto |
+| Avoir le lendemain | Vente J1 de 25 500, avoir J2 | J1 identique ; J2 : -25 500, 0 vente, panier 0 ; mois : 0, 1 vente | `ReportTurnoverIT.getReport_creditNoteTheNextDay_leavesTheClosedDayAndMakesTheDayOfTheReturnNegative` | ✅ auto |
+| CA négatif | -7 000 avec 1 vente ; -9 000 sans vente | Panier moyen 0, aucune division par zéro | `ReportSalesServiceImplTest.getSales_creditNotesExceedTheSales_isNegativeWithAZeroBasket`, `getSales_onlyACreditNote_hasAZeroBasketWithoutDividingByZero` | ✅ auto |
+| Remise globale | 10 % sur 8 500 + 17 000 | Synthèse, gammes, articles et canaux à 22 950 | `ReportTurnoverIT.getReport_globalDiscount_rangesArticlesAndChannelsAddUpToTheNetTurnover` | ✅ auto |
+| Remise sur une gamme | 3 400 sur la crème seule | Crème 13 600, savon 8 500 inchangé | `ReportTurnoverIT.getReport_discountOnOneRange_lowersOnlyThatRange` | ✅ auto |
+| Variation | Période précédente négative | Pas de pourcentage (`null`) | `ReportVariationTest.percent_previousNegative_isNull` | ✅ auto |
+| Dates à l’écran | Rapport de novembre 2026 | « Du 01/11/2026 au 30/11/2026 » | `reports-page.spec.ts` « should show the revenue, the number of sales and the basket of the current month » | ✅ auto |
+| Sous-titre | Écran `/reports` | Ne parle plus de livraisons | `reports-page.spec.ts` « should announce in its subtitle only what the page shows » | ✅ auto |
+
 ## Résultat de l'exécution
 
 - Date : 2026-11-11.
 - Environnement : CI GitHub (`ci.yml`, `conventions.yml`, `qodana_code_quality.yml`) sur le commit `70759c09` : backend 932 tests, 0 échec (dont 5 `ReportServiceImplTest`, 4 `ReportSalesServiceImplTest`, 8 `ReportPeriodTest` et 14 `ReportIT`) ; frontend 136 fichiers de test, 850 tests verts (dont `report-service.spec.ts`, `reports-page.spec.ts` et l'accessibilité de `/reports`) ; Spotless/Checkstyle, Prettier/ESLint, gitleaks verts ; Qodana for JVM : 0 annotation.
 - Anomalies ouvertes : aucune connue ; sections de comparaison, courbe, gammes et classement encore en démonstration (RPT-02 à RPT-05).
+- Évolution du 21/12/2026 : tests écrits, non exécutés en local (règle n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256).

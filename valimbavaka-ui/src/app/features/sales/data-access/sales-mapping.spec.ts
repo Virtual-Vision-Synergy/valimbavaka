@@ -149,7 +149,7 @@ describe('sales mapping', () => {
     ]);
   });
 
-  it('garde une facture sans vendeuse ni NIF telle quelle (affichés « Sans vendeuse » et « [à compléter] »)', () => {
+  it('garde une facture sans vendeuse ni NIF telle quelle (« Sans vendeuse », ligne NIF omise)', () => {
     const view = toInvoiceView({ ...INVOICE, sellerId: null, sellerName: null, issuerNif: null });
 
     expect(view.sellerName).toBeNull();

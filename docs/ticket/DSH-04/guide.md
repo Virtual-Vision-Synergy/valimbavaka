@@ -18,8 +18,8 @@ Listes de taille fixe (une entrée par gamme active et par canal), donc non pagi
 
 ### Services et ports Java réutilisables
 
-- `RevenueSplitService.getToday()` (`feature/dashboard/service`), implémenté par `RevenueSplitServiceImpl` (`RevenueSplitServiceImpl.java:51`) : gammes = une lecture de `ReportSalesService.getSales(new ReportFilter(jour, null, rangeId))` par gamme active (`byRange`, ligne 57) ; canaux = `ChannelDashboardService.getDashboard(jour, jour).channels()` (`byChannel`, ligne 79). Aucun calcul de CA propre, donc aucune règle dupliquée (ventes `VALIDATED`, `business_date`). Constructeur package-private, il ne prend que des interfaces publiques.
-- `PercentageShares.of(revenues)` (package-private, `PercentageShares.java:25`) : parts à une décimale qui totalisent exactement 100,0 (méthode du plus grand reste), toutes à 0,0 quand le total est nul.
+- `RevenueSplitService.getToday()` (`feature/dashboard/service`), implémenté par `RevenueSplitServiceImpl` (`RevenueSplitServiceImpl.java:51`) : gammes = une lecture de `ReportSalesService.getRanges(new ReportFilter(jour, null, null))` (`byRange`) ; canaux = `ChannelDashboardService.getDashboard(jour, jour).channels()` (`byChannel`, ligne 79). Aucun calcul de CA propre, donc aucune règle dupliquée (ventes `VALIDATED`, `business_date`). Constructeur package-private, il ne prend que des interfaces publiques.
+- `ReportShare.distribute(revenues)` (RPT-04) : parts à une décimale qui totalisent exactement 100,0 (méthode du plus grand reste), toutes à 0,0 quand le total est nul.
 - `RevenueSplitController` (nouveau, route `GET /api/v1/dashboard/revenue-split`) : un contrôleur à part de `DashboardController`, qui porte `GET /api/v1/dashboard/revenue-trend` (DSH-02) : les deux chemins sont distincts.
 
 ### Frontend
@@ -37,16 +37,16 @@ Listes de taille fixe (une entrée par gamme active et par canal), donc non pagi
 
 ## Règles métier à respecter par les autres tickets
 
-- Seules les ventes validées comptent, par `business_date` (règle de `ReportSalesService` et de `ChannelDashboardService`) ; les ventes annulées sortent de la répartition.
+- CA de `ReportSalesService` et de `ChannelDashboardService` : avoirs au jour du retour, ventes annulées exclues.
 - Période = le jour calendaire d'Antananarivo (`DashboardServiceImpl.BUSINESS_ZONE`), comme le reste du cockpit.
 - Parts en pourcentage à une décimale, somme exacte de 100,0 par axe ; CA nul : toutes les parts à 0,0 (jamais de division par zéro) et état vide à l'écran.
 - Droit `reports.read` comme DSH-01 : la vendeuse et le livreur n'ont pas la carte (403, aucun appel du front).
 
 ## Fichiers concernés
 
-- Backend : `feature/dashboard/controller/RevenueSplitController`, `service/RevenueSplitService`, `service/impl/RevenueSplitServiceImpl`, `service/impl/PercentageShares`, `dto/RevenueSplitRDto`, `dto/RangeShareRDto`, `dto/ChannelShareRDto`.
+- Backend : `feature/dashboard/controller/RevenueSplitController`, `service/RevenueSplitService`, `service/impl/RevenueSplitServiceImpl`, `dto/RevenueSplitRDto`, `dto/RangeShareRDto`, `dto/ChannelShareRDto`.
 - Frontend : `features/dashboard/components/revenue-split-card/*`, `data-access/revenue-split-models.ts`, `data-access/dashboard-service.ts`, `pages/dashboard-page/*`.
-- Tests : `RevenueSplitIT`, `RevenueSplitServiceImplTest`, `PercentageSharesTest`, `revenue-split.spec.ts`, `dashboard-page.spec.ts`.
+- Tests : `RevenueSplitIT`, `RevenueSplitServiceImplTest`, `revenue-split.spec.ts`, `dashboard-page.spec.ts`.
 
 ## Dépendances
 
@@ -69,13 +69,17 @@ protected readonly revenueSplit = rxResource({
 });
 ```
 
+## Décision client du 21/12/2026
+
+- Les gammes et les canaux totalisent maintenant **le même CA net** du jour : remise répartie par ligne, avoirs au jour du retour, entrée « Sans gamme » (`rangeId` et `code` nuls).
+- Les gammes se lisent en une requête (`ReportSalesService#getRanges`) ; les gammes actives sans vente suivent, à 0. Une gamme désactivée qui a vendu apparaît.
+- Un canal ou une gamme au CA négatif garde son montant, avec une part de 0,0. `ReportShare` (RPT-04) remplace `PercentageShares`, supprimé.
+
 ## Points d'attention
 
 - **Hypothèse (période)** : le jour, comme le reste du cockpit (sous-titre « aujourd'hui »). Une répartition sur le mois ou une période choisie relève des rapports (RPT-03, RPT-04).
 - **Hypothèse (droit)** : « administrateur » = `reports.read` (ADMIN seul), comme DSH-01, sans migration.
-- **Deux totaux différents** : le CA par canal est celui des ventes (après remise de la vente) ; le CA par gamme est celui des lignes d'articles de la gamme (`ReportSaleRepository.totalsByRange`, avant la remise de toute la vente). Chaque axe est relatif à son propre total ; avec une remise, la somme des gammes dépasse celle des canaux.
-- **Part des canaux recalculée** : `revenueSharePercent` de VTE-08 arrondit chaque canal seul (somme parfois 99,9 ou 100,1). La carte utilise donc `PercentageShares` sur les CA des canaux ; l'écart avec VTE-08 est de 0,1 point au plus.
-- **Gammes désactivées** : seules les gammes actives sont listées (`ReferentialService.getProductRanges`) ; le CA d'une gamme désactivée depuis n'apparaît pas, contrairement aux canaux désactivés (libellé `null`, affiché « Canal désactivé »).
-- **Coût** : 1 lecture du rapport de ventes par gamme active (3 aujourd'hui) et 1 lecture par canal (VTE-08), à chaque ouverture de l'onglet. Pas de relecture automatique.
+- **Part des canaux recalculée** : `revenueSharePercent` de VTE-08 arrondit chaque canal seul (somme parfois 99,9 ou 100,1). La carte utilise donc `ReportShare` sur les CA des canaux ; l'écart avec VTE-08 est de 0,1 point au plus.
+- **Coût** : 1 lecture des gammes et 1 lecture par canal (VTE-08), à chaque ouverture de l'onglet. Pas de relecture automatique.
 - **Maquette** : les canaux fixes `SHOP`, `FACEBOOK`, `PHONE` de la démonstration deviennent ceux du référentiel (libellé de l'API) ; la légende affiche aussi la part de chaque canal.
 - **Coexistence avec DSH-02** (mergé dans `develop`, `develop` fusionné dans cette branche) : le cockpit lit deux endpoints à part de l'agrégat, `revenue-trend` (graphique sur 7 jours) et `revenue-split` (cette répartition), chacun avec son `rxResource`, son état d'échec et son bouton de réessai. Plus aucun des champs `revenueLast7Days`, `revenueLast4Weeks`, `revenueByRange`, `revenueByChannel` ne subsiste dans les zones simulées. Pour un administrateur, la page émet donc 4 lectures (agrégat, 2 CA, alertes) ; vendeuse et livreur n'en émettent aucune des deux.

@@ -5,5 +5,5 @@ import java.util.List;
 
 import org.vvs.valimbavaka.feature.sale.dto.ChannelSalesRDto;
 
-/** Validated sales of the day (cancelled and reversed sales are not counted): turnover, count and split per channel. */
+/** Sales of the day: net turnover (credit notes of the day taken off, cancelled sales left out), count and channels. */
 public record DaySalesRDto(BigDecimal revenue, long count, List<ChannelSalesRDto> channels) {}

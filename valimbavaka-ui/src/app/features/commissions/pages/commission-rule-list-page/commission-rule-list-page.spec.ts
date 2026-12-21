@@ -22,6 +22,7 @@ const rule = (overrides: Partial<CommissionRuleRDto> = {}): CommissionRuleRDto =
   rate: 3.5,
   base: 'MARGIN',
   active: true,
+  effectiveFrom: '2026-12-01',
   createdAt: '2026-11-08T08:30:00Z',
   updatedAt: '2026-11-08T08:30:00Z',
   version: 0,
@@ -86,6 +87,26 @@ describe('CommissionRuleListPage', () => {
     expect(rows[0].textContent).toContain('ACTIVE');
     expect(rows[1].textContent).toContain('Canal inactif');
     expect(rows[1].textContent).toContain('INACTIVE');
+  });
+
+  it('should say since when each active rule applies its rate', async () => {
+    httpMock
+      .expectOne(isListRequest)
+      .flush(
+        pageOf([
+          rule(),
+          rule({ id: 'b', effectiveFrom: null }),
+          rule({ id: 'c', effectiveFrom: null, active: false }),
+        ]),
+      );
+    await fixture.whenStable();
+
+    const cells = [...element.querySelectorAll('tbody tr')].map((row) =>
+      row.querySelectorAll('td')[4].textContent?.trim(),
+    );
+    expect(cells[0]).toContain('01 déc.');
+    expect(cells[1]).toBe("Depuis l'origine");
+    expect(cells[2]).toBe('—');
   });
 
   it('should show the empty state when no rule exists', async () => {

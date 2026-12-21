@@ -1,25 +1,33 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
   inject,
   linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { tap } from 'rxjs';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, of, tap } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { errorMessage } from '../../../../core/http/problem-detail';
 import { SubmitResult } from '../../../../core/offline/outbox-models';
 import { ListState } from '../../../../shared/components/list-state/list-state';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
+import { HeldTicket, HeldTicketStore } from '../../../../shared/data-access/held-ticket-store';
 import { formatAriary } from '../../../../shared/pipes/ariary-pipe';
 import { PosCatalog } from '../../components/pos-catalog/pos-catalog';
+import { PosHeldDialog } from '../../components/pos-held-dialog/pos-held-dialog';
 import { PosTicket } from '../../components/pos-ticket/pos-ticket';
+import { resumableLines, toHeldTicket } from '../../data-access/held-ticket';
 import { PosCart } from '../../data-access/pos-cart';
 import { toPosPromotion, toSaleWDto, withPromoCode } from '../../data-access/pos-mapping';
-import { PosArticleRDto, SaleRDto } from '../../data-access/pos-models';
+import { PosArticleRDto, PosContextRDto, SaleRDto } from '../../data-access/pos-models';
 import { PosService } from '../../data-access/pos-service';
 import { ShortcutAction, shortcutAction } from '../../data-access/pos-shortcuts';
 
@@ -29,7 +37,7 @@ import { ShortcutAction, shortcutAction } from '../../data-access/pos-shortcuts'
  */
 @Component({
   selector: 'vvs-pos-page',
-  imports: [TranslatePipe, PageHeader, ListState, PosCatalog, PosTicket],
+  imports: [TranslatePipe, PageHeader, ListState, PosCatalog, PosHeldDialog, PosTicket],
   providers: [PosCart],
   templateUrl: './pos-page.html',
   styleUrl: './pos-page.css',
@@ -39,26 +47,38 @@ import { ShortcutAction, shortcutAction } from '../../data-access/pos-shortcuts'
 export class PosPage {
   private readonly posService = inject(PosService);
   private readonly toast = inject(ToastService);
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
+  /** Tickets en attente de ce poste (VTE-06), partagés avec la clôture du jour. */
+  protected readonly held = inject(HeldTicketStore);
   protected readonly cart = inject(PosCart);
   private readonly catalog = viewChild(PosCatalog);
+  private readonly heldButton = viewChild<ElementRef<HTMLButtonElement>>('heldButton');
 
   protected readonly context = rxResource({
     stream: () =>
       this.posService.context().pipe(
         tap((ctx) => {
-          this.cart.start(ctx.articles, ctx.promotions, ctx.openTicket, ctx.openTicketReceived);
+          this.cart.start(ctx.articles, ctx.promotions, [], 0);
           this.cart.seller.set(ctx.defaultSellerId);
         }),
       ),
   });
-  protected readonly ticketNumber = linkedSignal(() => this.context.value()?.ticketNumber ?? 0);
-  protected readonly heldCount = linkedSignal(() => this.context.value()?.heldTickets ?? 0);
+  /** `value()` lève une exception tant que la ressource est en erreur : toujours passer par `hasValue()`. */
+  protected readonly loaded = computed(() =>
+    this.context.hasValue() ? this.context.value() : undefined,
+  );
+  /** Numéro que prendrait la prochaine vente ; mettre un ticket en attente ne le consomme pas. */
+  protected readonly ticketNumber = linkedSignal(() => this.loaded()?.ticketNumber ?? 0);
+  protected readonly heldOpen = signal(false);
+  /** Vrai pendant la relecture du catalogue qui précède une reprise. */
+  protected readonly resuming = signal(false);
   /** Vrai pendant l'envoi : un second F12 n'enregistre pas la vente deux fois. */
   protected readonly submitting = signal(false);
 
   protected onKeydown(event: KeyboardEvent): void {
     const action = shortcutAction(event);
-    if (!action || !this.context.value()) {
+    if (!action || !this.loaded() || this.heldOpen()) {
       return;
     }
     event.preventDefault();
@@ -72,8 +92,8 @@ export class PosPage {
   /** Enregistre la vente (VTE-01) : canal, vendeuse, règlement et lignes ; le serveur fixe prix et numéro. */
   protected checkout(): void {
     const sellerId = this.cart.seller();
-    const channelId = this.context.value()?.channelIds[this.cart.channel()];
-    if (this.submitting()) {
+    const channelId = this.loaded()?.channelIds[this.cart.channel()];
+    if (this.submitting() || this.resuming()) {
       return;
     }
     if (!sellerId || !channelId || !this.cart.canCheckout()) {
@@ -100,21 +120,46 @@ export class PosPage {
   }
 
   /**
-   * Met le ticket en attente (VTE-06) : aucune vente n'est enregistrée, le panier est vidé et le
-   * numéro suivant est proposé. Refusé pendant l'envoi d'un encaissement (le panier part avec la vente).
+   * Met le ticket en attente sur ce poste (VTE-06) : aucune vente n'est enregistrée et le panier est vidé.
+   * Refusé pendant l'envoi d'un encaissement (le panier part avec la vente).
    */
   protected hold(): void {
-    if (this.submitting()) {
+    if (this.submitting() || this.resuming()) {
       return;
     }
     if (this.cart.isEmpty()) {
       this.toast.show('pos.toast.holdEmpty', {}, 'warning');
       return;
     }
-    this.toast.show('pos.toast.held', { ticket: `VTE-${this.ticketNumber()}` }, 'info');
-    this.heldCount.update((count) => count + 1);
-    this.ticketNumber.update((number) => number + 1);
-    this.cart.clear();
+    this.store();
+  }
+
+  protected closeHeld(): void {
+    this.heldOpen.set(false);
+    afterNextRender(() => this.heldButton()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  /**
+   * Reprend un ticket (VTE-06) avec le catalogue relu ; sans réseau, celui déjà affiché. Le panier en cours est
+   * d'abord mis en attente à son tour : aucune ligne n'est perdue.
+   */
+  protected resume(ticket: HeldTicket): void {
+    const current = this.loaded();
+    if (!current || this.submitting() || this.resuming()) {
+      return;
+    }
+    this.resuming.set(true);
+    this.posService
+      .context()
+      .pipe(
+        catchError(() => of(current)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((ctx) => {
+        this.resuming.set(false);
+        this.context.set(ctx);
+        this.restore(ticket, ctx);
+      });
   }
 
   /** Ouvre la saisie du code promo (F6) ; un code déjà retenu est d'abord retiré par la vendeuse. */
@@ -128,7 +173,7 @@ export class PosPage {
    */
   protected applyPromoCode(typed: string): void {
     const code = typed.trim().toUpperCase();
-    const channelIds = this.context.value()?.channelIds;
+    const channelIds = this.loaded()?.channelIds;
     const channelId = channelIds?.[this.cart.channel()];
     if (!code || !channelIds || !channelId) {
       return;
@@ -148,8 +193,45 @@ export class PosPage {
     });
   }
 
-  protected demoAction(): void {
-    this.toast.show('common.demoAction', {}, 'info');
+  /** Range le panier en cours parmi les tickets en attente, puis le vide. */
+  private store(): void {
+    const sellers = this.loaded()?.sellers ?? [];
+    const saved = this.held.hold(toHeldTicket(this.cart, sellers, new Date()));
+    this.toast.show(
+      saved ? 'pos.toast.held' : 'pos.toast.heldMemoryOnly',
+      {},
+      saved ? 'info' : 'warning',
+    );
+    this.cart.clear();
+  }
+
+  /** Sans aucune ligne disponible, le ticket reste en attente et le panier en cours n'est pas touché. */
+  private restore(ticket: HeldTicket, ctx: PosContextRDto): void {
+    const { lines, missing } = resumableLines(ticket, ctx);
+    const names = missing.join(', ');
+    if (!lines.length) {
+      this.toast.show('pos.toast.resumeImpossible', { names }, 'warning');
+      return;
+    }
+    if (!this.cart.isEmpty()) {
+      this.store();
+    }
+    this.cart.clear();
+    this.cart.start(ctx.articles, ctx.promotions, lines, 0);
+    this.cart.channel.set(ticket.channel);
+    this.cart.payment.set(ticket.payment);
+    const known = ctx.sellers.some((seller) => seller.id === ticket.sellerId);
+    this.cart.seller.set(known ? ticket.sellerId : null);
+    this.held.remove(ticket.id);
+    this.closeHeld();
+    this.toast.show(
+      missing.length ? 'pos.toast.resumedPartly' : 'pos.toast.resumed',
+      { names },
+      missing.length ? 'warning' : 'info',
+    );
+    if (ticket.promoCode) {
+      this.applyPromoCode(ticket.promoCode);
+    }
   }
 
   private run(action: ShortcutAction): void {

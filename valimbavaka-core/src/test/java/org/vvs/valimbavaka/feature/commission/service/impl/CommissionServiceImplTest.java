@@ -34,6 +34,7 @@ import org.vvs.valimbavaka.feature.commission.domain.CommissionSource;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionSourceType;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionStatus;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionTerms;
+import org.vvs.valimbavaka.feature.commission.domain.PurchaseCost;
 import org.vvs.valimbavaka.feature.commission.dto.ApplicableCommissionRDto;
 import org.vvs.valimbavaka.feature.commission.mapper.CommissionMapper;
 import org.vvs.valimbavaka.feature.commission.repository.CommissionRepository;
@@ -85,7 +86,7 @@ class CommissionServiceImplTest {
                 .thenReturn(Optional.empty());
         when(userService.isActiveSeller(SELLER_ID)).thenReturn(true);
         when(userService.getUserById(SELLER_ID)).thenReturn(seller());
-        when(rateResolver.resolve(SELLER_ID, CHANNEL_ID, null))
+        when(rateResolver.resolve(SELLER_ID, CHANNEL_ID, null, LocalDate.of(2026, 11, 8)))
                 .thenReturn(new ApplicableCommissionRDto(
                         new BigDecimal("4.00"), CommissionBase.REVENUE, CommissionRateSource.SALES_CHANNEL, RULE_ID));
         when(commissionRepository.save(any(Commission.class)))
@@ -205,6 +206,19 @@ class CommissionServiceImplTest {
         assertThat(to.getValue()).isAfter(LocalDate.of(2100, 1, 1));
     }
 
+    @Test
+    void getPayableCommissions_fromAfterTo_throwsBusinessException() {
+        // Arrange
+        var query = new PageQuery(1, 20, null, null, null);
+        var from = LocalDate.of(2026, 11, 30);
+        var to = LocalDate.of(2026, 11, 1);
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.getPayableCommissions(query, null, from, to))
+                .isInstanceOf(BusinessException.class);
+        verifyNoInteractions(commissionRepository);
+    }
+
     private static CommissionSource sale() {
         return new CommissionSource(
                 CommissionSourceType.SALE,
@@ -215,7 +229,7 @@ class CommissionServiceImplTest {
                 null,
                 LocalDate.of(2026, 11, 8),
                 new BigDecimal("25500.00"),
-                new BigDecimal("9361.50"));
+                new PurchaseCost(new BigDecimal("9361.50"), false));
     }
 
     private static CommissionTerms terms() {

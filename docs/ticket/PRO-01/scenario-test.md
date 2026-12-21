@@ -86,6 +86,14 @@ Classes de test :
 | R4 | Couper le réseau (DevTools hors ligne), programmer une promotion, rétablir le réseau | toast « Saisie enregistrée hors connexion », puis synchronisation ; promotion visible dans le journal | 🧪 |
 | R5 | Vendeuse : ouvrir Promotions et tenter de programmer | la page s'ouvre ; l'envoi est refusé (403) | 🧪 |
 
+## Ajouts du 21/12/2026
+
+| Cas | Exemple | Résultat attendu | Test auto | Statut |
+|---|---|---|---|---|
+| Nombres réels | 1 produit fini et 1 matière première de plus | total +1 | `ArticleRangeIT.getSellableCounts_afterOneMoreProductAndOneRawMaterial_countsOnlyTheProduct`, `ArticleRangeServiceImplTest.getSellableCounts_productsWithAndWithoutRange_countsAllInTheTotal` | ✅ auto |
+| Choix du périmètre | 7 produits, dont 3 Zezika | « Tout le catalogue (7 articles) », « Gamme Zezika (3 articles) » | `promotion-list-page.spec.ts` « propose les gammes du référentiel… », `promotion-request.spec.ts` › `toScopes` | ✅ auto |
+| Canaux | Boutique et Téléphone cochés | les deux identifiants sont envoyés | `promotion-request.spec.ts` « cible la gamme choisie et traduit les canaux… » | ✅ auto |
+
 ## Résultat de l'exécution
 
 - Date : 07/11/2026, CI GitHub sur `feature/PRO-01-creation-promotion` (commit 965dc7f) : tous les contrôles verts (Spotless, Checkstyle, Spring Boot, Angular, Prettier/ESLint, gitleaks, CodeQL, Qodana).
@@ -98,3 +106,4 @@ Classes de test :
   2. (faible) Bornes `value` ≤ 0 et 101 cibles vérifiées par lecture de `PromotionWDto` seulement.
   3. (faible) Concurrence sur le code : couverte par l'index unique, pas par un test.
 - Étapes 🧪 restantes : 5.
+- Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

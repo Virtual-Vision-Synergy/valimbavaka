@@ -93,9 +93,16 @@ this.promotionService.create(draft, refs).subscribe((result) => result.queued ||
 
 ## Points d'attention
 
-- **Liste encore en démonstration** : `context()` renvoie la liste de `promotion-fixtures.ts` ; PRO-04 ajoute `GET /api/v1/promotions` paginé et remplace les fixtures. Les nombres d'articles affichés dans le choix du périmètre viennent aussi du catalogue de démonstration. La route garde `underConstruction`.
 - **Formulaire inchangé** : il ne propose que « tout le catalogue » ou **une** gamme (pas la sélection d'articles ni de plusieurs gammes, ni la description) alors que l'API accepte `RANGES` multiples et `ARTICLES` : à ajouter dans l'écran par PRO-04 ou ART-06.
 - **Canaux** : l'interface connaît `SHOP` / `FACEBOOK` / `PHONE`, le référentiel `BOUTIQUE` / `FACEBOOK` / `TELEPHONE` / `LIVRAISON` ; la correspondance est dans `CHANNEL_CODES` (`promotion-request.ts`). `LIVRAISON` n'est pas proposé à l'écran.
 - **Pas de modification ni d'annulation** de promotion dans PRO-01 (aucun endpoint `PUT`/`PATCH`) ; pas de suppression (JNL-02). À prévoir par PRO-04 si besoin (désactivation).
 - **Plafond atteint** : le statut ne tient pas compte de `usageLimit` ; un statut « épuisée » éventuel relève de PRO-03.
 - **Hypothèses non validées par le PO** (voir PR) : code unique sur toutes les promotions (même terminées), `BUY_X` = « N achetés, 1 offert », `AMOUNT` appliqué une fois au panier, pas de cumul, fin ≥ aujourd'hui.
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+- **Périmètre du formulaire** : gammes du référentiel et nombre de produits finis actifs lu par
+  `GET /api/v1/articles/sellable-counts` (`articles.read` ; `{ total, ranges: [{ rangeId, count }] }`, une gamme vide est
+  absente). Sans réponse, le formulaire reste utilisable, sans nombre. `promotion-fixtures.ts` est supprimé.
+- **Correction** : les canaux Boutique et Téléphone n'étaient pas envoyés (codes `BOUTIQUE` / `TELEPHONE` au lieu de `STORE` /
+  `PHONE`). Les promotions créées avant sur l'écran ne visent donc que Facebook : **à vérifier en staging**.

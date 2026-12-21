@@ -12,7 +12,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
 import org.vvs.valimbavaka.feature.sale.domain.Sale;
-import org.vvs.valimbavaka.shared.operation.OperationStatus;
 
 /**
  * Read side of the sales (VTE-07): the list is paged on the ids, then the page is read with its lines in one query
@@ -40,13 +39,20 @@ public interface SaleQueryRepository extends Repository<Sale, UUID> {
     @Query("select distinct s from Sale s left join fetch s.lines where s.id in :ids")
     List<Sale> findWithLinesByIdIn(Collection<UUID> ids);
 
-    /** Turnover and count per channel of the sales with the given status over the business days {@code [from, to]}. */
+    /**
+     * Net turnover and number of sales per channel over the business days {@code [from, to]}: the sales of these days,
+     * minus those reversed within the period, whatever their own day; a credit note takes no sale off the count.
+     */
     @Query("""
             select new org.vvs.valimbavaka.feature.sale.repository.ChannelSalesTotal(
-                s.salesChannelId, sum(s.total), count(s))
+                s.salesChannelId,
+                sum(case when s.businessDate between :from and :to then s.total else 0bd end)
+                    - sum(case when s.reversedOn between :from and :to then s.total else 0bd end),
+                count(case when s.businessDate between :from and :to then s.id end))
             from Sale s
-            where s.businessDate between :from and :to and s.status = :status
+            where s.status <> org.vvs.valimbavaka.shared.operation.OperationStatus.CANCELLED
+              and (s.businessDate between :from and :to or s.reversedOn between :from and :to)
             group by s.salesChannelId
             """)
-    List<ChannelSalesTotal> totalsByChannel(LocalDate from, LocalDate to, OperationStatus status);
+    List<ChannelSalesTotal> totalsByChannel(LocalDate from, LocalDate to);
 }

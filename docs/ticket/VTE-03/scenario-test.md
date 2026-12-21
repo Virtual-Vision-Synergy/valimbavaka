@@ -61,9 +61,16 @@ l'encaissement ; le raccourci n'ajoute aucun droit, il appelle la même méthode
 | R3 | `Ctrl` + `-` pendant la vente | le navigateur dézoome, le ticket ne bouge pas | 🧪 |
 | R4 | Clavier AZERTY / pavé numérique : touches `+` et `-` du pavé | ajoutent / retirent comme au clavier principal | 🧪 |
 
+## Ajouts du 21/12/2026
+
+| Cas | Exemple | Résultat attendu | Test auto | Statut |
+|---|---|---|---|---|
+| Fenêtre `<dialog>` | `F8` dans la liste des tickets en attente | rien ne se passe | `pos-shortcuts.spec.ts` « ne réagit pas dans une fenêtre <dialog> native… », `pos-page-resume.spec.ts` « F8 dans la liste ouverte ne met rien en attente » | ✅ auto |
+
 ## Résultat de l'exécution
 
 - Date : 2026-11-11, commit `e8749d7` de `feature/VTE-03-raccourcis-clavier-caisse`
 - Environnement : CI GitHub Actions — `ci.yml` vert (Frontend dont `pos-shortcuts.spec.ts` 13 tests et `pos-page.spec.ts` 9 ; Backend inchangé), `conventions.yml` vert, Qodana for JVM vert sans annotation
 - Recette manuelle 🧪 : 4 étapes, à passer par Njara après le merge.
 - Anomalies ouvertes : aucune connue.
+- Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

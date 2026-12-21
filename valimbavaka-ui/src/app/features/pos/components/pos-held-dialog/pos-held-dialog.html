@@ -1,0 +1,71 @@
+<dialog
+  #dialog
+  class="dialog"
+  aria-labelledby="held-title"
+  (cancel)="$event.preventDefault(); closed.emit()"
+>
+  <header class="head">
+    <h2 id="held-title">{{ 'pos.heldTickets.title' | translate }}</h2>
+    <button class="btn btn-ghost btn-sm" type="button" (click)="closed.emit()">
+      {{ 'common.close' | translate }}
+    </button>
+  </header>
+  <p class="hint">{{ 'pos.heldTickets.hint' | translate }}</p>
+
+  @if (rows().length) {
+    <ul class="tickets">
+      @for (row of rows(); track row.ticket.id) {
+        <li class="ticket">
+          <div>
+            <p class="who">
+              <time [attr.datetime]="row.ticket.heldAt">{{ row.time }}</time>
+              ·
+              {{ row.ticket.sellerName ?? ('pos.heldTickets.noSeller' | translate) }}
+            </p>
+            <p class="what">
+              {{ 'pos.heldTickets.items' | translate: { count: row.items } }} ·
+              <strong class="num">{{ row.total | ariary }}</strong>
+              @if (row.ticket.promoCode; as code) {
+                <span>{{ 'pos.heldTickets.promoCode' | translate: { code } }}</span>
+              }
+            </p>
+            <p class="names">{{ row.names }}</p>
+          </div>
+          <div class="row-actions">
+            <button
+              class="btn btn-ghost btn-sm"
+              type="button"
+              [disabled]="busy()"
+              [attr.aria-label]="'pos.heldTickets.removeOne' | translate: { time: row.time }"
+              (click)="toRemove.set(row.ticket)"
+            >
+              {{ 'pos.heldTickets.remove' | translate }}
+            </button>
+            <button
+              class="btn btn-primary btn-sm"
+              type="button"
+              [disabled]="busy()"
+              [attr.aria-label]="'pos.heldTickets.resumeOne' | translate: { time: row.time }"
+              (click)="resumed.emit(row.ticket)"
+            >
+              {{ 'pos.heldTickets.resume' | translate }}
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="empty">{{ 'pos.heldTickets.empty' | translate }}</p>
+  }
+</dialog>
+
+@if (toRemove(); as ticket) {
+  <vvs-confirm-dialog
+    [heading]="'pos.heldTickets.confirmTitle' | translate"
+    [message]="'pos.heldTickets.confirmMessage' | translate"
+    [confirmLabel]="'pos.heldTickets.remove' | translate"
+    [danger]="true"
+    (confirmed)="confirmRemoval(ticket)"
+    (cancelled)="endRemoval()"
+  />
+}

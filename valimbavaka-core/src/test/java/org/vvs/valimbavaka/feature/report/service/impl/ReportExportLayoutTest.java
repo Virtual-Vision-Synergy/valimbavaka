@@ -91,6 +91,7 @@ class ReportExportLayoutTest {
         assertThat(lines)
                 .contains("Chiffre d'affaires : 12 500,50 Ar (précédent : 10 000,00 Ar, +25,0 %)")
                 .contains("Nombre de ventes : 5 (précédent : 4, n/d)")
+                .doesNotContain("Rapport : Rapport mensuel")
                 .contains("Panier moyen : 2 500,10 Ar (précédent : 2 500,00 Ar, -1,5 %)");
     }
 
@@ -102,7 +103,7 @@ class ReportExportLayoutTest {
         // Assert
         assertThat(rows)
                 .extracting(ReportPdfRowRDto::section)
-                .containsExactly("Évolution", "Évolution", "Gamme", "Classement");
+                .containsExactly("CA par jour", "CA par jour", "CA par gamme", "Meilleures ventes");
         assertThat(rows.get(0).label()).isEqualTo("01/11/2026");
         assertThat(rows.get(2).label()).isEqualTo("Soins (SOINS)");
         assertThat(rows.get(2).share()).isEqualByComparingTo("100.0");
@@ -118,6 +119,32 @@ class ReportExportLayoutTest {
 
         // Assert
         assertThat(rows.get(0).label()).isEqualTo("11/2026");
+        assertThat(rows.get(0).section()).isEqualTo("CA par mois");
+    }
+
+    @Test
+    void pdfRows_articlesWithoutRange_haveNoCodeInTheirLabel() {
+        // Arrange
+        var month = report(ReportGranularity.MONTH, "2026-11-01", "2026-11-30");
+        var none = new ReportRangeRDto(null, null, "Sans gamme", new BigDecimal("-500.00"), new BigDecimal("0.0"));
+        var report = new ReportRDto(
+                month.granularity(),
+                month.from(),
+                month.to(),
+                null,
+                null,
+                month.sales(),
+                month.comparison(),
+                List.of(),
+                new ReportRangesRDto(new BigDecimal("-500.00"), List.of(none)),
+                month.ranking());
+
+        // Act
+        var row = sut.pdfRows(report).getFirst();
+
+        // Assert
+        assertThat(row.label()).isEqualTo("Sans gamme");
+        assertThat(row.revenue()).isEqualByComparingTo("-500");
     }
 
     private static ReportRDto report(ReportGranularity granularity, String from, String to) {

@@ -50,8 +50,17 @@ Critère : « Chaque gamme/canal affiche sa valeur et sa proportion relative. »
 | Hors ligne | lecture seule, jamais mise en file | état d'erreur avec « Réessayer » dans la carte | `dashboard-page.spec.ts` (test d'échec ci-dessus) | ✅ auto |
 | Gamme dont l'article n'a pas de gamme | article sans gamme (non vendable) | non compté dans les gammes ; les canaux gardent la vente | 🔍 code (`ReportSaleRepository.totalsByRange` joint sur `a.rangeId`) | 🔍 code |
 
+## Évolution du 21/12/2026
+
+| Règle | Cas | Résultat attendu | Test auto | OK |
+|---|---|---|---|---|
+| Sans gamme | Seul un article sans gamme a vendu | « Sans gamme » d’abord, gammes actives à 0 ensuite | `RevenueSplitServiceImplTest.getToday_articlesWithoutRange_areKeptAndTheIdleRangesFollowAtZero` | ✅ auto |
+| Canal négatif | 10 000 et -4 000 | Parts 100,0 et 0,0 | `RevenueSplitServiceImplTest.getToday_channelInTheRed_hasAZeroShareAndTheOthersAddUpToOneHundred` | ✅ auto |
+| Parts | Cas de `PercentageSharesTest` (supprimé) | Couverts par le calcul commun | `ReportShareTest` | ✅ auto |
+
 ## Résultat de l'exécution
 
 - Date : 12/11/2026 (CI `ci.yml` backend et frontend verts, `conventions.yml` vert, Qodana for JVM vert sans annotation, commit `d0d0e093`)
 - Environnement : CI GitHub Actions (aucune exécution locale, règle n°3 de CLAUDE.md) ; recette manuelle 🧪 à faire par Njara après le merge (carte de l'onglet « Analyse » avec des ventes sur plusieurs gammes et canaux)
 - Anomalies ouvertes : aucune connue
+- Évolution du 21/12/2026 : tests écrits, non exécutés en local (règle n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256).

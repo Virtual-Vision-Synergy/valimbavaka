@@ -84,7 +84,7 @@ class DeliveryOrderIT extends DeliveryApiTestSupport {
         var articleId = createArticle(uniqueName());
 
         // Act
-        var orderId = createdOrderId(adminToken(), body(driverId, tomorrow(), line(articleId, "1.5")));
+        var orderId = createdOrderId(adminToken(), body(driverId, tomorrow(), line(articleId, "2")));
 
         // Assert
         var description = jdbcTemplate.queryForObject(
@@ -94,7 +94,7 @@ class DeliveryOrderIT extends DeliveryApiTestSupport {
                 orderId);
         assertThat(description)
                 .startsWith("Création de la commande à livrer LIV-")
-                .contains("1 article(s), 12750.00 Ar")
+                .contains("1 article(s), 17000.00 Ar")
                 .contains("(arrêt 1)");
     }
 

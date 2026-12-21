@@ -1,11 +1,17 @@
 package org.vvs.valimbavaka.feature.commission.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -18,9 +24,7 @@ import org.springframework.beans.factory.ObjectProvider;
 
 import org.vvs.valimbavaka.feature.commission.domain.CommissionBase;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionRateSource;
-import org.vvs.valimbavaka.feature.commission.domain.CommissionRule;
-import org.vvs.valimbavaka.feature.commission.domain.CommissionRuleDetails;
-import org.vvs.valimbavaka.feature.commission.repository.CommissionRuleRepository;
+import org.vvs.valimbavaka.feature.commission.domain.CommissionRateTerms;
 import org.vvs.valimbavaka.feature.commission.service.SalonServiceCommissionRates;
 import org.vvs.valimbavaka.feature.user.domain.RoleName;
 import org.vvs.valimbavaka.feature.user.dto.RoleRDto;
@@ -34,9 +38,11 @@ class CommissionRateResolverImplTest {
     private static final UUID SELLER_ID = UUID.randomUUID();
     private static final UUID SHOP_ID = UUID.randomUUID();
     private static final UUID SERVICE_ID = UUID.randomUUID();
+    private static final UUID RULE_ID = UUID.randomUUID();
+    private static final LocalDate DAY = LocalDate.of(2026, 12, 1);
 
     @Mock
-    private CommissionRuleRepository ruleRepository;
+    private CommissionRateHistory rateHistory;
 
     @Mock
     private UserService userService;
@@ -51,7 +57,7 @@ class CommissionRateResolverImplTest {
 
     @BeforeEach
     void setUp() {
-        sut = new CommissionRateResolverImpl(ruleRepository, userService, salonServiceRatesProvider);
+        sut = new CommissionRateResolverImpl(rateHistory, userService, salonServiceRatesProvider);
     }
 
     @Test
@@ -61,24 +67,25 @@ class CommissionRateResolverImplTest {
         when(salonServiceRates.findRate(SERVICE_ID)).thenReturn(Optional.of(new BigDecimal("10.00")));
 
         // Act
-        var result = sut.resolve(SELLER_ID, SHOP_ID, SERVICE_ID);
+        var result = sut.resolve(SELLER_ID, SHOP_ID, SERVICE_ID, DAY);
 
         // Assert
         assertThat(result.rate()).isEqualByComparingTo("10.00");
         assertThat(result.source()).isEqualTo(CommissionRateSource.SALON_SERVICE);
         assertThat(result.base()).isEqualTo(CommissionBase.REVENUE);
         assertThat(result.ruleId()).isNull();
-        verifyNoInteractions(ruleRepository, userService);
+        verify(rateHistory, never()).inForce(eq(CommissionRateSource.SALES_CHANNEL), any(), any());
+        verifyNoInteractions(userService);
     }
 
     @Test
     void resolve_salonServiceWithoutProvider_fallsBackToChannelRule() {
         // Arrange
         when(salonServiceRatesProvider.getIfAvailable()).thenReturn(null);
-        when(ruleRepository.findBySalesChannelIdAndActiveTrue(SHOP_ID)).thenReturn(Optional.of(shopRule()));
+        givenInForce(CommissionRateSource.SALES_CHANNEL, SHOP_ID, shopRule());
 
         // Act
-        var result = sut.resolve(SELLER_ID, SHOP_ID, SERVICE_ID);
+        var result = sut.resolve(SELLER_ID, SHOP_ID, SERVICE_ID, DAY);
 
         // Assert
         assertThat(result.rate()).isEqualByComparingTo("3.00");
@@ -91,10 +98,10 @@ class CommissionRateResolverImplTest {
         // Arrange
         when(salonServiceRatesProvider.getIfAvailable()).thenReturn(salonServiceRates);
         when(salonServiceRates.findRate(SERVICE_ID)).thenReturn(Optional.empty());
-        when(ruleRepository.findBySalesChannelIdAndActiveTrue(SHOP_ID)).thenReturn(Optional.of(shopRule()));
+        givenInForce(CommissionRateSource.SALES_CHANNEL, SHOP_ID, shopRule());
 
         // Act
-        var result = sut.resolve(SELLER_ID, SHOP_ID, SERVICE_ID);
+        var result = sut.resolve(SELLER_ID, SHOP_ID, SERVICE_ID, DAY);
 
         // Assert
         assertThat(result.source()).isEqualTo(CommissionRateSource.SALES_CHANNEL);
@@ -103,10 +110,10 @@ class CommissionRateResolverImplTest {
     @Test
     void resolve_activeChannelRule_winsOverSellerRateWithTheRuleBase() {
         // Arrange
-        when(ruleRepository.findBySalesChannelIdAndActiveTrue(SHOP_ID)).thenReturn(Optional.of(shopRule()));
+        givenInForce(CommissionRateSource.SALES_CHANNEL, SHOP_ID, shopRule());
 
         // Act
-        var result = sut.resolve(SELLER_ID, SHOP_ID, null);
+        var result = sut.resolve(SELLER_ID, SHOP_ID, null, DAY);
 
         // Assert
         assertThat(result.rate()).isEqualByComparingTo("3.00");
@@ -118,11 +125,11 @@ class CommissionRateResolverImplTest {
     @Test
     void resolve_noChannelRule_returnsSellerRate() {
         // Arrange
-        when(ruleRepository.findBySalesChannelIdAndActiveTrue(SHOP_ID)).thenReturn(Optional.empty());
+        givenInForce(CommissionRateSource.SALES_CHANNEL, SHOP_ID, CommissionRateTerms.NO_RATE);
         when(userService.getUserById(SELLER_ID)).thenReturn(user(new BigDecimal("5.00")));
 
         // Act
-        var result = sut.resolve(SELLER_ID, SHOP_ID, null);
+        var result = sut.resolve(SELLER_ID, SHOP_ID, null, DAY);
 
         // Assert
         assertThat(result.rate()).isEqualByComparingTo("5.00");
@@ -134,20 +141,51 @@ class CommissionRateResolverImplTest {
     @Test
     void resolve_noLevelGivesARate_returnsZeroWithSourceNone() {
         // Arrange
-        when(ruleRepository.findBySalesChannelIdAndActiveTrue(SHOP_ID)).thenReturn(Optional.empty());
+        givenInForce(CommissionRateSource.SALES_CHANNEL, SHOP_ID, CommissionRateTerms.NO_RATE);
         when(userService.getUserById(SELLER_ID)).thenReturn(user(null));
 
         // Act
-        var result = sut.resolve(SELLER_ID, SHOP_ID, null);
+        var result = sut.resolve(SELLER_ID, SHOP_ID, null, DAY);
 
         // Assert
         assertThat(result.rate()).isEqualByComparingTo("0");
         assertThat(result.source()).isEqualTo(CommissionRateSource.NONE);
     }
 
-    private static CommissionRule shopRule() {
-        return CommissionRule.create(
-                new CommissionRuleDetails("Boutique marge", SHOP_ID, new BigDecimal("3"), CommissionBase.MARGIN));
+    @Test
+    void resolve_datedSellerRate_winsOverHerCurrentRate() {
+        // Arrange : 5 % ce jour-là, quel que soit le taux actuel de la fiche
+        givenInForce(CommissionRateSource.SELLER, SELLER_ID, CommissionRateTerms.onRevenue(new BigDecimal("5")));
+
+        // Act
+        var result = sut.resolve(SELLER_ID, SHOP_ID, null, DAY);
+
+        // Assert
+        assertThat(result.rate()).isEqualByComparingTo("5.00");
+        assertThat(result.source()).isEqualTo(CommissionRateSource.SELLER);
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void resolve_serviceWithoutRateThatDay_ignoresItsCurrentRate() {
+        // Arrange : le service n'avait pas de taux ce jour-là, il en a un aujourd'hui
+        givenInForce(CommissionRateSource.SALON_SERVICE, SERVICE_ID, CommissionRateTerms.NO_RATE);
+        givenInForce(CommissionRateSource.SALES_CHANNEL, SHOP_ID, shopRule());
+
+        // Act
+        var result = sut.resolve(SELLER_ID, SHOP_ID, SERVICE_ID, DAY);
+
+        // Assert
+        assertThat(result.source()).isEqualTo(CommissionRateSource.SALES_CHANNEL);
+        verifyNoInteractions(salonServiceRatesProvider);
+    }
+
+    private void givenInForce(CommissionRateSource origin, UUID targetId, CommissionRateTerms terms) {
+        lenient().when(rateHistory.inForce(origin, targetId, DAY)).thenReturn(Optional.of(terms));
+    }
+
+    private static CommissionRateTerms shopRule() {
+        return new CommissionRateTerms(new BigDecimal("3.00"), CommissionBase.MARGIN, RULE_ID);
     }
 
     private static UserRDto user(BigDecimal commissionRate) {

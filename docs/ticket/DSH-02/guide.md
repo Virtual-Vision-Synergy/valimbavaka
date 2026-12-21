@@ -36,9 +36,13 @@ Série de taille fixe (7), donc non paginée. Un jour sans vente est un point à
 
 ## Règles métier à respecter par les autres tickets
 
-- Seules les ventes validées comptent (règle de `ReportSalesService`) ; les ventes annulées sortent du graphique.
+- CA de `ReportSalesService` : avoirs au jour du retour, ventes annulées exclues.
 - Jour = jour calendaire d'Antananarivo (`DashboardServiceImpl.BUSINESS_ZONE`).
 - Droit `reports.read` comme DSH-01 : la vendeuse et le livreur n'ont pas le graphique (403, aucun appel du front).
+
+## Décision client du 21/12/2026
+
+- Chaque jour suit la règle du CA de [RPT-01](../RPT-01/guide.md) : un avoir compte au jour du retour, un jour peut être négatif. Sa barre descend sous la ligne de 0, en rouge (`vvs-bar-chart` accepte des graduations négatives).
 
 ## Points d'attention
 
@@ -47,4 +51,3 @@ Série de taille fixe (7), donc non paginée. Un jour sans vente est un point à
 - **Coût** : 7 lectures du rapport de ventes par ouverture de l'onglet. Quand la série du CA par jour de RPT-03 (un `group by` dans `feature/report`) sera dans `develop`, `RevenueTrendServiceImpl` pourra la lire en une seule requête ; le contrat de l'endpoint ne change pas.
 - **Montants courts** : axe et valeurs en « M » dès un million, en « k » en dessous ; la valeur exacte est dans l'infobulle.
 - **Accessibilité** : la zone graphique reste décorative (`aria-hidden`) ; les lecteurs d'écran lisent le tableau équivalent de `vvs-bar-chart`. L'infobulle apparaît au survol de la souris seulement : l'équivalent clavier est ce tableau.
-- **DSH-04** (répartition par gamme et canal) reste en démonstration.

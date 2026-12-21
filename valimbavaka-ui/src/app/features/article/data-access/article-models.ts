@@ -57,6 +57,26 @@ export interface ArticleExportQuery {
   rangeId?: string;
   supplierId?: string;
   active?: boolean;
+  /** Export d'une sélection (100 au plus) : remplace les autres critères. */
+  ids?: readonly string[];
+}
+
+/** Miroir de ArticleRangeChangeWDto : 1 à 100 produits finis changent de gamme, tous ou aucun (ART-05). */
+export interface ArticleRangeChangeWDto {
+  articleIds: readonly string[];
+  rangeId: string;
+}
+
+/** Miroir de ArticleRangeChangeRDto : `unchanged` étaient déjà dans la gamme. */
+export interface ArticleRangeChangeRDto {
+  updated: number;
+  unchanged: number;
+}
+
+/** Miroir de SellableArticleCountRDto : produits finis actifs, au total et par gamme (PRO-01). */
+export interface SellableArticleCountRDto {
+  total: number;
+  ranges: readonly { rangeId: string; count: number }[];
 }
 
 /** Filtres de GET /api/v1/articles : pagination et critères. */

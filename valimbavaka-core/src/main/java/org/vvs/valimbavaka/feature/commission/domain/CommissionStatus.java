@@ -6,7 +6,18 @@ package org.vvs.valimbavaka.feature.commission.domain;
  * {@code CANCELLED} and keeps its validation date, so that the payout can be corrected.
  */
 public enum CommissionStatus {
-    CALCULATED,
-    VALIDATED,
-    CANCELLED
+    CALCULATED("À valider"),
+    VALIDATED("Validée"),
+    CANCELLED("Annulée");
+
+    private final String label;
+
+    CommissionStatus(String label) {
+        this.label = label;
+    }
+
+    /** French label printed in the exported files (COM-05). */
+    public String label() {
+        return label;
+    }
 }

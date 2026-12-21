@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -25,7 +26,6 @@ import org.vvs.valimbavaka.feature.sale.repository.ChannelSalesTotal;
 import org.vvs.valimbavaka.feature.sale.repository.SaleQueryRepository;
 import org.vvs.valimbavaka.feature.sale.service.ChannelDashboardService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
-import org.vvs.valimbavaka.shared.operation.OperationStatus;
 
 @Service
 @Transactional(readOnly = true)
@@ -56,40 +56,49 @@ public class ChannelDashboardServiceImpl implements ChannelDashboardService {
         if (first.isAfter(last)) {
             throw new BusinessException("La date de début doit précéder la date de fin.");
         }
-        var totals = saleQueryRepository.totalsByChannel(first, last, OperationStatus.VALIDATED).stream()
+        var totals = saleQueryRepository.totalsByChannel(first, last).stream()
                 .collect(Collectors.toMap(ChannelSalesTotal::salesChannelId, Function.identity()));
         var totalRevenue =
                 totals.values().stream().map(ChannelSalesTotal::revenue).reduce(BigDecimal.ZERO, BigDecimal::add);
         var totalCount = totals.values().stream()
                 .mapToLong(ChannelSalesTotal::salesCount)
                 .sum();
-        return new ChannelDashboardRDto(first, last, totalRevenue, totalCount, channels(totals, totalRevenue));
+        return new ChannelDashboardRDto(first, last, totalRevenue, totalCount, channels(totals));
     }
 
     /** Active channels (at zero when they sold nothing) and the channels deactivated since that did sell. */
-    private List<ChannelSalesRDto> channels(Map<UUID, ChannelSalesTotal> totals, BigDecimal totalRevenue) {
+    private List<ChannelSalesRDto> channels(Map<UUID, ChannelSalesTotal> totals) {
+        var shareBase = shareBase(totals.values());
         var labels = referentialService.getSalesChannels(ALL_CHANNELS).items().stream()
                 .collect(Collectors.toMap(SalesChannelRDto::id, SalesChannelRDto::label));
         var ids = new LinkedHashSet<>(labels.keySet());
         ids.addAll(totals.keySet());
         return ids.stream()
-                .map(id -> toRDto(id, labels.get(id), totals.get(id), totalRevenue))
+                .map(id -> toRDto(id, labels.get(id), totals.get(id), shareBase))
                 .sorted(BEST_REVENUE_FIRST)
                 .toList();
     }
 
     private static ChannelSalesRDto toRDto(
-            UUID id, @Nullable String label, @Nullable ChannelSalesTotal total, BigDecimal totalRevenue) {
+            UUID id, @Nullable String label, @Nullable ChannelSalesTotal total, BigDecimal shareBase) {
         var revenue = total == null ? BigDecimal.ZERO : total.revenue();
         var count = total == null ? 0L : total.salesCount();
-        return new ChannelSalesRDto(id, label, revenue, count, share(revenue, totalRevenue));
+        return new ChannelSalesRDto(id, label, revenue, count, share(revenue, shareBase));
     }
 
-    /** Share of the total turnover in percent, one decimal; 0 when the total is zero. */
-    private static BigDecimal share(BigDecimal revenue, BigDecimal totalRevenue) {
-        if (totalRevenue.signum() == 0) {
+    /** Turnover of the channels that are not in the red: without them, no share can exceed 100 %. */
+    private static BigDecimal shareBase(Collection<ChannelSalesTotal> totals) {
+        return totals.stream()
+                .map(ChannelSalesTotal::revenue)
+                .filter(revenue -> revenue.signum() > 0)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** Share of the turnover in percent, one decimal; 0 without turnover or for a channel in the red. */
+    private static BigDecimal share(BigDecimal revenue, BigDecimal shareBase) {
+        if (revenue.signum() <= 0) {
             return BigDecimal.ZERO.setScale(1, RoundingMode.UNNECESSARY);
         }
-        return revenue.multiply(HUNDRED).divide(totalRevenue, 1, RoundingMode.HALF_UP);
+        return revenue.multiply(HUNDRED).divide(shareBase, 1, RoundingMode.HALF_UP);
     }
 }

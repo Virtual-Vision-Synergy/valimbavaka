@@ -323,6 +323,7 @@ class BusinessDayIT extends StockApiTestSupport {
         // Assert
         LocalDate today = LocalDate.parse(JsonPath.read(json, "$.businessDate"));
         LocalDate previousDay = LocalDate.parse(JsonPath.read(json, "$.previousDay"));
+        assertThat(JsonPath.<String>read(json, "$.previousDayStatus")).isEqualTo("OPEN");
         assertThat(previousDay).isEqualTo(today.minusDays(3));
         var soapSent = yesterday(json, soap);
         assertThat(soapSent)
@@ -343,6 +344,7 @@ class BusinessDayIT extends StockApiTestSupport {
         var json = getOpening(adminToken())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.previousDay").doesNotExist())
+                .andExpect(jsonPath("$.previousDayStatus").doesNotExist())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();

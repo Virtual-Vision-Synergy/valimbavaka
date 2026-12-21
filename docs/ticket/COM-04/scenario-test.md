@@ -83,9 +83,18 @@ Décision PO du 07/11/2026 : l'objectif mensuel de la vendeuse est un champ de s
 | Admin : Commissions calculées › bouton « Suivi » d'une vendeuse | page « Mes commissions » de cette vendeuse, mois repris | 🧪 |
 | Accessibilité : anneau (rôle image, libellé), tableau, sélecteur de mois au clavier | libellés lus, focus visible | 🧪 |
 
+## Compléments du 21/12/2026 (décision client)
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Administrateur sans vendeuse | `/commissions` | liste des vendeuses du mois, aucun appel de suivi avant le choix | `commissions-page.spec.ts` › should let an administrator pick a seller of the month and call nothing meanwhile | ✅ auto |
+| Aucune vendeuse commissionnée | mois vide | « Aucune vendeuse commissionnée ce mois-ci » | `commissions-page.spec.ts` › should tell an administrator when no seller has a commission this month | ✅ auto |
+| Vendeuse | `/commissions` | aucune liste, « Mes commissions » | `commissions-page.spec.ts` › should offer no seller choice to a seller | ✅ auto |
+
 ## Résultat de l'exécution
 
 - Date : 11/11/2026.
 - Environnement : CI GitHub sur la branche `feature/COM-04-suivi-commission-objectif` (commit `6c01b46a`) : « CI » vert (backend Spring Boot : 864 tests dont 6 `CommissionFollowUpServiceImplTest`, 8 `SellerTargetIT`, 17 `CommissionFollowUpIT` ; frontend Angular : 820 tests, 129 fichiers), « Convention VVS » vert (Spotless, Checkstyle, Prettier, ESLint, migrations), « Qodana for JVM » vert, 0 annotation.
 - Anomalies ouvertes : aucune connue.
 - Étapes 🧪 restantes : 5 (recette manuelle ci-dessus).
+- Compléments du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

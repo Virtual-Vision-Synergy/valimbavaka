@@ -24,7 +24,8 @@ import org.vvs.valimbavaka.feature.user.service.UserService;
 
 /**
  * Rules of an order to deliver checked before anything is written: an active driver, a day that is not past (in
- * Antananarivo), each article once, known, active and finished; the unit price is read from the article.
+ * Antananarivo), each article once, known, active and finished, whole quantities for the articles counted by the
+ * piece; the unit price is read from the article.
  */
 @Component
 class DeliveryOrderPolicy {
@@ -64,18 +65,19 @@ class DeliveryOrderPolicy {
             if (!articleIds.add(line.articleId())) {
                 throw new BusinessException("Un article ne peut figurer qu'une fois dans une commande.");
             }
-            lines.add(new DeliveryOrderLineCommand(line.articleId(), line.quantity(), unitPrice(line.articleId())));
+            lines.add(new DeliveryOrderLineCommand(line.articleId(), line.quantity(), unitPrice(line)));
         }
         return lines;
     }
 
-    private BigDecimal unitPrice(UUID articleId) {
-        var article = articleService.getArticleById(articleId);
+    private BigDecimal unitPrice(DeliveryOrderLineWDto line) {
+        var article = articleService.getArticleById(line.articleId());
         var price = article.price();
         if (article.type() != ArticleType.FINISHED || !article.active() || price == null) {
             throw new BusinessException("L'article %s n'est pas un produit fini actif : il ne peut pas être livré."
                     .formatted(article.code()));
         }
+        article.unit().requireValid(line.quantity(), article.code() + " · " + article.name());
         return price;
     }
 

@@ -5,8 +5,12 @@ import { provideRouter } from '@angular/router';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { buildUser } from '../../../../core/auth/auth-testing';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
-import { DEMO_LATENCY_MS } from '../../../../shared/data-access/demo';
-import { DASHBOARD_TEST_VIEW, REVENUE_TREND_TEST_VIEW } from '../../data-access/dashboard-testing';
+import {
+  DASHBOARD_TEST_VIEW,
+  FOLLOW_UP_TEST_VIEW,
+  OVERVIEW_TEST_VIEW,
+  REVENUE_TREND_TEST_VIEW,
+} from '../../data-access/dashboard-testing';
 import {
   REVENUE_SPLIT_EMPTY_TEST_VIEW,
   REVENUE_SPLIT_TEST_VIEW,
@@ -17,6 +21,12 @@ const ALERTS_URL = '/api/v1/stocks/alerts';
 const DASHBOARD_URL = '/api/v1/dashboard';
 const SPLIT_URL = '/api/v1/dashboard/revenue-split';
 const TREND_URL = '/api/v1/dashboard/revenue-trend';
+const OVERVIEW_URL = '/api/v1/dashboard/overview';
+const LIVE_URL = '/api/v1/days/live';
+const COMMISSION_URL = '/api/v1/commissions/follow-up';
+
+/** Suivi du jour sans opération : le flux est vérifié dans `dashboard-overview.spec.ts`. */
+const LIVE = { generatedAt: '2026-11-11T10:05:00Z', feed: [] };
 
 /** Alerte de seuil telle que calculée par le serveur (STK-04). */
 const ALERT = {
@@ -41,10 +51,6 @@ const page = (items: unknown[]) => ({
   totalCount: items.length,
   totalPages: 1,
 });
-
-/** Laisse passer la latence des zones encore simulées du cockpit (graphiques, flux d'activité…). */
-const settle = (): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, DEMO_LATENCY_MS + 100));
 
 /**
  * DSH-01 : les 4 indicateurs viennent de l'API du cockpit, pour l'administrateur seul. DSH-03 : les alertes de seuil
@@ -72,6 +78,12 @@ describe('DashboardPage', () => {
     fixture.detectChanges();
   };
 
+  /** Répond à l'état de la journée et du mois, puis au suivi du jour, lus à part de l'agrégat. */
+  const answerFrame = (): void => {
+    httpMock.expectOne((req) => req.url === OVERVIEW_URL).flush(OVERVIEW_TEST_VIEW);
+    httpMock.expectOne((req) => req.url === LIVE_URL).flush(LIVE);
+  };
+
   /** Répond à l'agrégat du cockpit (administrateur seulement, les autres rôles ne l'appellent pas). */
   const answerDashboard = (): void => {
     httpMock.expectOne((req) => req.url === DASHBOARD_URL).flush(DASHBOARD_TEST_VIEW);
@@ -87,8 +99,11 @@ describe('DashboardPage', () => {
     httpMock.expectOne((req) => req.url === TREND_URL).flush(REVENUE_TREND_TEST_VIEW);
   };
 
+  /** Texte d'un élément, espaces insécables et retours à la ligne ramenés à une espace. */
+  const text = (node: Element | null | undefined): string =>
+    (node?.textContent ?? '').replace(/[\s\u202f\u00a0]+/g, ' ').trim();
+
   const render = async (): Promise<void> => {
-    await settle();
     await fixture.whenStable();
     fixture.detectChanges();
   };
@@ -97,6 +112,7 @@ describe('DashboardPage', () => {
 
   it('lit les 100 alertes les plus urgentes et rend chaque article cliquable vers sa fiche', async () => {
     await open('ADMIN');
+    answerFrame();
 
     answerTrend();
     answerDashboard();
@@ -113,17 +129,27 @@ describe('DashboardPage', () => {
     expect(element.querySelector('vvs-stock-alerts-card')?.textContent).toContain('Rupture');
   });
 
-  it('montre aux alertes seules la vendeuse, qui a stocks.read mais pas reports.read', async () => {
+  it('montre à la vendeuse ses raccourcis, sa commission et les alertes, sans appeler le cockpit', async () => {
     await open('SELLER');
 
     httpMock.expectNone((req) => req.url === DASHBOARD_URL);
     httpMock.expectNone((req) => req.url === SPLIT_URL);
+    httpMock.expectNone((req) => req.url === OVERVIEW_URL);
+    httpMock.expectNone((req) => req.url === LIVE_URL);
     httpMock.expectOne((req) => req.url === ALERTS_URL).flush(page([ALERT]));
+    httpMock.expectOne((req) => req.url === COMMISSION_URL).flush(FOLLOW_UP_TEST_VIEW);
     await render();
 
     expect(element.querySelectorAll('vvs-stock-alerts-card tbody tr')).toHaveLength(1);
     expect(element.querySelector('vvs-dashboard-kpis')).toBeNull();
-    expect(element.querySelector('.restricted')).not.toBeNull();
+    expect(element.querySelector('.restricted')).toBeNull();
+    const commission = text(element.querySelector('vvs-my-commission-card'));
+    expect(commission).toContain('29 900 Ar');
+    expect(commission).toContain('Objectif du mois : 650 000 Ar');
+    const links = Array.from(element.querySelectorAll('vvs-dashboard-hero .quick a')).map((link) =>
+      link.getAttribute('href'),
+    );
+    expect(links).toEqual(['/pos', '/deliveries']);
   });
 
   it('n’appelle aucune API et ne montre aucun indicateur au livreur', async () => {
@@ -134,6 +160,9 @@ describe('DashboardPage', () => {
     httpMock.expectNone((req) => req.url === DASHBOARD_URL);
     httpMock.expectNone((req) => req.url === SPLIT_URL);
     httpMock.expectNone((req) => req.url === TREND_URL);
+    httpMock.expectNone((req) => req.url === OVERVIEW_URL);
+    httpMock.expectNone((req) => req.url === LIVE_URL);
+    httpMock.expectNone((req) => req.url === COMMISSION_URL);
     expect(element.querySelector('vvs-stock-alerts-card')).toBeNull();
     expect(element.querySelector('vvs-dashboard-kpis')).toBeNull();
     expect(element.querySelector('.restricted')).not.toBeNull();
@@ -141,6 +170,7 @@ describe('DashboardPage', () => {
 
   it('affiche les 4 indicateurs lus sur l’API et la date de la journée du serveur', async () => {
     await open('ADMIN');
+    answerFrame();
 
     answerTrend();
     answerDashboard();
@@ -151,11 +181,12 @@ describe('DashboardPage', () => {
     expect(element.querySelectorAll('vvs-dashboard-kpis vvs-kpi-card')).toHaveLength(4);
     expect(element.querySelector('vvs-dashboard-kpis')?.textContent).toContain('9 / 14');
     expect(element.querySelector('vvs-dashboard-hero')?.textContent).toContain('11 novembre 2026');
-    expect(element.querySelector('vvs-stepper')?.textContent).toContain('47 tickets');
+    expect(element.querySelector('vvs-stepper')?.textContent).toContain('47 vente(s)');
   });
 
   it('propose de réessayer quand l’agrégat du cockpit échoue', async () => {
     await open('ADMIN');
+    answerFrame();
 
     answerTrend();
     httpMock
@@ -166,9 +197,10 @@ describe('DashboardPage', () => {
     await render();
 
     expect(element.querySelector('vvs-dashboard-kpis')).toBeNull();
-    expect(element.querySelector('[role="alert"]')).not.toBeNull();
+    expect(element.querySelector('.kpis-error [role="alert"]')).not.toBeNull();
+    expect(text(element.querySelector('vvs-dashboard-hero'))).toContain('07:42');
 
-    element.querySelector<HTMLButtonElement>('[role="alert"] button')?.click();
+    element.querySelector<HTMLButtonElement>('.kpis-error [role="alert"] button')?.click();
     TestBed.tick();
     answerDashboard();
     await render();
@@ -178,6 +210,7 @@ describe('DashboardPage', () => {
 
   it('affiche une erreur dans le bloc sans bloquer le cockpit, puis recharge au réessai', async () => {
     await open('ADMIN');
+    answerFrame();
 
     answerTrend();
     answerDashboard();
@@ -202,6 +235,7 @@ describe('DashboardPage', () => {
 
   it('affiche la valeur et la part de chaque gamme et de chaque canal lues sur l’API', async () => {
     await open('ADMIN');
+    answerFrame();
     fixture.componentRef.setInput('tab', 'analysis');
 
     answerTrend();
@@ -238,6 +272,7 @@ describe('DashboardPage', () => {
 
   it('montre un état vide, sans barre, quand aucune vente n’est validée aujourd’hui', async () => {
     await open('ADMIN');
+    answerFrame();
     fixture.componentRef.setInput('tab', 'analysis');
 
     answerTrend();
@@ -254,6 +289,7 @@ describe('DashboardPage', () => {
 
   it('garde le cockpit quand la répartition du CA échoue, puis la relit au réessai', async () => {
     await open('ADMIN');
+    answerFrame();
     fixture.componentRef.setInput('tab', 'analysis');
 
     answerTrend();
@@ -279,6 +315,7 @@ describe('DashboardPage', () => {
 
   it('dessine le CA des 7 derniers jours lu sur l’API, une barre et une infobulle par jour', async () => {
     await open('ADMIN');
+    answerFrame();
     fixture.componentRef.setInput('tab', 'analysis');
 
     answerTrend();
@@ -301,6 +338,7 @@ describe('DashboardPage', () => {
 
   it('garde les indicateurs quand le graphique du CA échoue, puis le relit au réessai', async () => {
     await open('ADMIN');
+    answerFrame();
     fixture.componentRef.setInput('tab', 'analysis');
 
     httpMock

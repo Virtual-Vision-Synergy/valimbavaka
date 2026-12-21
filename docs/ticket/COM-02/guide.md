@@ -18,7 +18,7 @@ Chaque vente créditée à une vendeuse (`SaleRecordedEvent`) et chaque prestati
 
 - `CommissionService` (`valimbavaka-core/src/main/java/org/vvs/valimbavaka/feature/commission/service/CommissionService.java`) : `calculate(CommissionSource)` (idempotent, vide si le compte n'est pas une vendeuse active), `cancelBySource(type, id)`, `getCommissions(...)`, `findBySource(type, id)` (pour VTE-09).
 - `SaleCommissionListener` (`valimbavaka-core/src/main/java/org/vvs/valimbavaka/feature/commission/service/impl/SaleCommissionListener.java:35` et `:40`) écoute `SaleCancelledEvent` et `SaleRecordedEvent` ; la prestation appelle `calculate` depuis `ServiceRecordServiceImpl`.
-- La vente fournit le coût d'achat par `SaleService.getPurchaseCost(saleId)` (`Sale.purchaseCost()`).
+- La vente fournit le coût d'achat par `SaleService.getPurchaseCost(saleId)` : `SalePurchaseCost(amount, incomplete)`, calculé par `SaleCosts` et `Sale.purchaseCost(...)`.
 
 ### Frontend (`valimbavaka-ui/src/app/features/commissions/`)
 
@@ -38,6 +38,10 @@ Chaque vente créditée à une vendeuse (`SaleRecordedEvent`) et chaque prestati
 - Une vente sans vendeuse (commande de l'administrateur, LIV-03) n'a pas de commission.
 - Statuts actuels : `CALCULATED`, `CANCELLED`. COM-03 y ajoutera la validation ; la contrainte `ck_commissions_status` devra alors être étendue par une nouvelle migration.
 - Ni suppression ni modification manuelle : le recalcul est COM-05.
+
+- **Décision client du 21/12/2026** : un article sans coût sur sa fiche prend le coût unitaire de sa **dernière réception fournisseur validée** (`SupplierReceiptService.getLastUnitCosts`, STK-06), figé sur la ligne à la vente. Une ligne déjà enregistrée sans coût est résolue à la lecture (fiche actuelle, sinon dernière réception), sans être réécrite.
+- Sans aucun coût connu, la ligne compte **0 dans la marge** (coût réputé égal à son `net_total`) et la commission porte `costMissing` (`commissions.is_cost_missing`, migration `2026_12_21-30`) : repère dans la liste et dans le détail de vente. Seule une règle sur la marge pose ce repère ; le recalcul l'enlève dès qu'un coût est connu.
+- Le taux est celui en vigueur à la journée de l'opération (COM-01, COM-05).
 
 ## Fichiers concernés
 

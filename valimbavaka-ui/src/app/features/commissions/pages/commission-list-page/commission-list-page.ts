@@ -29,27 +29,16 @@ import {
   CommissionValidationRDto,
   SellerCommissionRDto,
 } from '../../data-access/commission-models';
+import { monthKey, monthRange } from '../../data-access/commission-months';
 import { CommissionService } from '../../data-access/commission-service';
 
-const COMMISSIONS_URL = '/api/v1/commissions';
+/** Lignes de l'export pour la paie : la liste sans les commissions annulées. */
+const EXPORTABLE_URL = '/api/v1/commissions/exportable';
 const PAGE_SIZE = 20;
 /** Vendeuses affichées en une page : le maximum accepté par l'API. */
 const SELLER_PAGE_SIZE = 100;
 /** Mois proposés : le mois en cours et les 11 précédents. */
 const MONTH_COUNT = 12;
-
-/** Clé `AAAA-MM` du mois décalé de `offset` par rapport à `today`. */
-export function monthKey(today: Date, offset: number): string {
-  const day = new Date(today.getFullYear(), today.getMonth() + offset, 1);
-  return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}`;
-}
-
-/** Première et dernière journée (`AAAA-MM-JJ`) du mois `AAAA-MM`. */
-export function monthRange(month: string): { from: string; to: string } {
-  const [year, monthNumber] = month.split('-').map(Number);
-  const lastDay = new Date(year, monthNumber, 0).getDate();
-  return { from: `${month}-01`, to: `${month}-${String(lastDay).padStart(2, '0')}` };
-}
 
 /**
  * Commissions calculées (COM-02), toutes vendeuses, pour l'administrateur : chaque vente ou prestation créditée à une
@@ -105,6 +94,9 @@ export class CommissionListPage {
   protected readonly notice = signal<string | null>(null);
   protected readonly isLoading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly hasMissingCost = computed(() =>
+    this.commissions().some((commission) => commission.costMissing),
+  );
   protected readonly months = computed(() => {
     const today = new Date();
     return Array.from({ length: MONTH_COUNT }, (_, index) => {
@@ -152,12 +144,12 @@ export class CommissionListPage {
       });
   }
 
-  /** Télécharge le mois affiché, toutes vendeuses ; le service d'export confirme la génération du fichier. */
+  /** Télécharge le mois affiché, toutes vendeuses, sans les annulées ; le service d'export confirme le fichier. */
   protected exportAs(format: ExportFormat): void {
     const { from, to } = monthRange(this.month());
     this.isExporting.set(true);
     this.exportService
-      .download(COMMISSIONS_URL, format, new HttpParams().set('from', from).set('to', to))
+      .download(EXPORTABLE_URL, format, new HttpParams().set('from', from).set('to', to))
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isExporting.set(false)),

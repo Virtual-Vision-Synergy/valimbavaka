@@ -49,7 +49,7 @@ Contrôleur : `valimbavaka-core/src/main/java/org/vvs/valimbavaka/feature/salons
 
 ## Règles métier à respecter par les autres tickets
 
-- **Commission (décision PO du 07/11/2026)** : service salon > canal > utilisateur, sans cumul. Pour une prestation, appeler `CommissionRateResolver.resolve(sellerId, salesChannelId, salonServiceId)` (COM-01) ; ne jamais relire `salon_services.commission_rate` à la main. Le taux d'un service s'applique au chiffre d'affaires (`REVENUE`).
+- **Commission (décision PO du 07/11/2026)** : service salon > canal > utilisateur, sans cumul. Pour une prestation, appeler `CommissionRateResolver.resolve(sellerId, salesChannelId, salonServiceId, date)` (COM-01 ; décision client du 21/12/2026 : taux en vigueur à la date de la prestation, daté par `SalonServiceRateRecorder` à la création et à chaque changement du service) ; ne jamais relire `salon_services.commission_rate` à la main. Le taux d'un service s'applique au chiffre d'affaires (`REVENUE`).
 - **Pour SRV-02 (enregistrement d'une prestation)** :
   - proposer uniquement les services `active = true` (`GET /api/v1/salon-services?active=true`) ;
   - prix et durée du catalogue = valeurs par défaut de la prestation ; garder dans la prestation une **copie** du prix et des quantités consommées (le catalogue peut changer ensuite) ;
@@ -95,7 +95,7 @@ if (!service.active()) throw new BusinessException("Service salon inactif : " + 
 List<ConsumedProductRDto> recipe = service.products(); // quantités dans l'unité de chaque article
 
 // COM-02 : taux applicable à une prestation (le taux du service gagne s'il existe)
-ApplicableCommissionRDto applicable = commissionRateResolver.resolve(sellerId, salesChannelId, service.id());
+ApplicableCommissionRDto applicable = commissionRateResolver.resolve(sellerId, salesChannelId, service.id(), businessDate);
 ```
 
 ```ts

@@ -10,10 +10,13 @@ import { errorInterceptor } from '../../../../core/http/error-interceptor';
 import { ApiError } from '../../../../core/http/problem-detail';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { OutboxService } from '../../../../core/offline/outbox-service';
+import { ClosingCashRDto } from '../../data-access/closing-cash-models';
 import { DayClosingRDto } from '../../data-access/day-models';
 import { DayClosePage } from './day-close-page';
 
 const URL = '/api/v1/days/closing';
+const CASH_URL = '/api/v1/days/closing/cash';
+const CHECKLIST_URL = '/api/v1/days/closing/checklist';
 
 const LINE = {
   opening: 0,
@@ -69,13 +72,42 @@ function closing(status: 'OPEN' | 'CLOSED', saved: boolean): DayClosingRDto {
   };
 }
 
+/** Caisse de la boutique : 486 500 Ar attendus, `counted` enregistrés. */
+function cash(
+  counted: number | null,
+  expected: number | null = 486500,
+  status: 'OPEN' | 'CLOSED' = 'OPEN',
+): ClosingCashRDto {
+  return {
+    businessDate: '2026-11-11',
+    status,
+    locations: [
+      {
+        locationId: 'store-id',
+        code: 'STORE',
+        label: 'Boutique',
+        expected,
+        otherMethods: expected === null ? null : 20000,
+        counted,
+        gap: counted === null || expected === null ? null : counted - expected,
+        countedAt: counted === null ? null : '2026-11-11T15:00:00Z',
+      },
+    ],
+    servicesCount: 2,
+    servicesTotal: 60000,
+  };
+}
+
 /** Verrouillage de la clôture (JR-06) : le serveur relit les comptages enregistrés, l'écran les exige. */
 describe('DayClosePage lock', () => {
   let httpMock: HttpTestingController;
   let fixture: ComponentFixture<DayClosePage>;
   const submit = vi.fn();
 
-  const open = async (body: DayClosingRDto): Promise<void> => {
+  const open = async (
+    body: DayClosingRDto,
+    till: ClosingCashRDto = cash(485000),
+  ): Promise<void> => {
     await TestBed.configureTestingModule({
       imports: [DayClosePage],
       providers: [
@@ -91,6 +123,10 @@ describe('DayClosePage lock', () => {
     fixture = TestBed.createComponent(DayClosePage);
     fixture.detectChanges();
     httpMock.expectOne(URL).flush(body);
+    httpMock.expectOne(CASH_URL).flush(till);
+    httpMock
+      .expectOne(CHECKLIST_URL)
+      .flush({ deliveriesDone: 1, deliveriesTotal: 3, lateShootings: 1 });
     await fixture.whenStable();
     fixture.detectChanges();
   };
@@ -100,8 +136,15 @@ describe('DayClosePage lock', () => {
   const lockButton = (): HTMLButtonElement | null =>
     host().querySelector<HTMLButtonElement>('.lock button.btn-primary');
 
-  const confirmLock = async (): Promise<void> => {
+  const confirmLock = (): void => {
     host().querySelector<HTMLButtonElement>('dialog .confirm-actions .btn-primary')?.click();
+    fixture.detectChanges();
+  };
+
+  /** Répond aux relectures lancées après le verrouillage ou son refus. */
+  const reread = async (url: string, body: object): Promise<void> => {
+    TestBed.tick();
+    httpMock.expectOne(url).flush(body);
     await fixture.whenStable();
     fixture.detectChanges();
   };
@@ -129,7 +172,8 @@ describe('DayClosePage lock', () => {
     submit.mockReturnValue(of({ queued: false, body: closing('CLOSED', true) }));
 
     expect(lockButton()?.disabled).toBe(false);
-    await confirmLock();
+    confirmLock();
+    await reread(CASH_URL, cash(485000, 486500, 'CLOSED'));
 
     expect(submit).toHaveBeenCalledWith('POST', '/api/v1/days/closing/lock');
     expect(host().querySelector('.locked-banner')?.textContent).toContain('Journée verrouillée à');
@@ -142,7 +186,10 @@ describe('DayClosePage lock', () => {
     const refusal = new ApiError(422, 'VALIDATION_FAILED', 'Un motif est obligatoire : ART-0031.');
     submit.mockReturnValue(throwError(() => refusal));
 
-    await confirmLock();
+    confirmLock();
+    TestBed.tick();
+    httpMock.expectOne(URL).flush(closing('OPEN', true));
+    await reread(CASH_URL, cash(485000));
 
     expect(host().querySelector('.lock [role="alert"]')?.textContent).toContain(
       'Un motif est obligatoire',
@@ -154,10 +201,49 @@ describe('DayClosePage lock', () => {
     await open(closing('OPEN', true));
     submit.mockReturnValue(of({ queued: true }));
 
-    await confirmLock();
+    confirmLock();
 
     expect(host().querySelector('.locked-banner')).toBeNull();
     expect(lockButton()?.disabled).toBe(false);
+  });
+
+  it('should keep the lock disabled while the expected cash is not counted', async () => {
+    await open(closing('OPEN', true), cash(null));
+
+    expect(lockButton()?.disabled).toBe(true);
+    expect(host().querySelector('.count .hint')?.textContent).toContain('Boutique');
+  });
+
+  it('should allow the lock without a count when no cash is expected', async () => {
+    await open(closing('OPEN', true), cash(null, 0));
+
+    expect(lockButton()?.disabled).toBe(false);
+  });
+
+  it('should keep the lock disabled while the typed cash is not saved', async () => {
+    await open(closing('OPEN', true));
+    const input = host().querySelector<HTMLInputElement>('#cash-counted')!;
+
+    input.value = '486500';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(lockButton()?.disabled).toBe(true);
+  });
+
+  it('should let the warnings of the checklist pass', async () => {
+    await open(closing('OPEN', true));
+
+    expect(host().querySelector('.checks')?.textContent).toContain('1 / 3');
+    expect(lockButton()?.disabled).toBe(false);
+  });
+
+  it('should show dashes for the cash of a day closed before it was recorded', async () => {
+    await open(closing('CLOSED', true), cash(null, null, 'CLOSED'));
+
+    expect(host().querySelector('.cash-expected')?.textContent?.trim()).toBe('—');
+    expect(host().querySelector('.cash-gap')?.textContent?.trim()).toBe('—');
+    expect(host().querySelector('#cash-counted')).toBeNull();
   });
 
   it('should show a day already closed as read only, without the lock button', async () => {

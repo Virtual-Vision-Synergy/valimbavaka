@@ -59,7 +59,7 @@ Il n'y a **aucun endpoint d'écriture** : la facture n'est jamais créée par un
 | Vente annulée après coup (annulation à chaud, LIV-05) | `SaleCancelledEvent` | la facture reste `VALIDATED` (le numéro n'est jamais repris, un document émis ne disparaît pas) ; l'avoir est FAC-04 | — | ⏭ FAC-04 |
 | Changement d'année | vente du 02/01/2027 | repart à `FAC-2027-0001` (compteur par année de la journée ouverte) | — | 🧪 recette |
 | Vente sans vendeuse (port LIV-03) | commande livrée saisie par l'administrateur | facture sans vendeuse (`sellerName` `null`, affichée « Sans vendeuse ») ; invisible d'une vendeuse | `InvoiceTest.issue_saleWithoutSeller_keepsNoSellerOnTheInvoice`, `InvoiceServiceImplTest.getInvoiceBySaleId_activeSellerAskingForAnInvoiceWithoutSeller_returns404` | ✅ auto |
-| NIF non configuré | `INVOICE_ISSUER_NIF` vide | `issuerNif` `null`, le document affiche « [à compléter] » | `InvoiceDraftsTest.of_saleWithoutSellerOnADeactivatedChannelAndBlankNif_leavesThemEmpty` | ✅ auto |
+| NIF non configuré | `INVOICE_ISSUER_NIF` vide | `issuerNif` `null`, ligne NIF omise à l'écran | `InvoiceDraftsTest.of_saleWithoutSellerOnADeactivatedChannelAndBlankNif_leavesThemEmpty` ; `invoice-panel.spec.ts` « omet la ligne NIF… », « affiche le NIF figé… » | ✅ auto |
 | Ventes existantes avant FAC-01 | vente de `develop` sans facture | 404 sur l'API ; l'écran montre l'aperçu et la note (1p) ; pas de rattrapage automatique | `invoice-panel.spec.ts` (1p) | ⏭ FAC-02 |
 | Hors ligne | vente saisie hors connexion puis rejouée (`Idempotency-Key`) | la facture est créée au rejeu, avec la vente ; un rejeu identique renvoie la même vente (donc la même facture) | — | ⏭ VTE-01 / SYS-12 |
 
@@ -77,9 +77,12 @@ Il n'y a **aucun endpoint d'écriture** : la facture n'est jamais créée par un
 | Se connecter en vendeuse et ouvrir la facture d'une vente d'une collègue (`/sales?sale=VTE-nnnn`) | aperçu « À émettre » avec la note (pas de fuite de la facture) | 🧪 recette |
 | Marquer une commande « livrée » (`/round`) puis ouvrir sa vente | la facture existe, sans vendeuse, règlement « À la livraison » | 🧪 recette |
 
+
+
 ## Résultat de l'exécution
 
 - Date : 2026-11-11, CI GitHub sur le commit `153f442` : `ci.yml` (Backend Spring Boot avec Testcontainers, Frontend Angular), `conventions.yml` (Spotless, Checkstyle, Prettier, ESLint, gitleaks, migrations) et `qodana_code_quality.yml` tous verts ; Qodana for JVM : 0 annotation.
 - Environnement : CI GitHub (Java 21, PostgreSQL Testcontainers, Node). Rien n'a été lancé en local (Maven Central inaccessible dans l'environnement de rédaction).
 - Anomalies ouvertes : aucune. Écarts connus et pris comme hypothèses (voir « Points d'attention » du [guide](guide.md)) : les ventes antérieures à FAC-01 n'ont pas de facture (aperçu à l'écran) ; une vente annulée à chaud garde sa facture `VALIDATED` jusqu'à FAC-04.
 - Étapes 🧪 restantes : 5 (4 de la recette manuelle + le changement d'année).
+- Corrections du 21/12/2026 : tests écrits, **non exécutés** en local (consigne n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256)

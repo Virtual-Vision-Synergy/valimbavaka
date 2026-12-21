@@ -135,9 +135,19 @@ inject(StockService).generateRestockOrder([]); // [] = toutes les alertes ; Obse
 - **Hypothèse : permission dédiée `stocks.restock`** réservée à l'administrateur (user story), distincte de `stocks.read`.
 - L'écran ne connaît que les 100 alertes les plus urgentes (`StockService.alerts()`, STK-04) : au-delà, « Bon de
   réapprovisionnement » n'en coche que 100. Un appel API sans `articleIds` prend bien toutes les alertes.
-- Le bouton « Exporter PDF » du brouillon reste une action de démonstration ; l'export du bon est hors périmètre.
 - Aucun écran ne liste encore les bons générés : la liste existe côté API pour STK-06.
-- `StockRowRDto` garde ses champs provisoires `supplierName`, `leadTimeDays`, `dailySales` (`stock-mapping.ts`,
-  `PENDING_RESTOCK_FIELDS`) : ils ne servent plus au bon et pourront être retirés avec les fixtures.
 - `getRestockOrders` charge les lignes des bons de la page en une requête (`findLinesOf`), pas de N+1.
 - Tests automatiques verts en CI le 07/11/2026 ; la recette manuelle reste à passer (voir le scénario).
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+| Méthode | URL | Permission | Entrée | Sortie | Erreurs |
+|---|---|---|---|---|---|
+| `POST` | `/api/v1/stocks/restock-orders/draft/pdf` | `stocks.restock` | `RestockOrderWDto` | PDF « BROUILLON » daté du jour (Madagascar) | 401, 403, 409 (rien sous le seuil), 422 |
+| `GET` | `/api/v1/stocks/restock-orders/{id}/pdf` | `stocks.restock` | — | PDF `BR-….pdf`, lignes figées | 401, 403, 404 |
+
+- Le PDF du brouillon n'écrit rien : ni bon, ni numéro, ni journal. `POST` seulement parce que la sélection peut compter
+  500 articles. Service : `RestockOrderDocumentService` ; `RestockOrderService.previewLines` donne les lignes.
+- Écran : « Exporter PDF » du brouillon ; « Télécharger le bon (PDF) » après la validation. Un message explique qu'il n'y
+  a rien à commander (aucune alerte, ou sélection entièrement au-dessus du seuil).
+- `StockRowRDto` n'a plus ses champs provisoires ; `stock-fixtures.ts` est supprimé ; la route n'est plus « en construction ».

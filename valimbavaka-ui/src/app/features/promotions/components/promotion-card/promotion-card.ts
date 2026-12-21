@@ -1,15 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
-import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
 import { PROMOTION_STATUS_TONES, discountLabel } from '../../data-access/promotion-labels';
 import { PromotionCardView, PromotionStatus } from '../../data-access/promotion-models';
 
-/** Carte d'une promotion : remise, période, code, utilisations et remise accordée ; un clic ouvre sa fiche (PRO-04). */
+/** Carte d'une promotion : remise, période, code et utilisations ; un clic ouvre sa fiche (PRO-04). */
 @Component({
   selector: 'vvs-promotion-card',
-  imports: [TranslatePipe, AriaryPipe, ShortDatePipe, StatusBadge],
+  imports: [TranslatePipe, ShortDatePipe, StatusBadge],
   templateUrl: './promotion-card.html',
   styleUrl: './promotion-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,6 +28,6 @@ export class PromotionCard {
   );
   protected readonly usage = computed(() => {
     const { uses, limit } = this.promotion();
-    return limit ? Math.min(100, (uses / limit) * 100) : uses > 0 ? 40 : 0;
+    return limit ? Math.min(100, (uses / limit) * 100) : 0;
   });
 }

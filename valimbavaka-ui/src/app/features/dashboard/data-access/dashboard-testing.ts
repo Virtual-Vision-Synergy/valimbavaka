@@ -1,4 +1,5 @@
-import { DashboardRDto, RevenueTrendRDto } from './dashboard-models';
+import { CommissionFollowUpRDto } from '../../commissions/data-access/commission-models';
+import { DashboardOverviewRDto, DashboardRDto, RevenueTrendRDto } from './dashboard-models';
 
 /** Cockpit tel que l'API le renvoie un jour d'activité (journée ouverte, un écart de stock). Réservé aux tests. */
 export const DASHBOARD_TEST_VIEW: DashboardRDto = {
@@ -44,4 +45,59 @@ export const REVENUE_TREND_TEST_VIEW: RevenueTrendRDto = {
     { date: '2026-11-10', revenue: 1_142_500, salesCount: 42 },
     { date: '2026-11-11', revenue: 1_284_000, salesCount: 47 },
   ],
+};
+
+/** Cadre du cockpit : journée ouverte à 07:42 (heure de Madagascar), une vendeuse sur deux a un objectif. Tests. */
+export const OVERVIEW_TEST_VIEW: DashboardOverviewRDto = {
+  businessDate: '2026-11-11',
+  generatedAt: '2026-11-11T10:05:00Z',
+  day: {
+    status: 'OPEN',
+    openedAt: '2026-11-11T04:42:00Z',
+    openedByName: 'Hanta Rabe',
+    closedAt: null,
+  },
+  month: { revenue: 21_480_000, target: 32_000_000 },
+  topArticles: [
+    {
+      articleId: 'a-0045',
+      code: 'ART-0045',
+      name: 'Crème hydratante aloe 50 ml',
+      quantity: 12,
+      revenue: 216_000,
+    },
+    {
+      articleId: 'a-0087',
+      code: 'ART-0087',
+      name: 'Gommage café 200 g',
+      quantity: 9,
+      revenue: 162_000,
+    },
+  ],
+  sellers: [
+    {
+      sellerId: 'u-1',
+      name: 'Miora Andrianina',
+      revenue: 325_000,
+      salesCount: 21,
+      target: 650_000,
+    },
+    { sellerId: 'u-2', name: 'Fara Rakoto', revenue: 102_000, salesCount: 15, target: null },
+  ],
+};
+
+/** Suivi du mois d'une vendeuse (COM-04), objectif atteint à 92 %. Tests. */
+export const FOLLOW_UP_TEST_VIEW: CommissionFollowUpRDto = {
+  sellerId: 'u-1',
+  sellerName: 'Hanta Rasolofoson',
+  month: '2026-11',
+  from: '2026-11-01',
+  to: '2026-11-30',
+  commissionCount: 12,
+  revenue: 598_000,
+  commissionAmount: 29_900,
+  toValidateAmount: 29_900,
+  validatedAmount: 0,
+  monthlyTarget: 650_000,
+  targetProgressPercent: 92,
 };

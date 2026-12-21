@@ -49,7 +49,7 @@ Hypothèses prises (à valider par le PO, « envoi » sans serveur de messagerie
 
 | Cas | Exemple | Résultat attendu | Test | Statut |
 |---|---|---|---|---|
-| Facture sans NIF ni vendeuse | NIF non configuré, vente de commande livrée | « NIF : [à compléter] » et « Vendeuse : - » | `InvoiceDocumentServiceImplTest.renderPdf_nifNotConfiguredAndNoSeller_printsPlaceholders` | ✅ auto |
+| Facture sans NIF ni vendeuse | NIF non configuré, vente de commande livrée | aucune mention « NIF », « Vendeuse : - » | `InvoiceDocumentServiceImplTest.renderPdf_nifNotConfiguredAndNoSeller_omitsTheNifAndDashesTheSeller` | ✅ auto |
 | Facture annulée | statut `CANCELLED` | ligne « Statut : annulée » (avoir : FAC-04) | `InvoiceDocumentServiceImplTest.renderPdf_cancelledInvoice_printsItsStatus` | ✅ auto |
 | Date d'émission | émise à 07:52 UTC | affichée 10:52 (heure de la boutique) | `InvoiceDocumentServiceImplTest.renderPdf_issuedInvoice_isNamedAfterItsNumberAndPrintsTheFrozenContent` | ✅ auto |
 | Vente sans facture à l'écran | 404 au chargement : l'aperçu « À émettre » est affiché | PDF et Envoyer désactivés avec une note renvoyant à « Régénérer » ; Imprimer reste actif | `invoice-panel.spec.ts` : « désactive PDF et Envoyer tant que la vente n'a pas de facture émise » | ✅ auto |
@@ -74,8 +74,17 @@ Hypothèses prises (à valider par le PO, « envoi » sans serveur de messagerie
 | « Envoyer » sur ordinateur | PDF enregistré, messagerie ouverte avec objet et texte préremplis | 🧪 |
 | Vente d'avant FAC-01 (aperçu) | PDF et Envoyer grisés ; « Régénérer » puis PDF disponible | 🧪 |
 
+## Actions du panneau selon le rôle
+
+| Cas | Résultat attendu | Test | Statut |
+|---|---|---|---|
+| Vendeuse | pas de bouton « Émettre un avoir », les autres actions restent | `invoice-panel.spec.ts` « ne montre pas l'avoir à la vendeuse… » | ✅ auto |
+| Administrateur | bouton « Émettre un avoir » actif | `invoice-panel.spec.ts` « propose l'avoir à l'administrateur » | ✅ auto |
+| Compte sans `invoices.regenerate` | pas de bouton « Régénérer » | `invoice-panel.spec.ts` « ne montre pas « Régénérer »… » | ✅ auto |
+
 ## Résultat de l'exécution
 
 - Date : 2026-11-11 (CI, commit d05756af : CI, Convention VVS et Qodana verts, 0 annotation Qodana)
 - Environnement : GitHub Actions (Testcontainers PostgreSQL, Vitest) ; recette 🧪 à passer
 - Anomalies ouvertes : aucune connue
+- Corrections du 21/12/2026 : tests écrits, **non exécutés** en local (consigne n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256)

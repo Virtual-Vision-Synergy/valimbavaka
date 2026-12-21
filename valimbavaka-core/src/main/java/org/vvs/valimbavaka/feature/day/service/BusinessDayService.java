@@ -1,5 +1,7 @@
 package org.vvs.valimbavaka.feature.day.service;
 
+import java.time.Instant;
+
 import org.jspecify.annotations.Nullable;
 
 import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
@@ -28,6 +30,10 @@ public interface BusinessDayService {
     /** Today's business day whatever its status (JR-03), {@code null} when today is not opened yet. */
     @Nullable
     BusinessDayRDto findToday();
+
+    /** Time today was closed (DSH-01), {@code null} while it is open or not opened yet. */
+    @Nullable
+    Instant findTodayClosingTime();
 
     /** Today's business day; 409 (CONFLICT) if today is not opened yet or already closed. */
     BusinessDayRDto requireOpenDay();

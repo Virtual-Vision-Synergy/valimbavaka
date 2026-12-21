@@ -23,8 +23,8 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 | 1b · Statut fixé par l'origine | origine `RETURN` / `MORNING` / `MANUAL` | `RETURN` → statut `RETURN`, préfixe `RET` ; `MORNING` et `MANUAL` → `VALIDATED`, préfixe `TRF` | `TransferOriginTest.initialStatus_return_isTheDedicatedReturnStatus`, `TransferOriginTest.initialStatus_morningOrManual_isValidated` | ✅ auto |
 | 1c · Service : retour enregistré | numéro de séquence 15 | `RET-0015`, statut `RETURN`, route et lignes reprises, puis `TransferLedger.post` | `TransferServiceImplTest.recordReturn_validRequest_savesAReturnWithItsDedicatedStatusAndMovesTheStock` | ✅ auto |
 | 1d · Numéros distincts | deux retours successifs | deux numéros `RET-…` différents | `StockReturnIT.recordReturn_twoReturns_getDistinctReturnNumbers` | ✅ auto |
-| 1e · Écran de saisie | vendeuse : `/transfers/return`, « Savon noir » 2,5 | `POST` avec `quantity` 2.5, toast « Retour RET-0016 enregistré. », retour à `/stocks` (à `/transfers` pour l'administrateur) | `stock-return-page.spec.ts` (« envoie le retour, annonce son numéro… », « revient à la liste des transferts… ») | ✅ auto |
-| 1f · Valeurs par défaut | ouverture de l'écran | origine Boutique, destination Entrepôt ; seuls les articles en stock à l'origine sont proposés, avec la quantité disponible (« Savon noir (12) », « Huile de coco » à 0 absente) | `stock-return-page.spec.ts` (« propose par défaut… », « ne propose que les articles en stock… ») | ✅ auto |
+| 1e · Écran de saisie | vendeuse : `/transfers/return`, « Savon noir » 2,5 | `POST` avec `quantity` 2.5, toast « Retour RET-0016 enregistré. », retour à `/stocks` (à `/transfers` pour l'administrateur) | `transfer-form-page.spec.ts` (« envoie le retour, annonce son numéro… », « revient à la liste des transferts… ») | ✅ auto |
+| 1f · Valeurs par défaut | ouverture de l'écran | origine Boutique, destination Entrepôt ; seuls les articles en stock à l'origine sont proposés, avec la quantité disponible (« Savon noir (12) », « Huile de coco » à 0 absente) | `transfer-form-page.spec.ts` (« propose par défaut… », « ne propose que les articles en stock… ») | ✅ auto |
 
 ### Critère 2 — Le modèle de transfert (origine, destination, lignes, statut) est réutilisable par TRF-01, TRF-04, TRF-02 et JR-01
 
@@ -57,20 +57,34 @@ Endpoint : `POST /api/v1/transfers/returns` (permission `transfers.return`). Le 
 
 | Cas | Exemple | Résultat attendu | Test | Statut |
 |---|---|---|---|---|
-| Quantité nulle | `0` | 422 | `StockReturnIT.recordReturn_zeroQuantity_returns422` ; front : `stock-return-page.spec.ts` (« refuse une quantité nulle ou à 4 décimales… ») | ✅ auto |
+| Quantité nulle | `0` | 422 | `StockReturnIT.recordReturn_zeroQuantity_returns422` ; front : `transfer-form-page.spec.ts` (« refuse une quantité nulle ou à 4 décimales… ») | ✅ auto |
 | Quantité négative | `-2` (WDto) ; `-1` par le port Java | 422 (sinon le transfert partirait à l'envers) | `StockReturnIT.recordReturn_negativeQuantity_returns422`, `TransferPolicyTest.check_negativeQuantityThroughThePort_throwsBusinessException` | ✅ auto |
 | Décimales | `2.5` accepté ; `1.0005` refusé | 201 / 422 | `StockReturnIT.recordReturn_validReturn_isTracedInTheJournal`, `StockReturnIT.recordReturn_quantityWithFourDecimals_returns422` | ✅ auto |
-| Saisie à virgule (front) | « 2,5 » | envoyé `2.5` | `stock-return-page.spec.ts` (« envoie le retour… ») | ✅ auto |
+| Saisie à virgule (front) | « 2,5 » | envoyé `2.5` | `transfer-form-page.spec.ts` (« envoie le retour… ») | ✅ auto |
 | Nombre de lignes | 101 lignes (maximum 100) | 422 | `StockReturnIT.recordReturn_101Lines_returns422`, `TransferPolicyTest.check_101Lines_throwsBusinessException` | ✅ auto |
 | Doublon d'article | Savon 1 puis Savon 2 dans le même retour | 422 « qu'une fois » | `StockReturnIT.recordReturn_sameArticleTwice_returns422`, `TransferPolicyTest.check_sameArticleTwice_throwsBusinessException` | ✅ auto |
 | Tout le stock retourné | 5 en boutique, retour de 5 | 201, boutique 0 | `StockReturnIT.recordReturn_withSellerRole_returns201` | ✅ auto |
 | Rejeu hors ligne | même `Idempotency-Key` envoyée deux fois | 2ᵉ réponse identique (`Idempotency-Replayed: true`), un seul retour : boutique 0, entrepôt 3 | `StockReturnIT.recordReturn_replayedWithSameIdempotencyKey_recordsOneReturn` | ✅ auto |
-| Saisie mise en file | réseau coupé | toast « Saisie enregistrée hors connexion… » (`common.queuedSaved`) | `stock-return-page.spec.ts` (« annonce une saisie mise en file… ») ; service : `transfer-service.spec.ts` | ✅ auto |
-| Refus serveur affiché | 409 « Stock insuffisant à cet emplacement : 12 disponible. » | message dans l'alerte, on reste sur la page | `stock-return-page.spec.ts` (« affiche le refus du serveur… ») | ✅ auto |
-| Origine = destination (front) | Boutique → Boutique | message « doivent être différentes », rien n'est envoyé | `stock-return-page.spec.ts` (« refuse une origine identique… ») | ✅ auto |
-| Lignes du formulaire | ajouter puis retirer | jamais moins d'une ligne (bouton « Retirer » désactivé) | `stock-return-page.spec.ts` (« ajoute et retire des lignes… ») | ✅ auto |
+| Saisie mise en file | réseau coupé | toast « Saisie enregistrée hors connexion… » (`common.queuedSaved`) | `transfer-form-page.spec.ts` (« annonce une saisie mise en file… ») ; service : `transfer-service.spec.ts` | ✅ auto |
+| Refus serveur affiché | 409 « Stock insuffisant à cet emplacement : 12 disponible. » | message dans l'alerte, on reste sur la page | `transfer-form-page.spec.ts` (« affiche le refus du serveur… ») | ✅ auto |
+| Origine = destination (front) | Boutique → Boutique | message « doivent être différentes », rien n'est envoyé | `transfer-form-page.spec.ts` (« refuse une origine identique… ») | ✅ auto |
+| Lignes du formulaire | ajouter puis retirer | jamais moins d'une ligne (bouton « Retirer » désactivé) | `transfer-form-page.spec.ts` (« ajoute et retire des lignes… ») | ✅ auto |
 | Deux retours simultanés du dernier stock | deux vendeuses renvoient les 3 dernières unités | un seul passe, l'autre 409 : verrou par article et emplacement de STK-01 | couvert par `StockReadIT.record_concurrentWithdrawals_neverTakeTheStockBelowZero` (STK-01) et 2d | ✅ auto |
 | Article désactivé | retour d'un article désactivé | accepté par le serveur (STK-01) ; l'écran ne le propose pas (liste des articles actifs) | — (voir Points d'attention du guide) | ⏭ hors périmètre |
+
+## Complément du 21/12/2026 : transfert manuel
+
+| # | Étant donné / Quand | Résultat attendu | Test auto | OK |
+|---|---|---|---|---|
+| M1 | 10 pièces à l'entrepôt, transfert de 2,125 vers la boutique | 201, `MANUAL`, `VALIDATED`, `TRF-…` ; entrepôt 7,875, boutique 2,125 ; une ligne de journal | `ManualTransferIT.createTransfer_warehouseToStore_returns201AndMovesTheStock`, `TransferServiceImplTest.createTransfer_validRequest_savesAValidatedManualTransferNumberedLikeTheOthers` | ✅ auto |
+| M2 | Entrepôt → Boutique 6, puis Boutique → Livraison 2 | clôture : transféré, théorique et stock 4 et 2, écart nul | `ManualTransferIT.createTransfer_toTheStore_isTransferredInTheClosingWithoutGap` | ✅ auto |
+| M3 | Sans jeton ; vendeuse, livreur | 401 ; 403 | `ManualTransferIT.createTransfer_withoutToken_returns401`, `createTransfer_sellerAndDeliveryDriver_return403` | ✅ auto |
+| M4 | Stock insuffisant sur une ligne | 409, rien n'est écrit | `ManualTransferIT.createTransfer_insufficientStockOnOneLine_returns409AndMovesNothing` | ✅ auto |
+| M5 | Même emplacement, aucune ligne, quantité nulle ou à 4 décimales, article en double, emplacement inconnu ; article inconnu | 422 ; 404 | `ManualTransferIT` (7 tests `createTransfer_…_returns422` / `returns404`) | ✅ auto |
+| M6 | `id`, `number`, `status`, `origin` envoyés ; même `Idempotency-Key` rejouée | ignorés ; un seul transfert | `ManualTransferIT.createTransfer_massAssignmentOfIdNumberAndStatus_isIgnored`, `createTransfer_replayedWithSameIdempotencyKey_recordsOneTransfer` | ✅ auto |
+| M7 | Écran `/transfers/new` | défaut Entrepôt → Boutique, envoi, numéro annoncé, accessibilité | `manual-transfer.spec.ts` (3 tests), `transfer-service.spec.ts` « envoie le transfert manuel par la file hors ligne (POST /api/v1/transfers) » | ✅ auto |
+| M8 | Bouton « Nouveau transfert » | visible avec `transfers.create` seulement | `transfer-list-page.spec.ts` « should offer a new transfer only with its permission » | ✅ auto |
+| M9 | Quantité au-delà du stock ; origine changée | alerte sans blocage ; ligne vidée | `transfer-form-page.spec.ts` (2 tests ajoutés) | ✅ auto |
 
 ## Tests existants
 
@@ -83,7 +97,7 @@ Endpoint : `POST /api/v1/transfers/returns` (permission `transfers.return`). Le 
 
 **Frontend** (`valimbavaka-ui/src/app/features/transfers/`)
 - `data-access/transfer-service.spec.ts`
-- `pages/stock-return-page/stock-return-page.spec.ts`
+- `pages/transfer-form-page/transfer-form-page.spec.ts`
 
 ## Recette manuelle (🧪)
 
@@ -99,7 +113,8 @@ Endpoint : `POST /api/v1/transfers/returns` (permission `transfers.return`). Le 
 
 - Date : 2026-11-08, CI GitHub Actions sur `feature/TRF-03-retour-stock` (commit `024a483`) : workflows « CI » (backend `mvn verify` avec Testcontainers, frontend `ng test`) et « Convention VVS » (Spotless, Checkstyle, Prettier, ESLint, commits et migrations), tous deux verts.
 - Backend : 287 tests unitaires et 262 d'intégration, 0 échec ; dont TRF-03 : `TransferOriginTest` 3, `TransferPolicyTest` 8, `TransferLedgerTest` 2, `TransferServiceImplTest` 3, `StockMovementServiceImplTest` 3 (1 ajouté), `StockReturnIT` 18, `TransferServiceIT` 2.
-- Frontend : 54 fichiers, 312 tests, 0 échec ; dont `stock-return-page.spec.ts` 9 et `transfer-service.spec.ts` 1.
+- Frontend : 54 fichiers, 312 tests, 0 échec ; dont `transfer-form-page.spec.ts` 9 et `transfer-service.spec.ts` 1.
 - Premier passage : 2 tests front en échec (espion du toast posé avant l'ouverture de l'écran, défaut du test) et formatage Spotless ; corrigés (`fix(transfers)`, `style(transfer)`).
 - Anomalies ouvertes : aucune.
 - Étapes 🧪 restantes : 5.
+- Complément du 21/12/2026 (M1 à M9) : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

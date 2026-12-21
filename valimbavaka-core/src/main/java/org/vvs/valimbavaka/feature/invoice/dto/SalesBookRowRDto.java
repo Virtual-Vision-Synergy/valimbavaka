@@ -10,7 +10,8 @@ import org.vvs.valimbavaka.shared.excel.annotation.ExcelColumn;
 
 /**
  * One line of the sales book (FAC-06). The annotated components are the columns of the xlsx and PDF exports. A credit
- * note carries negative amounts; the status is that of the invoice and stays empty on a credit note line.
+ * note carries negative amounts; the payment method is its French label; the status is that of the invoice and stays
+ * empty on a credit note line.
  */
 public record SalesBookRowRDto(
         UUID id,

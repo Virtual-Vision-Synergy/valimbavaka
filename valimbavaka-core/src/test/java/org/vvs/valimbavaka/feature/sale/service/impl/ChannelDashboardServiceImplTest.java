@@ -28,7 +28,6 @@ import org.vvs.valimbavaka.feature.sale.repository.ChannelSalesTotal;
 import org.vvs.valimbavaka.feature.sale.repository.SaleQueryRepository;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
-import org.vvs.valimbavaka.shared.operation.OperationStatus;
 
 @ExtendWith(MockitoExtension.class)
 class ChannelDashboardServiceImplTest {
@@ -65,7 +64,7 @@ class ChannelDashboardServiceImplTest {
     @Test
     void getDashboard_withoutDates_readsTheMonthToDateInMadagascarTime() {
         // Arrange
-        when(saleQueryRepository.totalsByChannel(FIRST_OF_DECEMBER, FIRST_OF_DECEMBER, OperationStatus.VALIDATED))
+        when(saleQueryRepository.totalsByChannel(FIRST_OF_DECEMBER, FIRST_OF_DECEMBER))
                 .thenReturn(List.of());
 
         // Act
@@ -81,7 +80,7 @@ class ChannelDashboardServiceImplTest {
         // Arrange
         var from = LocalDate.of(2026, 11, 1);
         var to = LocalDate.of(2026, 11, 30);
-        when(saleQueryRepository.totalsByChannel(from, to, OperationStatus.VALIDATED))
+        when(saleQueryRepository.totalsByChannel(from, to))
                 .thenReturn(List.of(
                         new ChannelSalesTotal(FACEBOOK, new BigDecimal("25000.00"), 2),
                         new ChannelSalesTotal(STORE, new BigDecimal("75000.00"), 5)));
@@ -105,8 +104,7 @@ class ChannelDashboardServiceImplTest {
     void getDashboard_noSaleAtAll_listsEveryActiveChannelAtZeroWithoutDividingByZero() {
         // Arrange
         var day = LocalDate.of(2026, 11, 2);
-        when(saleQueryRepository.totalsByChannel(day, day, OperationStatus.VALIDATED))
-                .thenReturn(List.of());
+        when(saleQueryRepository.totalsByChannel(day, day)).thenReturn(List.of());
 
         // Act
         var result = sut.getDashboard(day, day);
@@ -125,7 +123,7 @@ class ChannelDashboardServiceImplTest {
     void getDashboard_oneThirdShare_roundsToOneDecimal() {
         // Arrange
         var day = LocalDate.of(2026, 11, 2);
-        when(saleQueryRepository.totalsByChannel(day, day, OperationStatus.VALIDATED))
+        when(saleQueryRepository.totalsByChannel(day, day))
                 .thenReturn(List.of(
                         new ChannelSalesTotal(STORE, new BigDecimal("2000.00"), 1),
                         new ChannelSalesTotal(FACEBOOK, new BigDecimal("1000.00"), 1)));
@@ -141,7 +139,7 @@ class ChannelDashboardServiceImplTest {
     void getDashboard_deactivatedChannelWithSales_staysListedWithoutLabel() {
         // Arrange
         var day = LocalDate.of(2026, 11, 2);
-        when(saleQueryRepository.totalsByChannel(day, day, OperationStatus.VALIDATED))
+        when(saleQueryRepository.totalsByChannel(day, day))
                 .thenReturn(List.of(new ChannelSalesTotal(RETIRED, new BigDecimal("500.00"), 1)));
 
         // Act
@@ -163,5 +161,42 @@ class ChannelDashboardServiceImplTest {
         assertThatThrownBy(() -> sut.getDashboard(from, to))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("date de début");
+    }
+
+    @Test
+    void getDashboard_channelInTheRed_isNegativeWithoutShareAndTheOthersStayWithinOneHundred() {
+        // Arrange: Facebook only has the credit note of an older sale
+        var day = LocalDate.of(2026, 11, 2);
+        when(saleQueryRepository.totalsByChannel(day, day))
+                .thenReturn(List.of(
+                        new ChannelSalesTotal(STORE, new BigDecimal("10000.00"), 2),
+                        new ChannelSalesTotal(FACEBOOK, new BigDecimal("-4000.00"), 0)));
+
+        // Act
+        var result = sut.getDashboard(day, day);
+
+        // Assert
+        assertThat(result.totalRevenue()).isEqualByComparingTo("6000");
+        assertThat(result.totalSalesCount()).isEqualTo(2);
+        assertThat(result.channels().getFirst().revenueSharePercent()).isEqualByComparingTo("100.0");
+        assertThat(result.channels().getLast().salesChannelId()).isEqualTo(FACEBOOK);
+        assertThat(result.channels().getLast().revenue()).isEqualByComparingTo("-4000");
+        assertThat(result.channels().getLast().revenueSharePercent()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void getDashboard_onlyACreditNote_hasANegativeTotalAndNoShare() {
+        // Arrange
+        var day = LocalDate.of(2026, 11, 2);
+        when(saleQueryRepository.totalsByChannel(day, day))
+                .thenReturn(List.of(new ChannelSalesTotal(STORE, new BigDecimal("-8500.00"), 0)));
+
+        // Act
+        var result = sut.getDashboard(day, day);
+
+        // Assert
+        assertThat(result.totalRevenue()).isEqualByComparingTo("-8500");
+        assertThat(result.channels())
+                .allSatisfy(channel -> assertThat(channel.revenueSharePercent()).isEqualByComparingTo("0"));
     }
 }

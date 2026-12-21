@@ -80,9 +80,8 @@ class ReportExportLayout {
     /** Lines printed under the title of the PDF: the filters, then the indicators with their comparison. */
     List<String> pdfDetails(ReportRDto report, ReportLabels labels) {
         var lines = new ArrayList<String>();
-        for (var row : info(report, labels)) {
-            lines.add(row.label() + " : " + row.value());
-        }
+        // The first row repeats the title of the document
+        info(report, labels).stream().skip(1).forEach(row -> lines.add(row.label() + " : " + row.value()));
         var sales = report.sales();
         var before = report.comparison().sales();
         var variation = report.comparison().variation();
@@ -98,16 +97,22 @@ class ReportExportLayout {
         var yearly = report.granularity() == ReportGranularity.YEAR;
         for (var point : report.trend()) {
             var label = yearly ? MONTH.format(point.date()) : DATE.format(point.date());
-            rows.add(new ReportPdfRowRDto("Évolution", label, null, point.revenue(), null, null));
+            rows.add(new ReportPdfRowRDto(
+                    yearly ? "CA par mois" : "CA par jour", label, null, point.revenue(), null, null));
         }
         for (var range : report.ranges().items()) {
-            var label = range.label() + " (" + range.code() + ")";
-            rows.add(new ReportPdfRowRDto("Gamme", label, null, range.revenue(), null, range.share()));
+            var label = range.code() == null ? range.label() : range.label() + " (" + range.code() + ")";
+            rows.add(new ReportPdfRowRDto("CA par gamme", label, null, range.revenue(), null, range.share()));
         }
         for (var article : report.ranking().items()) {
             var label = article.name() + " (" + article.code() + ")";
             rows.add(new ReportPdfRowRDto(
-                    "Classement", label, article.quantity(), article.revenue(), article.margin(), article.share()));
+                    "Meilleures ventes",
+                    label,
+                    article.quantity(),
+                    article.revenue(),
+                    article.margin(),
+                    article.share()));
         }
         return rows;
     }

@@ -46,6 +46,12 @@ Endpoint : `StockController.getAlerts` (`feature/stock/controller/StockControlle
   `stock_movements` (STK-01). La permission `stocks.read` existait déjà.
 - Rien n'est écrit dans le journal : l'endpoint est en lecture seule.
 
+### Notifications de la cloche (`core/layout/notification-panel`, 21/12/2026)
+
+- Plus de données de démonstration. `notification-sources.ts` déduit la liste de trois lectures, chacune faite seulement si le compte en a la permission : `GET /stocks/alerts` (`stocks.read` : une notification par rupture, 5 au plus, puis une seule pour les autres articles sous le seuil), `GET /deliveries?status=FAILED&date=` (`deliveries.read`, jour de la boutique), `GET /days/opening` (`days.open` et `days.close` : journée précédente restée ouverte, journée du jour encore ouverte après 18 h).
+- `NotificationService` charge à l'ouverture de session, à l'ouverture du panneau et toutes les 5 minutes tant que l'onglet est visible ; arrêt à la déconnexion. Une lecture en échec garde la liste. L'état « lu » est gardé par compte sur le poste ; un sujet réglé puis revenu est de nouveau « non lu ».
+- Tests des écrans portant la barre : `provideTestNotifications()`.
+
 ## Règles métier pour les autres tickets
 
 - **Condition d'alerte** : l'article est actif, son seuil est > 0 et son stock total est **strictement inférieur**
@@ -108,3 +114,11 @@ DSH-03 (compteur) : lire totalCount de GET /api/v1/stocks/alerts?size=1
 - **Échec de chargement** : si `/alerts` échoue (hors ligne ou erreur 5xx), le bloc ne s'affiche pas, sans message.
   La page des stocks reste utilisable.
 - Les tests n'ont pas encore été exécutés : se reporter au scénario.
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+- **État du stock** : `GET /api/v1/stocks/exportable` (JSON paginé), `/exportable/export` (xlsx) et `/exportable/export/pdf`,
+  permission `stocks.read` comme la liste. Colonnes : code, article, unité, 4 emplacements, total, seuil, valeur au coût
+  (vide sans coût). Boutons « État du stock (PDF) » et « (Excel) » en haut de `/stocks`. Tri par nom, articles actifs.
+- La valeur d'une carte s'écrit en entier sous le million (21 500 Ar), en « M » au-delà.
+- Si la lecture des alertes échoue, la page reste utilisable et « Bon de réapprovisionnement » le dit.

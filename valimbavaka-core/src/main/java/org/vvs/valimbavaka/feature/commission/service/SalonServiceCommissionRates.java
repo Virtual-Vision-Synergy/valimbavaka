@@ -10,6 +10,6 @@ import java.util.UUID;
  */
 public interface SalonServiceCommissionRates {
 
-    /** Commission rate in percent (0 to 100, two decimals) of the salon service, empty if it defines none. */
+    /** Current commission rate in percent (0 to 100, two decimals) of the salon service, empty if it defines none. */
     Optional<BigDecimal> findRate(UUID salonServiceId);
 }

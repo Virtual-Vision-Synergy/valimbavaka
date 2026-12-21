@@ -9,12 +9,13 @@ import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { PageResponse } from '../../../../shared/models/page-response';
 import { CommissionRDto, SellerCommissionRDto } from '../../data-access/commission-models';
-import { CommissionListPage, monthKey, monthRange } from './commission-list-page';
+import { monthKey, monthRange } from '../../data-access/commission-months';
+import { CommissionListPage } from './commission-list-page';
 
 const COMMISSIONS_URL = '/api/v1/commissions';
 const SELLERS_URL = `${COMMISSIONS_URL}/sellers`;
 const RECALCULATION_URL = `${COMMISSIONS_URL}/recalculation`;
-const EXPORT_URL = `${COMMISSIONS_URL}/export`;
+const EXPORT_URL = `${COMMISSIONS_URL}/exportable/export`;
 
 const seller = (): SellerCommissionRDto => ({
   sellerId: 'u1',
@@ -44,6 +45,7 @@ const commission = (overrides: Partial<CommissionRDto> = {}): CommissionRDto => 
   ruleId: 'r1',
   amount: 1020,
   status: 'CALCULATED',
+  costMissing: false,
   createdAt: '2026-11-08T08:30:00Z',
   ...overrides,
 });
@@ -108,6 +110,7 @@ describe('CommissionListPage : recalcul et export', () => {
     expect(element.textContent).toContain(
       'Les commissions validées et annulées ne sont pas modifiées',
     );
+    expect(element.textContent).toContain('Chaque vente garde le taux en vigueur à sa date');
     httpMock.expectNone(RECALCULATION_URL);
     (element.querySelector('dialog .btn-primary') as HTMLButtonElement).click();
 

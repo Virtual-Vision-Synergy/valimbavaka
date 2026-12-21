@@ -74,9 +74,26 @@ Critère : « Les 4 indicateurs clés sont affichés sur un seul écran. » (chi
 | 4. Se connecter en vendeuse puis en livreur | aucun indicateur, message de réservation ; alertes de stock pour la vendeuse seulement | 🧪 |
 | 5. Afficher la page en malgache | libellés traduits, pas de clé brute | 🧪 |
 
+## Évolution du 21/12/2026
+
+| Règle | Cas | Résultat attendu | Test auto | OK |
+|---|---|---|---|---|
+| Accès à `/dashboard/overview` | Sans jeton ; vendeuse, livreur | 401 ; 403 | `DashboardOverviewIT.getOverview_withoutToken_returns401`, `getOverview_sellerAndDeliveryDriver_return403` | ✅ auto |
+| Journée réelle | Ouverte ; close ; non ouverte | Heures enregistrées et auteur ; rien d’inventé | `DashboardOverviewServiceImplTest.getOverview_closedDay_givesTheRealTimesAndTheAuthorOfTheOpening`, `getOverview_dayNotOpened_inventsNothing`, `DashboardOverviewIT.getOverview_administrator_returnsTheOpeningOfTodayAndTheMonth` | ✅ auto |
+| Heure de clôture | Journée close ; ouverte | Dernière modification ; nulle | `BusinessDayServiceImplTest.findTodayClosingTime_closedDay_isItsLastModification`, `findTodayClosingTime_openDay_isNull` | ✅ auto |
+| Objectif du mois | 650 000, aucun, 450 000 | 1 100 000 | `DashboardOverviewServiceImplTest.getOverview_severalTargets_addsThoseOfTheActiveSellers` | ✅ auto |
+| Vendeuses et articles du mois | Vendeuse sans vente, désactivée ; 10 articles | Gardées, triées par CA ; 5 articles | `DashboardOverviewServiceImplTest.getOverview_sellers_keepsTheIdleOnesAndTheOnesDeactivatedWhoSold`, `getOverview_longRanking_keepsTheFiveBestArticles`, `DashboardOverviewIT.getOverview_newSale_raisesTheMonthAndTheSellerWithHerTarget` | ✅ auto |
+| Veille négative | -4 000 hier | Pas d’évolution en % | `DashboardServiceImplTest.getDashboard_dayBeforeInTheRed_hasNoChangePercent` | ✅ auto |
+| Bandeau et étapes | Ouverte à 07:42, 9 / 14 livrées | Heure, auteur, 67 %, étapes réelles | `dashboard-overview.spec.ts` « affiche l’ouverture réelle, l’avancement du mois et les étapes de la journée » ; `day-steps.spec.ts` | ✅ auto |
+| Sans objectif | Aucune vendeuse avec objectif | Phrase et lien, pas de barre | `dashboard-overview.spec.ts` « invite à saisir un objectif, sans barre, quand aucune vendeuse n’en a » | ✅ auto |
+| Activité, articles, vendeuses | Flux du jour, classements du mois | Données de l’API | `dashboard-overview.spec.ts` « montre l’activité réelle du jour… », « classe les articles et les vendeuses du mois… » | ✅ auto |
+| Panne d’un bloc | 503 sur l’état du jour, puis sur l’activité | Les autres blocs restent ; réessai | `dashboard-overview.spec.ts` « garde les indicateurs et l’activité quand l’état de la journée échoue, puis le relit », « garde le cockpit quand l’activité échoue » | ✅ auto |
+| Vue de la vendeuse | `SELLER` | Raccourcis, commission, alertes ; aucun appel au cockpit | `dashboard-page.spec.ts` « montre à la vendeuse ses raccourcis, sa commission et les alertes, sans appeler le cockpit » | ✅ auto |
+
 ## Résultat de l'exécution
 
 - Date : 11/11/2026.
 - Environnement : CI GitHub sur la branche `feature/DSH-01-cockpit-journalier` : `ci.yml` vert (backend 987 tests, 0 échec, dont `DashboardServiceImplTest` 7 et `DashboardIT` 7 sur Testcontainers PostgreSQL ; frontend Vitest 882 tests sur 139 fichiers), `conventions.yml` vert (Spotless, Checkstyle, Prettier, ESLint), Qodana for JVM vert avec 0 annotation. Rien n'a été lancé en local.
 - Anomalies ouvertes : aucune. Le test `DashboardIT` des livraisons passe une commande « en tournée » et non « livrée » : une commande livrée exige une vente liée (contrainte `ck_delivery_orders_delivered_has_sale`), le compteur « livrées » est donc couvert côté service par `DashboardServiceImplTest.getDashboard_openDay_composesTheFourIndicators`.
 - Recette manuelle : 5 étapes 🧪 restantes.
+- Évolution du 21/12/2026 : tests écrits, non exécutés en local (règle n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256).

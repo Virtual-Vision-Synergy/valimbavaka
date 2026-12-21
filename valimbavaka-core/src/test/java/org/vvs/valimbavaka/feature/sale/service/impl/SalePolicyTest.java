@@ -193,6 +193,34 @@ class SalePolicyTest {
     }
 
     @Test
+    void check_halfAPiece_throwsBusinessExceptionNamingTheArticle() {
+        // Arrange
+        arrangeChannelAndSeller();
+        when(articleService.getArticleById(SOAP)).thenReturn(article(ArticleType.FINISHED, true, "8500"));
+        var line = new SaleLineCommand(SOAP, new BigDecimal("0.5"), null);
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.check(command(line)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("ART-0031 · Savon noir 100 g")
+                .hasMessageContaining("nombre entier");
+    }
+
+    @Test
+    void check_halfAPieceWithAnAgreedPrice_isKeptSoThatAnOldOrderCanBeDelivered() {
+        // Arrange
+        arrangeChannelAndSeller();
+        when(articleService.getArticleById(SOAP)).thenReturn(article(ArticleType.FINISHED, true, "8500"));
+        var line = new SaleLineCommand(SOAP, new BigDecimal("0.5"), new BigDecimal("8000"));
+
+        // Act
+        var checked = sut.check(command(line));
+
+        // Assert
+        assertThat(checked.lines().getFirst().quantity()).isEqualByComparingTo("0.5");
+    }
+
+    @Test
     void check_agreedPriceWithThreeDecimals_throwsBusinessException() {
         // Arrange
         arrangeChannelAndSeller();

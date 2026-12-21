@@ -16,7 +16,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
-import { isoDay } from '../../../../shared/data-access/demo-dates';
+import { isoDay } from '../../../../shared/models/iso-day';
 import {
   SegmentOption,
   SegmentedControl,
@@ -26,7 +26,7 @@ import {
   PROMOTION_KINDS,
   PromotionDraft,
   PromotionKind,
-  PromotionScopeRDto,
+  PromotionScopeOption,
 } from '../../data-access/promotion-models';
 
 /** La fin ne précède pas le début ; au moins un canal est coché. */
@@ -52,7 +52,7 @@ function someChannel(group: AbstractControl): ValidationErrors | null {
 export class PromotionForm {
   private readonly formBuilder = inject(FormBuilder).nonNullable;
 
-  readonly scopes = input.required<readonly PromotionScopeRDto[]>();
+  readonly scopes = input.required<readonly PromotionScopeOption[]>();
   readonly submitted = output<PromotionDraft>();
   readonly cancelled = output<void>();
 
@@ -71,7 +71,7 @@ export class PromotionForm {
       name: ['', [Validators.required, Validators.maxLength(60)]],
       value: [20, [Validators.required, Validators.min(0)]],
       code: ['', [Validators.pattern(/^[A-Z0-9]{3,12}$/)]],
-      scope: ['ALL' as PromotionDraft['scope']],
+      scope: ['ALL'],
       startsOn: [isoDay(1), Validators.required],
       endsOn: [isoDay(31), Validators.required],
       channels: this.formBuilder.group(

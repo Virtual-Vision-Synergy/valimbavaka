@@ -34,6 +34,10 @@ La vendeuse consulte, pour un mois, sa commission (totale, à valider, validée)
 - Migration `2026_11_11-61-changelog.sql` (rollback fourni) : colonne `users.monthly_target NUMERIC(19,2)` et contrainte `ck_users_monthly_target` (nulle ou > 0). Aucune nouvelle permission.
 - Journal : `UPDATE` sur `USER` ; la description reçoit « · objectif mensuel : ancien → nouveau Ar » quand l'objectif change (`UserServiceImpl.targetChange`).
 
+## Complément du 21/12/2026
+
+L'administrateur qui ouvre `/commissions` choisit une vendeuse dans une liste : celles qui ont une commission sur le mois affiché (`GET /api/v1/commissions/sellers`), plus celle de l'URL. Le titre devient « Suivi d'une vendeuse » ; la vendeuse et le mois restent dans l'URL (`?sellerId=&month=`). Rien ne change pour la vendeuse.
+
 ## Règles métier à respecter par les autres tickets
 
 - L'objectif est un chiffre d'affaires mensuel en ariary, comparé à la somme du CA des opérations commissionnées du mois (ventes et prestations) : `targetProgressPercent` = CA × 100 / objectif, une décimale, non plafonné. Hypothèse : le ticket ne précise pas l'unité de l'objectif.

@@ -1,5 +1,5 @@
 import { DEMO_ARTICLES, demoArticle } from '../../../shared/data-access/demo-catalog';
-import { PosArticleRDto, PosContextRDto } from './pos-models';
+import { PosArticleRDto, PosContextRDto, PosTicketLineRDto } from './pos-models';
 
 /** Articles vendables en boutique : produits finis, stock de l'emplacement du poste. */
 const ARTICLES: readonly PosArticleRDto[] = DEMO_ARTICLES.flatMap((article) =>
@@ -13,8 +13,6 @@ const ARTICLES: readonly PosArticleRDto[] = DEMO_ARTICLES.flatMap((article) =>
           price: article.price,
           range: article.range,
           stock: article.stock.SHOP,
-          favorite: article.favorite,
-          box: article.box,
         },
       ]
     : [],
@@ -32,7 +30,6 @@ export const POS_FIXTURE: PosContextRDto = {
   channelIds: { SHOP: 'channel-store', FACEBOOK: 'channel-facebook', PHONE: 'channel-phone' },
   ticketNumber: 2452,
   openedAt: '10:52',
-  heldTickets: 2,
   articles: ARTICLES,
   promotions: [
     {
@@ -44,11 +41,12 @@ export const POS_FIXTURE: PosContextRDto = {
       channels: ['SHOP', 'FACEBOOK', 'PHONE'],
     },
   ],
-  openTicket: [
-    { articleId: SAVON_NOIR, quantity: 3 },
-    { articleId: demoArticle('ART-0154').id, quantity: 1 },
-    { articleId: demoArticle('ART-0190').id, quantity: 1 },
-    { articleId: GOMMAGE, quantity: 1 },
-  ],
-  openTicketReceived: 60000,
 };
+
+/** Lignes du ticket de la maquette ; reçu : 60 000 Ar. Données réservées aux tests. */
+export const POS_TICKET_FIXTURE: readonly PosTicketLineRDto[] = [
+  { articleId: SAVON_NOIR, quantity: 3 },
+  { articleId: demoArticle('ART-0154').id, quantity: 1 },
+  { articleId: demoArticle('ART-0190').id, quantity: 1 },
+  { articleId: GOMMAGE, quantity: 1 },
+];

@@ -1,11 +1,31 @@
 <div class="page">
   <vvs-page-header
-    [heading]="'commissions.title' | translate"
+    [heading]="(isAdministrator ? 'commissions.adminTitle' : 'commissions.title') | translate"
     [subtitle]="
       followUp.value() ? monthLabel(selectedMonth()) + ' · ' + followUp.value()!.sellerName : ''
     "
     [codes]="['COM-01', 'COM-02', 'COM-04']"
   >
+    @if (isAdministrator) {
+      <label class="month">
+        <span class="sr-only">{{ 'commissions.seller' | translate }}</span>
+        <select
+          #sellerSelect
+          id="commission-seller"
+          class="input"
+          (change)="selectSeller(sellerSelect.value)"
+        >
+          <option value="" disabled [selected]="!sellerId()">
+            {{ 'commissions.chooseSeller' | translate }}
+          </option>
+          @for (option of sellerOptions(); track option.sellerId) {
+            <option [value]="option.sellerId" [selected]="option.sellerId === sellerId()">
+              {{ option.sellerName }}
+            </option>
+          }
+        </select>
+      </label>
+    }
     <label class="month">
       <span class="sr-only">{{ 'commissions.month' | translate }}</span>
       <select #monthSelect class="input" (change)="selectMonth(monthSelect.value)">
@@ -20,11 +40,23 @@
 
   @if (needsSeller()) {
     <div class="card">
-      <vvs-list-state
-        kind="empty"
-        titleKey="commissions.pickSeller.title"
-        messageKey="commissions.pickSeller.message"
-      />
+      @if (sellers.error()) {
+        <vvs-list-state kind="error" (retry)="sellers.reload()" />
+      } @else if (sellers.isLoading()) {
+        <vvs-list-state kind="loading" [rows]="2" />
+      } @else if (sellerOptions().length === 0) {
+        <vvs-list-state
+          kind="empty"
+          titleKey="commissions.noSeller.title"
+          messageKey="commissions.noSeller.message"
+        />
+      } @else {
+        <vvs-list-state
+          kind="empty"
+          titleKey="commissions.pickSeller.title"
+          messageKey="commissions.pickSeller.message"
+        />
+      }
     </div>
   } @else if (followUp.value(); as data) {
     <section

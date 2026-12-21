@@ -1,31 +1,41 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AvatarInitials } from '../../../../shared/components/avatar-initials/avatar-initials';
-import { RangeTag } from '../../../../shared/components/range-tag/range-tag';
+import { ListState } from '../../../../shared/components/list-state/list-state';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
-import { SellerPerformanceRDto, TopArticleRDto } from '../../data-access/dashboard-models';
+import { DashboardOverviewRDto } from '../../data-access/dashboard-models';
 
-/** Classements du jour : meilleurs articles (CA) et performance des vendeuses vs objectif (DSH-04). */
+const QUANTITY = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
+
+/** Classements du mois : meilleurs articles (CA net) et résultats des vendeuses, avec leur objectif s'il existe. */
 @Component({
   selector: 'vvs-top-articles-card',
-  imports: [TranslatePipe, AvatarInitials, RangeTag, AriaryPipe],
+  imports: [TranslatePipe, AvatarInitials, ListState, AriaryPipe],
   templateUrl: './top-articles-card.html',
   styleUrl: './top-articles-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TopArticlesCard {
-  readonly articles = input.required<readonly TopArticleRDto[]>();
-  readonly sellers = input<readonly SellerPerformanceRDto[]>([]);
+  /** Absent tant que la lecture charge. */
+  readonly overview = input<DashboardOverviewRDto>();
+  readonly failed = input(false);
+  readonly retry = output();
 
-  protected readonly ranked = computed(() => {
-    const sorted = [...this.articles()].sort((a, b) => b.amount - a.amount);
-    const best = sorted[0]?.amount || 1;
-    return sorted.map((article) => ({ ...article, share: (article.amount / best) * 100 }));
+  protected readonly articles = computed(() => {
+    const articles = this.overview()?.topArticles ?? [];
+    const best = Math.max(...articles.map((article) => article.revenue), 1);
+    return articles.map((article) => ({
+      ...article,
+      count: QUANTITY.format(article.quantity),
+      share: Math.max(0, (article.revenue / best) * 100),
+    }));
   });
-  protected readonly sellerRows = computed(() =>
-    this.sellers().map((seller) => ({
-      ...seller,
-      progress: Math.min(100, Math.round((seller.amount / seller.target) * 100)),
-    })),
+  protected readonly sellers = computed(() =>
+    (this.overview()?.sellers ?? []).map((seller) => {
+      const progress = seller.target
+        ? Math.max(0, Math.round((seller.revenue / seller.target) * 100))
+        : null;
+      return { ...seller, progress, fill: Math.min(100, progress ?? 0) };
+    }),
   );
 }

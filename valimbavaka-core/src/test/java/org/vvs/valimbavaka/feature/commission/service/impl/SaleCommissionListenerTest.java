@@ -22,9 +22,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.vvs.valimbavaka.feature.commission.domain.CommissionSource;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionSourceType;
+import org.vvs.valimbavaka.feature.commission.domain.PurchaseCost;
 import org.vvs.valimbavaka.feature.commission.service.CommissionService;
 import org.vvs.valimbavaka.feature.sale.domain.PaymentMethod;
 import org.vvs.valimbavaka.feature.sale.domain.SaleCancelledEvent;
+import org.vvs.valimbavaka.feature.sale.domain.SalePurchaseCost;
 import org.vvs.valimbavaka.feature.sale.domain.SaleRecordedEvent;
 import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
 import org.vvs.valimbavaka.feature.sale.service.SaleService;
@@ -55,7 +57,7 @@ class SaleCommissionListenerTest {
     void onSaleRecorded_saleWithSeller_calculatesOnTheTotalWithThePurchaseCost() {
         // Arrange
         when(saleService.getSaleById(SALE_ID)).thenReturn(sale(SELLER_ID));
-        when(saleService.getPurchaseCost(SALE_ID)).thenReturn(new BigDecimal("9361.50"));
+        when(saleService.getPurchaseCost(SALE_ID)).thenReturn(new SalePurchaseCost(new BigDecimal("9361.50"), true));
 
         // Act
         sut.onSaleRecorded(new SaleRecordedEvent(SALE_ID, "VTE-0042"));
@@ -73,7 +75,7 @@ class SaleCommissionListenerTest {
                         null,
                         DAY,
                         new BigDecimal("25500.00"),
-                        new BigDecimal("9361.50")));
+                        new PurchaseCost(new BigDecimal("9361.50"), true)));
     }
 
     @Test

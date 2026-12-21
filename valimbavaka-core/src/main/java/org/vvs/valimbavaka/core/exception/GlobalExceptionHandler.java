@@ -3,6 +3,8 @@ package org.vvs.valimbavaka.core.exception;
 import java.sql.SQLException;
 import java.util.List;
 
+import jakarta.validation.ConstraintViolationException;
+
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -71,6 +73,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             return ProblemDetails.of(HttpStatus.CONFLICT, CONFLICT, "Cette valeur est déjà utilisée.");
         }
         return handleUnexpected(ex);
+    }
+
+    /**
+     * Contrainte sur un paramètre de requête (taille d'une liste, borne…) d'un contrôleur {@code @Validated} : 422,
+     * comme pour un corps invalide. Le nom du champ est le chemin sans la méthode.
+     */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<Object> handleConstraintViolation(ConstraintViolationException ex) {
+        List<FieldErrorDetail> errors = ex.getConstraintViolations().stream()
+                .map(violation -> {
+                    var path = violation.getPropertyPath().toString();
+                    return new FieldErrorDetail(path.substring(path.indexOf('.') + 1), violation.getMessage());
+                })
+                .toList();
+        return validationFailed(errors);
     }
 
     @ExceptionHandler(Exception.class)

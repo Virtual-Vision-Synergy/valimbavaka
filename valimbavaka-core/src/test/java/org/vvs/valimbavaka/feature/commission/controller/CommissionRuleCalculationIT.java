@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
@@ -45,6 +47,7 @@ import org.vvs.valimbavaka.support.IntegrationTest;
 @AutoConfigureMockMvc
 class CommissionRuleCalculationIT {
 
+    private static final LocalDate TODAY = LocalDate.now(ZoneId.of("Indian/Antananarivo"));
     private static final String RULES = "/api/v1/commission-rules";
     private static final String ADMIN_EMAIL = "admin.test@valimbavaka.mg";
     private static final String ADMIN_PASSWORD = "mot-de-passe-de-test-tres-long";
@@ -81,7 +84,7 @@ class CommissionRuleCalculationIT {
         var token = adminToken();
         var channelId = createChannel();
         var sellerId = createSeller(channelId);
-        var beforeRule = sut.resolve(sellerId, channelId, null);
+        var beforeRule = sut.resolve(sellerId, channelId, null, TODAY);
 
         // Act
         var ruleId = createRule(token, channelId, "4.75", "MARGIN");
@@ -93,7 +96,7 @@ class CommissionRuleCalculationIT {
                 .andExpect(jsonPath("$.rate").value(4.75));
         assertThat(beforeRule.source()).isEqualTo(CommissionRateSource.SELLER);
         assertThat(beforeRule.rate()).isEqualByComparingTo(SELLER_RATE);
-        var applicable = sut.resolve(sellerId, channelId, null);
+        var applicable = sut.resolve(sellerId, channelId, null, TODAY);
         assertThat(applicable.source()).isEqualTo(CommissionRateSource.SALES_CHANNEL);
         assertThat(applicable.rate()).isEqualByComparingTo("4.75");
         assertThat(applicable.base()).isEqualTo(CommissionBase.MARGIN);
@@ -114,7 +117,7 @@ class CommissionRuleCalculationIT {
                 .andExpect(status().isOk());
 
         // Assert
-        var applicable = sut.resolve(sellerId, channelId, null);
+        var applicable = sut.resolve(sellerId, channelId, null, TODAY);
         assertThat(applicable.source()).isEqualTo(CommissionRateSource.SALES_CHANNEL);
         assertThat(applicable.rate()).isEqualByComparingTo("6.50");
         assertThat(applicable.base()).isEqualTo(CommissionBase.REVENUE);
@@ -130,9 +133,9 @@ class CommissionRuleCalculationIT {
 
         // Act
         setActive(token, ruleId, false);
-        var whileInactive = sut.resolve(sellerId, channelId, null);
+        var whileInactive = sut.resolve(sellerId, channelId, null, TODAY);
         setActive(token, ruleId, true);
-        var onceReactivated = sut.resolve(sellerId, channelId, null);
+        var onceReactivated = sut.resolve(sellerId, channelId, null, TODAY);
 
         // Assert
         assertThat(whileInactive.source()).isEqualTo(CommissionRateSource.SELLER);
@@ -154,8 +157,8 @@ class CommissionRuleCalculationIT {
         createRule(token, otherChannelId, "3", "REVENUE");
 
         // Assert
-        var onSellerChannel = sut.resolve(sellerId, sellerChannelId, null);
-        var onOtherChannel = sut.resolve(sellerId, otherChannelId, null);
+        var onSellerChannel = sut.resolve(sellerId, sellerChannelId, null, TODAY);
+        var onOtherChannel = sut.resolve(sellerId, otherChannelId, null, TODAY);
         assertThat(onSellerChannel.source()).isEqualTo(CommissionRateSource.SELLER);
         assertThat(onSellerChannel.rate()).isEqualByComparingTo(SELLER_RATE);
         assertThat(onOtherChannel.source()).isEqualTo(CommissionRateSource.SALES_CHANNEL);
@@ -175,7 +178,7 @@ class CommissionRuleCalculationIT {
                 .andExpect(status().isUnprocessableContent());
 
         // Assert
-        var applicable = sut.resolve(sellerId, channelId, null);
+        var applicable = sut.resolve(sellerId, channelId, null, TODAY);
         assertThat(applicable.source()).isEqualTo(CommissionRateSource.SELLER);
         assertThat(applicable.rate()).isEqualByComparingTo(SELLER_RATE);
         assertThat(applicable.ruleId()).isNull();

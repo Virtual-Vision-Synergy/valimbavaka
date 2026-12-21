@@ -279,16 +279,19 @@
     "title": "Notifications",
     "unread": "non lue",
     "markAllRead": "Tout marquer comme lu",
+    "empty": "Rien à signaler pour le moment.",
+    "unavailable": "Notifications indisponibles pour le moment.",
     "item": {
       "stockOut": "Rupture : {{article}}",
-      "deliveryFailed": "Échec de livraison {{reference}} ({{driver}})",
-      "lowStock": "{{count}} articles sous le seuil minimum",
-      "closingSoon": "Clôture de journée prévue à {{time}}"
+      "deliveryFailed": "Échec de livraison {{reference}} ({{customer}})",
+      "lowStock": "{{count}} article(s) sous le seuil minimum",
+      "previousDayOpen": "La journée du {{date}} est restée ouverte",
+      "closingDue": "La journée du {{date}} n'est pas encore clôturée"
     }
   },
   "dashboard": {
     "title": "Tableau de bord",
-    "subtitle": "Pilotage de la journée en temps réel",
+    "subtitle": "L'essentiel de la journée",
     "restricted": "Les indicateurs du jour sont réservés à l'administrateur.",
     "tab": {
       "label": "Vues du tableau de bord",
@@ -306,25 +309,37 @@
       "openPos": "Ouvrir la caisse",
       "newArticle": "Nouvel article",
       "prepareClosing": "Préparer la clôture",
-      "updatedAt": "Mis à jour à {{time}}"
+      "updatedAt": "Mis à jour à {{time}}",
+      "leadAnonymous": "Journée ouverte à {{time}} — voici l'essentiel de votre activité.",
+      "notOpened": "La journée n'est pas encore ouverte.",
+      "closed": "Journée clôturée à {{time}}.",
+      "loading": "Lecture de la journée…",
+      "failed": "L'état de la journée n'a pas pu être lu.",
+      "monthRevenue": "Chiffre d'affaires du mois : {{amount}}.",
+      "noGoal": "Aucun objectif mensuel n'est défini : saisissez-le sur la fiche de chaque vendeuse.",
+      "setGoal": "Ouvrir les utilisateurs",
+      "openDeliveries": "Voir les livraisons"
     },
     "step": {
       "title": "Déroulement de la journée",
       "OPENING": {
         "label": "Ouverture",
-        "caption": "Répartition validée à {{time}}"
+        "done": "Ouverte à {{time}}",
+        "waiting": "Pas encore ouverte"
       },
       "SALES": {
         "label": "Ventes",
-        "caption": "{{tickets}} tickets · caisse ouverte"
+        "count": "{{tickets}} vente(s)"
       },
       "DELIVERIES": {
         "label": "Livraisons",
-        "caption": "{{done}} / {{total}} terminées"
+        "progress": "{{done}} / {{total}} livrées",
+        "none": "Aucune livraison prévue"
       },
       "CLOSING": {
         "label": "Clôture",
-        "caption": "Prévue à {{time}}"
+        "done": "Verrouillée à {{time}}",
+        "waiting": "À faire en fin de journée"
       }
     },
     "kpi": {
@@ -345,11 +360,6 @@
       "unknownChannel": "Canal désactivé",
       "reconcile": "Voir la réconciliation",
       "failure": "{{count}} échec"
-    },
-    "channel": {
-      "SHOP": "Boutique",
-      "FACEBOOK": "Facebook",
-      "PHONE": "Téléphone"
     },
     "chart": {
       "today": "Aujourd'hui",
@@ -381,28 +391,30 @@
       "emptyMessage": "Tous les articles suivis ont un stock au moins égal à leur seuil minimum."
     },
     "activity": {
-      "title": "En direct",
-      "live": "Temps réel",
-      "openJournal": "Ouvrir le journal complet",
-      "kind": {
-        "SALE": "a encaissé {{reference}} · {{amount}}",
-        "DELIVERY": "a livré {{reference}} à {{place}} · {{amount}} encaissés",
-        "DELIVERY_FAILED": "a signalé un échec sur {{reference}} : {{reason}}",
-        "SERVICE": "a enregistré une prestation {{service}}",
-        "SHOOTING": "a sorti {{count}} articles pour un shooting",
-        "TRANSFER": "a validé le transfert {{reference}} ({{from}} → {{to}})"
-      }
+      "title": "Activité récente",
+      "openLive": "Ouvrir le suivi de la journée"
     },
     "top": {
-      "title": "Meilleurs articles du jour",
-      "subtitle": "Classés par chiffre d'affaires",
-      "units": "{{count}} vendus"
+      "title": "Meilleurs articles du mois",
+      "subtitle": "Classés par chiffre d'affaires, avoirs déduits",
+      "units": "{{count}} vendus",
+      "emptyTitle": "Aucun article vendu ce mois",
+      "emptyMessage": "Le classement apparaîtra dès la première vente du mois."
     },
     "sellers": {
-      "title": "Performance des vendeuses",
-      "subtitle": "Chiffre d'affaires du jour vs objectif",
-      "tickets": "{{count}} tickets",
-      "progress": "Objectif de {{name}}"
+      "title": "Résultats des vendeuses",
+      "subtitle": "Chiffre d'affaires du mois et objectif",
+      "tickets": "{{count}} vente(s)",
+      "progress": "Objectif de {{name}}",
+      "emptyTitle": "Aucune vendeuse active",
+      "emptyMessage": "Créez un compte vendeuse pour suivre ses résultats."
+    },
+    "commission": {
+      "title": "Ma commission du mois",
+      "revenue": "sur {{amount}} de ventes",
+      "goal": "Objectif du mois : {{amount}}",
+      "noGoal": "Aucun objectif fixé par l'administrateur",
+      "open": "Voir le détail"
     }
   },
   "pagination": {
@@ -422,11 +434,9 @@
       "filterLabel": "Catégorie d'articles",
       "category": {
         "ALL": "Tout",
-        "FAVORITES": "Favoris",
         "BOTANIKA": "Botanika",
         "ZEZIKA": "Zezika",
-        "SOLIKA": "Solika",
-        "BOXES": "Coffrets"
+        "SOLIKA": "Solika"
       },
       "out": "Rupture",
       "remaining": "{{count}} restants",
@@ -436,13 +446,13 @@
     },
     "ticket": {
       "title": "Ticket",
+      "expectedNumber": "n° prévu {{number}}",
       "channelLabel": "Canal de vente",
       "channel": {
         "SHOP": "Boutique",
         "FACEBOOK": "Facebook",
         "PHONE": "Téléphone"
       },
-      "customer": "Associer une cliente (facultatif)",
       "emptyTitle": "Ticket vide",
       "emptyMessage": "Scannez un article ou touchez une carte pour l'ajouter.",
       "linesLabel": "Articles du ticket",
@@ -473,6 +483,12 @@
         "CARD": "Carte"
       },
       "received": "Reçu",
+      "exact": "Montant exact ({{amount}})",
+      "blocked": {
+        "SELLER": "Choisissez la vendeuse pour encaisser.",
+        "NO_CASH": "Saisissez le montant reçu en espèces, ou touchez « Montant exact ».",
+        "MISSING_CASH": "Montant reçu insuffisant : il manque {{amount}}."
+      },
       "change": "Rendu",
       "missing": "Manque {{amount}}",
       "keypad": "Pavé numérique du montant reçu",
@@ -497,7 +513,11 @@
     "toast": {
       "paid": "Vente {{ticket}} encaissée · {{amount}}",
       "totalAdjusted": "Vente {{ticket}} encaissée au prix du serveur : {{amount}} (affiché {{displayed}}). Vérifiez le rendu.",
-      "held": "Ticket {{ticket}} mis en attente",
+      "held": "Ticket mis en attente sur ce poste · aucune vente enregistrée",
+      "heldMemoryOnly": "Ticket en attente, mais ce navigateur ne peut pas le garder : il sera perdu si vous fermez la page",
+      "resumed": "Ticket repris · prix et stock du moment",
+      "resumedPartly": "Ticket repris sans tout son contenu. Retirés de la vente ou stock insuffisant : {{names}}",
+      "resumeImpossible": "Ticket laissé en attente : plus aucun de ses articles n'est disponible ({{names}})",
       "holdEmpty": "Ticket vide : rien à mettre en attente",
       "cannotCheckout": "Montant reçu insuffisant pour encaisser",
       "outOfStock": "Stock insuffisant pour {{name}}",
@@ -506,6 +526,20 @@
       "promoCodeNoGain": "Code {{code}} enregistré, mais il ne baisse pas le net de ce ticket",
       "promoCodeRefused": "Code promo refusé : {{message}}",
       "failed": "Vente refusée : {{message}}"
+    },
+    "heldTickets": {
+      "title": "Tickets en attente",
+      "hint": "Gardés sur ce poste seulement. Aucune vente n'est enregistrée tant que le ticket n'est pas encaissé.",
+      "empty": "Aucun ticket en attente.",
+      "noSeller": "Vendeuse non choisie",
+      "items": "{{count}} article(s)",
+      "promoCode": "(code {{code}} à vérifier à la reprise)",
+      "resume": "Reprendre",
+      "resumeOne": "Reprendre le ticket de {{time}}",
+      "remove": "Supprimer",
+      "removeOne": "Supprimer le ticket de {{time}}",
+      "confirmTitle": "Supprimer ce ticket ?",
+      "confirmMessage": "Ses articles seront effacés de ce poste. Aucune vente n'est concernée."
     }
   },
   "sales": {
@@ -524,6 +558,7 @@
         "rate": "Taux",
         "amount": "Commission",
         "status": "Statut",
+        "costMissing": "Coût d'achat manquant : un article de cette vente n'a pas de coût connu, il ne rapporte aucune marge. L'administrateur corrige la commission en renseignant son coût ou sa réception, puis en la recalculant.",
         "statuses": {
           "CALCULATED": "À valider",
           "VALIDATED": "Validée",
@@ -549,7 +584,7 @@
     },
     "dashboard": {
       "title": "Ventes par canal",
-      "subtitle": "Chiffre d'affaires, nombre de ventes et part du total de chaque canal (ventes validées).",
+      "subtitle": "Chiffre d'affaires net, nombre de ventes et part de chaque canal ; un avoir est retiré au jour du retour.",
       "back": "Ventes du jour",
       "link": "Ventes par canal",
       "from": "Du",
@@ -615,7 +650,6 @@
       "kind": "FACTURE",
       "issuer": "Émetteur",
       "sale": "Vente",
-      "nifMissing": "[à compléter]",
       "linesCaption": "Articles facturés",
       "article": "Article",
       "quantity": "Qté",
@@ -638,14 +672,14 @@
       "pdfNeedsInvoice": "PDF et envoi sont disponibles une fois la facture émise : utilisez « Régénérer ».",
       "regenerateFailed": "Régénération impossible : {{message}}",
       "credit": "Émettre un avoir…",
-      "creditNote": "Une facture émise ne se supprime pas : un avoir motivé l'annule partiellement ou totalement.",
+      "creditNote": "Une facture émise ne se supprime pas : un avoir motivé la compense en totalité.",
       "open": "Voir",
       "pendingNumber": "À émettre",
       "previewNote": "Aucune facture n'a été émise pour cette vente (vente antérieure à la facturation automatique) : aperçu établi depuis la vente."
     },
     "credit": {
       "title": "Avoir de la facture {{number}}",
-      "intro": "L'avoir contre-passe la facture, annule la vente et remet les articles en stock. Cette action est définitive.",
+      "intro": "L'avoir contre-passe la facture, annule la vente et remet les articles en stock, à la date de la journée ouverte : une journée clôturée ne change pas. Cette action est définitive.",
       "reason": "Motif de l'avoir",
       "reasonHint": "Obligatoire, {{max}} caractères au plus.",
       "reasonInvalid": "Saisissez un motif de {{max}} caractères au plus.",
@@ -661,7 +695,7 @@
     "saleStatus": {
       "VALIDATED": "Validée",
       "CANCELLED": "Annulée",
-      "REVERSED": "Contre-passée"
+      "REVERSED": "Avoir émis"
     }
   },
   "stocks": {
@@ -675,6 +709,8 @@
     "title": "Stocks",
     "subtitle": "Calculé à partir des mouvements du journal — jamais modifié à la main.",
     "reception": "Réception fournisseur",
+    "exportPdf": "État du stock (PDF)",
+    "exportXlsx": "État du stock (Excel)",
     "locationFilter": "Filtrer par emplacement",
     "alerts": "{{count}} rupture(s) dans cet emplacement",
     "units": "unités",
@@ -719,7 +755,12 @@
       "inHouse": "Fabrication interne (atelier)",
       "expectedDelivery": "Livraison prévue le {{date}} si la commande part aujourd'hui.",
       "generated": "Bon de réapprovisionnement {{reference}} généré · {{count}} article(s)",
-      "failed": "Le bon n'a pas été généré : {{message}}"
+      "failed": "Le bon n'a pas été généré : {{message}}",
+      "nothing": "Aucun article n'est sous son seuil minimum : aucun bon à préparer.",
+      "nothingSelected": "Les articles cochés sont tous au-dessus de leur seuil minimum : il n'y a rien à commander.",
+      "alertsUnavailable": "Les articles sous le seuil n'ont pas pu être lus : rechargez la page.",
+      "ready": "Bon {{reference}} enregistré.",
+      "downloadOrder": "Télécharger le bon (PDF)"
     },
     "receipt": {
       "title": "Réception fournisseur",
@@ -739,6 +780,7 @@
       "articleRequired": "Choisissez un article.",
       "quantity": "Quantité",
       "quantityInvalid": "Quantité supérieure à zéro, 3 décimales au maximum.",
+      "quantityWhole": "Quantité entière obligatoire : cet article se compte à la pièce.",
       "unitCost": "Coût unitaire (Ar)",
       "unitCostInvalid": "Coût positif ou nul, 2 décimales au maximum.",
       "removeLine": "Retirer la ligne {{index}}",
@@ -753,7 +795,6 @@
     "subtitle": "{{total}} articles.",
     "active": "Actif",
     "inactive": "Inactif",
-    "stockPending": "Stock disponible avec le suivi du stock",
     "import": "Importer",
     "importReport": {
       "title": "Compte rendu de l'import",
@@ -786,9 +827,7 @@
       "searchPlaceholder": "Nom, référence, code-barres…",
       "rangeLabel": "Gamme",
       "allRanges": "Toutes gammes",
-      "typeLabel": "Type d'article",
-      "lowOnly": "Stock faible",
-      "lowOnlyPending": "Disponible avec le suivi du stock"
+      "typeLabel": "Type d'article"
     },
     "range": {
       "BOTANIKA": "Botanika",
@@ -828,17 +867,26 @@
       "range": "Gamme",
       "type": "Type",
       "price": "Prix",
-      "stock": "Stock total",
       "status": "Statut"
     },
     "selection": {
       "label": "Actions sur la sélection",
       "count": "{{count}} sélectionné(s)",
+      "tooMany": "{{max}} articles au plus à la fois : décochez-en.",
       "export": "Exporter la sélection",
       "changeRange": "Changer de gamme",
       "clear": "Désélectionner",
       "all": "Sélectionner les articles de la page",
       "one": "Sélectionner {{name}}"
+    },
+    "rangeChange": {
+      "title": "Changer la gamme de {{count}} article(s)",
+      "hint": "Seuls les produits finis ont une gamme. Si un article ne peut pas changer, aucun n'est modifié.",
+      "label": "Nouvelle gamme",
+      "choose": "Choisir une gamme",
+      "confirm": "Changer la gamme",
+      "done": "Gamme changée pour {{updated}} article(s), {{unchanged}} déjà dans cette gamme.",
+      "failed": "Gamme non modifiée : {{reason}}"
     },
     "form": {
       "title": "Nouvel article",
@@ -879,7 +927,7 @@
       "previewName": "Nom de l'article",
       "previewNotSold": "Cet article n'apparaît pas en caisse.",
       "bulkTitle": "Import en masse",
-      "bulkText": "Plus de 10 articles ? Importez un fichier Excel à partir du modèle.",
+      "bulkText": "Plus de 10 articles ? Importez un fichier CSV à partir du modèle.",
       "downloadTemplate": "Télécharger le modèle",
       "editTitle": "Modifier l'article",
       "updated": "Article {{reference}} « {{name}} » modifié.",
@@ -1214,7 +1262,22 @@
         "save": "Enregistrer le comptage",
         "saved": "Comptage enregistré ({{count}} lignes)",
         "missing": "{{count}} écart sans motif : choisissez un motif pour enregistrer.",
-        "ready": "Chaque écart a son motif : le comptage peut être enregistré."
+        "missingCash": "Espèces à compter : {{locations}}.",
+        "invalidCash": "Un montant de caisse est illisible : corrigez-le pour enregistrer.",
+        "savedCashMissing": "Comptage enregistré, mais il reste des espèces à compter : {{locations}}",
+        "ready": "Stock motivé et espèces saisies : le comptage peut être enregistré.",
+        "outcome": {
+          "stock": {
+            "saved": "Stock : enregistré.",
+            "queued": "Stock : en attente du réseau.",
+            "failed": "Stock non enregistré : {{message}}"
+          },
+          "cash": {
+            "saved": "Caisse : enregistrée.",
+            "queued": "Caisse : en attente du réseau.",
+            "failed": "Caisse non enregistrée : {{message}}"
+          }
+        }
       },
       "cash": {
         "title": "Caisse {{location}}",
@@ -1222,27 +1285,29 @@
         "counted": "Espèces comptées",
         "gap": "Écart de caisse",
         "other": "MVola / Orange / Carte",
-        "reconciled": "{{amount}} rapprochés"
+        "services": "Prestations du jour (moyen de paiement non saisi) · {{count}}",
+        "invalid": "Montant positif, 2 décimales au maximum."
       },
       "lockWarning": "Après verrouillage, aucune opération ne peut plus être saisie sur le {{date}}. Les corrections passeront par une contre-opération datée du lendemain.",
       "lock": "Verrouiller la journée",
-      "lockHint": "Disponible quand chaque écart a son motif et que le comptage est enregistré.",
-      "lockReady": "Tout est vert : vous pouvez verrouiller.",
+      "lockHint": "Disponible quand chaque écart a son motif, que les espèces sont comptées et que le comptage est enregistré.",
+      "lockReady": "Stock et caisse enregistrés : vous pouvez verrouiller.",
       "confirmTitle": "Verrouiller la journée ?",
       "lockedBanner": "Journée verrouillée à {{time}} · consultation seule.",
       "lockedToast": "Journée verrouillée à {{time}} : la clôture est enregistrée au journal.",
       "lockedBannerNoTime": "Journée verrouillée · consultation seule.",
-      "reintegrated": "Shooting réintégré au stock (démonstration)",
       "check": {
         "title": "Avant de verrouiller",
         "deliveries": "Livraisons soldées",
-        "tickets": "Tickets en attente traités",
+        "tickets": "Tickets en attente traités (sur ce poste)",
         "shootings": "Shootings réintégrés",
         "reasons": "Motifs d'écart saisis",
+        "cash": "Espèces comptées",
         "deliveriesValue": "{{done}} / {{total}}",
         "ticketsValue": "{{count}} restant",
-        "shootingsLate": "{{count}} en retard · réintégrer",
-        "reasonsMissing": "{{count}} manquant · voir",
+        "shootingsLate": "{{count}} en retard · voir",
+        "missing": "{{count}} manquant · voir",
+        "unknown": "—",
         "allDone": "Fait",
         "okSr": "validé",
         "todoSr": "à faire"
@@ -1303,7 +1368,7 @@
     "chooseOperator": "Choisir un responsable…",
     "materials": "Matières consommées",
     "addMaterial": "Ajouter une matière",
-    "noMaterials": "Choisissez un produit : les matières de sa recette s'affichent ici.",
+    "noMaterials": "Aucune matière pour l'instant : ajoutez celles que ce lot consomme.",
     "removeMaterial": "Retirer {{name}}",
     "col": {
       "material": "Matière",
@@ -1324,7 +1389,6 @@
     "saveDraft": "Enregistrer en brouillon",
     "validate": "Valider le lot",
     "recent": "Lots récents",
-    "all": "Tous →",
     "status": {
       "DRAFT": "Planifié",
       "CURING": "En cours",
@@ -1399,6 +1463,13 @@
     },
     "print": "Imprimer le bon",
     "createReturn": "Créer un retour",
+    "create": {
+      "title": "Nouveau transfert",
+      "subtitle": "Déplacer du stock d'un emplacement à un autre, par exemple de l'entrepôt vers la boutique.",
+      "lines": "Articles transférés",
+      "submit": "Enregistrer le transfert",
+      "saved": "Transfert {{number}} enregistré."
+    },
     "return": {
       "title": "Retour de stock",
       "subtitle": "Renvoyer les articles non écoulés vers un autre emplacement, par exemple de la boutique vers l'entrepôt.",
@@ -1416,6 +1487,8 @@
       "note": "Note",
       "submit": "Enregistrer le retour",
       "saved": "Retour {{number}} enregistré.",
+      "locationRequired": "Choisissez un emplacement.",
+      "quantityExceeds": "Quantité supérieure au stock disponible.",
       "sameLocation": "L'origine et la destination doivent être différentes."
     }
   },
@@ -1534,7 +1607,6 @@
     "code": "Code",
     "uses": "Utilisations",
     "unlimited": "illimité",
-    "granted": "Remise accordée",
     "empty": "Aucune promotion dans ce filtre",
     "new": "Nouvelle promotion",
     "name": "Nom",
@@ -1555,10 +1627,9 @@
     "codeInvalid": "3 à 12 lettres ou chiffres, sans espace.",
     "scopeLabel": "S'applique à",
     "scope": {
-      "ALL": "Tout le catalogue ({{count}} articles)",
-      "BOTANIKA": "Gamme Botanika ({{count}} articles)",
-      "ZEZIKA": "Gamme Zezika ({{count}} articles)",
-      "SOLIKA": "Gamme Solika ({{count}} articles)"
+      "ALL": "Tout le catalogue",
+      "range": "Gamme {{label}}",
+      "count": "({{count}} articles)"
     },
     "from": "Du",
     "to": "Au",
@@ -1582,6 +1653,9 @@
   },
   "commissions": {
     "title": "Mes commissions",
+    "adminTitle": "Suivi d'une vendeuse",
+    "seller": "Vendeuse",
+    "chooseSeller": "Choisir une vendeuse",
     "month": "Mois",
     "ringLabel": "{{percent}} % de l'objectif mensuel atteint",
     "ofGoal": "de l'objectif",
@@ -1612,7 +1686,11 @@
     "noGoal": "{{sales}} Ar de ventes ce mois · aucun objectif fixé par l'administrateur",
     "pickSeller": {
       "title": "Choisissez une vendeuse",
-      "message": "Ouvrez le suivi d'une vendeuse depuis « Commissions calculées »."
+      "message": "Sélectionnez-la dans la liste ci-dessus pour voir ses commissions et son objectif du mois."
+    },
+    "noSeller": {
+      "title": "Aucune vendeuse commissionnée ce mois-ci",
+      "message": "Choisissez un autre mois."
     },
     "empty": {
       "title": "Aucune commission ce mois-ci",
@@ -1631,17 +1709,20 @@
     "searchPlaceholder": "Nom de la règle…",
     "count": "{{count}} règle(s)",
     "unknownChannel": "Canal inactif",
+    "sinceOrigin": "Depuis l'origine",
     "field": {
       "name": "Nom",
       "salesChannel": "Canal de vente",
       "rate": "Taux (%)",
-      "base": "Base de calcul"
+      "base": "Base de calcul",
+      "effectiveFrom": "Date d'effet"
     },
     "base": {
       "REVENUE": "Chiffre d'affaires",
       "MARGIN": "Marge brute"
     },
     "col": {
+      "effectiveFrom": "En vigueur depuis le",
       "status": "Statut",
       "actions": "Actions"
     },
@@ -1657,8 +1738,8 @@
     "confirm": {
       "activateTitle": "Activer cette règle ?",
       "deactivateTitle": "Désactiver cette règle ?",
-      "activateMessage": "La règle {{name}} s'appliquera de nouveau aux ventes de son canal.",
-      "deactivateMessage": "La règle {{name}} ne s'appliquera plus : le taux de la vendeuse reprendra le relais."
+      "activateMessage": "La règle {{name}} s'appliquera de nouveau aux ventes de son canal à partir d'aujourd'hui.",
+      "deactivateMessage": "La règle {{name}} ne s'appliquera plus à partir d'aujourd'hui : le taux de la vendeuse reprendra le relais. Les ventes précédentes gardent la règle."
     },
     "empty": {
       "title": "Aucune règle de commission",
@@ -1670,6 +1751,8 @@
       "back": "← Retour aux règles",
       "chooseChannel": "Choisir un canal",
       "baseHint": "Le taux s'applique au chiffre d'affaires de la vente (après remises) ou à sa marge brute.",
+      "effectiveFromHint": "Les ventes antérieures à cette date gardent leur taux. Une date passée s'applique aussi aux commissions non validées, au prochain recalcul.",
+      "effectiveFromInvalid": "La date d'effet est obligatoire et ne peut pas être dans le futur.",
       "nameRequired": "Le nom est obligatoire.",
       "tooLong": "{{max}} caractères au maximum.",
       "channelRequired": "Le canal de vente est obligatoire.",
@@ -1690,7 +1773,7 @@
     "recalculate": {
       "button": "Recalculer",
       "confirmTitle": "Recalculer les commissions ?",
-      "confirmMessage": "Recalculer les commissions non validées du mois affiché, pour toutes les vendeuses, avec les taux en vigueur ? Les commissions validées et annulées ne sont pas modifiées.",
+      "confirmMessage": "Recalculer les commissions non validées du mois affiché, pour toutes les vendeuses ? Chaque vente garde le taux en vigueur à sa date. Les commissions validées et annulées ne sont pas modifiées.",
       "done": "Recalcul terminé : {{updated}} commission(s) mise(s) à jour, {{unchanged}} inchangée(s), {{validated}} validée(s) laissée(s) telle(s) quelle(s)."
     },
     "export": {
@@ -1703,6 +1786,10 @@
       "confirmTitle": "Valider les commissions ?",
       "confirmMessage": "Valider {{count}} commission(s) de {{name}}, soit {{amount}} Ar, sur le mois affiché ? Une commission validée est définitive.",
       "done": "{{count}} commission(s) de {{name}} validée(s)."
+    },
+    "costMissing": {
+      "badge": "Coût d'achat manquant",
+      "help": "Une commission sur la marge a été calculée sans le coût d'achat d'un article : cet article ne rapporte aucune marge. Renseignez son coût ou sa réception, puis cliquez sur « Recalculer »."
     },
     "month": "Mois",
     "count": "{{count}} commission(s)",
@@ -1883,7 +1970,7 @@
   },
   "reports": {
     "title": "Rapports",
-    "subtitle": "Chiffre d'affaires, ventes et livraisons comparés à la période précédente.",
+    "subtitle": "Chiffre d'affaires, ventes et panier moyen comparés à la période précédente.",
     "exportXlsx": "Exporter XLSX",
     "filters": "Filtres du rapport",
     "periodLabel": "Période",
@@ -1922,8 +2009,7 @@
       "total": "total",
       "emptyTitle": "Aucune vente sur la période",
       "emptyMessage": "Aucune vente validée ne porte sur cette période et ce canal.",
-      "rangeIgnored": "Le filtre gamme ne s'applique pas ici : toutes les gammes sont affichées.",
-      "gap": "Écart avec le CA de la synthèse : {{amount}} (remises appliquées à l'ensemble d'une vente, non réparties par gamme)."
+      "rangeIgnored": "Le filtre gamme ne s'applique pas ici : toutes les gammes sont affichées."
     },
     "top": {
       "title": "Produits les plus vendus",

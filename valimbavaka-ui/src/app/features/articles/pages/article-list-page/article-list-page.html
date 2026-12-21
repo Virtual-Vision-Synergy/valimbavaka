@@ -70,34 +70,15 @@
           }
         </select>
       </label>
-      <button
-        class="toggle"
-        type="button"
-        disabled
-        [attr.aria-pressed]="false"
-        [attr.title]="'articles.filter.lowOnlyPending' | translate"
-      >
-        {{ 'articles.filter.lowOnly' | translate }}
-      </button>
     </div>
 
     @if (selection().size) {
-      <div
-        class="selection-bar"
-        role="region"
-        [attr.aria-label]="'articles.selection.label' | translate"
-      >
-        <strong>{{ 'articles.selection.count' | translate: { count: selection().size } }}</strong>
-        <button class="btn btn-secondary btn-sm" type="button" (click)="demoAction()">
-          {{ 'articles.selection.export' | translate }}
-        </button>
-        <button class="btn btn-secondary btn-sm" type="button" (click)="demoAction()">
-          {{ 'articles.selection.changeRange' | translate }}
-        </button>
-        <button class="btn btn-ghost btn-sm clear" type="button" (click)="clearSelection()">
-          {{ 'articles.selection.clear' | translate }}
-        </button>
-      </div>
+      <vvs-article-selection-bar
+        [selection]="selection()"
+        [ranges]="rangeItems()"
+        (cleared)="clearSelection()"
+        (changed)="afterRangeChange()"
+      />
     }
 
     @if (articles.error()) {
@@ -129,7 +110,6 @@
               <th scope="col" class="c-range">{{ 'articles.col.range' | translate }}</th>
               <th scope="col" class="c-type">{{ 'articles.col.type' | translate }}</th>
               <th scope="col" class="cell-num">{{ 'articles.col.price' | translate }}</th>
-              <th scope="col" class="c-stock">{{ 'articles.col.stock' | translate }}</th>
               <th scope="col">{{ 'articles.col.status' | translate }}</th>
             </tr>
           </thead>
@@ -167,9 +147,6 @@
                   } @else {
                     <span [attr.aria-label]="'articles.notForSale' | translate">—</span>
                   }
-                </td>
-                <td class="c-stock">
-                  <span [attr.aria-label]="'articles.stockPending' | translate">—</span>
                 </td>
                 <td>
                   <vvs-status-badge

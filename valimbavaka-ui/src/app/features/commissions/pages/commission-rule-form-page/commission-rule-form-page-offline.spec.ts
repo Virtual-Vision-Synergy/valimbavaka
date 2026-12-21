@@ -25,6 +25,7 @@ const saved: CommissionRuleRDto = {
   rate: 5.25,
   base: 'MARGIN',
   active: true,
+  effectiveFrom: null,
   createdAt: '2026-11-08T08:30:00Z',
   updatedAt: '2026-11-08T08:30:00Z',
   version: 0,

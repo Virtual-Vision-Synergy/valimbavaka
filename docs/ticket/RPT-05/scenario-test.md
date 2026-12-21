@@ -70,8 +70,17 @@ Aucun nouvel endpoint : le classement est un bloc de `GET /api/v1/reports` (`rep
 | R3 | Période sans vente | État vide « Aucun article vendu sur la période » | 🧪 |
 | R4 | Article vendu sans coût d'achat | Marge « — » | 🧪 |
 
+## Évolution du 21/12/2026
+
+| Règle | Cas | Résultat attendu | Test auto | OK |
+|---|---|---|---|---|
+| Retour partiel | 3 savons vendus, puis 1 vendu et rendu | Quantité 3, CA 25 500, marge 16 138,50 | `ReportTurnoverIT.getReport_partOfTheArticlesReturnedLater_ranksTheNetQuantityAndMargin` | ✅ auto |
+| Marge nette de remise | Crème 17 000, remise 1 700 | Marge 9 059 | `ReportTurnoverIT.getReport_globalDiscount_rangesArticlesAndChannelsAddUpToTheNetTurnover` | ✅ auto |
+| Part bornée | 9 000 vendus, -6 000 sur un autre article | Part 100,0 et non 300,0 | `ReportSalesServiceImplTest.getRanking_anotherArticleInTheRed_neverGivesAShareAboveOneHundred` | ✅ auto |
+
 ## Résultat de l'exécution
 
 - Date : 2026-11-12
 - Environnement : CI GitHub Actions sur la branche (ci.yml, conventions.yml, Qodana : verts, 0 annotation Qodana) ; backend 1038 tests dont `ReportRankingIT` 9 et `ReportSalesServiceImplTest` 16, frontend 142 fichiers de test (908 tests), tous passés. Recette manuelle 🧪 : à passer par Njara après le merge
 - Anomalies ouvertes : aucune connue
+- Évolution du 21/12/2026 : tests écrits, non exécutés en local (règle n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256).

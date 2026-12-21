@@ -19,27 +19,16 @@ import { PosArticleRDto, PosCategory } from '../../data-access/pos-models';
 
 const CATEGORIES: readonly ChipOption<PosCategory>[] = [
   { value: 'ALL', labelKey: 'pos.catalog.category.ALL' },
-  { value: 'FAVORITES', labelKey: 'pos.catalog.category.FAVORITES' },
   { value: 'BOTANIKA', labelKey: 'pos.catalog.category.BOTANIKA' },
   { value: 'ZEZIKA', labelKey: 'pos.catalog.category.ZEZIKA' },
   { value: 'SOLIKA', labelKey: 'pos.catalog.category.SOLIKA' },
-  { value: 'BOXES', labelKey: 'pos.catalog.category.BOXES' },
 ];
 
 /** Seuil d'affichage « n restants » sur la carte article. */
 const LOW_STOCK = 3;
 
 function matchesCategory(article: PosArticleRDto, category: PosCategory): boolean {
-  switch (category) {
-    case 'ALL':
-      return true;
-    case 'FAVORITES':
-      return article.favorite;
-    case 'BOXES':
-      return article.box;
-    default:
-      return article.range === category;
-  }
+  return category === 'ALL' || article.range === category;
 }
 
 /** Catalogue de caisse (VTE-02) : recherche/douchette, filtres de gamme, grille de cartes tactiles. */
@@ -86,7 +75,7 @@ export class PosCatalog {
     const exact = this.articles().find((article) => article.barcode === code);
     const cards = this.cards();
     const article = exact ?? (cards.length === 1 ? cards[0].article : undefined);
-    if (article && article.stock > 0) {
+    if (article && article.stock >= 1) {
       this.picked.emit(article);
       this.query.set('');
     }

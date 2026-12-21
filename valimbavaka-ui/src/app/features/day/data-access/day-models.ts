@@ -185,32 +185,11 @@ export interface ClosingLine {
   readonly saved: boolean;
 }
 
-export interface ClosingCashRDto {
-  readonly expected: number;
-  readonly counted: number;
-  /** Paiements MVola / Orange Money / carte déjà rapprochés automatiquement. */
-  readonly otherMethods: number;
-}
-
 export interface ClosingLocation {
   readonly location: DispatchDestination;
   /** Identifiant de l'emplacement, envoyé avec chaque comptage. */
   readonly locationId: string;
   readonly lines: readonly ClosingLine[];
-  readonly cash: ClosingCashRDto;
-}
-
-export interface ClosingChecklistRDto {
-  readonly deliveriesDone: number;
-  readonly deliveriesTotal: number;
-  readonly heldTickets: number;
-  readonly lateShootings: number;
-}
-
-/** Ce que l'écran affiche en plus de la réconciliation tant que JR-05 / JR-06 ne la fournissent pas (démonstration). */
-export interface ClosingExtras {
-  readonly cash: Readonly<Record<DispatchDestination, ClosingCashRDto>>;
-  readonly checklist: ClosingChecklistRDto;
 }
 
 export interface DayClosing {
@@ -218,7 +197,6 @@ export interface DayClosing {
   /** `CLOSED` une fois la journée verrouillée (JR-06) : plus aucune saisie, consultation seule. */
   readonly status: DayStatus;
   readonly locations: readonly ClosingLocation[];
-  readonly checklist: ClosingChecklistRDto;
 }
 
 /** Comptage d'une ligne envoyé à `PUT /api/v1/days/closing/counts` : le serveur calcule théorique et écart. */
@@ -250,23 +228,21 @@ export function theoretical(line: ClosingLine): number {
 /**
  * Écran de clôture à partir de la réconciliation du serveur : un bloc par colonne (Boutique, Livraison, Salon),
  * le comptage est celui enregistré par le serveur (JR-05), sinon le stock du système proposé ; le motif est celui
- * enregistré. Un emplacement inconnu de la grille est ignoré ; la caisse et la liste de contrôle viennent de
- * `extras`.
+ * enregistré. Un emplacement inconnu de la grille est ignoré.
  */
-export function toDayClosing(closing: DayClosingRDto, extras: ClosingExtras): DayClosing {
+export function toDayClosing(closing: DayClosingRDto): DayClosing {
   const locations = closing.locations.flatMap((block): ClosingLocation[] => {
     const location = DESTINATION_BY_LOCATION_CODE[block.code];
     if (!location) {
       return [];
     }
     const lines = block.lines.map(toClosingLine);
-    return [{ location, locationId: block.locationId, lines, cash: extras.cash[location] }];
+    return [{ location, locationId: block.locationId, lines }];
   });
   return {
     date: closing.businessDate,
     status: closing.status,
     locations,
-    checklist: extras.checklist,
   };
 }
 

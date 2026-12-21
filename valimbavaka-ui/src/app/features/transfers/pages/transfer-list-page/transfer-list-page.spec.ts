@@ -210,6 +210,18 @@ describe('TransferListPage', () => {
     expect(rowOf('RET-0015')).toContain('Emplacement désactivé');
   });
 
+  it('should offer a new transfer only with its permission', async () => {
+    await respond(nextRequest(), pageOf([]));
+    expect(element.querySelector('a[href="/transfers/new"]')?.textContent).toContain(
+      'Nouveau transfert',
+    );
+
+    TestBed.inject(AuthStore).signIn('jeton', buildUser('SELLER'));
+    fixture.detectChanges();
+
+    expect(element.querySelector('a[href="/transfers/new"]')).toBeNull();
+  });
+
   it('should say so when there is no transfer yet', async () => {
     await respond(nextRequest(), pageOf([]));
 

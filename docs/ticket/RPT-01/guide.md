@@ -46,8 +46,8 @@ Statut : ✅ écrit le 2026-11-11 · Ticket : [#98](https://github.com/Virtual-V
 
 ## Règles métier à respecter par les autres tickets
 
-- **CA = somme de `sales.total`** (après remise) des ventes `VALIDATED` ; une vente annulée ou contre-passée sort du CA (règle de VTE-07/VTE-08, identique : le total du rapport sans filtre égale le total du tableau par canal).
-- **CA d'une gamme = somme des `line_total` des lignes d'articles de cette gamme**, avant la remise globale de la vente (non répartie par ligne). Le nombre de ventes d'une gamme compte les ventes qui ont au moins une ligne de cette gamme.
+- **CA** : voir « Décision client du 21/12/2026 » (ventes nettes moins avoirs, au jour de l'avoir) ; le total du rapport sans filtre égale celui du tableau par canal.
+- **CA d'une gamme = somme des `net_total` des lignes d'articles de cette gamme**, remise comprise. Le nombre de ventes d'une gamme compte les ventes qui ont au moins une ligne de cette gamme.
 - **Jour** = `sales.business_date`, jamais la date UTC de `created_at`.
 - Toujours passer par `ReportPeriod` : aucun rapport sans borne ; la période précédente se calcule avec `previous()`.
 - Un identifiant de canal ou de gamme inconnu (ou désactivé depuis) ne donne pas d'erreur : le rapport est à zéro, ce qui permet de relire l'historique d'une gamme retirée.
@@ -92,12 +92,19 @@ var previous = reportSalesService.getSales(new ReportFilter(period.previous(), n
 this.reportService.get({ granularity: 'YEAR', date: '2026-11-11', salesChannelId, rangeId });
 ```
 
+## Décision client du 21/12/2026
+
+- **CA d'une période** = montants nets des ventes de ses journées (validées, ou contre-passées plus tard) moins les montants nets des ventes contre-passées pendant la période (`sales.reversed_on`), quel que soit leur jour. Une journée close ne change jamais ; une vente annulée (`CANCELLED`) ne compte nulle part.
+- **Nombre de ventes** : un avoir ne retire pas de vente.
+- **CA d'une gamme** = somme des `sale_lines.net_total` : la remise de la vente est répartie par ligne. L'hypothèse « avant remise globale » est levée.
+- Une période peut avoir un CA négatif. Le panier moyen vaut alors 0, comme sans vente ; sinon c'est CA net / nombre de ventes.
+- `ReportSaleRepository` calcule ventes moins avoirs en une requête ; `ReportSalesService#getSellers(period)` est ajouté pour DSH-01.
+
 ## Points d'attention
 
 - **Hypothèse (période)** : « journaliers/mensuels/annuels » = le jour, le mois ou l'année civile qui contient une date de référence (aujourd'hui par défaut), pas de plage libre (la plage libre existe dans VTE-08 pour les canaux). À valider par le PO.
 - **Hypothèse (périodes futures)** : une période qui n'a pas commencé est refusée (422) ; la période en cours est rapportée en entier.
 - **Hypothèse (permission)** : « administrateur » traduit par `reports.read`, sans migration.
-- **Hypothèse (gamme)** : voir la règle ci-dessus (lignes avant remise globale). Les promotions sont déjà dans `line_total` ; seule la remise de vente globale n'est pas répartie.
 - **Périmètre** : seules les ventes sont agrégées. Les prestations salon (SRV), les livraisons (taux de réussite) et les commissions ne sont pas dans le CA de ce rapport ; ils relèvent de RPT-02 (livraisons) ou de DSH-01.
 - **Filtre vendeuse** : retiré de la maquette (hors critère « gamme/canal »).
 - L'écran garde des données de démonstration pour les sections RPT-02 à RPT-05 : le marqueur « En construction » reste affiché.

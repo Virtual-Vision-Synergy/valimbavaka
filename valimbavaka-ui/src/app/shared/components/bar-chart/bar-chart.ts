@@ -28,12 +28,28 @@ export interface ChartTick {
 export class BarChart {
   readonly caption = input.required<string>();
   readonly bars = input.required<readonly ChartBar[]>();
-  /** Graduations de l'axe vertical, déjà formatées (ex. « 2 M ») ; la plus haute fixe l'échelle. */
+  /** Graduations de l'axe vertical, déjà formatées (ex. « 2 M ») ; la plus haute et la plus basse fixent l'échelle. */
   readonly ticks = input.required<readonly ChartTick[]>();
 
-  private readonly max = computed(() => Math.max(...this.ticks().map((tick) => tick.value), 1));
+  /** De 0 (ou de la graduation négative la plus basse) à la plus haute. */
+  private readonly scale = computed(() => {
+    const values = this.ticks().map((tick) => tick.value);
+    const min = Math.min(...values, 0);
+    return { min, max: Math.max(...values, min < 0 ? 0 : 1) };
+  });
 
-  protected percent(value: number): number {
-    return (value / this.max()) * 100;
+  /** Position d'une valeur sur l'axe, en % depuis le bas. */
+  protected position(value: number): number {
+    const { min, max } = this.scale();
+    return ((value - min) / (max - min)) * 100;
+  }
+
+  /** Une barre part de la ligne de 0, vers le haut, ou vers le bas pour une valeur négative. */
+  protected bottom(value: number): number {
+    return this.position(Math.min(value, 0));
+  }
+
+  protected height(value: number): number {
+    return this.position(Math.abs(value)) - this.position(0);
   }
 }

@@ -79,6 +79,12 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 | R3 | Désactiver l'huile de coco (fiche article), rouvrir le soin visage | la ligne reste, libellée « Article inactif », la fiche s'enregistre | 🧪 |
 | R4 | Accessibilité de la fiche (lecteur d'écran, clavier) : libellés des lignes de produits, bouton « Retirer le produit » | chaque champ annoncé, bouton nommé | 🧪 |
 
+## Compléments du 21/12/2026 (décision client)
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Taux daté à la création | service à 12,5 %, service sans taux | le taux (ou son absence) est daté du jour | `SalonCatalogServiceImplTest.createService_validRequest_savesNormalizedActiveServiceAndTracesInJournal`, `createService_withoutProductsNorRate_savesEmptyRecipe` ; `CommissionRateHistoryTest.recordSalonServiceRate_newServiceWithoutRate_recordsTheAbsenceOfRate` | ✅ auto |
+
 ## Résultat de l'exécution
 
 - Date : 2026-11-08.
@@ -86,3 +92,4 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 - Relance du 2026-11-08 (commit `0de549a`, correction Qodana « Constant values » sur `SalonCatalogServiceImpl.toDetails` et fusion de `feature/COM-01-regles-commission-canal`) : `ci.yml` vert (backend : 518 tests unitaires + 528 tests d'intégration, dont `SalonCatalogServiceImplTest` 11 et `SalonServiceSecurityIT` 14) ; `conventions.yml` vert ; Qodana for JVM : aucun nouveau problème.
 - Anomalies ouvertes : aucune.
 - Étapes 🧪 restantes : 4.
+- Compléments du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).

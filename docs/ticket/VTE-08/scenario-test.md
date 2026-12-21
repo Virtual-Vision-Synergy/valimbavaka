@@ -64,8 +64,17 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 | Changer « Du » et « Au », puis mettre « Du » après « Au » | Tableau recalculé ; message d'erreur sans appel serveur pour la période à l'envers | 🧪 recette |
 | Connecté en vendeuse | Pas de lien « Ventes par canal » ; `/sales/channels` redirige | 🧪 recette |
 
+## Évolution du 21/12/2026
+
+| Règle | Cas | Résultat attendu | Test auto | OK |
+|---|---|---|---|---|
+| Avoir le lendemain | Vente J1 de 17 000, avoir J2 | J1 : 17 000 et 1 vente ; J2 : -17 000 et 0 vente | `ReportTurnoverIT.getChannelDashboard_creditNoteTheNextDay_isTakenOffTheChannelOnItsOwnDay` | ✅ auto |
+| Canal négatif | 10 000 et -4 000 | Total 6 000 ; parts 100,0 et 0 | `ChannelDashboardServiceImplTest.getDashboard_channelInTheRed_isNegativeWithoutShareAndTheOthersStayWithinOneHundred` | ✅ auto |
+| Total négatif | Un seul avoir de 8 500 | Total -8 500, parts à 0 | `ChannelDashboardServiceImplTest.getDashboard_onlyACreditNote_hasANegativeTotalAndNoShare` | ✅ auto |
+
 ## Résultat de l'exécution
 
 - Date : 2026-11-11.
 - Environnement : CI GitHub (`ci.yml`, `conventions.yml`, `qodana_code_quality.yml`) sur le commit `7ff13bc7` : backend 697 tests, 0 échec (dont 6 tests unitaires `ChannelDashboardServiceImplTest` et 8 tests d'intégration `ChannelDashboardIT`) ; frontend 116 fichiers de test, tous verts (dont 4 tests ajoutés) ; Spotless/Checkstyle, Prettier/ESLint, gitleaks verts ; Qodana for JVM : 0 annotation.
 - Anomalies ouvertes : aucune ; 3 étapes 🧪 restantes.
+- Évolution du 21/12/2026 : tests écrits, non exécutés en local (règle n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256).

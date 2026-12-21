@@ -19,7 +19,8 @@ import org.vvs.valimbavaka.feature.supplier.service.SupplierService;
 
 /**
  * Rules of a supplier receipt checked before anything is written (STK-06): active supplier, active location (the
- * warehouse when none is given), known articles, each article once. Quantities and costs are checked by the DTO.
+ * warehouse when none is given), known articles, each article once. Quantities and costs are checked
+ * by the DTO, whole quantities per piece by {@code ArticleUnit}.
  */
 @Component
 class SupplierReceiptPolicy {
@@ -72,6 +73,7 @@ class SupplierReceiptPolicy {
                 throw new BusinessException("Un article ne peut figurer qu'une fois dans une réception.");
             }
             var article = articleService.getArticleById(line.articleId());
+            article.unit().requireValid(line.quantity(), article.code() + " · " + article.name());
             commands.add(new SupplierReceiptLineCommand(
                     article.id(), article.code(), article.name(), line.quantity(), line.unitCost()));
         }

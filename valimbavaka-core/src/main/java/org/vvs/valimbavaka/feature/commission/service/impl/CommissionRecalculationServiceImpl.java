@@ -19,6 +19,7 @@ import org.vvs.valimbavaka.feature.commission.domain.Commission;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionSourceType;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionStatus;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionTerms;
+import org.vvs.valimbavaka.feature.commission.domain.PurchaseCost;
 import org.vvs.valimbavaka.feature.commission.dto.CommissionRecalculationRDto;
 import org.vvs.valimbavaka.feature.commission.dto.CommissionRecalculationWDto;
 import org.vvs.valimbavaka.feature.commission.repository.CommissionRepository;
@@ -95,24 +96,25 @@ public class CommissionRecalculationServiceImpl implements CommissionRecalculati
                 CommissionStatus.VALIDATED, request.sellerId(), request.from(), request.to());
     }
 
-    /** Same rate as the calculation (resolver, then {@code Commission.recalculate}), the purchase cost read again. */
+    /** Rate in force on the business day (resolver, then {@code Commission.recalculate}), purchase cost read again. */
     private boolean recalculate(Commission commission, Map<TermsKey, CommissionTerms> termsCache) {
         var key = TermsKey.of(commission);
         var terms = termsCache.get(key);
         if (terms == null) {
             terms = rateResolver
-                    .resolve(key.sellerId(), key.salesChannelId(), key.salonServiceId())
+                    .resolve(key.sellerId(), key.salesChannelId(), key.salonServiceId(), key.date())
                     .toTerms();
             termsCache.put(key, terms);
         }
         return commission.recalculate(purchaseCost(commission), terms);
     }
 
-    private @Nullable BigDecimal purchaseCost(Commission commission) {
+    private @Nullable PurchaseCost purchaseCost(Commission commission) {
         if (commission.getSourceType() != CommissionSourceType.SALE) {
             return null;
         }
-        return saleService.getPurchaseCost(commission.getSourceId());
+        var cost = saleService.getPurchaseCost(commission.getSourceId());
+        return new PurchaseCost(cost.amount(), cost.incomplete());
     }
 
     /** E.g. {@code Commission VTE-0042 · Miora Rakoto recalculée : 1020.00 → 1275.00 Ar}. */
@@ -140,11 +142,14 @@ public class CommissionRecalculationServiceImpl implements CommissionRecalculati
 
     /** What the rate depends on: two commissions with the same key get the same terms. */
     private record TermsKey(
-            UUID sellerId, UUID salesChannelId, @Nullable UUID salonServiceId) {
+            UUID sellerId, UUID salesChannelId, @Nullable UUID salonServiceId, LocalDate date) {
 
         static TermsKey of(Commission commission) {
             return new TermsKey(
-                    commission.getSellerId(), commission.getSalesChannelId(), commission.getSalonServiceId());
+                    commission.getSellerId(),
+                    commission.getSalesChannelId(),
+                    commission.getSalonServiceId(),
+                    commission.getBusinessDate());
         }
     }
 }

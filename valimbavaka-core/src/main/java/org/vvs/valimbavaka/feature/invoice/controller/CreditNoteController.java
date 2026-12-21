@@ -47,9 +47,9 @@ public class CreditNoteController {
     }
 
     @PostMapping("/{invoiceId}/credit-note")
-    @Operation(summary = "Issues the credit note of an invoice: reason required, the sale is cancelled and restocked")
+    @Operation(summary = "Issues the credit note of an invoice: reason required, the sale is undone and restocked")
     @ApiResponse(responseCode = "201", description = "Credit note issued")
-    @ApiResponse(responseCode = "409", description = "Invoice already credited, or day of the sale closed (CONFLICT)")
+    @ApiResponse(responseCode = "409", description = "Invoice already credited, or no business day opened (CONFLICT)")
     @ApiResponse(responseCode = "422", description = "Missing or too long reason (VALIDATION_FAILED)")
     @HasPermission("invoices.credit")
     public ResponseEntity<CreditNoteRDto> issueCreditNote(

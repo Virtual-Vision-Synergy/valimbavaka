@@ -22,11 +22,13 @@ import { Router, RouterLink } from '@angular/router';
 import { catchError, debounceTime, finalize, of } from 'rxjs';
 import { Check } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
 import { SubmitResult } from '../../../../core/offline/outbox-models';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
+import { downloadBlob } from '../../../../shared/data-access/download-file';
 import { ProductRange } from '../../../../shared/models/tone';
 import {
   ArticleRDto,
@@ -39,6 +41,8 @@ import { ReferentialService } from '../../../referential/data-access/referential
 import { SupplierService } from '../../../supplier/data-access/supplier-service';
 import { ArticlePreview } from '../../components/article-preview/article-preview';
 import { PhotoDrop } from '../../components/photo-drop/photo-drop';
+import { CSV_TEMPLATE_FILENAME, articleCsvTemplate } from '../../data-access/article-csv-template';
+import { ArticleImportStore } from '../../data-access/article-import-store';
 import { ArticleDraftStore } from '../../data-access/article-draft-store';
 import { ean13Validator } from '../../data-access/ean13';
 
@@ -74,7 +78,9 @@ type CheckedField = 'name' | 'barcode' | 'price' | 'cost' | 'threshold';
 })
 export class ArticleFormPage implements OnInit {
   private readonly articleService = inject(ArticleService);
+  private readonly authStore = inject(AuthStore);
   private readonly draftStore = inject(ArticleDraftStore);
+  private readonly importStore = inject(ArticleImportStore);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -88,6 +94,10 @@ export class ArticleFormPage implements OnInit {
   protected readonly units = UNITS;
   protected readonly maxNameLength = MAX_NAME_LENGTH;
   protected readonly isEdit = computed(() => !!this.id());
+  /** Import en masse : en création seulement, quitter une modification perdrait la saisie. */
+  protected readonly canImport = computed(
+    () => !this.isEdit() && this.authStore.hasPermission('articles.import'),
+  );
   /** Listes de choix : en cas d'erreur la liste reste vide, le reste de la fiche reste utilisable. */
   protected readonly ranges = toSignal(
     inject(ReferentialService)
@@ -211,8 +221,18 @@ export class ArticleFormPage implements OnInit {
     void this.router.navigate(['/articles']);
   }
 
-  protected demoAction(): void {
-    this.toast.show('common.demoAction', {}, 'info');
+  protected downloadTemplate(): void {
+    const csv = articleCsvTemplate(this.ranges()[0]?.id ?? null);
+    downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), CSV_TEMPLATE_FILENAME);
+  }
+
+  /** L'import et son compte rendu vivent sur la liste (ART-07) ; la saisie en cours reste en brouillon. */
+  protected importFile(file: File | null | undefined): void {
+    if (file) {
+      this.saveDraft();
+      this.importStore.put(file);
+      void this.router.navigate(['/articles']);
+    }
   }
 
   /** Saisie partie : message avec le code attribué ; saisie en file : message de synchronisation à venir. */

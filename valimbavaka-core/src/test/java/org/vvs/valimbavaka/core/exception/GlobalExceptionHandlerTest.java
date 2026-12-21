@@ -7,9 +7,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.sql.SQLException;
+import java.util.List;
 
+import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Valid;
+import jakarta.validation.Validation;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -69,6 +73,14 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void handleConstraintViolation_invalidRequestParameter_returns422WithTheParameterName() throws Exception {
+        mockMvc.perform(get("/constraint"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[0].field").value("ids"));
+    }
+
+    @Test
     void handleExceptionInternal_unreadableJson_returns400MalformedRequest() throws Exception {
         mockMvc.perform(post("/validated")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -111,6 +123,21 @@ class GlobalExceptionHandlerTest {
 
     @RestController
     static class FailingController {
+
+        /** What a {@code @Validated} controller throws when a request parameter breaks its constraint. */
+        @GetMapping("/constraint")
+        void constraint() throws NoSuchMethodException {
+            try (var factory = Validation.buildDefaultValidatorFactory()) {
+                var method = FailingController.class.getDeclaredMethod("export", List.class);
+                throw new ConstraintViolationException(factory.getValidator()
+                        .forExecutables()
+                        .validateParameters(this, method, new Object[] {List.of("a", "b")}));
+            }
+        }
+
+        void export(@Size(max = 1) List<String> ids) {
+            // only its constraint is used
+        }
 
         @GetMapping("/not-found")
         void notFound() {

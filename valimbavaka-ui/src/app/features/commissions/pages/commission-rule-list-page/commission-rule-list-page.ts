@@ -21,6 +21,7 @@ import { Pagination } from '../../../../shared/components/pagination/pagination'
 import { SearchField } from '../../../../shared/components/search-field/search-field';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
+import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
 import { CommissionRuleRDto } from '../../data-access/commission-rule-models';
 import { CommissionRuleService } from '../../data-access/commission-rule-service';
@@ -43,6 +44,7 @@ const PAGE_SIZE = 10;
     PageHeader,
     Pagination,
     SearchField,
+    ShortDatePipe,
     StatusBadge,
   ],
   templateUrl: './commission-rule-list-page.html',

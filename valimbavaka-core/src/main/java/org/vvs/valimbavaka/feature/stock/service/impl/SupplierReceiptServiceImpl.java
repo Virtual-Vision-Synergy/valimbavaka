@@ -1,10 +1,13 @@
 package org.vvs.valimbavaka.feature.stock.service.impl;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +22,7 @@ import org.vvs.valimbavaka.feature.stock.domain.SupplierReceiptLine;
 import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptRDto;
 import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptWDto;
 import org.vvs.valimbavaka.feature.stock.mapper.SupplierReceiptMapper;
+import org.vvs.valimbavaka.feature.stock.repository.ArticleUnitCost;
 import org.vvs.valimbavaka.feature.stock.repository.SupplierReceiptRepository;
 import org.vvs.valimbavaka.feature.stock.service.RestockOrderService;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
@@ -81,6 +85,15 @@ public class SupplierReceiptServiceImpl implements SupplierReceiptService {
     public PageResponse<SupplierReceiptRDto> getReceipts(PageQuery query) {
         var page = supplierReceiptRepository.findAll(query.toPageable(SORT_FIELDS, "createdAt", SortDirection.DESC));
         return PageResponse.from(page.map(supplierReceiptMapper::toRDto));
+    }
+
+    @Override
+    public Map<UUID, BigDecimal> getLastUnitCosts(Collection<UUID> articleIds) {
+        if (articleIds.isEmpty()) {
+            return Map.of();
+        }
+        return supplierReceiptRepository.findLastUnitCosts(articleIds).stream()
+                .collect(Collectors.toMap(ArticleUnitCost::articleId, ArticleUnitCost::unitCost));
     }
 
     @Override

@@ -37,8 +37,8 @@ L'administrateur voit, sur une période, le nombre et le montant des factures **
 
 ## Règles métier pour les autres tickets
 
-- Un total « par statut » se lit toujours sur `invoices.status` (instantané) ; le chiffre d'affaires net (FAC-06) est celui de `VALIDATED` seulement : une facture `REVERSED` ou `CANCELLED` n'est plus du chiffre d'affaires.
-- Le total consolidé inclut les trois statuts ; ce n'est donc pas le chiffre d'affaires. Le CA est la ligne « Payée ».
+- Un total « par statut » se lit toujours sur `invoices.status` (instantané) ; ce n'est pas le chiffre d'affaires d'une période : une facture `REVERSED` compte encore au jour de sa vente et son avoir se déduit au jour du retour.
+- Le total consolidé inclut les trois statuts ; ce n'est donc pas le chiffre d'affaires. Le CA se lit dans les rapports (contrat du 21/12/2026 : un avoir émis après clôture se déduit du jour du retour), **pas** dans cet écran.
 - Il n'y a pas de facture « impayée » : la facture naît de l'encaissement (FAC-01).
 
 ## Fichiers concernés

@@ -15,29 +15,6 @@ h2 {
   align-items: center;
   gap: var(--space-2);
 }
-.live {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--succes-dark);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-.pulse {
-  position: relative;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--succes);
-}
-.pulse::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--succes);
-  animation: pulse 1.8s ease-out infinite;
-}
 .feed {
   flex: 1;
   list-style: none;
@@ -60,21 +37,19 @@ h2 {
   background: var(--secondary-xlight);
   color: var(--secondary-strong);
 }
-[data-kind='DELIVERY'] {
-  background: var(--succes-light);
-  color: var(--succes-dark);
-}
-[data-kind='DELIVERY_FAILED'] {
-  background: var(--danger-light);
-  color: var(--danger-dark);
-}
 [data-kind='SERVICE'] {
   background: var(--info-light);
   color: var(--info-dark);
 }
-[data-kind='SHOOTING'] {
-  background: var(--warning-light);
-  color: var(--warning-dark);
+[data-status='DELIVERED'] {
+  background: var(--succes-light);
+  color: var(--succes-dark);
+}
+[data-status='FAILED'],
+[data-status='CANCELLED'],
+[data-status='REVERSED'] {
+  background: var(--danger-light);
+  color: var(--danger-dark);
 }
 .text {
   min-width: 0;
@@ -88,10 +63,4 @@ h2 {
 }
 .link-arrow {
   margin-top: var(--space-3);
-}
-@keyframes pulse {
-  to {
-    opacity: 0;
-    transform: scale(2.6);
-  }
 }

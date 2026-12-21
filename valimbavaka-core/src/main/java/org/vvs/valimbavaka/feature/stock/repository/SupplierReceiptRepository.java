@@ -1,5 +1,7 @@
 package org.vvs.valimbavaka.feature.stock.repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -17,4 +19,19 @@ public interface SupplierReceiptRepository extends OperationRepository<SupplierR
     long nextNumber();
 
     Page<SupplierReceipt> findAll(Pageable pageable);
+
+    /** Unit cost of the last validated receipt of each article; a reversed receipt does not count. */
+    @Query("""
+            select new org.vvs.valimbavaka.feature.stock.repository.ArticleUnitCost(l.articleId, l.unitCost)
+            from SupplierReceipt r join r.lines l
+            where r.status = org.vvs.valimbavaka.shared.operation.OperationStatus.VALIDATED
+              and l.articleId in :articleIds
+              and not exists (
+                  select 1 from SupplierReceipt later join later.lines ll
+                  where later.status = org.vvs.valimbavaka.shared.operation.OperationStatus.VALIDATED
+                    and ll.articleId = l.articleId
+                    and (later.createdAt > r.createdAt
+                         or (later.createdAt = r.createdAt and later.number > r.number)))
+            """)
+    List<ArticleUnitCost> findLastUnitCosts(Collection<UUID> articleIds);
 }

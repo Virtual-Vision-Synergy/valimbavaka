@@ -37,6 +37,9 @@ une contre-passation qui enregistre les mouvements inverses (JNL-02).
 - `SupplierReceiptService` (`feature/stock/service/SupplierReceiptService.java`) : `receive`, `getReceipts`,
   `getReceiptById`, `reverse(UUID, String reason)` ; implémenté dans `service/impl/SupplierReceiptServiceImpl.java:62`,
   `:81`, `:87`, `:93`. Les règles avant écriture sont dans `SupplierReceiptPolicy.check` (`SupplierReceiptPolicy.java:41`).
+- `SupplierReceiptService.getLastUnitCosts(Collection<UUID>)` : coût unitaire de la dernière réception `VALIDATED` de
+  chaque article, en une requête ; une réception contre-passée ne compte pas, un article jamais reçu est absent
+  (décision client du 21/12/2026, COM-02).
 - Ajout à STK-05 : `RestockOrderService.markReceived(UUID restockOrderId, String receiptNumber)`
   (`RestockOrderServiceImpl.java:103`) → `PENDING` à `RECEIVED`, journal `UPDATE`, renvoie la référence `BR-…` ;
   domaine `RestockOrder.markReceived()` (`domain/RestockOrder.java:46`), 409 si déjà reçu.
@@ -117,8 +120,7 @@ une contre-passation qui enregistre les mouvements inverses (JNL-02).
 - [JNL-02](../JNL-02/description.md) · [guide](../JNL-02/guide.md) : `OperationRepository`, `OperationStatus`, contre-passation.
 - [SYS-05](../SYS-05/description.md) · [guide](../SYS-05/guide.md) : emplacements, rôle `ADMIN`.
 
-**Ces tickets s'appuient sur lui** : aucun pour l'instant (un futur calcul du coût moyen pondéré pourrait lire les
-réceptions).
+**Ces tickets s'appuient sur lui** : [COM-02](../COM-02/guide.md) (coût d'achat d'un article vendu sans coût sur sa fiche).
 
 ## Comment l'utiliser depuis un autre ticket
 
@@ -152,3 +154,10 @@ inject(StockService).recordReceipt({ supplierId, locationId: null, restockOrderI
 - L'écran ne propose que les 100 articles actifs triés par nom (`StockService.quantities()`) et les 100 bons les plus
   récents encore `PENDING` : au-delà, passer par l'API.
 - Tests automatiques verts en CI le 08/11/2026 ; la recette manuelle reste à passer (voir le scénario).
+
+## Mise à jour du 21/12/2026 (avant déploiement en staging)
+
+- **Quantités** : un article dont l'unité est `PIECE` n'accepte qu'une quantité entière ; `KILOGRAM` et `LITER` gardent
+  3 décimales. Règle unique : `ArticleUnit.requireValid`, appelée par la vente (`SalePolicy`), la commande à livrer
+  (`DeliveryOrderPolicy`) et la réception fournisseur (`SupplierReceiptPolicy`). Refus : 422, message qui nomme l'article.
+- Le formulaire de réception fait le même contrôle avant l'envoi.
