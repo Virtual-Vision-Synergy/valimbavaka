@@ -30,8 +30,17 @@
   list-style: none;
   white-space: nowrap;
 }
+.crumbs li {
+  min-width: 0;
+}
+.crumbs a {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .crumb-section {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--space-2);
   color: var(--gris-moyen);
@@ -45,7 +54,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  width: clamp(200px, 26vw, 400px);
+  width: clamp(180px, 17vw, 400px);
   min-height: 40px;
   padding: 0 var(--space-2) 0 var(--space-3);
   border: 1px solid var(--border-control);
@@ -125,6 +134,7 @@ kbd {
   line-height: 14px;
 }
 @media (max-width: 1279px) {
+  .crumb-section,
   .date {
     display: none;
   }

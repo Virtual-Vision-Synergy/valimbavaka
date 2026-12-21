@@ -18,9 +18,9 @@ const DASHBOARD: ChannelDashboardRDto = {
     {
       salesChannelId: 'c-store',
       salesChannelLabel: 'Boutique',
-      revenue: 75000,
+      revenue: 62500,
       salesCount: 5,
-      revenueSharePercent: 75,
+      revenueSharePercent: 62.5,
     },
     {
       salesChannelId: 'c-salon',
@@ -67,7 +67,7 @@ describe('ChannelDashboardPage', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toContain('Boutique');
     expect(rows[0]).toContain('5');
-    expect(rows[0]).toContain('75 %');
+    expect(rows[0]).toContain('62,5 %');
     expect(rows[1]).toContain('Salon');
     expect(rows[1]).toContain('0 %');
   });

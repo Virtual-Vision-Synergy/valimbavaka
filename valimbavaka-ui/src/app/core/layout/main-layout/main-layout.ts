@@ -6,6 +6,7 @@ import { ChevronLeft, LogOut, UserPlus, X } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { filter } from 'rxjs';
 import { AvatarInitials } from '../../../shared/components/avatar-initials/avatar-initials';
+import { APP_VERSION } from '../../app-version';
 import { AuthService } from '../../auth/auth-service';
 import { AuthStore } from '../../auth/auth-store';
 import { HasPermissionDirective } from '../../auth/has-permission-directive';
@@ -42,6 +43,7 @@ import { Icon } from '../../../shared/components/icon/icon';
 })
 export class MainLayout {
   protected readonly icons = { ChevronLeft, LogOut, UserPlus, X };
+  protected readonly version = APP_VERSION;
   private readonly authStore = inject(AuthStore);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);

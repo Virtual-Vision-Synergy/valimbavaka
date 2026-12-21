@@ -90,6 +90,12 @@ Critère : « Les 4 indicateurs clés sont affichés sur un seul écran. » (chi
 | Panne d’un bloc | 503 sur l’état du jour, puis sur l’activité | Les autres blocs restent ; réessai | `dashboard-overview.spec.ts` « garde les indicateurs et l’activité quand l’état de la journée échoue, puis le relit », « garde le cockpit quand l’activité échoue » | ✅ auto |
 | Vue de la vendeuse | `SELLER` | Raccourcis, commission, alertes ; aucun appel au cockpit | `dashboard-page.spec.ts` « montre à la vendeuse ses raccourcis, sa commission et les alertes, sans appeler le cockpit » | ✅ auto |
 
+## Correctif : écart de stock après verrouillage
+
+| Cas | Exemple | Résultat attendu | Test auto | Statut |
+|---|---|---|---|---|
+| Journée verrouillée avec un écart motivé | `status` `CLOSED`, écart +1 | « +1 », « constaté à la clôture », sans « À justifier » | `dashboard-kpis.spec.ts` « ne demande plus de justifier un écart une fois la journée verrouillée » | ☐ à lancer en CI |
+
 ## Résultat de l'exécution
 
 - Date : 11/11/2026.

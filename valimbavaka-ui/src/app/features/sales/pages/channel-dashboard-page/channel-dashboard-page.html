@@ -61,7 +61,7 @@
                     <span class="bar" aria-hidden="true">
                       <span class="fill" [style.width.%]="channel.revenueSharePercent"></span>
                     </span>
-                    <span class="num">{{ channel.revenueSharePercent }} %</span>
+                    <span class="num">{{ percent.format(channel.revenueSharePercent) }} %</span>
                   </div>
                 </td>
               </tr>

@@ -27,6 +27,7 @@ function firstOfMonth(date: Date): string {
 export class ChannelDashboardPage {
   private readonly service = inject(ChannelDashboardService);
 
+  protected readonly percent = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
   protected readonly from = signal(firstOfMonth(new Date()));
   protected readonly to = signal(localIsoDate(new Date()));
   /** Une période à l'envers n'est pas envoyée : le serveur la refuserait (422). */

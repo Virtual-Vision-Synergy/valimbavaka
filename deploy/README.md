@@ -58,7 +58,8 @@ Le tag commence toujours par `v` : `deploy.yml` et `deploy.sh` l'attendent tel q
 
 ## Publier une release (Randy)
 
-1. Njara a validé en QA tout ce qui est dans `develop`.
+1. Njara a validé en QA tout ce qui est dans `develop`, et `APP_VERSION`
+   (`valimbavaka-ui/src/app/core/app-version.ts`) porte le numéro de la release.
 2. GitHub → Releases → *Draft a new release* → tag `vX.Y.Z` sur le commit validé de `develop`
    → **Publish release**. En ligne de commande :
    `gh release create v1.0.0 --target develop --title "v1.0.0" --notes-file notes.md`.

@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ArrowRight, Eye, EyeOff, Moon, Sun, WifiOff } from 'lucide';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
+import { APP_VERSION } from '../../../../core/app-version';
 import { AuthService } from '../../../../core/auth/auth-service';
 import { ApiError, errorMessage } from '../../../../core/http/problem-detail';
 import { SESSION_EXPIRED_QUERY_PARAMS } from '../../../../core/http/session-interceptor';
@@ -28,6 +29,7 @@ export class LoginPage {
   private readonly translate = inject(TranslateService);
   private readonly preferences = inject(UiPreferencesService);
 
+  protected readonly version = APP_VERSION;
   protected readonly icons = { ArrowRight, Eye, EyeOff, Moon, Sun, WifiOff };
   protected readonly isSubmitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);

@@ -356,6 +356,7 @@
       "units": "isa",
       "toJustify": "Hohazavaina",
       "stockGapDetail": "amin'ny entana {{count}} · alohan'ny fanisana hariva",
+      "stockGapClosed": "amin'ny entana {{count}} · hita tamin'ny fanakatonana",
       "stockGapNone": "Tsy mbola nisokatra ny andro : tsy misy hampifanarahana",
       "unknownChannel": "Fantsona nofoanana",
       "reconcile": "Jereo ny fampifanarahana",

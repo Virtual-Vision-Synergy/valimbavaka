@@ -356,6 +356,7 @@
       "units": "unités",
       "toJustify": "À justifier",
       "stockGapDetail": "sur {{count}} article(s) · avant le comptage du soir",
+      "stockGapClosed": "sur {{count}} article(s) · constaté à la clôture",
       "stockGapNone": "Journée non ouverte : rien à réconcilier",
       "unknownChannel": "Canal désactivé",
       "reconcile": "Voir la réconciliation",

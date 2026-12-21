@@ -73,13 +73,18 @@
     [value]="stockGapValue()"
     [unit]="d.stockGap ? ('dashboard.kpi.units' | translate) : undefined"
     [trend]="
-      d.stockGap && d.stockGap.units !== 0
+      d.status === 'OPEN' && d.stockGap && d.stockGap.units !== 0
         ? { tone: 'warning', label: 'dashboard.kpi.toJustify' | translate }
         : undefined
     "
   >
     @if (d.stockGap; as gap) {
-      <p>{{ 'dashboard.kpi.stockGapDetail' | translate: { count: gap.articles } }}</p>
+      <p>
+        {{
+          (d.status === 'CLOSED' ? 'dashboard.kpi.stockGapClosed' : 'dashboard.kpi.stockGapDetail')
+            | translate: { count: gap.articles }
+        }}
+      </p>
     } @else {
       <p>{{ 'dashboard.kpi.stockGapNone' | translate }}</p>
     }
