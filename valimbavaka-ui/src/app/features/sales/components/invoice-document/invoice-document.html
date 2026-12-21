@@ -15,7 +15,9 @@
     <div>
       <p class="caption">{{ 'sales.invoice.issuer' | translate }}</p>
       <p>{{ doc.issuerName }}</p>
-      <p class="muted">NIF {{ doc.issuerNif ?? ('sales.invoice.nifMissing' | translate) }}</p>
+      @if (doc.issuerNif) {
+        <p class="muted">NIF {{ doc.issuerNif }}</p>
+      }
     </div>
     <div>
       <p class="caption">{{ 'sales.invoice.sale' | translate }}</p>

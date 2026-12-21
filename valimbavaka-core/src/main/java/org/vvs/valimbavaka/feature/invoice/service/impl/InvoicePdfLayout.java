@@ -23,7 +23,6 @@ class InvoicePdfLayout {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-    private static final String NOT_CONFIGURED = "[à compléter]";
     private static final Map<String, String> PAYMENT_LABELS = Map.of(
             "CASH", "Espèces",
             "MVOLA", "MVola",
@@ -43,8 +42,8 @@ class InvoicePdfLayout {
 
     List<String> details(InvoiceRDto invoice) {
         var lines = new ArrayList<String>();
-        var nif = invoice.issuerNif() == null ? NOT_CONFIGURED : invoice.issuerNif();
-        lines.add("Émetteur : %s · NIF : %s".formatted(invoice.issuerName(), nif));
+        var nif = invoice.issuerNif() == null ? "" : " · NIF : " + invoice.issuerNif();
+        lines.add("Émetteur : " + invoice.issuerName() + nif);
         var issuedAt = DATE_TIME.format(invoice.issuedAt().atZone(zone));
         var businessDate = DATE.format(invoice.businessDate());
         lines.add("Émise le %s · journée du %s · vente %s".formatted(issuedAt, businessDate, invoice.saleNumber()));

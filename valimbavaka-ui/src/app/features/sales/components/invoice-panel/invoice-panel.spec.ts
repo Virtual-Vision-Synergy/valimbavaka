@@ -98,7 +98,27 @@ describe('InvoicePanel', () => {
     expect(text('#invoice-title .mono')).toBe('FAC-2026-0042');
     expect(text('.paper .ident .mono')).toBe('FAC-2026-0042');
     expect(text('.paper .lines tbody')).toContain('Savon coco');
-    expect(element.querySelector('.note')?.textContent).not.toContain('Aucune facture');
+    expect(element.querySelector('.note')?.textContent ?? '').not.toContain('Aucune facture');
+  });
+
+  it("omet la ligne NIF tant que le NIF de l'émetteur n'est pas configuré", async () => {
+    httpMock.expectOne('/api/v1/invoices/sales/vente-42').flush(INVOICE);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(text('.paper .parties')).toContain('By Valimbavaka Cosmetics');
+    expect(text('.paper')).not.toContain('NIF');
+    expect(text('.paper')).not.toContain('compléter');
+  });
+
+  it('affiche le NIF figé sur la facture quand elle en porte un', async () => {
+    httpMock
+      .expectOne('/api/v1/invoices/sales/vente-42')
+      .flush({ ...INVOICE, issuerNif: '4001234567' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(text('.paper .parties')).toContain('NIF 4001234567');
   });
 
   it("montre l'aperçu « À émettre » et son explication quand la vente n'a pas de facture", async () => {

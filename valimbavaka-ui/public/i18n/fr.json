@@ -615,7 +615,6 @@
       "kind": "FACTURE",
       "issuer": "Émetteur",
       "sale": "Vente",
-      "nifMissing": "[à compléter]",
       "linesCaption": "Articles facturés",
       "article": "Article",
       "quantity": "Qté",
