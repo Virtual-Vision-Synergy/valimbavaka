@@ -97,7 +97,8 @@ class ReportExportLayout {
         var yearly = report.granularity() == ReportGranularity.YEAR;
         for (var point : report.trend()) {
             var label = yearly ? MONTH.format(point.date()) : DATE.format(point.date());
-            rows.add(new ReportPdfRowRDto(yearly ? "CA par mois" : "CA par jour", label, null, point.revenue(), null, null));
+            rows.add(new ReportPdfRowRDto(
+                    yearly ? "CA par mois" : "CA par jour", label, null, point.revenue(), null, null));
         }
         for (var range : report.ranges().items()) {
             var label = range.code() == null ? range.label() : range.label() + " (" + range.code() + ")";
@@ -106,7 +107,12 @@ class ReportExportLayout {
         for (var article : report.ranking().items()) {
             var label = article.name() + " (" + article.code() + ")";
             rows.add(new ReportPdfRowRDto(
-                    "Meilleures ventes", label, article.quantity(), article.revenue(), article.margin(), article.share()));
+                    "Meilleures ventes",
+                    label,
+                    article.quantity(),
+                    article.revenue(),
+                    article.margin(),
+                    article.share()));
         }
         return rows;
     }
