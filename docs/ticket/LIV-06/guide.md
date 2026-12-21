@@ -97,6 +97,7 @@ const history = rxResource({
   - le suivi reste un **tableau par jour** (champ « Jour ») plutôt qu'une liste paginée multi-jours ; le filtre de statut s'applique côté client sur le jour chargé (≤ 100 commandes, la liste de LIV-01 filtre déjà côté serveur) ;
   - l'historique est **lu dans le journal** (pas de nouvelle table) : visible par les trois rôles qui ont `deliveries.read`, livreur limité à ses commandes ; les libellés de LIV-01 ne contiennent aucune donnée client ;
   - « Tous les statuts » cache les commandes annulées (comme avant LIV-06) ; elles ne se voient qu'avec la pastille « Annulée ».
+- **Livreur (21/12/2026)** : `/deliveries` renvoie un livreur vers `/round` (`fieldProfileGuard`, `core/layout/home-guard.ts`) ; les droits du serveur sont inchangés. Scénarios L3 et L4 de [LIV-02](../LIV-02/scenario-test.md).
 - Boutons de démonstration retirés du panneau (préparer, affecter, reprogrammer, remettre en stock) : à rajouter par les tickets qui exposent ces transitions (LIV-04 pour l'échec, un ticket dédié pour l'annulation et la réaffectation, non exposées).
 - Pas d'endpoint d'annulation : le filtre « Annulée » ne montre rien tant qu'aucun ticket n'expose `CANCELLED`.
 - Plus de 100 commandes un jour ou plus de 100 étapes pour une commande : seule la première page est lue.

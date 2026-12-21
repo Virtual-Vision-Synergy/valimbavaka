@@ -3,12 +3,6 @@
   min-height: 100dvh;
   background: var(--gris-fond);
 }
-.demo-strip {
-  display: flex;
-  justify-content: center;
-  padding: var(--space-2) var(--space-4) 0;
-  background: var(--secondary-strong);
-}
 .content {
   max-width: 560px;
   margin-inline: auto;
