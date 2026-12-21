@@ -30,8 +30,8 @@ import org.vvs.valimbavaka.feature.user.repository.RoleRepository;
 import org.vvs.valimbavaka.feature.user.repository.UserRepository;
 
 /**
- * COM-02 (client decision of 21/12/2026): an article without cost on its sheet takes the unit cost of its last validated
- * supplier receipt; without any, it brings no margin and the commission says so. The channel rule gives 20 % of the
+ * COM-02 (client decision of 21/12/2026): an article without cost on its sheet takes the unit cost of its last
+ * validated supplier receipt; without any, it brings no margin and the commission says so. The channel rule gives 20 % of the
  * margin; an article sells for 8 500 Ar.
  */
 class CommissionPurchaseCostIT extends StockApiTestSupport {
