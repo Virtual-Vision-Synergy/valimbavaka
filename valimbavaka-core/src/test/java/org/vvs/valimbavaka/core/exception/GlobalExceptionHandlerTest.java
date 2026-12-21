@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /** Contrat d'erreur RFC 9457 : statut et code machine pour chaque famille d'exception (convention §7.4). */
 class GlobalExceptionHandlerTest {
@@ -113,6 +114,13 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void handleMaxUploadSize_fileTooLarge_returns413WithAFrenchMessage() throws Exception {
+        mockMvc.perform(get("/too-large"))
+                .andExpect(status().is(413))
+                .andExpect(jsonPath("$.detail").value("Fichier trop volumineux : 1 Mo au maximum."));
+    }
+
+    @Test
     void handleDataIntegrity_uniqueViolation_returns409() throws Exception {
         mockMvc.perform(get("/duplicate"))
                 .andExpect(status().isConflict())
@@ -170,6 +178,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/stale")
         void stale() {
             throw new ObjectOptimisticLockingFailureException("Supplier", "id");
+        }
+
+        @GetMapping("/too-large")
+        void tooLarge() {
+            throw new MaxUploadSizeExceededException(1_048_576);
         }
 
         @GetMapping("/deadlock")

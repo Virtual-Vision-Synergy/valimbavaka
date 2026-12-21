@@ -1,3 +1,4 @@
+import { formatDecimal } from '../../../shared/pipes/decimal-pipe';
 import {
   InvoiceRDto,
   InvoiceView,
@@ -11,7 +12,9 @@ export const ISSUER_NAME = 'By Valimbavaka Cosmetics';
 
 /** « Savon coco ×2 · Huile de ricin ×1 » ; un article sans nom (fiche introuvable) garde son identifiant. */
 export function articlesLabel(lines: readonly SaleSummaryLineRDto[]): string {
-  return lines.map((line) => `${line.articleName ?? line.articleId} ×${line.quantity}`).join(' · ');
+  return lines
+    .map((line) => `${line.articleName ?? line.articleId} ×${formatDecimal(line.quantity)}`)
+    .join(' · ');
 }
 
 /** Heure locale `HH:MM` d'un instant ISO. */

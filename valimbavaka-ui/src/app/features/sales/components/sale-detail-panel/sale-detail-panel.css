@@ -47,3 +47,8 @@
 .cost-missing {
   margin: var(--space-3) 0 0;
 }
+/* Panneau étroit : les cellules se resserrent pour que le total de chaque ligne reste visible. */
+.table th,
+.table td {
+  padding: var(--space-2);
+}
