@@ -120,9 +120,9 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
         return order;
     }
 
-    /** The caller's id when he is an active delivery driver: he only sees the orders assigned to him. */
+    /** The caller's id when he is a delivery driver, even deactivated since his login: he only sees the orders assigned to him. */
     private Optional<UUID> ownDriverId() {
-        return auditorAware.getCurrentAuditor().filter(userService::isActiveDriver);
+        return auditorAware.getCurrentAuditor().filter(userService::isDriver);
     }
 
     private static String describe(DeliveryOrder order) {

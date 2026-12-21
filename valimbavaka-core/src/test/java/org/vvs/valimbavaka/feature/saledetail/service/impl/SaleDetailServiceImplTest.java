@@ -150,7 +150,7 @@ class SaleDetailServiceImplTest {
         // Arrange
         when(saleService.getSaleById(SALE_ID)).thenReturn(sale(SELLER_ID, null));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(SELLER_ID));
-        when(userService.isActiveSeller(SELLER_ID)).thenReturn(true);
+        when(userService.isSeller(SELLER_ID)).thenReturn(true);
         stubNames(true);
         when(invoiceService.findInvoiceBySaleId(SALE_ID)).thenReturn(Optional.empty());
         when(commissionService.findBySource(CommissionSourceType.SALE, SALE_ID))
@@ -215,7 +215,7 @@ class SaleDetailServiceImplTest {
         var colleague = UUID.randomUUID();
         when(saleService.getSaleById(SALE_ID)).thenReturn(sale(colleague, null));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(SELLER_ID));
-        when(userService.isActiveSeller(SELLER_ID)).thenReturn(true);
+        when(userService.isSeller(SELLER_ID)).thenReturn(true);
 
         // Act + Assert
         assertThatThrownBy(() -> sut.getDetail(SALE_ID)).isInstanceOf(NotFoundException.class);
@@ -227,7 +227,7 @@ class SaleDetailServiceImplTest {
         // Arrange
         when(saleService.getSaleById(SALE_ID)).thenReturn(sale(null, null));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(SELLER_ID));
-        when(userService.isActiveSeller(SELLER_ID)).thenReturn(true);
+        when(userService.isSeller(SELLER_ID)).thenReturn(true);
 
         // Act + Assert
         assertThatThrownBy(() -> sut.getDetail(SALE_ID)).isInstanceOf(NotFoundException.class);

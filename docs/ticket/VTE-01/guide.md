@@ -138,7 +138,7 @@ this.posService.record({ salesChannelId, sellerId, paymentMethod: 'CASH', lines:
 
 - **Hypothèse (canal → emplacement)** : Facebook et Téléphone sortent le stock de la Boutique ; Livraison de l'emplacement Livraison. Un nouveau canal sans emplacement homonyme vendra depuis la Boutique.
 - **Hypothèse (vendeuse)** : n'importe quelle vendeuse active peut être créditée, y compris par une collègue (caisse partagée) ; `createdBy` garde qui a saisi. Si le métier veut qu'une vendeuse ne vende que pour elle-même, l'ajouter dans `SalePolicy`.
-- **Hypothèse (lecture)** : `GET /api/v1/sales/{id}` est ouvert à `sales.read` (vendeuse comprise) pour toute vente ; VTE-07 / VTE-09 devront filtrer « mes ventes » côté liste.
+- **Lecture** : `GET /api/v1/sales/{id}` suit la même règle que la liste (VTE-07) et le détail (VTE-09) : une vendeuse, même désactivée depuis sa connexion (`UserService.isSeller`), ne lit que les ventes créditées à elle, sinon 404 (`SaleQueryServiceImpl.getSaleById`) ; l'administrateur lit tout.
 - **Hypothèse (règlement)** : les 5 modes de la maquette (`CASH`, `MVOLA`, `ORANGE_MONEY`, `CARD`, `ON_DELIVERY`) ; VTE-05 n'a plus qu'à présenter le choix (déjà enregistré). Montant reçu et monnaie rendue ne sont pas stockés.
 - **Hypothèse (port LIV-03)** : vendeuse facultative et prix convenu accepté sur un article désactivé depuis, pour que la livraison d'une commande acceptée ne soit jamais bloquée par une donnée changée entre-temps ; à faire valider par le PO.
 - **Non livré** : promotion (PRO-02 / VTE-04 : `discount_amount` à 0, la promotion de la maquette n'est plus affichée), commission (COM-02 : pas de colonne, résolveur COM-01 disponible), facture (FAC-01), annulation / avoir (`ReversibleOperationService` non implémenté, LIV-05 / FAC-04), tickets en attente (VTE-06, toujours maquette).
@@ -153,3 +153,8 @@ this.posService.record({ salesChannelId, sellerId, paymentMethod: 'CASH', lines:
   (`DeliveryOrderPolicy`) et la réception fournisseur (`SupplierReceiptPolicy`). Refus : 422, message qui nomme l'article.
 - Une ligne à prix convenu (commande déjà acceptée, LIV-03) n'est pas recontrôlée : une ancienne commande à 1,5 pièce reste
   livrable.
+
+## Mise à jour du 22/12/2026 (avant la mise en production)
+
+- `sale_lines.net_total` est rempli par un déclencheur si l’application ne l’envoie pas (`2026_12_21-50-changelog.sql`) : un retour à la v1.0.0 peut donc encore vendre. Vérifié avec les deux versions sur la même base.
+- Le panier est figé pendant l’encaissement (`PosCart.locked`).

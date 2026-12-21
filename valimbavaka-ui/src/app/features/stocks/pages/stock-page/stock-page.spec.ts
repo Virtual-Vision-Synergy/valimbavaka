@@ -133,7 +133,7 @@ describe('StockPage', () => {
       .join(' | ');
     expect(element.querySelector('vvs-threshold-alerts h2')?.textContent).toContain('1 article(s)');
     expect(row).toContain('Savon noir 100 g');
-    expect(row).toContain('12.5 | 40 | 27.5 | 30');
+    expect(row).toContain('12,5 | 40 | 27,5 | 30');
   });
 
   it("n'affiche pas le bloc d'alertes quand aucun article n'est sous son seuil", async () => {
@@ -196,15 +196,25 @@ describe('StockPage', () => {
       (button) => button.textContent?.trim() === 'Bon de réapprovisionnement',
     );
 
-  /** Administrateur : ouvre le brouillon depuis l'en-tête puis valide le bon (STK-05). */
-  const validateDraft = async (): Promise<void> => {
+  /** Administrateur : ouvre le brouillon depuis l'en-tête (STK-05). */
+  const openDraft = async (): Promise<void> => {
     await open('ADMIN', [ALERT]);
     httpMock.expectOne('/api/v1/stocks/valuation').flush(VALUATION);
     await settle();
     startButton()?.click();
     await settle();
+  };
+
+  const validateDraft = async (): Promise<void> => {
+    await openDraft();
     element.querySelectorAll<HTMLButtonElement>('vvs-restock-draft .actions button')[1].click();
   };
+
+  it('amène le brouillon à l’écran dès son ouverture (STK-05)', async () => {
+    await openDraft();
+
+    expect(document.activeElement?.id).toBe('restock-title');
+  });
 
   it('génère le bon à partir des articles sous le seuil et confirme sa référence (STK-05)', async () => {
     await validateDraft();

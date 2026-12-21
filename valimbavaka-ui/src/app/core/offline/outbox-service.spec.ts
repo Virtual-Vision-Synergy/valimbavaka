@@ -293,6 +293,21 @@ describe('OutboxService', () => {
     expect(sut.pendingCount()).toBe(2);
   });
 
+  it('should keep a sale being processed by the server in the queue, not among the refusals', async () => {
+    const result = submit('/api/v1/first');
+    const request = httpMock.expectOne('/api/v1/first');
+    online.set(false);
+
+    request.flush(
+      { status: 409, code: 'REQUEST_IN_PROGRESS', detail: 'en cours' },
+      { status: 409, statusText: 'x' },
+    );
+
+    expect(await result).toEqual({ queued: true });
+    expect(sut.failedCount()).toBe(0);
+    expect(sut.pendingCount()).toBe(1);
+  });
+
   it('should show a retried entry as pending at once even when offline', async () => {
     online.set(false);
     await submit('/api/v1/first');

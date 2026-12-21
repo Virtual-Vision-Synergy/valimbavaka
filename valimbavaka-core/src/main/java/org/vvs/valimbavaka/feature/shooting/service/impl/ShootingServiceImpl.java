@@ -73,14 +73,15 @@ public class ShootingServiceImpl implements ShootingService {
         var draft = policy.draft(request);
         var number = "SHO-%04d".formatted(shootingRepository.nextNumber());
         var shooting = shootingRepository.save(Shooting.open(number, draft));
-        for (var item : shooting.getItems()) {
-            stockMovementService.record(new StockMovementCommand(
-                    item.getArticleId(),
-                    shooting.getLocationId(),
-                    StockMovementType.SHOOTING,
-                    item.getQuantity().negate(),
-                    shooting.getId()));
-        }
+        var movements = shooting.getItems().stream()
+                .map(item -> new StockMovementCommand(
+                        item.getArticleId(),
+                        shooting.getLocationId(),
+                        StockMovementType.SHOOTING,
+                        item.getQuantity().negate(),
+                        shooting.getId()))
+                .toList();
+        stockMovementService.recordAll(movements);
         journalService.record(
                 JournalAction.CREATE,
                 RESOURCE_TYPE,
@@ -96,14 +97,15 @@ public class ShootingServiceImpl implements ShootingService {
     public ShootingRDto returnShooting(UUID shootingId) {
         var shooting = shootingRepository.findByIdForUpdate(shootingId).orElseThrow(() -> notFound(shootingId));
         policy.markReturned(shooting);
-        for (var item : shooting.getItems()) {
-            stockMovementService.record(new StockMovementCommand(
-                    item.getArticleId(),
-                    shooting.getLocationId(),
-                    StockMovementType.RETURN,
-                    item.getQuantity(),
-                    shooting.getId()));
-        }
+        var movements = shooting.getItems().stream()
+                .map(item -> new StockMovementCommand(
+                        item.getArticleId(),
+                        shooting.getLocationId(),
+                        StockMovementType.RETURN,
+                        item.getQuantity(),
+                        shooting.getId()))
+                .toList();
+        stockMovementService.recordAll(movements);
         journalService.record(
                 JournalAction.UPDATE,
                 RESOURCE_TYPE,

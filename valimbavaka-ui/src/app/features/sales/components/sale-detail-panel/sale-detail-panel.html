@@ -1,7 +1,7 @@
 <section class="panel card" aria-labelledby="sale-detail-title">
   @if (detail.error()) {
     <vvs-list-state kind="error" (retry)="detail.reload()" />
-  } @else if (detail.value(); as sale) {
+  } @else if (loadedDetail(); as sale) {
     <header class="head">
       <h2 id="sale-detail-title">
         {{ 'sales.detail.title' | translate }}
@@ -11,7 +11,6 @@
         [tone]="saleTones[sale.status]"
         [label]="'sales.saleStatus.' + sale.status | translate"
       />
-      <span class="code-chip" aria-hidden="true">VTE-09</span>
     </header>
 
     <dl class="facts">
@@ -74,7 +73,7 @@
                   <span class="mono muted">{{ line.articleCode }}</span>
                 }
               </td>
-              <td class="cell-num num">{{ line.quantity }}</td>
+              <td class="cell-num num">{{ line.quantity | decimal }}</td>
               <td class="cell-num">{{ line.unitPrice | ariary }}</td>
               <td class="cell-num">{{ line.lineTotal | ariary }}</td>
             </tr>
@@ -121,7 +120,7 @@
           </div>
           <div>
             <dt>{{ 'sales.detail.commission.rate' | translate }}</dt>
-            <dd class="num">{{ commission.rate }} %</dd>
+            <dd class="num">{{ commission.rate | decimal }} %</dd>
           </div>
           <div>
             <dt>{{ 'sales.detail.commission.amount' | translate }}</dt>

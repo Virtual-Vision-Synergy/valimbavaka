@@ -1,6 +1,6 @@
 # Scénarios de test — STK-05 · Génération d'un bon de réapprovisionnement
 
-Statut : ✅ tests automatiques verts (CI) · recette 🧪 à passer · Ticket : [#34](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/34) · [description](description.md) · [guide](guide.md)
+Statut : ✅ tests automatiques verts (CI) · recette passée le 22/12/2026 · Ticket : [#34](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/34) · [description](description.md) · [guide](guide.md)
 
 Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT nommé `sut`, Arrange / Act / Assert, Testcontainers PostgreSQL ; tests frontend Vitest sur le comportement visible.
 
@@ -56,8 +56,8 @@ commander est la quantité suggérée de l'alerte. Le serveur attribue la réfé
 | Pagination | `size=101` | 422 | `RestockOrderIT.getRestockOrders_sizeAbove100_returns422` | ✅ auto |
 | Bon relu | `GET /{id}` d'un bon sans ligne (cas théorique) | 200, `lines` vide | `RestockOrderServiceImplTest.getRestockOrderById_knownId_returnsItsLines` | ✅ auto |
 | Borne de sélection | 501 identifiants | 422 (`@Size(max = 500)`) | — (contrainte lue dans `RestockOrderWDto`) | 🔍 code |
-| Hors ligne | réseau coupé au clic | saisie en file (`Idempotency-Key`), message « Saisie enregistrée hors connexion » ; le rejeu avec la même clé ne crée pas un second bon (`IdempotencyFilter`, SYS-07) | — | 🧪 recette |
-| Deux administrateurs en même temps | deux générations simultanées | deux bons distincts, numéros différents (séquence) | — | 🧪 recette |
+| Hors ligne | réseau coupé au clic | saisie en file (`Idempotency-Key`), message « Saisie enregistrée hors connexion » ; le rejeu avec la même clé ne crée pas un second bon (`IdempotencyFilter`, SYS-07) | — | ✅ recette |
+| Deux administrateurs en même temps | deux générations simultanées | deux bons distincts, numéros différents (séquence) | — | ✅ recette |
 | Date | génération à 22 h UTC | la livraison prévue part du jour de Madagascar (`StockAlertPolicy.BUSINESS_ZONE`, FRS-04) | couvert par `StockServiceImplAlertTest` (FRS-04) | ✅ auto |
 
 ## Tests existants
@@ -88,5 +88,19 @@ commander est la quantité suggérée de l'alerte. Le serveur attribue la réfé
 - Date : 07/11/2026, CI GitHub (workflows `CI` et `Convention VVS`, lancés à la main sur la branche) au commit `31d19be`.
 - Back : `mvn -B -ntp verify` vert — 277 tests unitaires (dont `RestockOrderServiceImplTest` 7) et 252 tests d'intégration Testcontainers (dont `RestockOrderIT` 10 ; non-régression `StockAlertIT` 7, `SupplierLeadTimeIT` 8, `StockServiceImplAlertTest` 7) ; Spotless, Checkstyle et ArchUnit verts.
 - Front : `ng test` vert — 52 fichiers (`restock-draft.spec.ts` 2, `stock-page.spec.ts` 8, `stock-service.spec.ts` 5) ; Prettier et ESLint verts.
-- Anomalies ouvertes : aucune connue. Étapes 🧪 restantes : 4.
+- Anomalies ouvertes : aucune connue. Étapes 🧪 restantes : 0, voir « Recette du 22/12/2026 ».
 - Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Aucun article sous le seuil | message explicite au lieu d’un bouton sans effet | ✅ recette |
+| 20 articles sous le seuil | anomalie trouvée puis corrigée : le brouillon s’ouvrait sous le tableau, hors de l’écran ; la page y va maintenant | ✅ recette |
+| PDF du brouillon | téléchargé, aucun bon créé | ✅ recette |
+| Hors ligne | saisie en file, un seul bon à la synchronisation | ✅ recette |
+| Deux demandes simultanées | BR-000001 et BR-000002 | ✅ recette |
+
+Aucune étape restante.

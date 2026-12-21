@@ -74,7 +74,7 @@ export class PosPage {
   /** Vrai pendant la relecture du catalogue qui précède une reprise. */
   protected readonly resuming = signal(false);
   /** Vrai pendant l'envoi : un second F12 n'enregistre pas la vente deux fois. */
-  protected readonly submitting = signal(false);
+  protected readonly submitting = this.cart.locked;
 
   protected onKeydown(event: KeyboardEvent): void {
     const action = shortcutAction(event);
@@ -86,6 +86,10 @@ export class PosPage {
   }
 
   protected pick(article: PosArticleRDto): void {
+    if (this.submitting()) {
+      this.toast.show('pos.toast.busy', {}, 'warning');
+      return;
+    }
     this.cart.add(article);
   }
 

@@ -3,12 +3,12 @@ package org.vvs.valimbavaka.feature.shooting.service.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -85,13 +85,12 @@ class ShootingServiceImplTest {
         sut.createShooting(request);
 
         // Assert
-        var commands = ArgumentCaptor.forClass(StockMovementCommand.class);
-        verify(stockMovementService, times(2)).record(commands.capture());
-        var legs = commands.getAllValues().stream()
+        var commands = recordedMovements();
+        var legs = commands.stream()
                 .map(command -> command.articleId() + " " + command.quantity().toPlainString())
                 .toList();
         assertThat(legs).containsExactly(SOAP_ID + " -1", SCRUB_ID + " -2.5");
-        assertThat(commands.getAllValues()).allSatisfy(command -> {
+        assertThat(commands).allSatisfy(command -> {
             assertThat(command.type()).isEqualTo(StockMovementType.SHOOTING);
             assertThat(command.locationId()).isEqualTo(LOCATION_ID);
             assertThat(command.referenceId()).isEqualTo(SHOOTING_ID);
@@ -124,7 +123,7 @@ class ShootingServiceImplTest {
         when(policy.draft(request)).thenReturn(draft());
         when(shootingRepository.nextNumber()).thenReturn(1L);
         when(shootingRepository.save(any(Shooting.class))).thenAnswer(invocation -> withId(invocation.getArgument(0)));
-        when(stockMovementService.record(any(StockMovementCommand.class)))
+        when(stockMovementService.recordAll(anyList()))
                 .thenThrow(new ConflictException("Stock insuffisant à cet emplacement : 0 disponible."));
 
         // Act + Assert
@@ -152,13 +151,12 @@ class ShootingServiceImplTest {
 
         // Assert
         verify(policy).markReturned(shooting);
-        var commands = ArgumentCaptor.forClass(StockMovementCommand.class);
-        verify(stockMovementService, times(2)).record(commands.capture());
-        var legs = commands.getAllValues().stream()
+        var commands = recordedMovements();
+        var legs = commands.stream()
                 .map(command -> command.articleId() + " " + command.quantity().toPlainString())
                 .toList();
         assertThat(legs).containsExactly(SOAP_ID + " 1", SCRUB_ID + " 2.5");
-        assertThat(commands.getAllValues()).allSatisfy(command -> {
+        assertThat(commands).allSatisfy(command -> {
             assertThat(command.type()).isEqualTo(StockMovementType.RETURN);
             assertThat(command.locationId()).isEqualTo(LOCATION_ID);
             assertThat(command.referenceId()).isEqualTo(SHOOTING_ID);
@@ -188,6 +186,14 @@ class ShootingServiceImplTest {
         // Act + Assert
         assertThatThrownBy(() -> sut.returnShooting(SHOOTING_ID)).isInstanceOf(NotFoundException.class);
         verifyNoInteractions(policy, stockMovementService, journalService);
+    }
+
+    /** Les mouvements partent en un seul lot : le service de stock verrouille dans un ordre stable. */
+    @SuppressWarnings("unchecked")
+    private List<StockMovementCommand> recordedMovements() {
+        ArgumentCaptor<List<StockMovementCommand>> captor = ArgumentCaptor.forClass(List.class);
+        verify(stockMovementService).recordAll(captor.capture());
+        return captor.getValue();
     }
 
     private static ShootingWDto request() {

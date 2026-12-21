@@ -107,16 +107,21 @@ public class AuthController {
     @PostMapping("/password")
     @Operation(
             summary = "Changement de son propre mot de passe",
-            description = "Lève le changement obligatoire ; appeler ensuite /refresh pour obtenir un jeton "
-                    + "portant de nouveau les permissions du rôle.")
+            description =
+                    "Lève le changement obligatoire et ferme les autres sessions du compte ; appeler ensuite /refresh pour obtenir un jeton "
+                            + "portant de nouveau les permissions du rôle.")
     @ApiResponse(responseCode = "204", description = "Mot de passe changé")
     @ApiResponse(responseCode = "401", description = "Non authentifié (UNAUTHENTICATED)")
     @ApiResponse(
             responseCode = "422",
             description = "Mot de passe actuel incorrect, nouveau trop court ou identique (VALIDATION_FAILED)")
     public ResponseEntity<Void> changePassword(
-            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PasswordChangeWDto request) {
-        userService.changeOwnPassword(JwtSubject.requireUserId(jwt), request.currentPassword(), request.newPassword());
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody PasswordChangeWDto request,
+            @CookieValue(name = RefreshCookieFactory.COOKIE_NAME, required = false) @Nullable String refreshToken) {
+        var userId = JwtSubject.requireUserId(jwt);
+        userService.changeOwnPassword(userId, request.currentPassword(), request.newPassword());
+        authService.logoutOtherSessions(userId, refreshToken);
         return ResponseEntity.noContent().build();
     }
 

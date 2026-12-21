@@ -39,6 +39,7 @@ import {
   DispatchDestination,
 } from '../../data-access/day-models';
 import { DayService } from '../../data-access/day-service';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 /** Statut HTTP d'une erreur de lecture (`ApiError` de l'intercepteur, ou réponse brute éventuellement enveloppée). */
 function statusOf(error: unknown): number | undefined {
@@ -65,7 +66,7 @@ interface SaveOutcome {
  */
 @Component({
   selector: 'vvs-day-close-page',
-  imports: [TranslatePipe, Icon, PageHeader, ListState, FilterChips, ClosingChecklist],
+  imports: [DecimalPipe, TranslatePipe, Icon, PageHeader, ListState, FilterChips, ClosingChecklist],
   templateUrl: './day-close-page.html',
   styleUrl: './day-close-page.css',
   providers: [ClosingState, ClosingCashState],

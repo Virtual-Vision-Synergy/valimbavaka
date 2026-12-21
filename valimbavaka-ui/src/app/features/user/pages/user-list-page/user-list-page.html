@@ -1,9 +1,5 @@
 <div class="page">
-  <vvs-page-header
-    [heading]="'user.title' | translate"
-    [subtitle]="'user.subtitle' | translate"
-    [codes]="['AUTH-03', 'AUTH-04', 'SYS-05']"
-  >
+  <vvs-page-header [heading]="'user.title' | translate" [subtitle]="'user.subtitle' | translate">
     <a class="btn btn-primary" routerLink="new">
       <svg [vvsIcon]="icons.Plus" [size]="18"></svg>
       {{ 'user.new' | translate }}

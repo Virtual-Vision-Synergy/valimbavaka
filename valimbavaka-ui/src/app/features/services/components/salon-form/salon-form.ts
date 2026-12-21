@@ -39,6 +39,8 @@ interface ConsumedLine {
 export class SalonForm {
   readonly treatments = input.required<readonly TreatmentRDto[]>();
   readonly products = input.required<readonly SalonProductRDto[]>();
+  /** Vrai pendant l'envoi : un second clic n'enregistre pas la prestation deux fois. */
+  readonly saving = input(false);
   readonly registered = output<ServiceRecordWDto>();
 
   protected readonly icons = { Plus };
@@ -93,7 +95,7 @@ export class SalonForm {
 
   protected submit(): void {
     this.attempted.set(true);
-    if (this.form.invalid || this.hasShortage() || !this.treatment()) {
+    if (this.saving() || this.form.invalid || this.hasShortage() || !this.treatment()) {
       return;
     }
     const { customer } = this.form.getRawValue();
@@ -104,13 +106,16 @@ export class SalonForm {
         .filter((line) => line.quantity > 0)
         .map((line) => ({ articleId: line.productId, quantity: line.quantity })),
     });
+  }
+
+  /** Vide la saisie une fois la prestation enregistrée ; après un refus, tout reste à l'écran. */
+  reset(): void {
     this.form.reset();
     this.attempted.set(false);
   }
 
   protected cancel(): void {
-    this.form.reset();
-    this.attempted.set(false);
+    this.reset();
     this.treatmentId.set(this.treatments()[0]?.id ?? '');
   }
 }

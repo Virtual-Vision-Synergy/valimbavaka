@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { DecimalPipe } from '../../pipes/decimal-pipe';
 
 /** Part du stock dans un emplacement : `labelKey` est une clé de traduction (ex. `stocks.location.SHOP`). */
 export interface StockGaugeSegment {
@@ -37,7 +38,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'vvs-stock-gauge',
-  imports: [TranslatePipe],
+  imports: [DecimalPipe, TranslatePipe],
   templateUrl: './stock-gauge.html',
   styleUrl: './stock-gauge.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

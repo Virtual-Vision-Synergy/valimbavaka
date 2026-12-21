@@ -60,3 +60,8 @@
   color: var(--gris-moyen);
   font-size: var(--text-sm);
 }
+
+/* La barre supérieure reste visible quand la page défile jusqu'au brouillon. */
+h2 {
+  scroll-margin-top: 96px;
+}

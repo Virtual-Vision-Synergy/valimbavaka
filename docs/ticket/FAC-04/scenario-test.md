@@ -1,6 +1,6 @@
 # Scénarios de test — FAC-04 · Émission d'un avoir motivé
 
-Statut : ✅ tests automatiques verts en CI (11/11/2026) ; recette 🧪 à passer · Ticket : [#74](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/74) · [description](description.md) · [guide](guide.md)
+Statut : ✅ tests automatiques verts en CI (11/11/2026) ; recette passée le 22/12/2026 · Ticket : [#74](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/74) · [description](description.md) · [guide](guide.md)
 
 Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT nommé `sut`, Arrange / Act / Assert, Testcontainers PostgreSQL ; tests frontend Vitest sur le comportement visible.
 
@@ -73,3 +73,17 @@ Vente de 3 savons (25 500 Ar) en J1, J1 clôturée, J2 ouverte ; classe `CreditN
 - Environnement : CI GitHub (ci.yml, conventions.yml, Qodana : 0 annotation) sur 72a8d47 ; backend 807 tests, 0 échec ; frontend Vitest vert ; rien lancé en local (consigne n°3)
 - Anomalies ouvertes : aucune connue
 - Corrections du 21/12/2026 : tests écrits, **non exécutés** en local (consigne n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256)
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Avoir le lendemain | daté du jour d’émission, chiffre de la veille inchangé | ✅ recette |
+| Avoir depuis l’écran | badge, encadré avec numéro, date et motif ; stock rendu | ✅ recette |
+| Même vente en malgache | textes traduits, aucune clé brute | ✅ recette |
+| Vendeuse | pas de bouton d’avoir | ✅ recette |
+| Détail de la vente | anomalie trouvée puis corrigée : la colonne « Total » était coupée | ✅ recette |
+
+Aucune étape restante.

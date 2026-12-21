@@ -176,7 +176,7 @@ class DeliveryUndoServiceImplTest {
         var adminId = UUID.randomUUID();
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(adminId));
-        when(userService.isActiveDriver(adminId)).thenReturn(false);
+        when(userService.isDriver(adminId)).thenReturn(false);
 
         // Act
         sut.undoLastAction(ORDER_ID);
@@ -192,7 +192,7 @@ class DeliveryUndoServiceImplTest {
         var otherDriverId = UUID.randomUUID();
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(otherDriverId));
-        when(userService.isActiveDriver(otherDriverId)).thenReturn(true);
+        when(userService.isDriver(otherDriverId)).thenReturn(true);
 
         // Act + Assert
         assertThatThrownBy(() -> sut.undoLastAction(ORDER_ID)).isInstanceOf(NotFoundException.class);

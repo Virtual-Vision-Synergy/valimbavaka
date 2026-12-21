@@ -90,6 +90,25 @@ class PasswordChangeIT {
     }
 
     @Test
+    void changePassword_twoOpenSessions_keepsTheCurrentOneAndClosesTheOther() throws Exception {
+        // Arrange
+        var email = createSellerWithTemporaryPassword();
+        var current = login(email, TEMPORARY_PASSWORD).andReturn();
+        var other = login(email, TEMPORARY_PASSWORD).andReturn();
+        var currentCookie = current.getResponse().getCookie("vvs_refresh");
+        String token = JsonPath.read(current.getResponse().getContentAsString(), "$.accessToken");
+
+        // Act
+        mockMvc.perform(changePassword(token, TEMPORARY_PASSWORD, NEW_PASSWORD).cookie(currentCookie))
+                .andExpect(status().isNoContent());
+
+        // Assert
+        mockMvc.perform(post("/api/v1/auth/refresh").cookie(other.getResponse().getCookie("vvs_refresh")))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/v1/auth/refresh").cookie(currentCookie)).andExpect(status().isOk());
+    }
+
+    @Test
     void changePassword_wrongCurrentPassword_returns422() throws Exception {
         // Arrange
         var email = createSellerWithTemporaryPassword();

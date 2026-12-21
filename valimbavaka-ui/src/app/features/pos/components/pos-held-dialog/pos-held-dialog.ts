@@ -15,6 +15,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { HeldTicket } from '../../../../shared/data-access/held-ticket-store';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
+import { formatDecimal } from '../../../../shared/pipes/decimal-pipe';
 import { heldTotal } from '../../data-access/held-ticket';
 import { PosContextRDto } from '../../data-access/pos-models';
 
@@ -61,8 +62,10 @@ export class PosHeldDialog {
     this.tickets().map((ticket) => ({
       ticket,
       time: timeOf(ticket.heldAt),
-      items: ticket.lines.reduce((sum, line) => sum + line.quantity, 0),
-      names: ticket.lines.map((line) => `${line.quantity} × ${line.name}`).join(', '),
+      items: formatDecimal(ticket.lines.reduce((sum, line) => sum + line.quantity, 0)),
+      names: ticket.lines
+        .map((line) => `${formatDecimal(line.quantity)} × ${line.name}`)
+        .join(', '),
       total: heldTotal(ticket, this.context()),
     })),
   );

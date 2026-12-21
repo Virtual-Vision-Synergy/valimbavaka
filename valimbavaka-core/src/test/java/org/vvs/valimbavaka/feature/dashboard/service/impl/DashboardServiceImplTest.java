@@ -1,6 +1,8 @@
 package org.vvs.valimbavaka.feature.dashboard.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -23,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.vvs.valimbavaka.feature.day.domain.DayStatus;
 import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
+import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingGapRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingLineRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingLocationRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.DayClosingRDto;
@@ -204,6 +207,28 @@ class DashboardServiceImplTest {
     }
 
     @Test
+    void getDashboard_closedDay_keepsTheGapsFrozenByTheLockWithoutReadingTheCurrentStock() {
+        // Arrange
+        var day = stubDay(DayStatus.CLOSED);
+        stubSales(TODAY, "0", 0, "0");
+        stubSales(TODAY.minusDays(1), "0", 0, "0");
+        stubChannels(TODAY, "0", 0);
+        stubDeliveries(Map.of());
+        var soap = UUID.randomUUID();
+        when(dayClosingService.getFrozenGaps(day.id()))
+                .thenReturn(List.of(
+                        new ClosingGapRDto(soap, new BigDecimal("-2")), new ClosingGapRDto(soap, new BigDecimal("3"))));
+
+        // Act
+        var dashboard = sut.getDashboard();
+
+        // Assert
+        assertThat(dashboard.stockGap().units()).isEqualByComparingTo("1");
+        assertThat(dashboard.stockGap().articles()).isEqualTo(1);
+        verify(dayClosingService, never()).getClosing();
+    }
+
+    @Test
     void getDashboard_sameArticleShortInTwoLocations_sumsUnitsButCountsTheArticleOnce() {
         // Arrange
         stubDay(DayStatus.OPEN);
@@ -250,9 +275,10 @@ class DashboardServiceImplTest {
                 Clock.fixed(instant, ZoneOffset.UTC));
     }
 
-    private void stubDay(DayStatus status) {
+    private BusinessDayRDto stubDay(DayStatus status) {
         var day = new BusinessDayRDto(UUID.randomUUID(), TODAY, status, List.of(), NOW, null);
         when(businessDayService.findToday()).thenReturn(day);
+        return day;
     }
 
     private void stubSales(LocalDate day, String revenue, long count, String basket) {

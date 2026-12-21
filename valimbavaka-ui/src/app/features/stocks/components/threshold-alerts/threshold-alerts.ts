@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { StockAlertRDto } from '../../data-access/stock-models';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 /**
  * Articles sous leur seuil minimum (STK-04) : stock actuel, seuil, manque et quantité suggérée, tels que
@@ -10,7 +11,7 @@ import { StockAlertRDto } from '../../data-access/stock-models';
  */
 @Component({
   selector: 'vvs-threshold-alerts',
-  imports: [DatePipe, TranslatePipe],
+  imports: [DecimalPipe, DatePipe, TranslatePipe],
   templateUrl: './threshold-alerts.html',
   styleUrl: './threshold-alerts.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

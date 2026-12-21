@@ -28,6 +28,7 @@ import { mapsHref, telHref } from '../../data-access/delivery-links';
 import { isPendingStop } from '../../data-access/delivery-mapping';
 import { DeliveryRDto, DeliveryStatusWDto, FailureReason } from '../../data-access/delivery-models';
 import { DeliveryService } from '../../data-access/delivery-service';
+import { loadedValue } from '../../../../shared/utils/loaded-value';
 
 /** Délai pendant lequel la dernière saisie peut être annulée avant envoi. */
 export const UNDO_DELAY_MS = 5000;
@@ -84,8 +85,9 @@ export class DriverRoundPage {
   protected readonly pendingSync = inject(OutboxService).pendingCount;
 
   protected readonly round = rxResource({ stream: () => this.deliveryService.myRound() });
+  protected readonly loadedRound = computed(() => loadedValue(this.round));
   protected readonly stops = linkedSignal<readonly DeliveryRDto[]>(
-    () => this.round.value()?.stops ?? [],
+    () => this.loadedRound()?.stops ?? [],
   );
   protected readonly pending = signal<PendingChange | null>(null);
   protected readonly failing = signal<DeliveryRDto | null>(null);
@@ -100,7 +102,7 @@ export class DriverRoundPage {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
-    }).format(new Date(`${this.round.value()?.date ?? ''}T12:00:00`)),
+    }).format(new Date(`${this.loadedRound()?.date ?? ''}T12:00:00`)),
   );
   protected readonly upcoming = computed(() =>
     this.stops().filter((stop) => isPendingStop(stop.status)),

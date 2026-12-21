@@ -6,6 +6,7 @@ import { ListState } from '../../../../shared/components/list-state/list-state';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { PageResponse } from '../../../../shared/models/page-response';
 import { StockAlertRDto } from '../../../stocks/data-access/stock-models';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 /**
  * Articles sous leur seuil minimum sur le cockpit (DSH-03), tels que calculés par le serveur (STK-04) :
@@ -14,7 +15,7 @@ import { StockAlertRDto } from '../../../stocks/data-access/stock-models';
  */
 @Component({
   selector: 'vvs-stock-alerts-card',
-  imports: [RouterLink, TranslatePipe, HasPermissionDirective, ListState, StatusBadge],
+  imports: [DecimalPipe, RouterLink, TranslatePipe, HasPermissionDirective, ListState, StatusBadge],
   templateUrl: './stock-alerts-card.html',
   styleUrl: './stock-alerts-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

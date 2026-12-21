@@ -2,9 +2,8 @@
   <vvs-page-header
     [heading]="(isAdministrator ? 'commissions.adminTitle' : 'commissions.title') | translate"
     [subtitle]="
-      followUp.value() ? monthLabel(selectedMonth()) + ' · ' + followUp.value()!.sellerName : ''
+      loadedFollowUp() ? monthLabel(selectedMonth()) + ' · ' + loadedFollowUp()!.sellerName : ''
     "
-    [codes]="['COM-01', 'COM-02', 'COM-04']"
   >
     @if (isAdministrator) {
       <label class="month">
@@ -58,7 +57,7 @@
         />
       }
     </div>
-  } @else if (followUp.value(); as data) {
+  } @else if (loadedFollowUp(); as data) {
     <section
       class="card hero"
       [class.no-goal]="data.monthlyTarget === null"
@@ -145,7 +144,6 @@
       <header class="detail-head">
         <h2 id="detail-title">
           {{ 'commissions.detail' | translate }}
-          <span class="code-chip" aria-hidden="true">COM-03</span>
         </h2>
         <div class="export-actions">
           <button
@@ -168,7 +166,7 @@
           </button>
         </div>
       </header>
-      @if (lines.value(); as page) {
+      @if (loadedLines(); as page) {
         @if (page.items.length > 0) {
           <div class="table-wrap">
             <table class="table">
@@ -198,7 +196,7 @@
                       {{ 'commissions.source.' + line.sourceType | translate }}
                     </td>
                     <td class="cell-num num c-base">{{ line.baseAmount | ariary: 'plain' }}</td>
-                    <td class="cell-num num c-rate muted">{{ line.rate }} %</td>
+                    <td class="cell-num num c-rate muted">{{ line.rate | decimal }} %</td>
                     <td class="cell-num num">
                       <strong>{{ line.amount | ariary: 'plain' }}</strong>
                     </td>

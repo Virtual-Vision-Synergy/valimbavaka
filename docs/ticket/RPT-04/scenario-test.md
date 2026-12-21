@@ -57,10 +57,10 @@ Même endpoint que RPT-01, aucun nouveau paramètre ni corps : `ReportIT.getRepo
 
 | # | Étapes | Attendu | OK |
 |---|---|---|---|
-| R1 | Ouvrir `/reports`, période « Mois » | Section « CA par gamme » : anneau, une ligne par gamme, parts qui totalisent 100,0 | 🧪 |
-| R2 | Choisir un canal | La répartition suit le canal | 🧪 |
-| R3 | Choisir une gamme | La section affiche toujours toutes les gammes et le dit ; la synthèse, elle, se restreint | 🧪 |
-| R4 | Choisir une période sans vente | État vide « Aucune vente sur la période » | 🧪 |
+| R1 | Ouvrir `/reports`, période « Mois » | Section « CA par gamme » : anneau, une ligne par gamme, parts qui totalisent 100,0 | ✅ recette |
+| R2 | Choisir un canal | La répartition suit le canal | ✅ recette |
+| R3 | Choisir une gamme | La section affiche toujours toutes les gammes et le dit ; la synthèse, elle, se restreint | ✅ recette |
+| R4 | Choisir une période sans vente | État vide « Aucune vente sur la période » | ✅ recette |
 
 ## Évolution du 21/12/2026
 
@@ -74,6 +74,20 @@ Même endpoint que RPT-01, aucun nouveau paramètre ni corps : `ReportIT.getRepo
 ## Résultat de l'exécution
 
 - Date : 2026-11-12
-- Environnement : CI GitHub Actions sur la branche (ci.yml, conventions.yml, Qodana : verts, 0 annotation Qodana) ; backend 1019 tests dont `ReportIT` 29, frontend 140 fichiers de test, tous passés. Recette manuelle 🧪 : à passer par Njara après le merge
+- Environnement : CI GitHub Actions sur la branche (ci.yml, conventions.yml, Qodana : verts, 0 annotation Qodana) ; backend 1019 tests dont `ReportIT` 29, frontend 140 fichiers de test, tous passés. Recette manuelle 🧪 : passée le 22/12/2026, voir plus bas
 - Anomalies ouvertes : aucune connue
 - Évolution du 21/12/2026 : tests écrits, non exécutés en local (règle n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Somme des gammes | égale au chiffre net | ✅ recette |
+| R1, mois | parts dont le total fait 100,0 | ✅ recette |
+| R2, canal | la répartition suit | ✅ recette |
+| R3, gamme | toutes les gammes restent affichées, et l’écran le dit | ✅ recette |
+| R4, période vide | état vide | ✅ recette |
+
+Aucune étape restante.

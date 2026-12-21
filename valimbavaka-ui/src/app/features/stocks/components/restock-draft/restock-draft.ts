@@ -1,6 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { StockAlertRDto } from '../../data-access/stock-models';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
+
+/** Identifiant du titre : la page y place le focus à l'ouverture du brouillon. */
+export const RESTOCK_TITLE_ID = 'restock-title';
 
 /**
  * Brouillon du bon de réapprovisionnement (STK-05), regroupé par fournisseur ou par atelier. Les lignes sont les
@@ -8,7 +12,7 @@ import { StockAlertRDto } from '../../data-access/stock-models';
  */
 @Component({
   selector: 'vvs-restock-draft',
-  imports: [TranslatePipe],
+  imports: [DecimalPipe, TranslatePipe],
   templateUrl: './restock-draft.html',
   styleUrl: './restock-draft.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,6 +26,7 @@ export class RestockDraft {
   readonly exported = output();
   readonly validated = output();
 
+  protected readonly titleId = RESTOCK_TITLE_ID;
   protected readonly groups = computed(() => {
     const groups = new Map<string | null, StockAlertRDto[]>();
     for (const alert of this.alerts()) {

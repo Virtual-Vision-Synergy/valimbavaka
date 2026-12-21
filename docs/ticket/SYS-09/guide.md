@@ -72,3 +72,8 @@ protected readonly failedCount = this.outbox.failedCount;
 - `retry` ignore désormais une entrée `PENDING` (auparavant elle remettait son compteur à zéro) : aucun appelant ne le faisait.
 - Persistance après rechargement et navigation clavier : recette R1 à R3 du scénario.
 - Tests non exécutés par l'auteur : voir le scénario.
+
+## Mise à jour du 22/12/2026 (avant la mise en production)
+
+- « Renvoyer » exécute réellement la saisie : un refus du serveur n’est plus mémorisé avec sa clé (`IdempotencyFilter`).
+- Les clés sont créées par `newUuid()` (`shared/utils/uuid.ts`) : `crypto.randomUUID` n’existe pas sur un poste qui ouvre l’application en HTTP.

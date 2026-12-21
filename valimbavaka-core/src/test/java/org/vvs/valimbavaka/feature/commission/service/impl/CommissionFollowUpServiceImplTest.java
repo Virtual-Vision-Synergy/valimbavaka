@@ -69,7 +69,7 @@ class CommissionFollowUpServiceImplTest {
     void getFollowUp_seller_readsHerOwnFiguresWhateverSellerIdIsRequested() {
         // Arrange : la vendeuse demande les chiffres d'une collègue
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(SELLER_ID));
-        when(userService.isActiveSeller(SELLER_ID)).thenReturn(true);
+        when(userService.isSeller(SELLER_ID)).thenReturn(true);
         when(userService.getUserById(SELLER_ID)).thenReturn(user(SELLER_ID, RoleName.SELLER, null));
         when(commissionRepository.totalsBySellerAndStatus(List.of(SELLER_ID), FIRST, LAST))
                 .thenReturn(List.of(total(CommissionStatus.CALCULATED, 2, "850.00")));
@@ -91,7 +91,7 @@ class CommissionFollowUpServiceImplTest {
     void getFollowUp_targetSet_progressIsRevenueOverTargetRoundedToOneDecimal() {
         // Arrange : 1 000 Ar de CA pour un objectif de 3 000 Ar
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(ADMIN_ID));
-        when(userService.isActiveSeller(ADMIN_ID)).thenReturn(false);
+        when(userService.isSeller(ADMIN_ID)).thenReturn(false);
         when(userService.getUserById(SELLER_ID))
                 .thenReturn(user(SELLER_ID, RoleName.SELLER, new BigDecimal("3000.00")));
         when(commissionRepository.totalsBySellerAndStatus(List.of(SELLER_ID), FIRST, LAST))
@@ -146,7 +146,7 @@ class CommissionFollowUpServiceImplTest {
     void getFollowUp_administratorWithoutSellerId_throwsBusinessException() {
         // Arrange
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(ADMIN_ID));
-        when(userService.isActiveSeller(ADMIN_ID)).thenReturn(false);
+        when(userService.isSeller(ADMIN_ID)).thenReturn(false);
 
         // Act + Assert
         assertThatThrownBy(() -> sut.getFollowUp(null, NOVEMBER))
@@ -158,7 +158,7 @@ class CommissionFollowUpServiceImplTest {
     void getFollowUp_administratorNamingANonSeller_throwsNotFound() {
         // Arrange
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(ADMIN_ID));
-        when(userService.isActiveSeller(ADMIN_ID)).thenReturn(false);
+        when(userService.isSeller(ADMIN_ID)).thenReturn(false);
         when(userService.getUserById(OTHER_SELLER_ID)).thenReturn(user(OTHER_SELLER_ID, RoleName.ADMIN, null));
 
         // Act + Assert

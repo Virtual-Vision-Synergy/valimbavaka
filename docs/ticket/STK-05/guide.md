@@ -151,3 +151,7 @@ inject(StockService).generateRestockOrder([]); // [] = toutes les alertes ; Obse
 - Écran : « Exporter PDF » du brouillon ; « Télécharger le bon (PDF) » après la validation. Un message explique qu'il n'y
   a rien à commander (aucune alerte, ou sélection entièrement au-dessus du seuil).
 - `StockRowRDto` n'a plus ses champs provisoires ; `stock-fixtures.ts` est supprimé ; la route n'est plus « en construction ».
+
+## Mise à jour du 22/12/2026 (avant la mise en production)
+
+- L’ouverture du brouillon amène l’écran sur son titre (`StockPage.showDraft`) : il se trouve sous le tableau des stocks.

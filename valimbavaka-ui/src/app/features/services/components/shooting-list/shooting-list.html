@@ -10,7 +10,7 @@
       </div>
       <p class="items">
         @for (item of shooting.items; track item.name; let last = $last) {
-          {{ item.name }} × {{ item.quantity }}
+          {{ item.name }} × {{ item.quantity | decimal }}
           @if (!last) {
             ·
           }

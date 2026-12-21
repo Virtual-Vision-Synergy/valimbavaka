@@ -6,7 +6,6 @@
         : ('menu.item.dayClose' | translate)
     "
     [subtitle]="'day.close.subtitle' | translate"
-    [codes]="['JR-04', 'JR-05', 'JR-06']"
   >
     <vvs-filter-chips
       [label]="'day.close.locationFilter' | translate"
@@ -62,14 +61,16 @@
                     <span class="name">{{ l.name }}</span>
                     <span class="mono ref">{{ l.reference }}</span>
                   </th>
-                  <td class="cell-num" [class.zero]="!l.opening">{{ l.opening }}</td>
-                  <td class="cell-num" [class.zero]="!l.transferred">{{ l.transferred }}</td>
-                  <td class="cell-num" [class.zero]="!l.returned">{{ l.returned }}</td>
-                  <td class="cell-num" [class.zero]="!l.sold">{{ l.sold }}</td>
-                  <td class="cell-num" [class.zero]="!l.delivered">{{ l.delivered }}</td>
-                  <td class="cell-num" [class.zero]="!l.salon">{{ l.salon }}</td>
-                  <td class="cell-num" [class.zero]="!l.shooting">{{ l.shooting }}</td>
-                  <td class="cell-num accent strong">{{ row.theoretical }}</td>
+                  <td class="cell-num" [class.zero]="!l.opening">{{ l.opening | decimal }}</td>
+                  <td class="cell-num" [class.zero]="!l.transferred">
+                    {{ l.transferred | decimal }}
+                  </td>
+                  <td class="cell-num" [class.zero]="!l.returned">{{ l.returned | decimal }}</td>
+                  <td class="cell-num" [class.zero]="!l.sold">{{ l.sold | decimal }}</td>
+                  <td class="cell-num" [class.zero]="!l.delivered">{{ l.delivered | decimal }}</td>
+                  <td class="cell-num" [class.zero]="!l.salon">{{ l.salon | decimal }}</td>
+                  <td class="cell-num" [class.zero]="!l.shooting">{{ l.shooting | decimal }}</td>
+                  <td class="cell-num accent strong">{{ row.theoretical | decimal }}</td>
                   <td class="cell-num">
                     <input
                       #count
@@ -79,6 +80,7 @@
                       min="0"
                       [value]="row.counted"
                       [disabled]="locked()"
+                      [readOnly]="saving()"
                       [attr.aria-label]="('day.col.counted' | translate) + ' — ' + l.name"
                       (focus)="count.select()"
                       (input)="state.setCount(row.key, count.value)"
@@ -89,7 +91,7 @@
                     [attr.data-sign]="row.gap === 0 ? 'zero' : row.gap > 0 ? 'plus' : 'minus'"
                   >
                     {{ row.gap > 0 ? '+' : row.gap < 0 ? '−' : ''
-                    }}{{ row.gap < 0 ? -row.gap : row.gap }}
+                    }}{{ (row.gap < 0 ? -row.gap : row.gap) | decimal }}
                   </td>
                   <td class="cell-reason">
                     @if (row.gap !== 0) {
@@ -97,7 +99,7 @@
                         #reason
                         class="reason"
                         [id]="'reason-' + row.key"
-                        [disabled]="locked()"
+                        [disabled]="locked() || saving()"
                         [attr.aria-label]="('day.col.reason' | translate) + ' — ' + l.name"
                         [attr.aria-invalid]="!row.reason"
                         (change)="state.setReason(row.key, reason.value)"
@@ -186,6 +188,7 @@
                       autocomplete="off"
                       aria-describedby="cash-error"
                       [value]="c.text"
+                      [readOnly]="saving()"
                       [attr.aria-invalid]="c.invalid"
                       (input)="cashState.setCounted(c.line.locationId, cashInput.value)"
                     />

@@ -19,13 +19,13 @@
         <div class="end from">
           <span class="end-label">{{ 'transfers.from' | translate }}</span>
           <strong>{{ t.fromLocationLabel ?? ('transfers.locationUnknown' | translate) }}</strong>
-          <span class="num muted">−{{ t.quantity }} u.</span>
+          <span class="num muted">−{{ t.quantity | decimal }} u.</span>
         </div>
         <svg class="arrow" [vvsIcon]="icons.MoveRight" [size]="28" aria-hidden="true"></svg>
         <div class="end to">
           <span class="end-label">{{ 'transfers.to' | translate }}</span>
           <strong>{{ t.toLocationLabel ?? ('transfers.locationUnknown' | translate) }}</strong>
-          <span class="num muted">+{{ t.quantity }} u.</span>
+          <span class="num muted">+{{ t.quantity | decimal }} u.</span>
         </div>
       </div>
       @if (t.note) {
@@ -47,7 +47,7 @@
             <span class="mono muted block">{{ line.articleCode }}</span>
           </span>
           <strong class="num qty">
-            {{ line.quantity }} {{ 'transfers.unit.' + line.unit | translate }}
+            {{ line.quantity | decimal }} {{ 'transfers.unit.' + line.unit | translate }}
           </strong>
         </li>
       }

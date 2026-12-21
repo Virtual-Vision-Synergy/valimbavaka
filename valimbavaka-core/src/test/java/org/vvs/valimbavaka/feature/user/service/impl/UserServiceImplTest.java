@@ -555,6 +555,29 @@ class UserServiceImplTest {
     }
 
     @Test
+    void isSeller_sellerRoleWhateverTheActivity_returnsTrue() {
+        // given
+        var userId = UUID.randomUUID();
+        when(userRepository.existsByIdAndRoleName(userId, RoleName.SELLER)).thenReturn(true);
+        // when
+        var result = sut.isSeller(userId);
+        // then
+        assertThat(result).isTrue();
+    }
+
+    @Test
+    void isDriver_deliveryDriverRoleWhateverTheActivity_returnsTrue() {
+        // given
+        var userId = UUID.randomUUID();
+        when(userRepository.existsByIdAndRoleName(userId, RoleName.DELIVERY_DRIVER))
+                .thenReturn(true);
+        // when
+        var result = sut.isDriver(userId);
+        // then
+        assertThat(result).isTrue();
+    }
+
+    @Test
     void isActiveDriver_activeDeliveryDriver_returnsTrue() {
         // given
         var userId = UUID.randomUUID();

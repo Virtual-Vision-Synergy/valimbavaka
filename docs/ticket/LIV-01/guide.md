@@ -173,3 +173,8 @@ this.http.get<PageResponse<DeliveryOrderRDto>>('/api/v1/deliveries', { params })
 - **Quantités** : un article dont l'unité est `PIECE` n'accepte qu'une quantité entière ; `KILOGRAM` et `LITER` gardent
   3 décimales. Règle unique : `ArticleUnit.requireValid`, appelée par la vente (`SalePolicy`), la commande à livrer
   (`DeliveryOrderPolicy`) et la réception fournisseur (`SupplierReceiptPolicy`). Refus : 422, message qui nomme l'article.
+
+## Mise à jour du 22/12/2026 (avant la mise en production)
+
+- Une quantité en pièces doit être entière dès le formulaire (`deliveries.form.quantityWhole`).
+- Un livreur désactivé pendant sa session ne lit plus aucune commande, 404 (`UserService.isDriver`).

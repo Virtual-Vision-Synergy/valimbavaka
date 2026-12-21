@@ -46,7 +46,7 @@
       @for (line of doc.lines; track $index) {
         <tr>
           <td>{{ line.label }}</td>
-          <td class="right num">{{ line.quantity }}</td>
+          <td class="right num">{{ line.quantity | decimal }}</td>
           <td class="right num">{{ line.total | ariary: 'plain' }}</td>
         </tr>
       }

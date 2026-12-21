@@ -35,12 +35,12 @@ clear(): Promise<void>
 |---|---|
 | En-tête | `Idempotency-Key: <UUID>` (autorisé en CORS dans `WebConfig`) |
 | Méthodes | POST, PUT, PATCH, DELETE ; sans l'en-tête, la requête est traitée normalement |
-| Première requête | clé réservée par un INSERT atomique, réponse mémorisée si statut < 500 et différent de 401 / 403 |
+| Première requête | clé réservée par un INSERT atomique, réponse mémorisée si statut < 400 (un refus libère la clé) |
 | Rejeu identique | même statut et même corps, avec `Idempotency-Replayed: true` ; aucune nouvelle écriture |
 | Clé non UUID | 400 `MALFORMED_REQUEST` |
 | Même clé, autre méthode ou autre chemin | 422 `VALIDATION_FAILED` |
 | Même clé, même chemin, **corps différent** | 422 `VALIDATION_FAILED` « … avec un contenu différent » (ajouté par [SYS-12](../SYS-12/guide.md)) |
-| Même clé pendant le traitement | 409 `CONFLICT` « Requête en cours de traitement. » |
+| Même clé pendant le traitement | 409 `REQUEST_IN_PROGRESS` « Requête en cours de traitement. » |
 | Sans jeton d'accès | le filtre ne fait rien, l'autorisation répond 401 |
 | 5xx, 401, 403 | clé libérée : le client peut réessayer |
 | Portée et durée | clé propre à chaque utilisateur ; conservation 24 h, purge à chaque réservation |

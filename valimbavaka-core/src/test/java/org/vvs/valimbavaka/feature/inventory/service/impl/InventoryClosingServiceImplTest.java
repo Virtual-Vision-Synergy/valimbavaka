@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -168,7 +167,7 @@ class InventoryClosingServiceImplTest {
         sut.closeSession(SESSION_ID);
 
         // Assert
-        verifyNoInteractions(stockMovementService);
+        verify(stockMovementService).recordAll(List.of());
         assertThat(session.getStatus()).isEqualTo(InventoryStatus.CLOSED);
         verify(journalService).record(JournalAction.UPDATE, "INVENTORY_SESSION", SESSION_ID, closingLabel(1, 0));
     }
@@ -281,10 +280,12 @@ class InventoryClosingServiceImplTest {
         when(inventoryService.getSession(SESSION_ID)).thenReturn(closedView(lineCount));
     }
 
+    @SuppressWarnings("unchecked")
     private List<StockMovementCommand> recordedCommands(int expected) {
-        var captor = ArgumentCaptor.forClass(StockMovementCommand.class);
-        verify(stockMovementService, times(expected)).record(captor.capture());
-        return captor.getAllValues();
+        ArgumentCaptor<List<StockMovementCommand>> captor = ArgumentCaptor.forClass(List.class);
+        verify(stockMovementService).recordAll(captor.capture());
+        assertThat(captor.getValue()).hasSize(expected);
+        return captor.getValue();
     }
 
     private static String closingLabel(int articles, int adjustments) {

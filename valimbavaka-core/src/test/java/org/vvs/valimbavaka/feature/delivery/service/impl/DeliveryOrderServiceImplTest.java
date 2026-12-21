@@ -148,7 +148,7 @@ class DeliveryOrderServiceImplTest {
         var orderId = UUID.randomUUID();
         when(orderRepository.findById(orderId)).thenReturn(Optional.of(order()));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(OTHER_DRIVER_ID));
-        when(userService.isActiveDriver(OTHER_DRIVER_ID)).thenReturn(true);
+        when(userService.isDriver(OTHER_DRIVER_ID)).thenReturn(true);
 
         // Act + Assert
         assertThatThrownBy(() -> sut.getOrder(orderId)).isInstanceOf(NotFoundException.class);
@@ -161,7 +161,7 @@ class DeliveryOrderServiceImplTest {
         var order = order();
         when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(SELLER_ID));
-        when(userService.isActiveDriver(SELLER_ID)).thenReturn(false);
+        when(userService.isDriver(SELLER_ID)).thenReturn(false);
 
         // Act
         sut.getOrder(orderId);
@@ -174,7 +174,7 @@ class DeliveryOrderServiceImplTest {
     void getOrders_driverAskingForAnotherDriver_isLimitedToHisOwnOrders() {
         // Arrange
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(DRIVER_ID));
-        when(userService.isActiveDriver(DRIVER_ID)).thenReturn(true);
+        when(userService.isDriver(DRIVER_ID)).thenReturn(true);
         when(orderRepository.search(any(), any(), any(), any(Pageable.class))).thenReturn(Page.empty());
 
         // Act
@@ -188,7 +188,7 @@ class DeliveryOrderServiceImplTest {
     void getOrders_administratorWithFilters_passesThemUnchanged() {
         // Arrange
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(SELLER_ID));
-        when(userService.isActiveDriver(SELLER_ID)).thenReturn(false);
+        when(userService.isDriver(SELLER_ID)).thenReturn(false);
         when(orderRepository.search(any(), any(), any(), any(Pageable.class))).thenReturn(Page.empty());
         var status = DeliveryStatus.TO_PREPARE;
         var filter = new DeliveryOrderFilter(OTHER_DRIVER_ID, DAY, status);
@@ -219,7 +219,7 @@ class DeliveryOrderServiceImplTest {
         var step = new DeliveryEventRDto(entry.occurredAt(), "Hanta Rabe", "CREATE", entry.description());
         when(orderRepository.findById(orderId)).thenReturn(Optional.of(order()));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(SELLER_ID));
-        when(userService.isActiveDriver(SELLER_ID)).thenReturn(false);
+        when(userService.isDriver(SELLER_ID)).thenReturn(false);
         when(journalService.getResourceEntries(DeliveryOrderServiceImpl.RESOURCE_TYPE, orderId, query))
                 .thenReturn(new PageResponse<>(List.of(entry), 1, 20, 1, 1));
         when(deliveryMapper.toEventRDto(entry)).thenReturn(step);
@@ -238,7 +238,7 @@ class DeliveryOrderServiceImplTest {
         var orderId = UUID.randomUUID();
         when(orderRepository.findById(orderId)).thenReturn(Optional.of(order()));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(OTHER_DRIVER_ID));
-        when(userService.isActiveDriver(OTHER_DRIVER_ID)).thenReturn(true);
+        when(userService.isDriver(OTHER_DRIVER_ID)).thenReturn(true);
         var query = new PageQuery(1, 20, null, null, null);
 
         // Act + Assert

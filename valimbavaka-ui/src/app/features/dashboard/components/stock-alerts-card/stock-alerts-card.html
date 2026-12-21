@@ -3,7 +3,6 @@
     <div>
       <h2 id="stock-alerts-title">
         {{ 'dashboard.stockAlerts.title' | translate }}
-        <span class="code-chip" aria-hidden="true">DSH-03 · STK-04</span>
       </h2>
       @if (page()) {
         <p class="card-subtitle">
@@ -58,11 +57,13 @@
                   <span class="gauge" aria-hidden="true"
                     ><span [class.out]="row.out" [style.width.%]="row.fill"></span
                   ></span>
-                  <span class="num">{{ row.quantity }} / {{ row.threshold }}</span>
+                  <span class="num"
+                    >{{ row.quantity | decimal }} / {{ row.threshold | decimal }}</span
+                  >
                 </span>
               </td>
               <td class="secondary">
-                <span class="num">{{ row.suggestedQuantity }}</span>
+                <span class="num">{{ row.suggestedQuantity | decimal }}</span>
                 {{ 'articles.unit.' + row.unit | translate }}
               </td>
               <td>

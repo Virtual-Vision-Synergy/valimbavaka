@@ -72,6 +72,12 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 | Canal négatif | 10 000 et -4 000 | Total 6 000 ; parts 100,0 et 0 | `ChannelDashboardServiceImplTest.getDashboard_channelInTheRed_isNegativeWithoutShareAndTheOthersStayWithinOneHundred` | ✅ auto |
 | Total négatif | Un seul avoir de 8 500 | Total -8 500, parts à 0 | `ChannelDashboardServiceImplTest.getDashboard_onlyACreditNote_hasANegativeTotalAndNoShare` | ✅ auto |
 
+## Correctif : part affichée au format français
+
+| Cas | Exemple | Résultat attendu | Test auto | Statut |
+|---|---|---|---|---|
+| Part avec une décimale | 62,5 % du CA en Boutique | « 62,5 % » avec une virgule | `channel-dashboard-page.spec.ts` « should show the revenue, the number of sales and the share of each channel » | ☐ à lancer en CI |
+
 ## Résultat de l'exécution
 
 - Date : 2026-11-11.

@@ -1,5 +1,9 @@
 package org.vvs.valimbavaka.feature.dayclosing.service;
 
+import java.util.List;
+import java.util.UUID;
+
+import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingGapRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.DayClosingRDto;
 
 /**
@@ -14,4 +18,10 @@ public interface DayClosingService {
      * day can still be read.
      */
     DayClosingRDto getClosing();
+
+    /**
+     * Gaps other than zero of the saved counts of a day. Unlike {@link #getClosing()}, a stock movement recorded after
+     * the lock (transfer, inventory) does not change them.
+     */
+    List<ClosingGapRDto> getFrozenGaps(UUID businessDayId);
 }

@@ -13,6 +13,7 @@ import { StatusBadge } from '../../../../shared/components/status-badge/status-b
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { ArticleService } from '../../data-access/article-service';
 import { BATCH_STATUS_TONES, STOCK_STATUS_TONES } from '../../data-access/article-tones';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 /**
  * Fiche article 360° (ART-06) : identité, stock par emplacement (STK-01), lots de production où l'article entre ou
@@ -21,6 +22,7 @@ import { BATCH_STATUS_TONES, STOCK_STATUS_TONES } from '../../data-access/articl
 @Component({
   selector: 'vvs-article-detail-page',
   imports: [
+    DecimalPipe,
     DatePipe,
     HasPermissionDirective,
     RouterLink,

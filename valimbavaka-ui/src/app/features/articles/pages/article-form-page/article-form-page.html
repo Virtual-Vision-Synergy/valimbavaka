@@ -5,7 +5,6 @@
         <vvs-page-header
           [heading]="(isEdit() ? 'articles.form.editTitle' : 'articles.form.title') | translate"
           [subtitle]="'articles.form.subtitle' | translate"
-          [codes]="['ART-02', 'ART-04']"
         />
         @if (savedAt(); as time) {
           <p class="draft" role="status">
@@ -309,7 +308,6 @@
               (change)="importFile(csvInput.files?.item(0))"
             />
           </div>
-          <span class="code-chip" aria-hidden="true">ART-07</span>
         </section>
       }
       <a class="link-arrow back" routerLink="/articles">{{ 'articles.backToList' | translate }}</a>

@@ -18,9 +18,6 @@
 .head .mono {
   font-size: var(--text-lg);
 }
-.code-chip {
-  margin-left: auto;
-}
 .facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -49,4 +46,9 @@
 }
 .cost-missing {
   margin: var(--space-3) 0 0;
+}
+/* Panneau étroit : les cellules se resserrent pour que le total de chaque ligne reste visible. */
+.table th,
+.table td {
+  padding: var(--space-2);
 }

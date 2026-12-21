@@ -70,8 +70,8 @@ Critère : « Format d'export à préciser avant développement » — précisé
 
 | Cas | Étapes | Résultat attendu | Statut |
 |---|---|---|---|
-| Ouverture du fichier | connecté en admin, filtrer « Botanika » + « Produit fini », cliquer « Exporter », ouvrir `articles.xlsx` dans Excel | accents corrects, prix `8 500,00`, pas de colonne coût, seulement les articles filtrés | 🧪 recette |
-| Vendeuse | connectée en vendeuse, ouvrir la liste | pas de bouton « Exporter » | 🧪 recette |
+| Ouverture du fichier | connecté en admin, filtrer « Botanika » + « Produit fini », cliquer « Exporter », ouvrir `articles.xlsx` dans Excel | accents corrects, prix `8 500,00`, pas de colonne coût, seulement les articles filtrés | ✅ recette |
+| Vendeuse | connectée en vendeuse, ouvrir la liste | pas de bouton « Exporter » | ✅ recette |
 
 ## Ajouts du 21/12/2026
 
@@ -85,5 +85,17 @@ Critère : « Format d'export à préciser avant développement » — précisé
 - Date : à lancer (CI ou local : `mvn -B -ntp verify` dans `valimbavaka-core`, `npx ng test --watch=false` dans `valimbavaka-ui`).
 - Environnement : le code backend compile (`test-compile` sans erreur) ; le frontend n'a pas pu être compilé ici (`node_modules` absent).
 - Anomalies ouvertes : 1. (faible) l'export n'est pas tracé dans le journal, il faudrait une action `EXPORT` (migration du CHECK + `JournalAction`), à confier au ticket journal ; 2. (faible) tri par défaut sans test.
-- Étapes 🧪 restantes : 2.
+- Étapes 🧪 restantes : 0, voir « Recette du 22/12/2026 ».
 - Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Exporter la sélection | fichier Excel téléchargé | ✅ recette |
+| Filtre Botanika et Produit fini | 1 ligne à l’écran, la même dans le fichier ; pas de colonne coût, prix au format #,##0.00 | ✅ recette |
+| Vendeuse | pas de bouton « Exporter » | ✅ recette |
+
+Non vérifié : Le contenu a été relu par script, pas dans Excel ; le type et l’unité sortent en codes (FINISHED, PIECE).

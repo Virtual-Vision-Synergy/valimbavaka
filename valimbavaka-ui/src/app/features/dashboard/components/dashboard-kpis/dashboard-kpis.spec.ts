@@ -107,4 +107,13 @@ describe('DashboardKpis', () => {
 
     expect(cards()[3].textContent).not.toContain('À justifier');
   });
+
+  it('ne demande plus de justifier un écart une fois la journée verrouillée', async () => {
+    await render({ ...DASHBOARD_TEST_VIEW, status: 'CLOSED', stockGap: { units: 1, articles: 1 } });
+
+    const gap = cards()[3];
+    expect(gap.textContent).toContain('+1');
+    expect(gap.textContent).toContain('constaté à la clôture');
+    expect(gap.textContent).not.toContain('À justifier');
+  });
 });

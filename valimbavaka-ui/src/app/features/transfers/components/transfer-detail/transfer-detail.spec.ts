@@ -90,7 +90,7 @@ describe('TransferDetail', () => {
   it('should show every article with its code, quantity and unit, in the entered order', async () => {
     await respond(sellerReturn);
 
-    expect(lineTexts()).toEqual(['Huile de coco ART-0002 2.5 L', 'Savon au curcuma ART-0001 3 u.']);
+    expect(lineTexts()).toEqual(['Huile de coco ART-0002 2,5 L', 'Savon au curcuma ART-0001 3 u.']);
   });
 
   it('should show the reference, status, route, date, issuer and note of the transfer', async () => {
@@ -101,7 +101,7 @@ describe('TransferDetail', () => {
     expect(head).toContain('Retour');
     expect(head).toContain('Boutique');
     expect(head).toContain('Entrepôt');
-    expect(head).toContain('−5.5 u.');
+    expect(head).toContain('−5,5 u.');
     expect(head).toContain('Tiana Ranaivoson');
     expect(head).toContain('Invendus du samedi');
     expect(element.querySelector('.head time')?.getAttribute('datetime')).toBe(

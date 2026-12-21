@@ -97,3 +97,8 @@ this.dayService.saveCounts(this.state.toCountsRequest()); // Observable<SubmitRe
 - **Caisse** : le même bouton enregistre aussi les espèces comptées depuis le 21/12/2026 ([JR-06](../JR-06/guide.md)) ; stock et caisse restent deux enregistrements distincts, l'écran nomme celui qui a échoué.
 - **Idempotence** : l'écriture passe par la file hors ligne avec `Idempotency-Key` ; un rejeu identique est de toute façon sans effet (aucune écriture ni ligne de journal).
 - La recette manuelle 🧪 reste à passer (cinq étapes, voir le scénario).
+
+## Mise à jour du 22/12/2026 (avant la mise en production)
+
+- Le tableau de clôture tient en entier à partir de 1 280 px : « Écart » et « Motif » restent visibles.
+- Les saisies sont figées pendant l’enregistrement du comptage.

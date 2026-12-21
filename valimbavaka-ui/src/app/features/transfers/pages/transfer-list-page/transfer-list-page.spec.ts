@@ -197,7 +197,7 @@ describe('TransferListPage', () => {
     const panel = element.querySelector('vvs-transfer-detail')?.textContent ?? '';
     expect(panel).toContain('Savon au curcuma');
     expect(panel).toContain('ART-0001');
-    expect(panel).toContain('5.5 u.');
+    expect(panel).toContain('5,5 u.');
     expect(panel).toContain('Tiana Ranaivoson');
     expect(element.querySelector('tbody .row-link[aria-pressed="true"]')?.textContent?.trim()).toBe(
       'RET-0015',

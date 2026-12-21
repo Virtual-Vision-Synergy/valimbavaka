@@ -65,7 +65,7 @@ describe('sales mapping', () => {
   it("garde l'identifiant d'un article dont la fiche est introuvable", () => {
     expect(
       articlesLabel([{ articleId: 'a-1', articleName: null, quantity: 0.5, lineTotal: 1 }]),
-    ).toBe('a-1 ×0.5');
+    ).toBe('a-1 ×0,5');
   });
 
   it('construit la ligne du tableau : référence, canal, vendeuse, articles, règlement, promo et total', () => {

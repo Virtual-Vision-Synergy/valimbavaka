@@ -87,6 +87,23 @@ describe('SalonForm', () => {
     expect(emitted[0].products).toEqual([{ articleId: 'huile-coco', quantity: 0.02 }]);
   });
 
+  it("n'enregistre pas la prestation deux fois et garde la saisie tant que l'envoi n'est pas fini", async () => {
+    await render();
+    const customer = element.querySelector<HTMLInputElement>('input[formControlName="customer"]');
+    if (customer) {
+      customer.value = 'Rasoa';
+      customer.dispatchEvent(new Event('input'));
+    }
+
+    await submit();
+    fixture.componentRef.setInput('saving', true);
+    await submit();
+
+    expect(emitted).toHaveLength(1);
+    expect(customer?.value).toBe('Rasoa');
+    expect(element.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
+  });
+
   it("bloque l'envoi quand le stock salon est insuffisant", async () => {
     await render();
     const quantity = element.querySelector<HTMLInputElement>('input.qty');

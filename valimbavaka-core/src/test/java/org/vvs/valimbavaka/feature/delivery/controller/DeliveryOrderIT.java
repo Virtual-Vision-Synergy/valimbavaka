@@ -230,6 +230,20 @@ class DeliveryOrderIT extends DeliveryApiTestSupport {
     }
 
     @Test
+    void getOrder_driverDeactivatedSinceHisLogin_stillReadsNothingOfAnotherDriver() throws Exception {
+        // Arrange
+        var driverId = createDriver();
+        var articleId = createArticle(uniqueName());
+        var otherOrder = createdOrderId(adminToken(), body(createDriver(), tomorrow(), line(articleId, "1")));
+        var token = tokenOfDriver(driverId);
+        jdbcTemplate.update("update users set is_active = false where id = ?", driverId);
+
+        // Act + Assert
+        mockMvc.perform(get(DELIVERIES + "/" + otherOrder).header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void getOrders_driverAskingForAnotherRound_onlyGetsHisOwnOrders() throws Exception {
         // Arrange
         var driverId = createDriver();

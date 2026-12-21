@@ -1,6 +1,6 @@
 # Scénarios de test — FAC-06 · Export du livre des ventes
 
-Statut : ✅ tests automatiques verts en CI (11/11/2026) ; recette 🧪 à passer · Ticket : [#76](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/76) · [description](description.md) · [guide](guide.md)
+Statut : ✅ tests automatiques verts en CI (11/11/2026) ; recette passée le 22/12/2026 · Ticket : [#76](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/76) · [description](description.md) · [guide](guide.md)
 
 Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT nommé `sut`, Arrange / Act / Assert, Testcontainers PostgreSQL ; tests frontend Vitest sur le comportement visible.
 
@@ -66,3 +66,13 @@ Tests unitaires : `SalesBookServiceImplTest` (période à l'envers, 367 jours re
 - Environnement : CI GitHub (ci.yml, conventions.yml, Qodana : 0 annotation) sur c040afc9 ; backend 870 tests, 0 échec (dont `SalesBookIT` 22 et `SalesBookServiceImplTest` 7) ; frontend Vitest vert ; rien lancé en local (consigne n°3)
 - Anomalies ouvertes : aucune connue
 - Corrections du 21/12/2026 : tests écrits, **non exécutés** en local (consigne n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256)
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Export Excel et PDF | libellés en français (canal, règlement, statut) | ✅ recette |
+
+Aucune étape restante.

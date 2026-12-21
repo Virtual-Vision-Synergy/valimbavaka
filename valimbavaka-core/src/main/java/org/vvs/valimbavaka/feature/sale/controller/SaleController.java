@@ -63,15 +63,6 @@ public class SaleController {
         return saleService.getPromoCode(code, salesChannelId);
     }
 
-    @GetMapping("/{id}")
-    @Operation(summary = "One sale with its lines")
-    @ApiResponse(responseCode = "200", description = "Sale")
-    @ApiResponse(responseCode = "404", description = "Sale not found (NOT_FOUND)")
-    @HasPermission("sales.read")
-    public SaleRDto getSaleById(@PathVariable UUID id) {
-        return saleService.getSaleById(id);
-    }
-
     @PostMapping
     @Operation(summary = "Records a sale in today's opened day and takes the stock out of the channel's location")
     @ApiResponse(responseCode = "201", description = "Sale recorded with the VALIDATED status")

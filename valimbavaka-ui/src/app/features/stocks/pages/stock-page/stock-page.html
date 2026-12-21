@@ -2,7 +2,6 @@
   <vvs-page-header
     [heading]="'stocks.title' | translate"
     [subtitle]="'stocks.subtitle' | translate"
-    [codes]="['STK-01 → STK-06']"
   >
     @if (canRecordReturn) {
       <a class="btn btn-secondary" routerLink="/transfers/return">
@@ -44,7 +43,7 @@
 
   @if (stock.error()) {
     <div class="card"><vvs-list-state kind="error" (retry)="stock.reload()" /></div>
-  } @else if (stock.value(); as all) {
+  } @else if (loadedStock(); as all) {
     <vvs-location-cards [rows]="all" [totals]="totals()" [(selected)]="location" />
 
     @if (alertTotal(); as total) {
@@ -122,7 +121,9 @@
                       [showThreshold]="true"
                       [segments]="row.segments"
                     />
-                    <span class="num ratio">{{ row.quantity }} / {{ row.threshold }}</span>
+                    <span class="num ratio"
+                      >{{ row.quantity | decimal }} / {{ row.threshold | decimal }}</span
+                    >
                   </span>
                 </td>
                 <td class="cell-num c-value muted">{{ row.value | ariary }}</td>

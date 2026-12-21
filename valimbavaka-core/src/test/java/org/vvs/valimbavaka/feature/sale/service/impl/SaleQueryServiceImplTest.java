@@ -33,6 +33,7 @@ import org.springframework.data.domain.Sort;
 
 import org.vvs.valimbavaka.feature.sale.domain.SaleFilter;
 import org.vvs.valimbavaka.feature.sale.repository.SaleQueryRepository;
+import org.vvs.valimbavaka.feature.sale.service.SaleService;
 import org.vvs.valimbavaka.feature.user.service.UserService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.SortDirection;
@@ -57,6 +58,9 @@ class SaleQueryServiceImplTest {
     private SaleSummaryAssembler summaryAssembler;
 
     @Mock
+    private SaleService saleService;
+
+    @Mock
     private UserService userService;
 
     @Mock
@@ -70,7 +74,7 @@ class SaleQueryServiceImplTest {
     @BeforeEach
     void setUp() {
         sut = new SaleQueryServiceImpl(
-                saleQueryRepository, summaryAssembler, userService, auditorAware, JUST_AFTER_MIDNIGHT);
+                saleQueryRepository, summaryAssembler, saleService, userService, auditorAware, JUST_AFTER_MIDNIGHT);
     }
 
     @Test
@@ -166,7 +170,7 @@ class SaleQueryServiceImplTest {
 
     private void connectedAs(UUID userId, boolean activeSeller) {
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(userId));
-        when(userService.isActiveSeller(userId)).thenReturn(activeSeller);
+        when(userService.isSeller(userId)).thenReturn(activeSeller);
     }
 
     private void whenSearchedReturn(Page<UUID> page) {

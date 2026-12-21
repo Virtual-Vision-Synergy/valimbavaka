@@ -60,7 +60,7 @@ describe('ThresholdAlerts', () => {
       'Quantité suggérée',
       'Fournisseur · délai',
     ]);
-    expect(rows()[0]).toContain('12.5 | 40 | 27.5 | 30');
+    expect(rows()[0]).toContain('12,5 | 40 | 27,5 | 30');
     expect(element.querySelector('tbody .unit')?.textContent?.trim()).toBe('Pièce');
     expect(rows()[0]).toContain('Sous le seuil');
   });

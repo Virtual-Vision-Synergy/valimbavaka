@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   signal,
@@ -26,7 +28,7 @@ import { ExportFormat, ExportService } from '../../../../shared/data-access/expo
 import { STOCK_LOCATIONS } from '../../../../shared/models/stock-location';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { LocationCards } from '../../components/location-cards/location-cards';
-import { RestockDraft } from '../../components/restock-draft/restock-draft';
+import { RESTOCK_TITLE_ID, RestockDraft } from '../../components/restock-draft/restock-draft';
 import { ThresholdAlerts } from '../../components/threshold-alerts/threshold-alerts';
 import {
   LocationFilter,
@@ -38,6 +40,8 @@ import {
 } from '../../data-access/stock-levels';
 import { RestockOrderRDto } from '../../data-access/stock-models';
 import { StockService } from '../../data-access/stock-service';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
+import { loadedValue } from '../../../../shared/utils/loaded-value';
 
 /** Lignes de l'état du stock : routes jumelles `/export` et `/export/pdf` (SYS-01). */
 const EXPORTABLE_STOCKS = '/api/v1/stocks/exportable';
@@ -48,6 +52,7 @@ type LevelFilter = 'ALL' | Exclude<StockLevel, 'OK'>;
 @Component({
   selector: 'vvs-stock-page',
   imports: [
+    DecimalPipe,
     RouterLink,
     TranslatePipe,
     AriaryPipe,
@@ -71,6 +76,7 @@ export class StockPage {
   private readonly toast = inject(ToastService);
   private readonly exportService = inject(ExportService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   protected readonly icons = { Download, FilePlus, FileText, Truck, Undo2 };
   /** Retour de stock (TRF-03) : administrateur et vendeuse. */
@@ -79,6 +85,7 @@ export class StockPage {
   protected readonly canReceive = this.authStore.hasPermission('stocks.receive');
   protected readonly locations = STOCK_LOCATIONS;
   protected readonly stock = rxResource({ stream: () => this.stockService.list() });
+  protected readonly loadedStock = computed(() => loadedValue(this.stock));
   /** Valorisation de tout le stock par emplacement (STK-03) : administrateur seulement, sinon calcul local. */
   protected readonly valuation = rxResource({
     stream: () =>
@@ -102,7 +109,7 @@ export class StockPage {
 
   protected readonly rows = computed(() => {
     const location = this.location();
-    return (this.stock.value() ?? []).map((row) => ({
+    return (this.loadedStock() ?? []).map((row) => ({
       ...row,
       quantity: quantityAt(row, location),
       threshold: thresholdAt(row, location),
@@ -169,6 +176,14 @@ export class StockPage {
       return;
     }
     this.selection.set(new Set(this.alertItems().map((alert) => alert.articleId)));
+    afterNextRender(() => this.showDraft(), { injector: this.injector });
+  }
+
+  /** Le brouillon suit tout le tableau : on l'amène à l'écran, sinon le bouton semble ne rien faire. */
+  private showDraft(): void {
+    const title = document.getElementById(RESTOCK_TITLE_ID);
+    title?.focus({ preventScroll: true });
+    title?.scrollIntoView?.({ block: 'start' });
   }
 
   /** État de tout le stock en PDF ou Excel ; le service confirme ou signale l'échec. */

@@ -133,6 +133,22 @@ describe('DriverRoundPage', () => {
     );
   });
 
+  it('montre l’erreur et « Réessayer » quand la tournée ne se charge pas, puis la tournée', async () => {
+    await open(ROUND);
+    myRound.mockReturnValueOnce(throwError(() => new ApiError(0, undefined, 'réseau coupé')));
+    pendingCount.set(1);
+    await fixture.whenStable();
+    pendingCount.set(0);
+    await fixture.whenStable();
+
+    const retry = element.querySelector<HTMLButtonElement>('vvs-list-state button');
+    expect(retry?.textContent).toContain('Réessayer');
+    retry?.click();
+    await fixture.whenStable();
+
+    expect(text('.next')).toContain('Rasoa Vola');
+  });
+
   it('liste les arrêts suivants dans l’ordre avec leur adresse, leur téléphone et leur montant', async () => {
     await open(ROUND);
 

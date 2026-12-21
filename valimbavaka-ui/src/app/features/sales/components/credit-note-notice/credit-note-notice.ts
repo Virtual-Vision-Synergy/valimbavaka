@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { computed, ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CreditNoteService } from '../../data-access/credit-note-service';
 import { localDateTime } from '../../data-access/sales-mapping';
+import { loadedValue } from '../../../../shared/utils/loaded-value';
 
 /**
  * Avoir d'une facture contre-passée (FAC-04) : numéro, date et motif, lus sur le serveur. Une facture sans avoir (404,
@@ -24,6 +25,7 @@ export class CreditNoteNotice {
     params: () => this.invoiceId(),
     stream: ({ params }) => this.creditNoteService.getByInvoice(params),
   });
+  protected readonly loadedCreditNote = computed(() => loadedValue(this.creditNote));
 
   protected readonly localDateTime = localDateTime;
 }

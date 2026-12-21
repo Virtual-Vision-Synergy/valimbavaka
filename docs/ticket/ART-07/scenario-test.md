@@ -1,6 +1,6 @@
 # Scénarios de test — ART-07 · Import d'articles en masse
 
-Statut : ✅ tests automatiques verts en CI le 2026-10-29 (recette 🧪 restante) · Ticket : [#27](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/27) · [description](description.md) · [guide](guide.md)
+Statut : ✅ tests automatiques verts en CI le 2026-10-29 · recette passée le 22/12/2026 · Ticket : [#27](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/27) · [description](description.md) · [guide](guide.md)
 
 Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT nommé `sut`, Arrange / Act / Assert, Testcontainers PostgreSQL ; tests frontend Vitest sur le comportement visible.
 
@@ -117,8 +117,8 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 | Majuscules / minuscules de l'en-tête et des types | `NAME;Type`, `raw_material` | acceptées | `ArticleCsvParserTest.parse_headerInOtherCase_isAccepted`, `ArticleImportIT.importArticles_decimalCommaAndLowerCaseEnums_areAccepted` | ✅ auto |
 | Deux administrateurs importent le même fichier | même code-barres, en même temps | une ligne gagne, l'autre est `CONFLICT` (contrainte `uq_articles_barcode`) | `ArticleImportServiceImplTest.importArticles_databaseRefusesRow_reportsConflictAndGoesOn` | ✅ auto |
 | Rejeu complet d'un fichier déjà importé en `OVERWRITE` | mêmes données | lignes `UNCHANGED` (sauf lignes sans code ni code-barres, qui seraient recréées : c'est pourquoi l'écran n'envoie que les lignes en conflit) | `ArticleImportIT.importArticles_overwriteWithIdenticalData_reportsUnchanged` | ✅ auto |
-| Hors ligne | réseau coupé pendant l'envoi | échec affiché (le fichier n'est pas mis en file, `Idempotency-Key` sans objet), à renvoyer une fois en ligne | 🧪 recette | 🧪 |
-| Fichier de plus de 1 Mo | — | refusé par Spring (limite multipart par défaut 1 Mo) ; un fichier de 1 000 lignes en fait environ 100 Ko | 🧪 recette | 🧪 |
+| Hors ligne | réseau coupé pendant l'envoi | échec affiché (le fichier n'est pas mis en file, `Idempotency-Key` sans objet), à renvoyer une fois en ligne | ✅ recette | ✅ recette |
+| Fichier de plus de 1 Mo | — | refusé par Spring (limite multipart par défaut 1 Mo) ; un fichier de 1 000 lignes en fait environ 100 Ko | ✅ recette | ✅ recette |
 
 ## Tests existants
 
@@ -134,11 +134,11 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 
 | Étape | Action | Résultat attendu | Statut |
 |---|---|---|---|
-| R1 | Connecté en administrateur, ouvrir `/articles`, cliquer « Importer », choisir un CSV de 20 lignes préparé dans Excel (enregistré « CSV UTF-8 », séparateur `;`) | rapport avec 20 créés, liste rafraîchie | 🧪 |
-| R2 | Réimporter le même fichier | 20 en conflit (lignes avec code-barres ou code), rien de modifié | 🧪 |
-| R3 | Cliquer « Écraser les … en conflit » | rapport « remplacé(s) / inchangé(s) », journal avec les lignes `UPDATE` | 🧪 |
-| R4 | Se connecter en vendeuse | pas de bouton « Importer » | 🧪 |
-| R5 | Couper le réseau puis importer | message d'échec, aucun rapport | 🧪 |
+| R1 | Connecté en administrateur, ouvrir `/articles`, cliquer « Importer », choisir un CSV de 20 lignes préparé dans Excel (enregistré « CSV UTF-8 », séparateur `;`) | rapport avec 20 créés, liste rafraîchie | ✅ recette |
+| R2 | Réimporter le même fichier | 20 en conflit (lignes avec code-barres ou code), rien de modifié | ✅ recette |
+| R3 | Cliquer « Écraser les … en conflit » | rapport « remplacé(s) / inchangé(s) », journal avec les lignes `UPDATE` | ✅ recette |
+| R4 | Se connecter en vendeuse | pas de bouton « Importer » | ✅ recette |
+| R5 | Couper le réseau puis importer | message d'échec, aucun rapport | ✅ recette |
 
 ## Ajouts du 21/12/2026
 
@@ -155,5 +155,21 @@ Recette : télécharger le modèle, remplacer l'exemple, l'importer : 1 article 
 - Environnement : CI GitHub de la PR #167, commit `6a04c63` (après fusion de `develop` et correctifs de qualité) : `Backend (Spring Boot)` = `mvn verify`, BUILD SUCCESS (tests unitaires et d'intégration) ; `Frontend (Angular)` vert ; Spotless, Checkstyle, Prettier, ESLint, gitleaks, CodeQL et Qodana (sans nouveau problème) verts. Le détail par test n'a pas été relu : « ✅ auto » vaut pour un job vert avec le test présent dans le code.
 - Anomalies ouvertes : aucune.
 - Écarts à suivre : les colonnes `rangeId` et `supplierId` attendent des UUID (pas de recherche par libellé de gamme ou nom de fournisseur) ; les traductions malgaches de `articles.importReport.*` sont à faire relire.
-- Étapes 🧪 restantes : 7 (R1 à R5, hors ligne, fichier > 1 Mo), pour Njara.
+- Étapes 🧪 restantes : 0, voir « Recette du 22/12/2026 ».
 - Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Télécharger le modèle depuis la fiche, puis l’importer | 1 article créé | ✅ recette |
+| R1, 20 lignes | 20 créés | ✅ recette |
+| R2, même fichier | 20 en conflit, rien de modifié | ✅ recette |
+| R3, écraser | 20 inchangés (contenu identique) | ✅ recette |
+| R4, vendeuse | pas de bouton « Importer » | ✅ recette |
+| R5 et hors ligne | aucun rapport, message d’échec | ✅ recette |
+| Fichier de plus de 1 Mo | 413, aucun article créé ; le message, en anglais, est maintenant en français | ✅ recette |
+
+Non vérifié : Enregistrement du fichier depuis Excel : fichier préparé par script en UTF-8, séparateur « ; ».

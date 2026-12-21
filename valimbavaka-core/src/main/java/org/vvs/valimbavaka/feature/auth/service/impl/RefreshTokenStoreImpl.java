@@ -4,8 +4,10 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import org.vvs.valimbavaka.feature.auth.domain.RefreshToken;
 import org.vvs.valimbavaka.feature.auth.repository.RefreshTokenRepository;
 import org.vvs.valimbavaka.security.RefreshTokenStore;
@@ -29,8 +31,14 @@ public class RefreshTokenStoreImpl implements RefreshTokenStore {
 
     @Override
     public Optional<StoredRefreshToken> findByHash(String tokenHash) {
-        return refreshTokenRepository.findByTokenHash(tokenHash).map(token -> new StoredRefreshToken(
-                token.getId(), token.getUserId(), token.getFamilyId(), token.getExpiresAt(), token.isRevoked()));
+        return refreshTokenRepository
+                .findByTokenHash(tokenHash)
+                .map(token -> new StoredRefreshToken(
+                        token.getId(),
+                        token.getUserId(),
+                        token.getFamilyId(),
+                        token.getExpiresAt(),
+                        token.isRevoked()));
     }
 
     @Override
@@ -43,5 +51,15 @@ public class RefreshTokenStoreImpl implements RefreshTokenStore {
     @Transactional
     public void revokeFamily(UUID familyId) {
         refreshTokenRepository.revokeFamily(familyId);
+    }
+
+    @Override
+    @Transactional
+    public void revokeOtherFamilies(UUID userId, @Nullable UUID keptFamilyId) {
+        if (keptFamilyId == null) {
+            refreshTokenRepository.revokeAllOfUser(userId);
+        } else {
+            refreshTokenRepository.revokeOtherFamilies(userId, keptFamilyId);
+        }
     }
 }

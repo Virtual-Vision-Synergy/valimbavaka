@@ -30,7 +30,6 @@
   <div class="history">
     <h3 class="caption">
       {{ 'deliveries.detail.history' | translate }}
-      <span class="code-chip" aria-hidden="true">LIV-06</span>
     </h3>
     @if (history.error()) {
       <vvs-list-state kind="error" (retry)="history.reload()" />

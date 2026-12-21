@@ -2,7 +2,6 @@
   <vvs-page-header
     [heading]="'reports.title' | translate"
     [subtitle]="'reports.subtitle' | translate"
-    [codes]="['RPT-01', 'RPT-02', 'RPT-06']"
   >
     <button
       class="btn btn-secondary"
@@ -52,7 +51,7 @@
         <option value="" [selected]="filter().salesChannelId === ''">
           {{ 'reports.allChannels' | translate }}
         </option>
-        @for (item of channels.value() ?? []; track item.id) {
+        @for (item of loadedChannels() ?? []; track item.id) {
           <option [value]="item.id" [selected]="filter().salesChannelId === item.id">
             {{ item.label }}
           </option>
@@ -65,7 +64,7 @@
         <option value="" [selected]="filter().rangeId === ''">
           {{ 'reports.allRanges' | translate }}
         </option>
-        @for (item of ranges.value() ?? []; track item.id) {
+        @for (item of loadedRanges() ?? []; track item.id) {
           <option [value]="item.id" [selected]="filter().rangeId === item.id">
             {{ item.label }}
           </option>
@@ -80,10 +79,8 @@
   <section class="summary" aria-labelledby="summary-title" aria-live="polite">
     <h2 id="summary-title">
       {{ 'reports.summary.title' | translate }}
-      <span class="code-chip" aria-hidden="true">RPT-01</span>
-      <span class="code-chip" aria-hidden="true">RPT-02</span>
     </h2>
-    @if (summary.value(); as data) {
+    @if (loadedSummary(); as data) {
       <p class="muted">
         {{
           'reports.summary.period'
@@ -147,9 +144,8 @@
     <section class="card wide" aria-labelledby="rev-title">
       <h2 id="rev-title">
         {{ 'reports.revenueTitle' | translate }}
-        <span class="code-chip" aria-hidden="true">RPT-03</span>
       </h2>
-      @if (summary.value(); as data) {
+      @if (loadedSummary(); as data) {
         <vvs-revenue-trend-chart
           [caption]="'reports.revenueTitle' | translate"
           [points]="data.trend"
@@ -167,9 +163,8 @@
     <section class="card" aria-labelledby="range-title">
       <h2 id="range-title">
         {{ 'reports.ranges.title' | translate }}
-        <span class="code-chip" aria-hidden="true">RPT-04</span>
       </h2>
-      @if (summary.value(); as data) {
+      @if (loadedSummary(); as data) {
         @if (hasRanges(data)) {
           <vvs-range-donut [ranges]="data.ranges" />
         } @else {
@@ -192,9 +187,8 @@
     <section class="card wide" aria-labelledby="top-title">
       <h2 id="top-title">
         {{ 'reports.top.title' | translate }}
-        <span class="code-chip" aria-hidden="true">RPT-05</span>
       </h2>
-      @if (summary.value(); as data) {
+      @if (loadedSummary(); as data) {
         @if (data.ranking.items.length > 0) {
           <div class="table-wrap">
             <table class="ranking">

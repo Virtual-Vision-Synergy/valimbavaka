@@ -3,6 +3,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { InvoiceView } from '../../data-access/sales-models';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 /**
  * Facture au format papier (FAC-01) : toujours sur fond blanc, y compris en thème sombre,
@@ -10,7 +11,7 @@ import { InvoiceView } from '../../data-access/sales-models';
  */
 @Component({
   selector: 'vvs-invoice-document',
-  imports: [NgOptimizedImage, TranslatePipe, AriaryPipe],
+  imports: [DecimalPipe, NgOptimizedImage, TranslatePipe, AriaryPipe],
   templateUrl: './invoice-document.html',
   styleUrl: './invoice-document.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -109,6 +109,36 @@ class SaleQueryIT extends StockApiTestSupport {
     }
 
     @Test
+    void getSaleById_sellerAskingForAColleaguesSale_returns404() throws Exception {
+        // Arrange
+        var colleague = createSeller("Lova", "Rabe");
+        var saleId = createSale(adminToken(), "STORE", colleague.getId(), "CASH", "1");
+
+        // Act + Assert
+        list(sellerToken, "/" + saleId)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        list(adminToken(), "/" + saleId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(saleId.toString()));
+    }
+
+    @Test
+    void getSales_sellerDeactivatedSinceHerLogin_stillReadsNothingOfAColleague() throws Exception {
+        // Arrange
+        var colleague = createSeller("Lova", "Rabe");
+        var saleId = createSale(adminToken(), "STORE", colleague.getId(), "CASH", "1");
+        jdbcTemplate.update("update users set is_active = false where id = ?", seller.getId());
+
+        // Act + Assert
+        list(sellerToken, "")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalCount").value(0));
+        list(sellerToken, "/" + saleId).andExpect(status().isNotFound());
+        list(sellerToken, "/" + saleId + "/detail").andExpect(status().isNotFound());
+    }
+
+    @Test
     void getSales_administrator_filtersOnTheSellerAndTheChannel() throws Exception {
         // Arrange
         createSale(sellerToken, "STORE", seller.getId(), "CASH", "1");

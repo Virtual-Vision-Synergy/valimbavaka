@@ -90,7 +90,7 @@ public class DeliveryUndoServiceImpl implements DeliveryUndoService {
         var callerId = auditorAware.getCurrentAuditor();
         if (callerId.isPresent()
                 && !callerId.get().equals(order.getDriverId())
-                && userService.isActiveDriver(callerId.get())) {
+                && userService.isDriver(callerId.get())) {
             throw new NotFoundException(NOT_FOUND);
         }
         return order;

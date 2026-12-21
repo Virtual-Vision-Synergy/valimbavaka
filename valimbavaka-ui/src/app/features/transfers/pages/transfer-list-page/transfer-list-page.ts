@@ -28,6 +28,8 @@ import {
 import { TransferService } from '../../data-access/transfer-service';
 import { TRANSFER_STATUS_TONES } from '../../data-access/transfer-tones';
 import { WhenPipe } from '../../data-access/when-pipe';
+import { loadedValue } from '../../../../shared/utils/loaded-value';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 export const TRANSFER_PAGE_SIZE = 9;
 
@@ -38,6 +40,7 @@ export const TRANSFER_PAGE_SIZE = 9;
 @Component({
   selector: 'vvs-transfer-list-page',
   imports: [
+    DecimalPipe,
     RouterLink,
     HasPermissionDirective,
     TranslatePipe,
@@ -76,12 +79,13 @@ export class TransferListPage {
     },
     stream: ({ params }) => this.transferService.list(params),
   });
+  protected readonly loadedTransfers = computed(() => loadedValue(this.transfers));
   protected readonly originOptions: readonly ChipOption<TransferOrigin | 'ALL'>[] = [
     { value: 'ALL', labelKey: 'transfers.origin.ALL' },
     ...TRANSFER_ORIGINS.map((value) => ({ value, labelKey: `transfers.filter.${value}` })),
   ];
-  protected readonly rows = computed(() => this.transfers.value()?.items ?? []);
-  protected readonly total = computed(() => this.transfers.value()?.totalCount ?? 0);
+  protected readonly rows = computed(() => this.loadedTransfers()?.items ?? []);
+  protected readonly total = computed(() => this.loadedTransfers()?.totalCount ?? 0);
   protected readonly selectedId = signal<string | null>(null);
   protected readonly selectedNumber = computed(
     () => this.rows().find((item) => item.id === this.selectedId())?.number ?? '',

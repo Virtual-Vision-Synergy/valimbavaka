@@ -131,7 +131,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     }
 
     private boolean isReadableBySeller(@Nullable UUID sellerId) {
-        var own = auditorAware.getCurrentAuditor().filter(userService::isActiveSeller);
+        var own = auditorAware.getCurrentAuditor().filter(userService::isSeller);
         return own.isEmpty() || own.get().equals(sellerId);
     }
 

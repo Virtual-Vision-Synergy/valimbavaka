@@ -2,6 +2,7 @@ package org.vvs.valimbavaka.feature.inventory.service.impl;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -120,22 +121,21 @@ public class InventoryClosingServiceImpl implements InventoryClosingService {
     private int adjustStock(InventorySession session, List<InventoryLine> lines) {
         var articleIds = lines.stream().map(InventoryLine::getArticleId).toList();
         var current = stockService.getQuantities(session.getLocationId(), articleIds);
-        var adjustments = 0;
+        var movements = new ArrayList<StockMovementCommand>();
         for (var line : lines) {
             var stock = current.getOrDefault(line.getArticleId(), BigDecimal.ZERO);
             var delta = counted(line).subtract(stock);
             if (delta.signum() != 0) {
-                var command = new StockMovementCommand(
+                movements.add(new StockMovementCommand(
                         line.getArticleId(),
                         session.getLocationId(),
                         StockMovementType.INVENTORY,
                         delta,
-                        session.getId());
-                stockMovementService.record(command);
-                adjustments++;
+                        session.getId()));
             }
         }
-        return adjustments;
+        stockMovementService.recordAll(movements);
+        return movements.size();
     }
 
     private static BigDecimal counted(InventoryLine line) {

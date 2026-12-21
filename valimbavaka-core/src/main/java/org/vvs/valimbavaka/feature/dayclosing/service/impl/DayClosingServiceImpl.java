@@ -21,6 +21,7 @@ import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.dayclosing.domain.DayClosingCount;
+import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingGapRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingLineRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingLocationRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.DayClosingRDto;
@@ -82,6 +83,15 @@ public class DayClosingServiceImpl implements DayClosingService {
                 .map(location -> block(location, tallies.of(location.id()), articles, counts))
                 .toList();
         return new DayClosingRDto(day.id(), day.businessDate(), day.status(), blocks);
+    }
+
+    @Override
+    public List<ClosingGapRDto> getFrozenGaps(UUID businessDayId) {
+        return countRepository.findByBusinessDayId(businessDayId).stream()
+                .filter(DayClosingCount::hasGap)
+                .map(count -> new ClosingGapRDto(
+                        count.getArticleId(), count.getCountedQuantity().subtract(count.getTheoreticalQuantity())))
+                .toList();
     }
 
     /** The day runs from midnight to midnight in Madagascar (the same day as the sales, JR-03). */

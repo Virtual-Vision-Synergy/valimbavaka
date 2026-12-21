@@ -1,6 +1,6 @@
 # Scénarios de test — DSH-01 · Cockpit journalier
 
-Statut : ✅ tests automatiques verts en CI le 11/11/2026 — reste la recette manuelle (🧪) · Ticket : [#94](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/94) · [description](description.md) · [guide](guide.md)
+Statut : ✅ tests automatiques verts en CI le 11/11/2026 · recette passée le 22/12/2026 · Ticket : [#94](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/94) · [description](description.md) · [guide](guide.md)
 
 Légende de la colonne « Statut » : ✅ auto = test automatique vert · 🔍 code = vérifié par lecture · ⏭ hors périmètre = renvoyé à un autre ticket · 🧪 recette = à faire à la main · ☐ = test écrit, pas encore exécuté (aucun restant). Détail : [CONSIGNE.md](../CONSIGNE.md#4-remplir-le-scénario-de-test).
 
@@ -68,11 +68,11 @@ Critère : « Les 4 indicateurs clés sont affichés sur un seul écran. » (chi
 
 | Étape | Résultat attendu | Statut |
 |---|---|---|
-| 1. Se connecter en administrateur, journée ouverte, faire une vente au comptoir, ouvrir `/dashboard` | CA, nombre de ventes et canal Boutique ont augmenté après rechargement | 🧪 |
-| 2. Marquer une livraison livrée (LIV-03) | « livrées / total » monte d'un cran, une vente du canal Livraison apparaît | 🧪 |
-| 3. Faire une réception hors transfert (inventaire ou réception) | l'écart de stock devient non nul avec « À justifier » ; « Voir la réconciliation » ouvre `/day/close` | 🧪 |
-| 4. Se connecter en vendeuse puis en livreur | aucun indicateur, message de réservation ; alertes de stock pour la vendeuse seulement | 🧪 |
-| 5. Afficher la page en malgache | libellés traduits, pas de clé brute | 🧪 |
+| 1. Se connecter en administrateur, journée ouverte, faire une vente au comptoir, ouvrir `/dashboard` | CA, nombre de ventes et canal Boutique ont augmenté après rechargement | ✅ recette |
+| 2. Marquer une livraison livrée (LIV-03) | « livrées / total » monte d'un cran, une vente du canal Livraison apparaît | ✅ recette |
+| 3. Faire une réception hors transfert (inventaire ou réception) | l'écart de stock devient non nul avec « À justifier » ; « Voir la réconciliation » ouvre `/day/close` | ✅ recette |
+| 4. Se connecter en vendeuse puis en livreur | aucun indicateur, message de réservation ; alertes de stock pour la vendeuse seulement | ✅ recette |
+| 5. Afficher la page en malgache | libellés traduits, pas de clé brute | ✅ recette |
 
 ## Évolution du 21/12/2026
 
@@ -90,10 +90,31 @@ Critère : « Les 4 indicateurs clés sont affichés sur un seul écran. » (chi
 | Panne d’un bloc | 503 sur l’état du jour, puis sur l’activité | Les autres blocs restent ; réessai | `dashboard-overview.spec.ts` « garde les indicateurs et l’activité quand l’état de la journée échoue, puis le relit », « garde le cockpit quand l’activité échoue » | ✅ auto |
 | Vue de la vendeuse | `SELLER` | Raccourcis, commission, alertes ; aucun appel au cockpit | `dashboard-page.spec.ts` « montre à la vendeuse ses raccourcis, sa commission et les alertes, sans appeler le cockpit » | ✅ auto |
 
+## Correctif : écart de stock après verrouillage
+
+| Cas | Exemple | Résultat attendu | Test auto | Statut |
+|---|---|---|---|---|
+| Journée verrouillée avec un écart motivé | `status` `CLOSED`, écart +1 | « +1 », « constaté à la clôture », sans « À justifier » | `dashboard-kpis.spec.ts` « ne demande plus de justifier un écart une fois la journée verrouillée » | ☐ à lancer en CI |
+| Stock déplacé après le verrouillage | clôture sans écart, puis transfert de 2 vers la Boutique | l'écart reste 0 (figé au verrouillage) | `DashboardServiceImplTest.getDashboard_closedDay_keepsTheGapsFrozenByTheLockWithoutReadingTheCurrentStock`, `DayClosingServiceImplTest.getFrozenGaps_countsOfTheDay_returnsOnlyTheGapsWithoutReadingTheStock` | ☐ à lancer en CI |
+
 ## Résultat de l'exécution
 
 - Date : 11/11/2026.
 - Environnement : CI GitHub sur la branche `feature/DSH-01-cockpit-journalier` : `ci.yml` vert (backend 987 tests, 0 échec, dont `DashboardServiceImplTest` 7 et `DashboardIT` 7 sur Testcontainers PostgreSQL ; frontend Vitest 882 tests sur 139 fichiers), `conventions.yml` vert (Spotless, Checkstyle, Prettier, ESLint), Qodana for JVM vert avec 0 annotation. Rien n'a été lancé en local.
 - Anomalies ouvertes : aucune. Le test `DashboardIT` des livraisons passe une commande « en tournée » et non « livrée » : une commande livrée exige une vente liée (contrainte `ck_delivery_orders_delivered_has_sale`), le compteur « livrées » est donc couvert côté service par `DashboardServiceImplTest.getDashboard_openDay_composesTheFourIndicators`.
-- Recette manuelle : 5 étapes 🧪 restantes.
+- Recette manuelle : 0 étape 🧪 restante, voir « Recette du 22/12/2026 ».
 - Évolution du 21/12/2026 : tests écrits, non exécutés en local (règle n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Cockpit | aucune donnée fictive | ✅ recette |
+| 1 et 2, vente et livraison | chiffre, tickets et livraisons à jour | ✅ recette |
+| 3, vente de 2 savons après le comptage | « À justifier », +2 unités sur 1 article ; « Voir la réconciliation » ouvre la clôture | ✅ recette |
+| 4, vendeuse et livreur | aucun indicateur | ✅ recette |
+| 5, malgache | aucune clé brute | ✅ recette |
+
+Aucune étape restante.

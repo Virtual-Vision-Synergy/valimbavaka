@@ -40,11 +40,14 @@ import {
   ProductionBatchRDto,
 } from '../../data-access/production-models';
 import { CreatedLot, ProductionService } from '../../data-access/production-service';
+import { loadedValue } from '../../../../shared/utils/loaded-value';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 /** Production (PRD-01 à PRD-05) : un lot transforme des matières en produits finis, avec coût de revient. */
 @Component({
   selector: 'vvs-production-page',
   imports: [
+    DecimalPipe,
     ReactiveFormsModule,
     RouterLink,
     TranslatePipe,
@@ -70,6 +73,7 @@ export class ProductionPage {
   protected readonly icons = { Plus, TriangleAlert, X };
   protected readonly lotTones = LOT_STATUS_TONES;
   protected readonly context = rxResource({ stream: () => this.productionService.context() });
+  protected readonly loadedContext = computed(() => loadedValue(this.context));
   protected readonly submitting = signal(false);
   protected readonly created = signal<readonly LotRDto[]>([]);
   /** Statuts changés depuis l'écran (PRD-03), par identifiant de lot, sans recharger la liste. */
@@ -87,7 +91,7 @@ export class ProductionPage {
   });
 
   protected readonly product = computed(() =>
-    this.context.value()?.products.find((item) => item.articleId === this.values().articleId),
+    this.loadedContext()?.products.find((item) => item.articleId === this.values().articleId),
   );
   protected readonly quantity = computed(() => Math.max(0, Number(this.values().quantity) || 0));
   /** Lignes éditables : recalculées depuis la recette quand le produit ou la quantité change. */
@@ -99,7 +103,7 @@ export class ProductionPage {
     computation: ({ product, quantity }) => recipeLines(product, quantity),
   });
   protected readonly rows = computed(() =>
-    toRows(this.lines(), this.context.value()?.materials ?? []),
+    toRows(this.lines(), this.loadedContext()?.materials ?? []),
   );
   protected readonly shortRows = computed(() => this.rows().filter((row) => row.short));
   protected readonly maxQuantity = computed(() => maxProducible(this.rows(), this.product()));
@@ -107,13 +111,13 @@ export class ProductionPage {
     costsOf(this.rows(), this.quantity(), this.product()?.price),
   );
   protected readonly addable = computed(() =>
-    (this.context.value()?.materials ?? []).filter(
+    (this.loadedContext()?.materials ?? []).filter(
       (material) => !this.lines().some((line) => line.materialId === material.id),
     ),
   );
   protected readonly recentLots = computed(() => {
     const statuses = this.statuses();
-    return [...this.created(), ...(this.context.value()?.recentLots ?? [])].map((lot) => {
+    return [...this.created(), ...(this.loadedContext()?.recentLots ?? [])].map((lot) => {
       const status = statuses[lot.id];
       return status ? { ...lot, status } : lot;
     });
@@ -171,7 +175,7 @@ export class ProductionPage {
       quantity: used,
     }));
     const operator =
-      this.context.value()?.operators.find((item) => item.id === operatorId)?.name ?? '';
+      this.loadedContext()?.operators.find((item) => item.id === operatorId)?.name ?? '';
     this.submitting.set(true);
     this.productionService
       .createLot(

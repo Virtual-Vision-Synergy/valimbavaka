@@ -1,10 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { By } from '@angular/platform-browser';
+import { NEVER, of } from 'rxjs';
+import { vi } from 'vitest';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { buildUser } from '../../../../core/auth/auth-testing';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
+import { SalonForm } from '../../components/salon-form/salon-form';
+import { ServiceRecordService } from '../../data-access/service-record-service';
 import { ServiceRecordRowRDto, ServicesContextRDto } from '../../data-access/service-models';
 import { SalonService } from '../../data-access/service-service';
 import { ShootingService } from '../../data-access/shooting-service';
@@ -77,7 +81,7 @@ describe('ServicesPage', () => {
     expect(element.querySelector('#today-title')?.textContent).toContain('Mes prestations du jour');
     expect(facial).toContain('Soin visage éclat');
     expect(facial).toContain('10:22 · Hanta');
-    expect(facial).toContain('Huile de coco vierge · 0.015 L');
+    expect(facial).toContain('Huile de coco vierge · 0,015 L');
     expect(facial).toContain('Masque argile rose · 1 u.');
     expect(manicure).toContain('09:05 · Cliente non renseignée');
     expect(manicure).toContain('Aucun produit consommé');
@@ -87,6 +91,18 @@ describe('ServicesPage', () => {
     await render([]);
 
     expect(rows()).toEqual(["Aucune prestation enregistrée aujourd'hui."]);
+  });
+
+  it("n'enregistre qu'une prestation quand deux envois partent coup sur coup", async () => {
+    await render([]);
+    const create = vi.spyOn(TestBed.inject(ServiceRecordService), 'create').mockReturnValue(NEVER);
+    const form = fixture.debugElement.query(By.directive(SalonForm)).componentInstance as SalonForm;
+    const request = { salonServiceId: 'soin', customerName: null, products: [] };
+
+    form.registered.emit(request);
+    form.registered.emit(request);
+
+    expect(create).toHaveBeenCalledTimes(1);
   });
 
   it("ouvre l'onglet Shooting quand l'adresse le demande (lien de la clôture de journée)", async () => {

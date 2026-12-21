@@ -3,7 +3,7 @@ package org.vvs.valimbavaka.feature.production.service.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.times;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -73,16 +73,13 @@ class ProductionCompletionTest {
         sut.complete(batch);
 
         // Assert
-        var commands = ArgumentCaptor.forClass(StockMovementCommand.class);
-        verify(stockMovementService, times(3)).record(commands.capture());
-        assertThat(commands.getAllValues())
-                .extracting(StockMovementCommand::articleId)
-                .containsExactly(BASE_ID, OIL_ID, OUTPUT_ID);
-        assertThat(commands.getAllValues())
+        var commands = recordedMovements();
+        assertThat(commands).extracting(StockMovementCommand::articleId).containsExactly(BASE_ID, OIL_ID, OUTPUT_ID);
+        assertThat(commands)
                 .extracting(StockMovementCommand::quantity)
                 .usingElementComparator(BigDecimal::compareTo)
                 .containsExactly(new BigDecimal("-1.5"), new BigDecimal("-0.45"), new BigDecimal("30"));
-        assertThat(commands.getAllValues()).allSatisfy(command -> {
+        assertThat(commands).allSatisfy(command -> {
             assertThat(command.type()).isEqualTo(StockMovementType.PRODUCTION);
             assertThat(command.locationId()).isEqualTo(WAREHOUSE_ID);
             assertThat(command.referenceId()).isEqualTo(batch.getId());
@@ -121,16 +118,23 @@ class ProductionCompletionTest {
     }
 
     @Test
-    void complete_insufficientStock_propagatesTheConflictWithoutRecordingTheOutput() {
+    void complete_insufficientStock_propagatesTheConflict() {
         // Arrange
         var batch = batch();
         when(articleService.getCosts(any())).thenReturn(Map.of());
         when(referentialService.requireActiveStockLocationId("WAREHOUSE")).thenReturn(WAREHOUSE_ID);
-        when(stockMovementService.record(any())).thenThrow(new ConflictException("Stock insuffisant"));
+        when(stockMovementService.recordAll(anyList())).thenThrow(new ConflictException("Stock insuffisant"));
 
         // Act + Assert
         assertThatThrownBy(() -> sut.complete(batch)).isInstanceOf(ConflictException.class);
-        verify(stockMovementService, times(1)).record(any());
+    }
+
+    /** Les mouvements partent en un seul lot : le service de stock verrouille dans un ordre stable. */
+    @SuppressWarnings("unchecked")
+    private List<StockMovementCommand> recordedMovements() {
+        ArgumentCaptor<List<StockMovementCommand>> captor = ArgumentCaptor.forClass(List.class);
+        verify(stockMovementService).recordAll(captor.capture());
+        return captor.getValue();
     }
 
     private static ProductionBatch batch() {

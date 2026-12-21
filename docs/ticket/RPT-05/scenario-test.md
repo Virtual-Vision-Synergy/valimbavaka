@@ -65,10 +65,10 @@ Aucun nouvel endpoint : le classement est un bloc de `GET /api/v1/reports` (`rep
 
 | # | Étapes | Attendu | OK |
 |---|---|---|---|
-| R1 | Ouvrir `/reports`, période « Mois » | Section « Produits les plus vendus » : tableau trié par CA décroissant, au plus 10 lignes, avec quantité, CA, marge et % du CA | 🧪 |
-| R2 | Choisir un canal, puis une gamme | Le tableau se restreint au canal et à la gamme | 🧪 |
-| R3 | Période sans vente | État vide « Aucun article vendu sur la période » | 🧪 |
-| R4 | Article vendu sans coût d'achat | Marge « — » | 🧪 |
+| R1 | Ouvrir `/reports`, période « Mois » | Section « Produits les plus vendus » : tableau trié par CA décroissant, au plus 10 lignes, avec quantité, CA, marge et % du CA | ✅ recette |
+| R2 | Choisir un canal, puis une gamme | Le tableau se restreint au canal et à la gamme | ✅ recette |
+| R3 | Période sans vente | État vide « Aucun article vendu sur la période » | ✅ recette |
+| R4 | Article vendu sans coût d'achat | Marge « — » | ✅ recette |
 
 ## Évolution du 21/12/2026
 
@@ -81,6 +81,20 @@ Aucun nouvel endpoint : le classement est un bloc de `GET /api/v1/reports` (`rep
 ## Résultat de l'exécution
 
 - Date : 2026-11-12
-- Environnement : CI GitHub Actions sur la branche (ci.yml, conventions.yml, Qodana : verts, 0 annotation Qodana) ; backend 1038 tests dont `ReportRankingIT` 9 et `ReportSalesServiceImplTest` 16, frontend 142 fichiers de test (908 tests), tous passés. Recette manuelle 🧪 : à passer par Njara après le merge
+- Environnement : CI GitHub Actions sur la branche (ci.yml, conventions.yml, Qodana : verts, 0 annotation Qodana) ; backend 1038 tests dont `ReportRankingIT` 9 et `ReportSalesServiceImplTest` 16, frontend 142 fichiers de test (908 tests), tous passés. Recette manuelle 🧪 : passée le 22/12/2026, voir plus bas
 - Anomalies ouvertes : aucune connue
 - Évolution du 21/12/2026 : tests écrits, non exécutés en local (règle n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Somme des produits | égale au chiffre net | ✅ recette |
+| R1, mois | tableau trié avec quantité, chiffre, marge et part | ✅ recette |
+| R2, canal puis gamme | le tableau se restreint | ✅ recette |
+| R3, période vide | état vide | ✅ recette |
+| R4, article sans coût d’achat | marge « — » et explication | ✅ recette |
+
+Aucune étape restante.

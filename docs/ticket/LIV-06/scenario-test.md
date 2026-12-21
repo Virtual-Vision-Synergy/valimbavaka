@@ -1,6 +1,6 @@
 # Scénarios de test — LIV-06 · Suivi des livraisons par statut
 
-Statut : ✅ tests automatiques exécutés (CI verte), recette 🧪 à passer · Ticket : [#51](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/51) · [description](description.md) · [guide](guide.md)
+Statut : ✅ tests automatiques exécutés (CI verte), recette passée le 22/12/2026 · Ticket : [#51](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/51) · [description](description.md) · [guide](guide.md)
 
 Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT nommé `sut`, Arrange / Act / Assert, Testcontainers PostgreSQL ; tests frontend Vitest sur le comportement visible.
 
@@ -78,9 +78,9 @@ Correspondance des statuts du critère (hypothèse reprise du [guide de LIV-01](
 
 | Étape | Résultat attendu | Statut |
 |---|---|---|
-| Administrateur sur `/livraisons` (`/deliveries`) : choisir chaque pastille de statut | une colonne par statut choisi, compteurs cohérents avec le tableau | 🧪 recette |
-| Choisir hier dans « Jour » | tableau d'hier ; « Nouvelle commande » reste disponible | 🧪 recette |
-| Ouvrir une commande sur mobile (tiroir) puis sur grand écran (panneau ancré) | historique avec heure d'Antananarivo et auteur ; « Appeler le client » pour une commande en tournée | 🧪 recette |
+| Administrateur sur `/livraisons` (`/deliveries`) : choisir chaque pastille de statut | une colonne par statut choisi, compteurs cohérents avec le tableau | ✅ recette |
+| Choisir hier dans « Jour » | tableau d'hier ; « Nouvelle commande » reste disponible | ✅ recette |
+| Ouvrir une commande sur mobile (tiroir) puis sur grand écran (panneau ancré) | historique avec heure d'Antananarivo et auteur ; « Appeler le client » pour une commande en tournée | ✅ recette |
 
 ## Résultat de l'exécution
 
@@ -88,4 +88,17 @@ Correspondance des statuts du critère (hypothèse reprise du [guide de LIV-01](
 - Exécution : CI GitHub (workflow « CI », lancement manuel) verte : backend `mvn verify` 609 tests (dont `DeliveryTrackingIT` 10, `DeliveryOrderServiceImplTest` 10, `JournalServiceImplTest` 8), 0 échec ; frontend `ng test` 620 tests / 104 fichiers (dont `deliveries-page.spec.ts` 6), 0 échec. « Convention VVS » verte (Spotless, Checkstyle, Prettier, ESLint, gitleaks) ; « Qodana for JVM » : aucun nouveau problème.
 - Lignes 🔍 code : historique vide, champ jour vidé, tri hors liste blanche de l'historique (comportement de `PageQuery.toPageable` déjà testé ailleurs).
 - Anomalies ouvertes : aucune.
-- Étapes 🧪 restantes : 3.
+- Étapes 🧪 restantes : 0, voir « Recette du 22/12/2026 ».
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Livreur sur `/deliveries` | renvoyé vers sa tournée, sans 403 | ✅ recette |
+| Chaque pastille de statut | compteur identique au nombre de commandes affichées | ✅ recette |
+| Jour de la veille | tableau de ce jour, « Nouvelle commande » disponible | ✅ recette |
+| Commande ouverte sur ordinateur et à 390 px | historique avec heure locale et auteur | ✅ recette |
+
+Aucune étape restante.

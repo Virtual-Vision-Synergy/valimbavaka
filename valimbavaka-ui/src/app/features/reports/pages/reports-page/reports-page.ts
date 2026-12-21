@@ -27,6 +27,7 @@ import { ReferentialService } from '../../../referential/data-access/referential
 import { localIsoDate } from '../../../sales/data-access/sales-mapping';
 import { ReportGranularity, ReportQuery, ReportRDto } from '../../data-access/report-models';
 import { ReportService } from '../../data-access/report-service';
+import { loadedValue } from '../../../../shared/utils/loaded-value';
 
 const QUANTITY = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
 
@@ -92,13 +93,16 @@ export class ReportsPage {
   protected readonly channels = rxResource({
     stream: () => this.referentialService.listSalesChannels(),
   });
+  protected readonly loadedChannels = computed(() => loadedValue(this.channels));
   protected readonly ranges = rxResource({
     stream: () => this.referentialService.listProductRanges(),
   });
+  protected readonly loadedRanges = computed(() => loadedValue(this.ranges));
   protected readonly summary = rxResource({
     params: () => toQuery(this.filter()),
     stream: ({ params }) => this.reportService.get(params),
   });
+  protected readonly loadedSummary = computed(() => loadedValue(this.summary));
   protected readonly dirty = computed(() => {
     const { salesChannelId, rangeId } = this.filter();
     return salesChannelId !== '' || rangeId !== '';

@@ -38,6 +38,7 @@ import { DayService } from '../../data-access/day-service';
 import { TransferListQuery, TransferStatus } from '../../../transfers/data-access/transfer-models';
 import { TransferService } from '../../../transfers/data-access/transfer-service';
 import { TRANSFER_STATUS_TONES } from '../../../transfers/data-access/transfer-tones';
+import { loadedValue } from '../../../../shared/utils/loaded-value';
 
 type QuantityMap = Readonly<Record<string, DispatchQuantities>>;
 
@@ -79,13 +80,14 @@ export class DayOpenPage {
   protected readonly icons = { CircleCheck, RotateCcw, TriangleAlert, Undo2 };
   protected readonly destinations = DISPATCH_DESTINATIONS;
   protected readonly opening = rxResource({ stream: () => this.dayService.opening() });
+  protected readonly loadedOpening = computed(() => loadedValue(this.opening));
   protected readonly quantities = linkedSignal<QuantityMap>(() =>
     Object.fromEntries(
-      (this.opening.value()?.lines ?? []).map((line) => [line.articleId, line.proposed]),
+      (this.loadedOpening()?.lines ?? []).map((line) => [line.articleId, line.proposed]),
     ),
   );
   protected readonly vouchers = linkedSignal<readonly DispatchVoucherRDto[] | null>(
-    () => this.opening.value()?.vouchers ?? null,
+    () => this.loadedOpening()?.vouchers ?? null,
   );
   /** L'historique des transferts est réservé à `transfers.read` : sans ce droit, ni statut ni lien. */
   protected readonly canReadTransfers = inject(AuthStore).hasPermission('transfers.read');
@@ -98,10 +100,11 @@ export class DayOpenPage {
         : undefined,
     stream: ({ params }) => this.transferService.list(params),
   });
+  private readonly loadedMorningTransfers = computed(() => loadedValue(this.morningTransfers));
   protected readonly statusByNumber = computed(
     () =>
       new Map<string, TransferStatus>(
-        (this.morningTransfers.value()?.items ?? []).map((item) => [item.number, item.status]),
+        (this.loadedMorningTransfers()?.items ?? []).map((item) => [item.number, item.status]),
       ),
   );
   protected readonly submitting = signal(false);
@@ -110,7 +113,7 @@ export class DayOpenPage {
   protected readonly errorMessage = signal<string | null>(null);
 
   protected readonly rows = computed(() =>
-    (this.opening.value()?.lines ?? []).map((line) => {
+    (this.loadedOpening()?.lines ?? []).map((line) => {
       const quantities = this.quantities()[line.articleId] ?? line.proposed;
       const remaining = line.warehouse - sumQuantities(quantities);
       const level = remaining < 0 ? 'error' : remaining <= line.threshold / 4 ? 'low' : 'ok';
@@ -134,7 +137,7 @@ export class DayOpenPage {
       {
         labelKey: 'day.open.step.carryOver',
         captionKey: 'day.open.step.carryOverHint',
-        params: { day: this.weekday(this.opening.value()?.previousDay) },
+        params: { day: this.weekday(this.loadedOpening()?.previousDay) },
         state: 'done',
       },
       {
@@ -150,11 +153,11 @@ export class DayOpenPage {
     ];
   });
   protected readonly subtitle = computed(() => {
-    const date = this.opening.value()?.date;
+    const date = this.loadedOpening()?.date;
     const label = date ? this.format(date, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
     return label.charAt(0).toUpperCase() + label.slice(1);
   });
-  protected readonly weekdayName = computed(() => this.weekday(this.opening.value()?.date));
+  protected readonly weekdayName = computed(() => this.weekday(this.loadedOpening()?.date));
 
   protected setQuantity(articleId: string, destination: DispatchDestination, raw: string): void {
     const value = Math.max(0, Math.floor(Number(raw) || 0));
@@ -166,12 +169,12 @@ export class DayOpenPage {
 
   /** « Reprendre hier » : les quantités envoyées le dernier jour ouvré remplacent la saisie (JR-02). */
   protected useYesterday(): void {
-    const lines = this.opening.value()?.lines ?? [];
+    const lines = this.loadedOpening()?.lines ?? [];
     this.quantities.set(Object.fromEntries(lines.map((line) => [line.articleId, line.yesterday])));
   }
 
   protected reset(): void {
-    const lines = this.opening.value()?.lines ?? [];
+    const lines = this.loadedOpening()?.lines ?? [];
     this.quantities.set(Object.fromEntries(lines.map((line) => [line.articleId, NO_QUANTITIES])));
   }
 
@@ -188,7 +191,7 @@ export class DayOpenPage {
 
   protected validate(): void {
     const conflict = this.conflicts()[0];
-    const opening = this.opening.value();
+    const opening = this.loadedOpening();
     if (conflict || !opening) {
       this.focusRow(conflict?.line.articleId ?? '');
       return;

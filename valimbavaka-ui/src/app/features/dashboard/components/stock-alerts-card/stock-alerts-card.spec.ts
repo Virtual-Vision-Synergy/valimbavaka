@@ -89,7 +89,7 @@ describe('StockAlertsCard', () => {
       cell.textContent?.replace(/\s+/g, ' ').trim(),
     );
     expect(cells[0]).toContain('ART-0031');
-    expect(cells[1]).toBe('12.5 / 40');
+    expect(cells[1]).toBe('12,5 / 40');
     expect(cells[2]).toBe('30 Pièce');
     expect(cells[3]).toBe('Stock faible');
   });

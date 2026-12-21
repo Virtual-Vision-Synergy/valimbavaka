@@ -2,9 +2,8 @@
   <vvs-page-header
     [heading]="'sales.title' | translate"
     [subtitle]="
-      sales.value() ? ('sales.subtitle' | translate: { count: sales.value()?.totalCount }) : ''
+      loadedSales() ? ('sales.subtitle' | translate: { count: loadedSales()?.totalCount }) : ''
     "
-    [codes]="['VTE-07', 'VTE-09']"
   >
     @if (canSeeChannels) {
       <a class="btn btn-secondary" routerLink="/sales/channels">
@@ -51,7 +50,7 @@
 
   @if (sales.error()) {
     <div class="card"><vvs-list-state kind="error" (retry)="sales.reload()" /></div>
-  } @else if (sales.value(); as result) {
+  } @else if (loadedSales(); as result) {
     <div class="grid sales-grid" [class.with-side]="selectedSale()">
       <section class="card flush" [attr.aria-label]="'sales.listLabel' | translate">
         <div class="table-wrap">

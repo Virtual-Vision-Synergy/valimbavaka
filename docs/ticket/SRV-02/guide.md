@@ -133,3 +133,7 @@ inject(ServiceRecordService).create({ salonServiceId, customerName: 'Hanta', pro
 - Conflit attendu avec la PR de SHO-01 (`feature/SHO-01-enregistrement-sortie-shooting`) sur `service-models.ts`, `service-service.ts` et `services-page.*` : les deux PR modifient la page « Salon & shooting ». À résoudre au second merge (garder les deux branchements).
 - La page `/services` reste dans `demo-pages.a11y.spec.ts` : les appels API y reçoivent une page vide (`answerApiCalls`, même aide que dans les PR de SHO-01 et PRD-01), donc le formulaire réel est contrôlé sans service ni produit ; un formulaire rempli se vérifie en recette.
 - PR empilée sur SRV-01 (lui-même sur COM-01) : à merger après la PR de `feature/SRV-01-catalogue-services-salon`.
+
+## Mise à jour du 22/12/2026 (avant la mise en production)
+
+- Un double appui n’enregistre qu’une prestation, et la saisie reste affichée tant que le serveur n’a pas répondu.

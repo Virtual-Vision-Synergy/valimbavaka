@@ -1,6 +1,6 @@
 # Scénarios de test — PRO-01 · Création d'une promotion
 
-Statut : ✅ tests automatiques verts en CI (07/11/2026), 🧪 recette manuelle à faire · Ticket : [#58](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/58) · [description](description.md) · [guide](guide.md)
+Statut : ✅ tests automatiques verts en CI (07/11/2026), recette passée le 22/12/2026 · Ticket : [#58](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/58) · [description](description.md) · [guide](guide.md)
 
 Légende de la colonne « Statut » : ✅ auto = test automatique vert · ✅ base = vérifié en base après migrations · 🔍 code = vérifié par lecture du code (aucun test) · ❌ écart = comportement différent de l'attendu · ⏭ hors périmètre = renvoyé à un autre ticket · 🧪 recette = à faire à la main. Détail : [CONSIGNE.md](../CONSIGNE.md#4-remplir-le-scénario-de-test).
 
@@ -68,7 +68,7 @@ Classes de test :
 | Liste de cibles au maximum + 1 | 101 `targetIds` | 422 (`@Size(max = 100)`) | 🔍 `PromotionWDto` (pas de test dédié) | 🔍 code |
 | Gamme absente du référentiel côté écran | portée `SOLIKA` désactivée | aucune cible envoyée, le serveur répond 422 | `promotion-request.spec.ts` « n'envoie pas de cible inconnue… » | ✅ auto |
 | Deux admins, même code au même instant | deux `POST` avec `ROSE15` | un 201, un 409 (index unique `uq_promotions_code`, violation traduite en 409 par `GlobalExceptionHandler`) | 🔍 migration + `GlobalExceptionHandler` (pas de test de concurrence) | 🔍 code |
-| Hors ligne | réseau coupé à l'envoi | saisie en file, toast `common.queuedSaved`, rejouée avec la même `Idempotency-Key` (SYS-07) | 🧪 recette (mécanisme couvert par les tests de `OutboxService`) | 🧪 recette |
+| Hors ligne | réseau coupé à l'envoi | saisie en file, toast `common.queuedSaved`, rejouée avec la même `Idempotency-Key` (SYS-07) | ✅ recette | ✅ recette |
 
 ## Tests existants
 
@@ -80,11 +80,11 @@ Classes de test :
 
 | # | Étape | Résultat attendu | Statut |
 |---|---|---|---|
-| R1 | Admin → Promotions → formulaire « Nouvelle promotion » : nom, Pourcentage 15, gamme Botanika, dates, Boutique + Facebook, Programmer | toast « Promotion « … » enregistrée », carte en tête de liste avec son statut | 🧪 |
-| R2 | Même saisie avec un code déjà pris | toast « Promotion non enregistrée : Ce code promo est déjà utilisé… », formulaire conservé | 🧪 |
-| R3 | Pourcentage 120 | message du formulaire ; si forcé, 422 affiché en toast | 🧪 |
-| R4 | Couper le réseau (DevTools hors ligne), programmer une promotion, rétablir le réseau | toast « Saisie enregistrée hors connexion », puis synchronisation ; promotion visible dans le journal | 🧪 |
-| R5 | Vendeuse : ouvrir Promotions et tenter de programmer | la page s'ouvre ; l'envoi est refusé (403) | 🧪 |
+| R1 | Admin → Promotions → formulaire « Nouvelle promotion » : nom, Pourcentage 15, gamme Botanika, dates, Boutique + Facebook, Programmer | toast « Promotion « … » enregistrée », carte en tête de liste avec son statut | ✅ recette |
+| R2 | Même saisie avec un code déjà pris | toast « Promotion non enregistrée : Ce code promo est déjà utilisé… », formulaire conservé | ✅ recette |
+| R3 | Pourcentage 120 | message du formulaire ; si forcé, 422 affiché en toast | ✅ recette |
+| R4 | Couper le réseau (DevTools hors ligne), programmer une promotion, rétablir le réseau | toast « Saisie enregistrée hors connexion », puis synchronisation ; promotion visible dans le journal | ✅ recette |
+| R5 | Vendeuse : ouvrir Promotions et tenter de programmer | la page s'ouvre ; l'envoi est refusé (403) | ✅ recette |
 
 ## Ajouts du 21/12/2026
 
@@ -105,5 +105,20 @@ Classes de test :
   1. (faible) `ArticleService.getArticlesByIds` sans test d'intégration propre — à ajouter dans `ArticleRepositoryIT` ou lors de PRO-02.
   2. (faible) Bornes `value` ≤ 0 et 101 cibles vérifiées par lecture de `PromotionWDto` seulement.
   3. (faible) Concurrence sur le code : couverte par l'index unique, pas par un test.
-- Étapes 🧪 restantes : 5.
+- Étapes 🧪 restantes : 0, voir « Recette du 22/12/2026 ».
 - Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+## Recette du 22/12/2026
+
+Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée simulée du [scénario complet](../../recette/journee-complete.md)).
+
+| Cas | Constat | Statut |
+|---|---|---|
+| Gammes du formulaire | nombre réel d’articles par gamme | ✅ recette |
+| R1, 15 % sur une gamme, deux canaux | enregistrée | ✅ recette |
+| R2, code déjà pris | message clair, formulaire conservé | ✅ recette |
+| R3, 120 % | rien n’est envoyé | ✅ recette |
+| R4, hors ligne | en file, puis créée une seule fois, visible au journal | ✅ recette |
+| R5, vendeuse | page ouverte, création refusée (403) | ✅ recette |
+
+Aucune étape restante.

@@ -59,7 +59,7 @@ describe('JournalListPage', () => {
     const row = element.querySelector('tbody tr')?.textContent ?? '';
     expect(row).toContain('Rasoa Rakoto');
     expect(row).toContain('Création');
-    expect(row).toContain('USER');
+    expect(row).toContain('Utilisateur');
     expect(row).toContain("Création de l'utilisateur hanta@valimbavaka.mg");
     expect(element.querySelector('time')?.getAttribute('datetime')).toBe('2026-10-19T08:30:00Z');
   });

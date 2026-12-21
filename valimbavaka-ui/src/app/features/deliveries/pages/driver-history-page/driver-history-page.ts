@@ -17,6 +17,7 @@ import { isUndoable } from '../../data-access/delivery-mapping';
 import { DeliveryRDto } from '../../data-access/delivery-models';
 import { DeliveryService } from '../../data-access/delivery-service';
 import { DELIVERY_STATUS_TONES } from '../../data-access/delivery-tones';
+import { loadedValue } from '../../../../shared/utils/loaded-value';
 
 /** Le délai d'annulation (5 min) est relu toutes les 30 s pour retirer le bouton « Annuler » à temps. */
 const CLOCK_REFRESH_MS = 30_000;
@@ -36,10 +37,11 @@ export class DriverHistoryPage {
   private readonly deliveryService = inject(DeliveryService);
   private readonly toast = inject(ToastService);
   protected readonly round = rxResource({ stream: () => this.deliveryService.myRound() });
+  protected readonly loadedRound = computed(() => loadedValue(this.round));
   private readonly now = signal(Date.now());
   protected readonly tones = DELIVERY_STATUS_TONES;
   protected readonly done = computed(() =>
-    (this.round.value()?.stops ?? [])
+    (this.loadedRound()?.stops ?? [])
       .filter((stop) => stop.status === 'DELIVERED' || stop.status === 'FAILED')
       .sort((a, b) => b.time.localeCompare(a.time)),
   );
