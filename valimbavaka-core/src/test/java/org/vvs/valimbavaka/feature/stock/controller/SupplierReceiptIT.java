@@ -65,14 +65,14 @@ class SupplierReceiptIT extends StockApiTestSupport {
         var token = adminToken();
         var articleId = createArticle(uniqueName());
         var body = """
-                {"supplierId":"%s","locationId":"%s","lines":[{"articleId":"%s","quantity":2.5,"unitCost":0}]}
+                {"supplierId":"%s","locationId":"%s","lines":[{"articleId":"%s","quantity":3,"unitCost":0}]}
                 """.formatted(createSupplier(token), location("STORE"), articleId);
 
         // Act
         mockMvc.perform(receive(body, token)).andExpect(status().isCreated());
 
         // Assert
-        assertThat(balance(articleId, "STORE")).isEqualByComparingTo("2.5");
+        assertThat(balance(articleId, "STORE")).isEqualByComparingTo("3");
         assertThat(balance(articleId, "WAREHOUSE")).isEqualByComparingTo("0");
     }
 

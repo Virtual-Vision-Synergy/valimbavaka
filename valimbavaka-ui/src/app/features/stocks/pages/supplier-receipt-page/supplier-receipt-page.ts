@@ -205,10 +205,22 @@ export class SupplierReceiptPage {
   }
 
   private newLine(articleId = '', quantity = '', unitCost = ''): ReceiptLineForm {
-    return this.fb.group({
-      articleId: [articleId, Validators.required],
-      quantity: [quantity, [Validators.required, numberValidator(QUANTITY_PATTERN, true)]],
-      unitCost: [unitCost, [Validators.required, numberValidator(COST_PATTERN, false)]],
-    });
+    return this.fb.group(
+      {
+        articleId: [articleId, Validators.required],
+        quantity: [quantity, [Validators.required, numberValidator(QUANTITY_PATTERN, true)]],
+        unitCost: [unitCost, [Validators.required, numberValidator(COST_PATTERN, false)]],
+      },
+      { validators: (line) => this.checkWholeQuantity(line) },
+    );
+  }
+
+  /** Un article compté à la pièce se reçoit en quantité entière (même règle que le serveur). */
+  private checkWholeQuantity(line: AbstractControl): ValidationErrors | null {
+    const { articleId, quantity } = line.value as { articleId: string; quantity: string };
+    const unit = this.articles().find((article) => article.articleId === articleId)?.unit;
+    return unit === 'PIECE' && !Number.isInteger(toNumber(quantity))
+      ? { wholeQuantity: true }
+      : null;
   }
 }

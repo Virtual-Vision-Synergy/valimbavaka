@@ -111,6 +111,21 @@ class SupplierReceiptPolicyTest {
                 .hasMessage("Un article ne peut figurer qu'une fois dans une réception.");
     }
 
+    @Test
+    void check_halfAPiece_throwsBusinessExceptionNamingTheArticle() {
+        // Arrange
+        givenSupplier(true);
+        when(referentialService.requireActiveStockLocationId("WAREHOUSE")).thenReturn(WAREHOUSE_ID);
+        when(articleService.getArticleById(ARTICLE_ID)).thenReturn(StockTestData.article(ARTICLE_ID, "ART-0031"));
+        var half = new SupplierReceiptLineWDto(ARTICLE_ID, new BigDecimal("12.5"), new BigDecimal("3000"));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.check(request(null, null, half)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("ART-0031 · Savon noir 100 g")
+                .hasMessageContaining("nombre entier");
+    }
+
     private void givenSupplier(boolean active) {
         var now = Instant.parse("2026-11-08T08:00:00Z");
         var supplier = new SupplierRDto(

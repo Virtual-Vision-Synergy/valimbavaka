@@ -739,6 +739,7 @@
       "articleRequired": "Mifidiana entana iray.",
       "quantity": "Isa",
       "quantityInvalid": "Isa mihoatra ny aotra, desimaly 3 farafahabetsany.",
+      "quantityWhole": "Tsy maintsy isa feno : isaina isaky ny iray ity entana ity.",
       "unitCost": "Vidiny isaky ny iray (Ar)",
       "unitCostInvalid": "Vidiny tsy latsaky ny aotra, desimaly 2 farafahabetsany.",
       "removeLine": "Esory ny andalana {{index}}",

@@ -739,6 +739,7 @@
       "articleRequired": "Choisissez un article.",
       "quantity": "Quantité",
       "quantityInvalid": "Quantité supérieure à zéro, 3 décimales au maximum.",
+      "quantityWhole": "Quantité entière obligatoire : cet article se compte à la pièce.",
       "unitCost": "Coût unitaire (Ar)",
       "unitCostInvalid": "Coût positif ou nul, 2 décimales au maximum.",
       "removeLine": "Retirer la ligne {{index}}",
