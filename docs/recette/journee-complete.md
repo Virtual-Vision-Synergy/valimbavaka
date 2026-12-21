@@ -62,6 +62,10 @@ Après chaque étape, le stock affiché de chaque article dans chaque lieu est c
 - Jour 1 : 60 contrôles sur 60. Jour 2 : 11 sur 11, avec un vrai passage de minuit (heure de Madagascar).
 - Les actions de ces deux jours passent par l'API ; les mêmes gestes à l'écran sont dans les scénarios des tickets
   (section « Recette du 22/12/2026 »).
+- Second passage après la mise à jour des dépendances ([#253](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/253)), sur `develop` :
+  jour 1 rejoué (60 sur 60), puis une journée tirée au hasard : ventes, retours, transferts, livraisons et ventes
+  simultanées, comparés à un calcul indépendant (24 contrôles sur 24 : stock, livre des ventes, canaux, rapports).
+  Le jour 2 n'a pas été rejoué sur cette version (il faut un vrai passage de minuit).
 
 ## Limites connues
 
