@@ -10,7 +10,8 @@ export interface ReportQuery {
   readonly rangeId?: string;
 }
 
-/** Indicateurs de ventes d'une période (RPT-01) : CA, ventes validées et panier moyen. */
+/** Indicateurs de ventes d'une période (RPT-01) : CA net (négatif si les avoirs dépassent les ventes),
+ * nombre de ventes et panier moyen. */
 export interface ReportSalesRDto {
   readonly revenue: number;
   readonly salesCount: number;
@@ -19,7 +20,7 @@ export interface ReportSalesRDto {
 
 /**
  * Variation en % (une décimale, négative en cas de baisse) de chaque indicateur par rapport à la période précédente
- * (RPT-02). `null` quand la valeur précédente vaut 0 : pas de pourcentage.
+ * (RPT-02). `null` quand la valeur précédente vaut 0 ou est négative : pas de pourcentage.
  */
 export interface ReportVariationRDto {
   readonly revenue: number | null;
@@ -37,7 +38,7 @@ export interface ReportComparisonRDto {
 
 /**
  * Un point de la courbe du CA (RPT-03) : un jour (période d'un jour ou d'un mois) ou le premier jour d'un mois
- * (période d'une année), et son chiffre d'affaires (0 sans vente : la série n'a pas de trou).
+ * (période d'une année), et son chiffre d'affaires (0 sans vente, négatif si les avoirs l'emportent).
  */
 export interface ReportTrendPointRDto {
   readonly date: string;
@@ -45,21 +46,22 @@ export interface ReportTrendPointRDto {
 }
 
 /**
- * CA d'une gamme sur la période (RPT-04) : somme des totaux de ligne de ses articles (avant la remise globale de la
- * vente) et sa part du CA de toutes les gammes, en % à une décimale.
+ * CA net d'une gamme sur la période (RPT-04) et sa part du CA de toutes les gammes, en % à une décimale (0 si le CA est
+ * négatif). `rangeId` et `code` sont nuls pour « Sans gamme », les articles qui n'ont pas de gamme.
  */
 export interface ReportRangeRDto {
-  readonly rangeId: string;
+  readonly rangeId: string | null;
   /** Code de la gamme (`BOTANIKA`…) : il donne la couleur (`data-range`). */
-  readonly code: string;
+  readonly code: string | null;
   readonly label: string;
   readonly revenue: number;
   readonly share: number;
 }
 
 /**
- * Répartition du CA par gamme (RPT-04) : les gammes qui ont vendu, la plus forte d'abord, et la somme de leurs CA.
- * Les parts totalisent exactement 100,0 ; `items` est vide quand rien n'a été vendu. Le filtre gamme est ignoré.
+ * Répartition du CA par gamme (RPT-04) : les gammes qui ont vendu, la plus forte d'abord, et la somme de leurs CA,
+ * égale au CA de la synthèse. Les parts totalisent exactement 100,0 ; `items` est vide quand rien n'a été vendu. Le
+ * filtre gamme est ignoré.
  */
 export interface ReportRangesRDto {
   readonly revenue: number;
@@ -67,9 +69,9 @@ export interface ReportRangesRDto {
 }
 
 /**
- * Une ligne du classement des articles (RPT-05) : quantité vendue, CA (somme des totaux de ligne, avant la remise
- * globale de la vente), marge brute (CA moins coût d'achat ; `null` si le coût d'une ligne était inconnu à la vente)
- * et part du CA de toutes les lignes de la période, en % à une décimale.
+ * Une ligne du classement des articles (RPT-05) : quantité vendue, CA net, marge brute (CA moins coût d'achat ;
+ * `null` si le coût d'une ligne était inconnu à la vente) et part du CA des articles vendus sur la période, en % à
+ * une décimale.
  */
 export interface ReportRankedArticleRDto {
   readonly articleId: string;
@@ -83,8 +85,8 @@ export interface ReportRankedArticleRDto {
 
 /**
  * Classement des articles les plus vendus (RPT-05) : au plus `size` articles, le plus fort CA d'abord (égalité :
- * nom puis code). `revenue` est le CA de toutes les lignes de la période et des filtres, base des parts (pas la
- * somme des lignes listées) ; `items` est vide quand rien n'a été vendu. Les trois filtres s'appliquent.
+ * nom puis code). `revenue` est le CA net de la période et des filtres (pas la somme des
+ * lignes listées) ; `items` est vide quand rien n'a été vendu. Les trois filtres s'appliquent.
  */
 export interface ReportRankingRDto {
   readonly size: number;

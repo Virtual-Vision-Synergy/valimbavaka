@@ -63,20 +63,28 @@
   min-width: 0;
 }
 .pair {
-  display: flex;
+  position: relative;
   flex: 1;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 2px;
 }
 .bar {
+  position: absolute;
+  right: 0;
+  left: 0;
   width: 14px;
   max-width: 80%;
+  margin-inline: auto;
   border-radius: 3px 3px 0 0;
   transition: height 300ms ease;
 }
 .bar.current {
   background: var(--primary);
+}
+.bar.negative {
+  border-radius: 0 0 3px 3px;
+  background: var(--danger);
+}
+.gridline.zero {
+  border-top-style: solid;
 }
 .today .bar.current {
   outline: 2px solid var(--primary-strong, var(--primary));

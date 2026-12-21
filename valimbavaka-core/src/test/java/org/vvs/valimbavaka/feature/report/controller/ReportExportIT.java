@@ -210,7 +210,7 @@ class ReportExportIT extends StockApiTestSupport {
         assertThat(pdfText(bytes))
                 .contains("Rapport mensuel", "Gamme : Gamme RPT-06", "Canal de vente : Tous les canaux")
                 .contains("Chiffre d'affaires : 25 500,00 Ar", "Nombre de ventes : 1", "Panier moyen : 25 500,00 Ar")
-                .contains("Évolution", "Gamme", "Classement", "A-savon")
+                .contains("CA par jour", "CA par gamme", "Meilleures", "A-savon")
                 .contains("16 138,50", "100,0");
     }
 

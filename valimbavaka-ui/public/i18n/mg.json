@@ -549,7 +549,7 @@
     },
     "dashboard": {
       "title": "Varotra isaky ny fantsona",
-      "subtitle": "Vola azo, isan'ny varotra ary anjara amin'ny totaly isaky ny fantsona (varotra nekena).",
+      "subtitle": "Vola miditra, isan'ny varotra ary anjaran'ny fantsona tsirairay ; esorina amin'ny andro niverenana ny vola naverina.",
       "back": "Varotra androany",
       "link": "Varotra isaky ny fantsona",
       "from": "Manomboka",
@@ -1303,7 +1303,7 @@
     "chooseOperator": "Mifidiana tompon'andraikitra…",
     "materials": "Akora laniana",
     "addMaterial": "Hanampy akora",
-    "noMaterials": "Mifidiana vokatra : hiseho eto ny akora ao amin'ny fomba famokarana.",
+    "noMaterials": "Mbola tsy misy akora : ampio ireo laniana amin'ity andiany ity.",
     "removeMaterial": "Esory {{name}}",
     "col": {
       "material": "Akora",
@@ -1324,7 +1324,6 @@
     "saveDraft": "Tehirizo ho drafitra",
     "validate": "Hamarino ny andiany",
     "recent": "Andiany vao haingana",
-    "all": "Rehetra →",
     "status": {
       "DRAFT": "Drafitra",
       "CURING": "Eo am-panaovana",
@@ -1883,7 +1882,7 @@
   },
   "reports": {
     "title": "Tatitra",
-    "subtitle": "Vola miditra, varotra ary fanaterana, ampitahaina amin'ny vanim-potoana teo aloha.",
+    "subtitle": "Vola miditra, varotra ary salan'ny harona, ampitahaina amin'ny vanim-potoana teo aloha.",
     "exportXlsx": "Alefaso XLSX",
     "filters": "Sivana ny tatitra",
     "periodLabel": "Vanim-potoana",
@@ -1922,8 +1921,7 @@
       "total": "fitambarany",
       "emptyTitle": "Tsy mbola nisy varotra tamin'ity vanim-potoana ity",
       "emptyMessage": "Tsy misy varotra voamarina amin'ity vanim-potoana sy fantsona ity.",
-      "rangeIgnored": "Tsy mihatra eto ny sivana karazana : aseho ny karazana rehetra.",
-      "gap": "Elanelana amin'ny fitambaran'ny famintinana : {{amount}} (fihenam-bidy ho an'ny varotra iray manontolo, tsy zaraina isaky ny karazana)."
+      "rangeIgnored": "Tsy mihatra eto ny sivana karazana : aseho ny karazana rehetra."
     },
     "top": {
       "title": "Vokatra be varotra indrindra",

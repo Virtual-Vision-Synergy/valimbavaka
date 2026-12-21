@@ -549,7 +549,7 @@
     },
     "dashboard": {
       "title": "Ventes par canal",
-      "subtitle": "Chiffre d'affaires, nombre de ventes et part du total de chaque canal (ventes validées).",
+      "subtitle": "Chiffre d'affaires net, nombre de ventes et part de chaque canal ; un avoir est retiré au jour du retour.",
       "back": "Ventes du jour",
       "link": "Ventes par canal",
       "from": "Du",
@@ -1303,7 +1303,7 @@
     "chooseOperator": "Choisir un responsable…",
     "materials": "Matières consommées",
     "addMaterial": "Ajouter une matière",
-    "noMaterials": "Choisissez un produit : les matières de sa recette s'affichent ici.",
+    "noMaterials": "Aucune matière pour l'instant : ajoutez celles que ce lot consomme.",
     "removeMaterial": "Retirer {{name}}",
     "col": {
       "material": "Matière",
@@ -1324,7 +1324,6 @@
     "saveDraft": "Enregistrer en brouillon",
     "validate": "Valider le lot",
     "recent": "Lots récents",
-    "all": "Tous →",
     "status": {
       "DRAFT": "Planifié",
       "CURING": "En cours",
@@ -1883,7 +1882,7 @@
   },
   "reports": {
     "title": "Rapports",
-    "subtitle": "Chiffre d'affaires, ventes et livraisons comparés à la période précédente.",
+    "subtitle": "Chiffre d'affaires, ventes et panier moyen comparés à la période précédente.",
     "exportXlsx": "Exporter XLSX",
     "filters": "Filtres du rapport",
     "periodLabel": "Période",
@@ -1922,8 +1921,7 @@
       "total": "total",
       "emptyTitle": "Aucune vente sur la période",
       "emptyMessage": "Aucune vente validée ne porte sur cette période et ce canal.",
-      "rangeIgnored": "Le filtre gamme ne s'applique pas ici : toutes les gammes sont affichées.",
-      "gap": "Écart avec le CA de la synthèse : {{amount}} (remises appliquées à l'ensemble d'une vente, non réparties par gamme)."
+      "rangeIgnored": "Le filtre gamme ne s'applique pas ici : toutes les gammes sont affichées."
     },
     "top": {
       "title": "Produits les plus vendus",

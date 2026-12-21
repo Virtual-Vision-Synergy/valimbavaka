@@ -38,7 +38,7 @@
   left: 0;
   border-top: 1px dashed var(--border-subtle);
 }
-.gridline:last-child {
+.gridline.zero {
   border-top: 1px solid var(--border-control);
   opacity: 0.4;
 }
@@ -63,6 +63,13 @@
   background: linear-gradient(180deg, var(--secondary) 0%, var(--secondary-strong) 100%);
   transform-origin: bottom;
   animation: grow 600ms var(--ease-standard) both;
+}
+.bar.negative,
+.highlight .bar.negative {
+  border-radius: 2px 2px var(--radius-md) var(--radius-md);
+  background: var(--danger);
+  box-shadow: none;
+  transform-origin: top;
 }
 .highlight .bar {
   background: linear-gradient(180deg, var(--primary-light) 0%, var(--primary) 100%);

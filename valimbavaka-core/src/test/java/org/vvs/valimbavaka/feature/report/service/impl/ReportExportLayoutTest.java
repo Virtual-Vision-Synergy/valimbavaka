@@ -91,6 +91,7 @@ class ReportExportLayoutTest {
         assertThat(lines)
                 .contains("Chiffre d'affaires : 12 500,50 Ar (précédent : 10 000,00 Ar, +25,0 %)")
                 .contains("Nombre de ventes : 5 (précédent : 4, n/d)")
+                .doesNotContain("Rapport : Rapport mensuel")
                 .contains("Panier moyen : 2 500,10 Ar (précédent : 2 500,00 Ar, -1,5 %)");
     }
 
@@ -102,7 +103,7 @@ class ReportExportLayoutTest {
         // Assert
         assertThat(rows)
                 .extracting(ReportPdfRowRDto::section)
-                .containsExactly("Évolution", "Évolution", "Gamme", "Classement");
+                .containsExactly("CA par jour", "CA par jour", "CA par gamme", "Meilleures ventes");
         assertThat(rows.get(0).label()).isEqualTo("01/11/2026");
         assertThat(rows.get(2).label()).isEqualTo("Soins (SOINS)");
         assertThat(rows.get(2).share()).isEqualByComparingTo("100.0");
@@ -118,6 +119,7 @@ class ReportExportLayoutTest {
 
         // Assert
         assertThat(rows.get(0).label()).isEqualTo("11/2026");
+        assertThat(rows.get(0).section()).isEqualTo("CA par mois");
     }
 
     @Test

@@ -5,18 +5,27 @@
   <div class="scroll">
     <div class="plot" aria-hidden="true" [style.min-width.px]="bars().length * 28 + 56">
       <div class="axis">
-        @for (tick of ticks(); track tick.ratio) {
-          <span class="tick" [style.bottom.%]="tick.ratio">{{ tick.label }}</span>
+        @for (tick of ticks(); track tick.value) {
+          <span class="tick" [style.bottom.%]="tick.bottom">{{ tick.label }}</span>
         }
       </div>
       <div class="area">
-        @for (tick of ticks(); track tick.ratio) {
-          <span class="gridline" [style.bottom.%]="tick.ratio"></span>
+        @for (tick of ticks(); track tick.value) {
+          <span
+            class="gridline"
+            [class.zero]="tick.value === 0"
+            [style.bottom.%]="tick.bottom"
+          ></span>
         }
         @for (bar of bars(); track bar.key) {
           <div class="column" [class.today]="bar.today">
             <div class="pair">
-              <span class="bar current" [style.height.%]="percent(bar.revenue)"></span>
+              <span
+                class="bar current"
+                [class.negative]="bar.revenue < 0"
+                [style.height.%]="height(bar.revenue)"
+                [style.bottom.%]="bottom(bar.revenue)"
+              ></span>
             </div>
             <span class="label">{{ bar.short }}</span>
           </div>

@@ -85,12 +85,19 @@
     </h2>
     @if (summary.value(); as data) {
       <p class="muted">
-        {{ 'reports.summary.period' | translate: { from: data.from, to: data.to } }}
+        {{
+          'reports.summary.period'
+            | translate: { from: (data.from | date: dateFormat), to: (data.to | date: dateFormat) }
+        }}
       </p>
       <p class="muted">
         {{
           'reports.summary.previousPeriod'
-            | translate: { from: data.comparison.from, to: data.comparison.to }
+            | translate
+              : {
+                  from: (data.comparison.from | date: dateFormat),
+                  to: (data.comparison.to | date: dateFormat),
+                }
         }}
       </p>
       <ul class="kpis" [attr.aria-label]="'reports.summary.title' | translate">
@@ -163,7 +170,7 @@
         <span class="code-chip" aria-hidden="true">RPT-04</span>
       </h2>
       @if (summary.value(); as data) {
-        @if (data.ranges.items.length > 0 && data.ranges.revenue > 0) {
+        @if (hasRanges(data)) {
           <vvs-range-donut [ranges]="data.ranges" />
         } @else {
           <vvs-list-state
@@ -174,8 +181,6 @@
         }
         @if (data.rangeId) {
           <p class="note">{{ 'reports.ranges.rangeIgnored' | translate }}</p>
-        } @else if (rangesGap(data); as gap) {
-          <p class="note">{{ 'reports.ranges.gap' | translate: { amount: (gap | ariary) } }}</p>
         }
       } @else if (summary.error()) {
         <vvs-list-state kind="error" (retry)="summary.reload()" />

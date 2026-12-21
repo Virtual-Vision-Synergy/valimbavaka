@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -59,6 +60,7 @@ const initialFilter = (): ReportFilter => ({
 @Component({
   selector: 'vvs-reports-page',
   imports: [
+    DatePipe,
     TranslatePipe,
     AriaryPipe,
     Icon,
@@ -74,6 +76,8 @@ const initialFilter = (): ReportFilter => ({
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReportsPage {
+  /** Dates du rapport au format français, `01/12/2026`. */
+  protected readonly dateFormat = 'dd/MM/yyyy';
   private readonly reportService = inject(ReportService);
   private readonly referentialService = inject(ReferentialService);
   private readonly destroyRef = inject(DestroyRef);
@@ -144,13 +148,9 @@ export class ReportsPage {
     return { tone: variation > 0 ? 'success' : 'danger', label: `${sign}${magnitude} %` };
   }
 
-  /**
-   * Écart entre le CA de la synthèse et celui des gammes (remises appliquées à toute la vente, non réparties par
-   * gamme) ; 0 quand il n'y en a pas, ou quand un filtre gamme restreint la synthèse.
-   */
-  protected rangesGap(report: ReportRDto): number {
-    const gap = report.sales.revenue - report.ranges.revenue;
-    return report.rangeId === null && Math.abs(gap) >= 0.005 ? Math.abs(gap) : 0;
+  /** Au moins une gamme a un montant, même si les avoirs ramènent leur total à 0 ou en dessous. */
+  protected hasRanges(report: ReportRDto): boolean {
+    return report.ranges.items.some((range) => range.revenue !== 0);
   }
 
   /** Quantité vendue : séparateur français, jusqu'à 3 décimales (les articles se vendent aussi au poids). */

@@ -41,9 +41,9 @@ public class ChannelDashboardController {
     @GetMapping
     @Operation(
             summary = "Turnover, number of sales and share of the total turnover of each channel",
-            description =
-                    "Business days from..to inclusive; to = today (Indian/Antananarivo) and from = first day of"
-                            + " that month by default. Credit notes are taken off on their own day; cancelled sales are not counted.")
+            description = "Business days from..to inclusive; to = today (Indian/Antananarivo) and from = first day of"
+                    + " that month by default. Credit notes are taken off on their own day; cancelled sales are not"
+                    + " counted.")
     @ApiResponse(responseCode = "200", description = "Totals of the period and one entry per channel, best first")
     @ApiResponse(responseCode = "422", description = "from after to (VALIDATION_FAILED)")
     @HasPermission("reports.read")
