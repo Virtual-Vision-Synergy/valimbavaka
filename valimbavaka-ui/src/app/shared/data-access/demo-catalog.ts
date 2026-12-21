@@ -1,4 +1,4 @@
-import { STOCK_LOCATIONS, StockLocation } from '../models/stock-location';
+import { StockLocation } from '../models/stock-location';
 import { ProductRange } from '../models/tone';
 
 /** Ancien emplacement de ces types réels, gardé pour les imports existants. */
@@ -7,7 +7,7 @@ export { STOCK_LOCATIONS, type StockLocation } from '../models/stock-location';
 /** Nature d'un article de démonstration ; le vrai type est dans `features/article/data-access`. */
 export type ArticleType = 'FINISHED' | 'RAW_MATERIAL' | 'PACKAGING';
 
-/** Article du catalogue de démonstration, partagé par les écrans en attente de leur API. */
+/** Article du catalogue de démonstration : réservé aux tests et aux aperçus. */
 export interface DemoArticle {
   readonly id: string;
   readonly reference: string;
@@ -138,13 +138,8 @@ function toArticle(row: CatalogRow): DemoArticle {
   };
 }
 
-/** Catalogue de démonstration (références de la maquette) ; remplacé par l'API articles à terme. */
+/** Catalogue de démonstration (références de la maquette). */
 export const DEMO_ARTICLES: readonly DemoArticle[] = ROWS.map(toArticle);
-
-/** Stock total d'un article, tous emplacements confondus. */
-export function totalStock(article: DemoArticle): number {
-  return STOCK_LOCATIONS.reduce((sum, location) => sum + article.stock[location], 0);
-}
 
 /** Recherche d'un article de démonstration par référence (« ART-0031 »). */
 export function demoArticle(reference: string): DemoArticle {
@@ -154,32 +149,3 @@ export function demoArticle(reference: string): DemoArticle {
   }
   return article;
 }
-
-/** Fournisseur de démonstration (FRS-01). */
-export interface DemoSupplier {
-  readonly id: string;
-  readonly code: string;
-  readonly name: string;
-  readonly city: string;
-  readonly leadTimeDays: number;
-}
-
-export const DEMO_SUPPLIERS: readonly DemoSupplier[] = [
-  { id: 'sup-01', code: 'FRS-001', name: 'Huilerie de Sambava', city: 'Sambava', leadTimeDays: 12 },
-  { id: 'sup-02', code: 'FRS-002', name: 'Ravintsara Mada', city: 'Moramanga', leadTimeDays: 7 },
-  {
-    id: 'sup-03',
-    code: 'FRS-003',
-    name: "Verrerie d'Antsirabe",
-    city: 'Antsirabe',
-    leadTimeDays: 10,
-  },
-  { id: 'sup-04', code: 'FRS-004', name: 'Karité Sud', city: 'Toliara', leadTimeDays: 15 },
-  {
-    id: 'sup-05',
-    code: 'FRS-005',
-    name: 'Imprimerie Tana Print',
-    city: 'Antananarivo',
-    leadTimeDays: 4,
-  },
-];
