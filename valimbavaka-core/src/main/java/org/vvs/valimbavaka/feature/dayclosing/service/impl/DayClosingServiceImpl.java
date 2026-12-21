@@ -8,7 +8,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -30,7 +29,6 @@ import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingService;
 import org.vvs.valimbavaka.feature.referential.dto.StockLocationRDto;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.feature.stock.service.StockDayLedgerService;
-import org.vvs.valimbavaka.shared.dto.PageQuery;
 
 /**
  * Reconciles the three points of sale (store, delivery, salon) from the stock movements of the day. The warehouse
@@ -42,14 +40,9 @@ public class DayClosingServiceImpl implements DayClosingService {
 
     static final ZoneId BUSINESS_ZONE = ZoneId.of("Indian/Antananarivo");
 
-    /** Locations reconciled, in display order (codes of the stock location referential, SYS-05). */
-    static final List<String> LOCATION_CODES = List.of("STORE", "DELIVERY", "TRADE_SHOW");
-
     static final String DELIVERY_CODE = "DELIVERY";
 
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
-    private static final PageQuery ALL_LOCATIONS = new PageQuery(1, 100, null, "code", null);
 
     private final BusinessDayService businessDayService;
     private final ReferentialService referentialService;
@@ -80,7 +73,7 @@ public class DayClosingServiceImpl implements DayClosingService {
             var today = LocalDate.now(clock.withZone(BUSINESS_ZONE));
             throw new ConflictException("La journée du %s n'est pas ouverte.".formatted(DATE_FORMAT.format(today)));
         }
-        var locations = reconciledLocations();
+        var locations = ClosingLocations.active(referentialService);
         var tallies = tallies(day.businessDate(), locations);
         var articles = articleService.getArticlesByIds(tallies.articleIds()).stream()
                 .collect(Collectors.toMap(ArticleRDto::id, Function.identity()));
@@ -89,14 +82,6 @@ public class DayClosingServiceImpl implements DayClosingService {
                 .map(location -> block(location, tallies.of(location.id()), articles, counts))
                 .toList();
         return new DayClosingRDto(day.id(), day.businessDate(), day.status(), blocks);
-    }
-
-    /** Active locations among the three reconciled ones, in display order. */
-    private List<StockLocationRDto> reconciledLocations() {
-        var byCode = referentialService.getStockLocations(ALL_LOCATIONS).items().stream()
-                .filter(location -> LOCATION_CODES.contains(location.code()))
-                .collect(Collectors.toMap(StockLocationRDto::code, Function.identity()));
-        return LOCATION_CODES.stream().map(byCode::get).filter(Objects::nonNull).toList();
     }
 
     /** The day runs from midnight to midnight in Madagascar (the same day as the sales, JR-03). */

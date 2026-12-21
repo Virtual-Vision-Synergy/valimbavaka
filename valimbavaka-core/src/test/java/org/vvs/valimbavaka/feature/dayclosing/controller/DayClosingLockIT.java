@@ -47,6 +47,7 @@ class DayClosingLockIT extends StockApiTestSupport {
 
     private static final String CLOSING = "/api/v1/days/closing";
     private static final String COUNTS = "/api/v1/days/closing/counts";
+    private static final String CASH = "/api/v1/days/closing/cash";
     private static final String LOCK = "/api/v1/days/closing/lock";
 
     @Autowired
@@ -81,6 +82,7 @@ class DayClosingLockIT extends StockApiTestSupport {
     void reopenTodayAndRemoveTheCounts() {
         jdbcTemplate.update("update business_days set status = 'OPEN' where status = 'CLOSED'");
         jdbcTemplate.update("delete from day_closing_counts");
+        jdbcTemplate.update("delete from day_closing_cash");
         jdbcTemplate.update("update users set is_active = false where id = ?", seller.getId());
     }
 
@@ -355,6 +357,20 @@ class DayClosingLockIT extends StockApiTestSupport {
             }
         }
         mockMvc.perform(put(COUNTS)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"counts\":[%s]}".formatted(String.join(",", counts))))
+                .andExpect(status().isOk());
+        countCash();
+    }
+
+    /** The other test classes may have sold for cash today: the lock needs an amount for each location (JR-06). */
+    private void countCash() throws Exception {
+        var counts = new ArrayList<String>();
+        for (var code : List.of("STORE", "DELIVERY", "TRADE_SHOW")) {
+            counts.add("{\"locationId\":\"%s\",\"counted\":1000}".formatted(location(code)));
+        }
+        mockMvc.perform(put(CASH)
                         .header(HttpHeaders.AUTHORIZATION, bearer(adminToken()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"counts\":[%s]}".formatted(String.join(",", counts))))

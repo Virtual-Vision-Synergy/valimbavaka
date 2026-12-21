@@ -12,8 +12,10 @@ import {
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { Lock, LockKeyhole } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
+import { Observable, catchError, concat, finalize, map, of, toArray } from 'rxjs';
 import { ApiError, errorMessage } from '../../../../core/http/problem-detail';
 import { SubmitResult } from '../../../../core/offline/outbox-models';
 import { LanguageService } from '../../../../core/i18n/language-service';
@@ -22,11 +24,13 @@ import { Icon } from '../../../../shared/components/icon/icon';
 import { ListState } from '../../../../shared/components/list-state/list-state';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
-import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
+import { HeldTicketStore } from '../../../../shared/data-access/held-ticket-store';
 import {
   ChecklistAction,
   ClosingChecklist,
 } from '../../components/closing-checklist/closing-checklist';
+import { ClosingCashRDto } from '../../data-access/closing-cash-models';
+import { ClosingCashState } from '../../data-access/closing-cash-state';
 import { ClosingState } from '../../data-access/closing-state';
 import {
   DayClosing,
@@ -44,16 +48,27 @@ function statusOf(error: unknown): number | undefined {
   return error instanceof Error && error.cause ? statusOf(error.cause) : undefined;
 }
 
+const AMOUNT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+
+type SavePart = 'stock' | 'cash';
+
+/** Issue de l'enregistrement d'une des deux parties du comptage (stock, caisse). */
+interface SaveOutcome {
+  readonly part: SavePart;
+  readonly status: 'saved' | 'queued' | 'failed';
+  readonly message: string;
+}
+
 /**
- * Clôture de journée (JR-04 à JR-06) : réconciliation par emplacement, motifs d'écart,
- * caisse, puis verrouillage — possible seulement quand tous les points sont verts.
+ * Clôture de journée (JR-04 à JR-06) : réconciliation par emplacement, motifs d'écart, espèces comptées, puis
+ * verrouillage quand le stock et la caisse affichés sont ceux que le serveur a enregistrés.
  */
 @Component({
   selector: 'vvs-day-close-page',
-  imports: [TranslatePipe, AriaryPipe, Icon, PageHeader, ListState, FilterChips, ClosingChecklist],
+  imports: [TranslatePipe, Icon, PageHeader, ListState, FilterChips, ClosingChecklist],
   templateUrl: './day-close-page.html',
   styleUrl: './day-close-page.css',
-  providers: [ClosingState],
+  providers: [ClosingState, ClosingCashState],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DayClosePage {
@@ -61,13 +76,23 @@ export class DayClosePage {
   private readonly toast = inject(ToastService);
   private readonly language = inject(LanguageService);
   private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly lockDialog = viewChild<ElementRef<HTMLDialogElement>>('lockDialog');
 
   protected readonly state = inject(ClosingState);
+  protected readonly cashState = inject(ClosingCashState);
+  /** Tickets mis en attente à la caisse de ce poste : les autres postes gardent les leurs. */
+  protected readonly heldTickets = inject(HeldTicketStore).count;
   protected readonly icons = { Lock, LockKeyhole };
   protected readonly reasons = DISCREPANCY_REASONS;
   protected readonly closing = rxResource({ stream: () => this.dayService.closing() });
+  protected readonly cash = rxResource({ stream: () => this.dayService.cash() });
+  protected readonly checklist = rxResource({ stream: () => this.dayService.checklist() });
+  /** Points du serveur ; `null` tant qu'ils chargent ou si la lecture a échoué (affichés « — »). */
+  protected readonly checklistData = computed(() =>
+    this.checklist.hasValue() ? this.checklist.value() : null,
+  );
   /** Le serveur refuse la réconciliation (409) tant que la journée du jour n'est pas ouverte (JR-01). */
   protected readonly notOpened = computed(() => statusOf(this.closing.error()) === 409);
   /** Réconciliation lue ; `undefined` tant qu'elle charge ou si la lecture a échoué (`value()` lève en erreur). */
@@ -83,7 +108,8 @@ export class DayClosePage {
   /** Journée clôturée (JR-06) : consultation seule. */
   protected readonly locked = computed(() => this.data()?.status === 'CLOSED');
   protected readonly saving = signal(false);
-  protected readonly saveError = signal<string | null>(null);
+  /** Issue de chaque partie quand au moins une a échoué ; vide sinon. */
+  protected readonly saveReport = signal<readonly SaveOutcome[]>([]);
 
   protected readonly locationOptions = computed<readonly ChipOption<DispatchDestination>[]>(() =>
     DISPATCH_DESTINATIONS.map((value) => ({
@@ -101,16 +127,12 @@ export class DayClosePage {
   protected readonly cleanCount = computed(
     () => this.locationRows().filter((row) => row.gap === 0).length,
   );
-  protected readonly cash = computed(() => {
-    const location = this.closing
-      .value()
-      ?.locations.find((item) => item.location === this.location());
-    const counted = this.state.cash()[this.location()] ?? 0;
-    return location ? { ...location.cash, counted, gap: counted - location.cash.expected } : null;
-  });
+  protected readonly cashRow = computed(() =>
+    this.cashState.rows().find((row) => row.location === this.location()),
+  );
   /**
    * Verrouillage possible : chaque écart a son motif et le comptage affiché est celui que le serveur a enregistré
-   * (il le relit). La caisse et la liste de contrôle, encore en démonstration, ne bloquent pas.
+   * (il le relit), stock et caisse. La liste de contrôle avertit sans bloquer.
    */
   protected readonly canLock = computed(
     () =>
@@ -118,16 +140,30 @@ export class DayClosePage {
       !this.locked() &&
       !this.locking() &&
       this.state.missingReasons() === 0 &&
-      this.state.unsaved() === 0,
+      this.state.unsaved() === 0 &&
+      this.cashState.ready(),
   );
-  /** Comptage enregistrable : au moins une ligne, un motif pour chaque écart (le serveur le vérifie aussi). */
+  /** Comptage enregistrable : un motif pour chaque écart et des montants lisibles (le serveur le vérifie aussi). */
   protected readonly canSave = computed(
     () =>
       !this.saving() &&
       !this.locked() &&
-      this.state.rows().length > 0 &&
-      this.state.missingReasons() === 0,
+      (this.state.rows().length > 0 || this.cashState.toRequest() !== null) &&
+      this.state.missingReasons() === 0 &&
+      !this.cashState.hasInvalid(),
   );
+  /** Ce qui reste à faire avant d'enregistrer ou de verrouiller. */
+  protected readonly countHint = computed(() => {
+    if (this.state.missingReasons()) {
+      return { key: 'day.close.count.missing', params: { count: this.state.missingReasons() } };
+    }
+    if (this.cashState.hasInvalid()) {
+      return { key: 'day.close.count.invalidCash', params: {} };
+    }
+    return this.cashState.missing().length
+      ? { key: 'day.close.count.missingCash', params: { locations: this.missingCashLabels() } }
+      : { key: 'day.close.count.ready', params: {} };
+  });
   protected readonly title = computed(() => {
     const date = this.data()?.date;
     const label = date
@@ -142,52 +178,124 @@ export class DayClosePage {
 
   constructor() {
     effect(() => this.state.data.set(this.data()));
+    effect(() => this.cashState.data.set(this.cash.hasValue() ? this.cash.value() : undefined));
+  }
+
+  /** Montant en ariary, avec ses décimales s'il en a ; « — » quand le serveur ne connaît pas la valeur. */
+  protected amount(value: number | null): string {
+    return value === null ? '—' : `${AMOUNT.format(value)} Ar`;
+  }
+
+  protected signedAmount(value: number | null): string {
+    if (value === null) {
+      return '—';
+    }
+    const sign = value > 0 ? '+' : value < 0 ? '−' : '';
+    return `${sign}${this.amount(Math.abs(value))}`;
   }
 
   protected onChecklist(action: ChecklistAction): void {
-    if (action === 'reintegrate') {
-      this.state.lateShootings.set(0);
-      this.toast.show('day.close.reintegrated');
-      return;
+    if (action === 'shootings') {
+      void this.router.navigate(['/services'], { queryParams: { view: 'shooting' } });
+    } else if (action === 'showCash') {
+      this.showMissingCash();
+    } else {
+      this.showMissingReason();
     }
+  }
+
+  private showMissingReason(): void {
     const missing = this.state.rows().find((row) => row.gap !== 0 && !row.reason);
     if (missing) {
       this.location.set(missing.location);
       this.onlyGaps.set(true);
-      afterNextRender(
-        () =>
-          this.host.nativeElement
-            .querySelector<HTMLSelectElement>(`[id="reason-${missing.key}"]`)
-            ?.focus(),
-        { injector: this.injector },
-      );
+      this.focus(`[id="reason-${missing.key}"]`);
     }
   }
 
-  /** Enregistre le comptage et les motifs ; le serveur renvoie 422 pour tout écart sans motif. */
+  private showMissingCash(): void {
+    const missing = this.cashState.missing().at(0);
+    if (missing) {
+      this.location.set(missing.location);
+      this.focus('#cash-counted');
+    }
+  }
+
+  private focus(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  /**
+   * Enregistre le stock puis la caisse, l'un après l'autre : ce sont deux enregistrements du serveur, l'échec de l'un
+   * n'annule pas l'autre et l'écran dit lequel a échoué.
+   */
   protected saveCounts(): void {
     if (!this.canSave()) {
       return;
     }
     this.saving.set(true);
-    this.saveError.set(null);
-    this.dayService.saveCounts(this.state.toCountsRequest()).subscribe({
-      next: (result) => this.saved(result),
-      error: (error: unknown) => {
-        this.saving.set(false);
-        this.saveError.set(errorMessage(error));
-      },
-    });
+    this.saveReport.set([]);
+    const cashRequest = this.cashState.toRequest();
+    const parts: Observable<SaveOutcome>[] = [];
+    if (this.state.rows().length) {
+      const stock = this.dayService.saveCounts(this.state.toCountsRequest());
+      parts.push(this.savePart('stock', stock, (body: DayClosing) => this.closing.set(body)));
+    }
+    if (cashRequest) {
+      const cash = this.dayService.saveCash(cashRequest);
+      parts.push(this.savePart('cash', cash, (body: ClosingCashRDto) => this.cash.set(body)));
+    }
+    concat(...parts)
+      .pipe(
+        toArray(),
+        finalize(() => this.saving.set(false)),
+      )
+      .subscribe((outcomes) => this.saved(outcomes));
   }
 
-  private saved(result: SubmitResult<DayClosing>): void {
-    this.saving.set(false);
-    if (result.queued || !result.body) {
+  private savePart<T>(
+    part: SavePart,
+    request: Observable<SubmitResult<T>>,
+    accept: (body: T) => void,
+  ): Observable<SaveOutcome> {
+    return request.pipe(
+      map((result): SaveOutcome => {
+        if (result.queued || !result.body) {
+          return { part, status: 'queued', message: '' };
+        }
+        accept(result.body);
+        return { part, status: 'saved', message: '' };
+      }),
+      catchError((error: unknown) =>
+        of<SaveOutcome>({ part, status: 'failed', message: errorMessage(error) }),
+      ),
+    );
+  }
+
+  private saved(outcomes: readonly SaveOutcome[]): void {
+    if (outcomes.some((outcome) => outcome.status === 'failed')) {
+      this.saveReport.set(outcomes);
+      return;
+    }
+    if (outcomes.some((outcome) => outcome.status === 'queued')) {
       this.toast.show('common.queuedSaved', {}, 'info');
       return;
     }
-    this.closing.set(result.body);
+    const locations = this.missingCashLabels();
+    if (locations) {
+      this.toast.show('day.close.count.savedCashMissing', { locations }, 'info');
+      return;
+    }
     this.toast.show('day.close.count.saved', { count: this.state.rows().length });
+  }
+
+  private missingCashLabels(): string {
+    return this.cashState
+      .missing()
+      .map((row) => row.line.label)
+      .join(', ');
   }
 
   protected openLock(): void {
@@ -198,7 +306,7 @@ export class DayClosePage {
     this.lockDialog()?.nativeElement.close();
   }
 
-  /** Verrouille la journée : le serveur relit les écarts et refuse (422) un comptage incomplet ou sans motif. */
+  /** Verrouille la journée : le serveur relit stock et caisse et refuse (422) un comptage incomplet ou sans motif. */
   protected confirmLock(): void {
     if (!this.canLock()) {
       return;
@@ -211,6 +319,9 @@ export class DayClosePage {
         this.locking.set(false);
         this.closeLock();
         this.lockError.set(errorMessage(error));
+        // Une vente a pu arriver depuis la lecture : on montre les montants que le serveur vient de refuser.
+        this.closing.reload();
+        this.cash.reload();
       },
     });
   }
@@ -225,6 +336,7 @@ export class DayClosePage {
     const time = new Date().toTimeString().slice(0, 5);
     this.lockedAt.set(time);
     this.closing.set(result.body);
+    this.cash.reload();
     this.toast.show('day.close.lockedToast', { time });
   }
 }

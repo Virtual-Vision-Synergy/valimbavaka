@@ -3,7 +3,7 @@
   @for (item of items(); track item.id) {
     <li
       [class.ok]="item.ok"
-      [attr.data-state]="item.ok ? 'ok' : item.id === 'reasons' ? 'blocking' : 'pending'"
+      [attr.data-state]="item.ok ? 'ok' : item.blocking ? 'blocking' : 'pending'"
     >
       <span class="mark" aria-hidden="true">
         @if (item.ok) {

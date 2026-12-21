@@ -239,6 +239,29 @@ describe('DayService', () => {
     expect(closing?.locations[0].lines[0].saved).toBe(true);
   });
 
+  it('lit la caisse et la liste de contrôle du serveur (JR-06)', () => {
+    const service = TestBed.inject(DayService);
+    const http = TestBed.inject(HttpTestingController);
+    let done: number | undefined;
+
+    service.cash().subscribe();
+    service.checklist().subscribe((value) => (done = value.deliveriesDone));
+
+    expect(http.expectOne('/api/v1/days/closing/cash').request.method).toBe('GET');
+    http
+      .expectOne('/api/v1/days/closing/checklist')
+      .flush({ deliveriesDone: 3, deliveriesTotal: 4, lateShootings: 0 });
+    expect(done).toBe(3);
+  });
+
+  it('enregistre la caisse par la file hors ligne (PUT /api/v1/days/closing/cash)', () => {
+    const request = { counts: [{ locationId: 'store-id', counted: 485000 }] };
+
+    TestBed.inject(DayService).saveCash(request).subscribe();
+
+    expect(submit).toHaveBeenCalledWith('PUT', '/api/v1/days/closing/cash', request);
+  });
+
   it('verrouille la clôture par la file hors ligne, sans corps (POST /api/v1/days/closing/lock)', () => {
     let queued: boolean | undefined;
 

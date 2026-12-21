@@ -23,7 +23,7 @@ function keyOf(location: DispatchDestination, line: ClosingLine): string {
   return `${location}:${line.articleId}`;
 }
 
-/** Saisies de la clôture (comptages, motifs, espèces) dérivées des données du serveur. */
+/** Saisies de la clôture (comptages et motifs du stock) dérivées des données du serveur. */
 @Injectable()
 export class ClosingState {
   readonly data = signal<DayClosing | undefined>(undefined);
@@ -34,12 +34,6 @@ export class ClosingState {
   readonly reasons = linkedSignal<Readonly<Record<string, DiscrepancyReason | null>>>(() =>
     this.collect((location, line) => line.reason),
   );
-  readonly cash = linkedSignal<Readonly<Record<string, number>>>(() =>
-    Object.fromEntries(
-      (this.data()?.locations ?? []).map((item) => [item.location, item.cash.counted]),
-    ),
-  );
-  readonly lateShootings = linkedSignal(() => this.data()?.checklist.lateShootings ?? 0);
 
   readonly rows = computed<readonly ClosingRow[]>(() =>
     (this.data()?.locations ?? []).flatMap(({ location, locationId, lines }) =>
@@ -86,11 +80,6 @@ export class ClosingState {
 
   setReason(key: string, reason: string): void {
     this.reasons.update((all) => ({ ...all, [key]: (reason || null) as DiscrepancyReason | null }));
-  }
-
-  setCash(location: DispatchDestination, raw: string): void {
-    const value = Math.max(0, Math.round(Number(raw.replace(/\s/g, '')) || 0));
-    this.cash.update((all) => ({ ...all, [location]: value }));
   }
 
   /** Comptage de toutes les lignes ; le motif n'est envoyé que s'il y a un écart (le serveur l'exige alors). */

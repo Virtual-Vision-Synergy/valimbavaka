@@ -1214,7 +1214,22 @@
         "save": "Tahiry ny isa",
         "saved": "Voatahiry ny isa ({{count}} andalana)",
         "missing": "{{count}} elanelana tsy misy antony : mifidiana antony vao afaka mitahiry.",
-        "ready": "Ny elanelana rehetra dia misy antony : azo tahirina ny isa."
+        "missingCash": "Vola mbola hisaina : {{locations}}.",
+        "invalidCash": "Tsy azo vakina ny vola iray ao amin'ny kesy : ahitsio vao tehirizina.",
+        "savedCashMissing": "Voatahiry ny isa, fa mbola misy vola hisaina : {{locations}}",
+        "ready": "Misy antony ny elanelana ary voasoratra ny vola : azo tahirina ny isa.",
+        "outcome": {
+          "stock": {
+            "saved": "Tahiry : voatahiry.",
+            "queued": "Tahiry : miandry tambajotra.",
+            "failed": "Tsy voatahiry ny tahiry : {{message}}"
+          },
+          "cash": {
+            "saved": "Kesy : voatahiry.",
+            "queued": "Kesy : miandry tambajotra.",
+            "failed": "Tsy voatahiry ny kesy : {{message}}"
+          }
+        }
       },
       "cash": {
         "title": "Kesy {{location}}",
@@ -1222,27 +1237,29 @@
         "counted": "Vola nisaina",
         "gap": "Elanelan'ny kesy",
         "other": "MVola / Orange / Karatra",
-        "reconciled": "{{amount}} voamarina"
+        "services": "Asa natao androany (tsy voasoratra ny fomba nandoavana) · {{count}}",
+        "invalid": "Vola tsy latsaky ny aotra, desimaly 2 farafahabetsany."
       },
       "lockWarning": "Rehefa voahidy, tsy azo ampidirana fandidiana intsony ny {{date}}. Ny fanitsiana dia atao amin'ny fandidiana mifanohitra rahampitso.",
       "lock": "Hidio ny andro",
-      "lockHint": "Azo atao rehefa manana antony ny fahasamihafana rehetra ary voatahiry ny fanisana.",
-      "lockReady": "Maitso daholo : azonao hidiana.",
+      "lockHint": "Azo atao rehefa manana antony ny fahasamihafana rehetra, voaisa ny vola ary voatahiry ny fanisana.",
+      "lockReady": "Voatahiry ny tahiry sy ny kesy : azonao hidiana.",
       "confirmTitle": "Hidiana ve ny andro ?",
       "lockedBanner": "Voahidy tamin'ny {{time}} ny andro · fijerena ihany.",
       "lockedToast": "Voahidy tamin'ny {{time}} ny andro : voatahiry ao amin'ny gazety ny fanakatonana.",
       "lockedBannerNoTime": "Voahidy ny andro · fijerena ihany.",
-      "reintegrated": "Naverina tao amin'ny tahiry ny shooting (fanandramana)",
       "check": {
         "title": "Alohan'ny hidiana",
         "deliveries": "Fanaterana vita",
-        "tickets": "Tapakila miandry voakarakara",
+        "tickets": "Tapakila miandry voakarakara (amin'ity milina ity)",
         "shootings": "Shooting naverina",
         "reasons": "Antony elanelana voasoratra",
+        "cash": "Vola voaisa",
         "deliveriesValue": "{{done}} / {{total}}",
         "ticketsValue": "{{count}} sisa",
-        "shootingsLate": "{{count}} tara · avereno",
-        "reasonsMissing": "{{count}} tsy ampy · jereo",
+        "shootingsLate": "{{count}} tara · jereo",
+        "missing": "{{count}} tsy ampy · jereo",
+        "unknown": "—",
         "allDone": "Vita",
         "okSr": "voamarina",
         "todoSr": "mbola hatao"
