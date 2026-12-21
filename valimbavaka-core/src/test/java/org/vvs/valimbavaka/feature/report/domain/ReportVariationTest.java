@@ -39,6 +39,12 @@ class ReportVariationTest {
     }
 
     @Test
+    void percent_previousNegative_isNull() {
+        assertThat(ReportVariation.percent(BigDecimal.TEN, new BigDecimal("-8500.00")))
+                .isNull();
+    }
+
+    @Test
     void percent_halfWay_roundsHalfUpToOneDecimal() {
         // 1 / 8 = 12.5 % exactly; 1 / 16 = 6.25 % -> 6.3
         assertThat(ReportVariation.percent(9, 8)).isEqualByComparingTo("12.5");

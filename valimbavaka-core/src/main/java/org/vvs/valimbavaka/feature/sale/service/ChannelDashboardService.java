@@ -11,8 +11,8 @@ public interface ChannelDashboardService {
 
     /**
      * Turnover, number of sales and share of the total turnover of each channel over the business days
-     * {@code [from, to]}, validated sales only (cancelled and reversed sales are not counted). {@code to} is today in
-     * Madagascar (Indian/Antananarivo) when {@code null}, {@code from} the first day of that month when {@code null}.
+     * {@code [from, to]}, credit notes taken off on the day they were issued and cancelled sales left out (the
+     * same turnover as the reports). {@code to} is today in Madagascar (Indian/Antananarivo) when {@code null}, {@code from} the first day of that month when {@code null}.
      *
      * @throws org.vvs.valimbavaka.core.exception.BusinessException when {@code from} is after {@code to}
      */

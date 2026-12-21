@@ -15,10 +15,10 @@ public final class ReportVariation {
 
     /**
      * {@code (current - previous) / previous * 100}, rounded half up to one decimal; {@code null} when the previous
-     * value is 0 (no percentage can be given: a rise from nothing is not a percentage).
+     * value is 0 or negative (credit notes): a rise from nothing, or from a loss, is not a percentage.
      */
     public static @Nullable BigDecimal percent(BigDecimal current, BigDecimal previous) {
-        if (previous.signum() == 0) {
+        if (previous.signum() <= 0) {
             return null;
         }
         return current.subtract(previous).multiply(HUNDRED).divide(previous, PERCENT_SCALE, RoundingMode.HALF_UP);

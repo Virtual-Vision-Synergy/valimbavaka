@@ -13,123 +13,155 @@ import org.springframework.data.repository.Repository;
 import org.vvs.valimbavaka.feature.sale.domain.Sale;
 
 /**
- * Read side of the reports (RPT-01): sales aggregated in SQL, never loaded in memory. Only the validated sales count,
- * over the business days {@code [from, to]}; a {@code null} channel = all channels. Read only.
+ * Read side of the reports (RPT-01): sales aggregated in SQL, never loaded in memory, over the business days
+ * {@code [from, to]}; a {@code null} channel = all channels. Read only.
+ *
+ * <p>Turnover of a period = net amounts of its sales (validated, or reversed later) minus the net amounts of the sales
+ * reversed within the period, whatever their own day: a closed day never changes. A credit note takes no sale off the
+ * count, and a cancelled sale counts nowhere. The amount of a line is always its net total, so the lines, the ranges
+ * and the articles add up to the turnover of the sales.
  */
 public interface ReportSaleRepository extends Repository<Sale, UUID> {
 
     /** Number of articles of the ranking; the {@code limit} of {@link #topArticles} has the same value. */
     int RANKING_SIZE = 10;
 
-    /** Turnover (sale totals, after discount) and number of sales. */
+    /** Net turnover and number of sales. */
     @Query("""
-            select new org.vvs.valimbavaka.feature.report.repository.SalesTotal(sum(s.total), count(s))
+            select new org.vvs.valimbavaka.feature.report.repository.SalesTotal(
+                sum(case when s.businessDate between :from and :to then s.total else 0bd end)
+                    - sum(case when s.reversedOn between :from and :to then s.total else 0bd end),
+                count(case when s.businessDate between :from and :to then s.id end))
             from Sale s
-            where s.businessDate between :from and :to
-              and s.status = org.vvs.valimbavaka.shared.operation.OperationStatus.VALIDATED
+            where s.status <> org.vvs.valimbavaka.shared.operation.OperationStatus.CANCELLED
+              and (s.businessDate between :from and :to or s.reversedOn between :from and :to)
               and (:salesChannelId is null or s.salesChannelId = :salesChannelId)
             """)
     SalesTotal totals(LocalDate from, LocalDate to, @Nullable UUID salesChannelId);
 
-    /**
-     * Turnover of the lines of the articles of one range (line totals, before the discount of the whole sale) and
-     * number of sales that contain at least one such line.
-     */
+    /** Net turnover of the articles of one range and number of sales with at least one such line. */
     @Query("""
             select new org.vvs.valimbavaka.feature.report.repository.SalesTotal(
-                sum(l.lineTotal), count(distinct s.id))
+                sum(case when s.businessDate between :from and :to then l.netTotal else 0bd end)
+                    - sum(case when s.reversedOn between :from and :to then l.netTotal else 0bd end),
+                count(distinct case when s.businessDate between :from and :to then s.id end))
             from Sale s
             join s.lines l
             join Article a on a.id = l.articleId
-            where s.businessDate between :from and :to
-              and s.status = org.vvs.valimbavaka.shared.operation.OperationStatus.VALIDATED
+            where s.status <> org.vvs.valimbavaka.shared.operation.OperationStatus.CANCELLED
+              and (s.businessDate between :from and :to or s.reversedOn between :from and :to)
               and a.rangeId = :rangeId
               and (:salesChannelId is null or s.salesChannelId = :salesChannelId)
             """)
     SalesTotal totalsByRange(LocalDate from, LocalDate to, @Nullable UUID salesChannelId, UUID rangeId);
 
-    /** Turnover of each business day that has at least one sale (same {@code where} as {@link #totals}). */
+    /** Amount of the sales of each business day, credit notes not deducted; a {@code null} range = every range. */
     @Query("""
-            select new org.vvs.valimbavaka.feature.report.repository.DailyRevenue(s.businessDate, sum(s.total))
-            from Sale s
-            where s.businessDate between :from and :to
-              and s.status = org.vvs.valimbavaka.shared.operation.OperationStatus.VALIDATED
-              and (:salesChannelId is null or s.salesChannelId = :salesChannelId)
-            group by s.businessDate
-            order by s.businessDate
-            """)
-    List<DailyRevenue> dailyRevenue(LocalDate from, LocalDate to, @Nullable UUID salesChannelId);
-
-    /** Turnover of the lines of one range for each business day (same {@code where} as {@link #totalsByRange}). */
-    @Query("""
-            select new org.vvs.valimbavaka.feature.report.repository.DailyRevenue(s.businessDate, sum(l.lineTotal))
+            select new org.vvs.valimbavaka.feature.report.repository.DailyRevenue(s.businessDate, sum(l.netTotal))
             from Sale s
             join s.lines l
             join Article a on a.id = l.articleId
             where s.businessDate between :from and :to
-              and s.status = org.vvs.valimbavaka.shared.operation.OperationStatus.VALIDATED
-              and a.rangeId = :rangeId
+              and s.status <> org.vvs.valimbavaka.shared.operation.OperationStatus.CANCELLED
+              and (:rangeId is null or a.rangeId = :rangeId)
               and (:salesChannelId is null or s.salesChannelId = :salesChannelId)
             group by s.businessDate
-            order by s.businessDate
             """)
-    List<DailyRevenue> dailyRevenueByRange(LocalDate from, LocalDate to, @Nullable UUID salesChannelId, UUID rangeId);
+    List<DailyRevenue> dailySales(LocalDate from, LocalDate to, @Nullable UUID salesChannelId, @Nullable UUID rangeId);
 
-    /**
-     * Turnover of every product range in one query (same {@code where} as {@link #totalsByRange}, without the range
-     * restriction), biggest first; the line totals are before the discount of the whole sale.
-     */
+    /** Amount of the credit notes of each business day, to take off {@link #dailySales} of the same day. */
+    @Query("""
+            select new org.vvs.valimbavaka.feature.report.repository.DailyRevenue(s.reversedOn, sum(l.netTotal))
+            from Sale s
+            join s.lines l
+            join Article a on a.id = l.articleId
+            where s.reversedOn between :from and :to
+              and (:rangeId is null or a.rangeId = :rangeId)
+              and (:salesChannelId is null or s.salesChannelId = :salesChannelId)
+            group by s.reversedOn
+            """)
+    List<DailyRevenue> dailyReversals(
+            LocalDate from, LocalDate to, @Nullable UUID salesChannelId, @Nullable UUID rangeId);
+
+    /** Net turnover of every product range in one query; the articles without a range make one row without id. */
     @Query("""
             select new org.vvs.valimbavaka.feature.report.repository.RangeRevenue(
-                pr.id, pr.code, pr.label, sum(l.lineTotal))
+                pr.id, pr.code, pr.label,
+                sum(case when s.businessDate between :from and :to then l.netTotal else 0bd end)
+                    - sum(case when s.reversedOn between :from and :to then l.netTotal else 0bd end))
             from Sale s
             join s.lines l
             join Article a on a.id = l.articleId
-            join ProductRange pr on pr.id = a.rangeId
-            where s.businessDate between :from and :to
-              and s.status = org.vvs.valimbavaka.shared.operation.OperationStatus.VALIDATED
+            left join ProductRange pr on pr.id = a.rangeId
+            where s.status <> org.vvs.valimbavaka.shared.operation.OperationStatus.CANCELLED
+              and (s.businessDate between :from and :to or s.reversedOn between :from and :to)
               and (:salesChannelId is null or s.salesChannelId = :salesChannelId)
             group by pr.id, pr.code, pr.label
-            order by sum(l.lineTotal) desc, pr.label
             """)
     List<RangeRevenue> revenueByRange(LocalDate from, LocalDate to, @Nullable UUID salesChannelId);
 
     /**
-     * Best-selling articles of the period (RPT-05), one aggregate grouped by article, biggest turnover first and cut
-     * in the database ({@code limit} = {@link #RANKING_SIZE}, keep both in step). Same {@code where} as
-     * {@link #totalsByRange}, the range restriction being optional ({@code null} = every range). Ties on the turnover
-     * are broken by the article name then its code, so the order never changes between two calls.
+     * Best-selling articles of the period (RPT-05), biggest net turnover first, cut in the database ({@code limit} =
+     * {@link #RANKING_SIZE}, keep both in step); quantity and cost are net of the credit notes too, and an article
+     * whose returns cover its sales is left out. Ties are broken by the name then the code: the order is stable.
      */
     @Query("""
             select new org.vvs.valimbavaka.feature.report.repository.ArticleSales(
-                a.id, a.code, a.name, sum(l.quantity), sum(l.lineTotal),
-                sum(l.quantity * l.unitCost), count(l.articleId), count(l.unitCost))
+                a.id, a.code, a.name,
+                sum(case when s.businessDate between :from and :to then l.quantity else 0bd end)
+                    - sum(case when s.reversedOn between :from and :to then l.quantity else 0bd end),
+                sum(case when s.businessDate between :from and :to then l.netTotal else 0bd end)
+                    - sum(case when s.reversedOn between :from and :to then l.netTotal else 0bd end),
+                sum(case when s.businessDate between :from and :to then l.quantity * l.unitCost else 0bd end)
+                    - sum(case when s.reversedOn between :from and :to then l.quantity * l.unitCost else 0bd end),
+                count(l.articleId), count(l.unitCost))
             from Sale s
             join s.lines l
             join Article a on a.id = l.articleId
-            where s.businessDate between :from and :to
-              and s.status = org.vvs.valimbavaka.shared.operation.OperationStatus.VALIDATED
+            where s.status <> org.vvs.valimbavaka.shared.operation.OperationStatus.CANCELLED
+              and (s.businessDate between :from and :to or s.reversedOn between :from and :to)
               and (:rangeId is null or a.rangeId = :rangeId)
               and (:salesChannelId is null or s.salesChannelId = :salesChannelId)
             group by a.id, a.code, a.name
-            order by sum(l.lineTotal) desc, a.name, a.code
+            having sum(case when s.businessDate between :from and :to then l.quantity else 0bd end)
+                - sum(case when s.reversedOn between :from and :to then l.quantity else 0bd end) > 0
+            order by sum(case when s.businessDate between :from and :to then l.netTotal else 0bd end)
+                - sum(case when s.reversedOn between :from and :to then l.netTotal else 0bd end) desc,
+                a.name, a.code
             limit 10
             """)
     List<ArticleSales> topArticles(LocalDate from, LocalDate to, @Nullable UUID salesChannelId, @Nullable UUID rangeId);
 
-    /** Turnover of all the lines of the period (before the discount of the sales), the base of the ranking shares. */
+    /** Net turnover of each article sold or returned: their sum is the turnover the ranking is taken from. */
     @Query("""
-            select sum(l.lineTotal)
+            select sum(case when s.businessDate between :from and :to then l.netTotal else 0bd end)
+                - sum(case when s.reversedOn between :from and :to then l.netTotal else 0bd end)
             from Sale s
             join s.lines l
             join Article a on a.id = l.articleId
-            where s.businessDate between :from and :to
-              and s.status = org.vvs.valimbavaka.shared.operation.OperationStatus.VALIDATED
+            where s.status <> org.vvs.valimbavaka.shared.operation.OperationStatus.CANCELLED
+              and (s.businessDate between :from and :to or s.reversedOn between :from and :to)
               and (:rangeId is null or a.rangeId = :rangeId)
               and (:salesChannelId is null or s.salesChannelId = :salesChannelId)
+            group by a.id
             """)
-    @Nullable
-    BigDecimal linesRevenue(LocalDate from, LocalDate to, @Nullable UUID salesChannelId, @Nullable UUID rangeId);
+    List<BigDecimal> revenueByArticle(
+            LocalDate from, LocalDate to, @Nullable UUID salesChannelId, @Nullable UUID rangeId);
+
+    /** Net turnover and number of sales of each seller (DSH-01); sales without a seller are left out. */
+    @Query("""
+            select new org.vvs.valimbavaka.feature.report.repository.SellerSales(
+                s.sellerId,
+                sum(case when s.businessDate between :from and :to then s.total else 0bd end)
+                    - sum(case when s.reversedOn between :from and :to then s.total else 0bd end),
+                count(case when s.businessDate between :from and :to then s.id end))
+            from Sale s
+            where s.status <> org.vvs.valimbavaka.shared.operation.OperationStatus.CANCELLED
+              and (s.businessDate between :from and :to or s.reversedOn between :from and :to)
+              and s.sellerId is not null
+            group by s.sellerId
+            """)
+    List<SellerSales> revenueBySeller(LocalDate from, LocalDate to);
 
     /** Label of a sales channel (the export of the report prints the filter it applied, RPT-06). */
     @Query("select c.label from SalesChannel c where c.id = :id")

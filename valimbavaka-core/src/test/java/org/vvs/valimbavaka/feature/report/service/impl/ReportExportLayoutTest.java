@@ -120,6 +120,31 @@ class ReportExportLayoutTest {
         assertThat(rows.get(0).label()).isEqualTo("11/2026");
     }
 
+    @Test
+    void pdfRows_articlesWithoutRange_haveNoCodeInTheirLabel() {
+        // Arrange
+        var month = report(ReportGranularity.MONTH, "2026-11-01", "2026-11-30");
+        var none = new ReportRangeRDto(null, null, "Sans gamme", new BigDecimal("-500.00"), new BigDecimal("0.0"));
+        var report = new ReportRDto(
+                month.granularity(),
+                month.from(),
+                month.to(),
+                null,
+                null,
+                month.sales(),
+                month.comparison(),
+                List.of(),
+                new ReportRangesRDto(new BigDecimal("-500.00"), List.of(none)),
+                month.ranking());
+
+        // Act
+        var row = sut.pdfRows(report).getFirst();
+
+        // Assert
+        assertThat(row.label()).isEqualTo("Sans gamme");
+        assertThat(row.revenue()).isEqualByComparingTo("-500");
+    }
+
     private static ReportRDto report(ReportGranularity granularity, String from, String to) {
         var start = LocalDate.parse(from);
         var end = LocalDate.parse(to);

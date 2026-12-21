@@ -101,7 +101,7 @@ class ReportExportLayout {
             rows.add(new ReportPdfRowRDto("Évolution", label, null, point.revenue(), null, null));
         }
         for (var range : report.ranges().items()) {
-            var label = range.label() + " (" + range.code() + ")";
+            var label = range.code() == null ? range.label() : range.label() + " (" + range.code() + ")";
             rows.add(new ReportPdfRowRDto("Gamme", label, null, range.revenue(), null, range.share()));
         }
         for (var article : report.ranking().items()) {
