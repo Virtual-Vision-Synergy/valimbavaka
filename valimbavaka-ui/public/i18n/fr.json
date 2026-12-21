@@ -1583,6 +1583,9 @@
   },
   "commissions": {
     "title": "Mes commissions",
+    "adminTitle": "Suivi d'une vendeuse",
+    "seller": "Vendeuse",
+    "chooseSeller": "Choisir une vendeuse",
     "month": "Mois",
     "ringLabel": "{{percent}} % de l'objectif mensuel atteint",
     "ofGoal": "de l'objectif",
@@ -1613,7 +1616,11 @@
     "noGoal": "{{sales}} Ar de ventes ce mois · aucun objectif fixé par l'administrateur",
     "pickSeller": {
       "title": "Choisissez une vendeuse",
-      "message": "Ouvrez le suivi d'une vendeuse depuis « Commissions calculées »."
+      "message": "Sélectionnez-la dans la liste ci-dessus pour voir ses commissions et son objectif du mois."
+    },
+    "noSeller": {
+      "title": "Aucune vendeuse commissionnée ce mois-ci",
+      "message": "Choisissez un autre mois."
     },
     "empty": {
       "title": "Aucune commission ce mois-ci",

@@ -8,7 +8,8 @@ import { errorInterceptor } from '../../../../core/http/error-interceptor';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { PageResponse } from '../../../../shared/models/page-response';
 import { CommissionRDto, SellerCommissionRDto } from '../../data-access/commission-models';
-import { CommissionListPage, monthKey, monthRange } from './commission-list-page';
+import { monthKey, monthRange } from '../../data-access/commission-months';
+import { CommissionListPage } from './commission-list-page';
 
 const COMMISSIONS_URL = '/api/v1/commissions';
 const SELLERS_URL = `${COMMISSIONS_URL}/sellers`;
@@ -54,14 +55,6 @@ const pageOf = <T>(items: T[]): PageResponse<T> => ({
   pageSize: 20,
   totalCount: items.length,
   totalPages: 1,
-});
-
-describe('monthKey et monthRange', () => {
-  it('should give the month key with an offset and the first and last days of the month', () => {
-    expect(monthKey(new Date(2026, 0, 31), -1)).toBe('2025-12');
-    expect(monthRange('2026-11')).toEqual({ from: '2026-11-01', to: '2026-11-30' });
-    expect(monthRange('2028-02')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
-  });
 });
 
 describe('CommissionListPage', () => {

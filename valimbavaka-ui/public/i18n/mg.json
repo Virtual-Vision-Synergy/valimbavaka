@@ -1583,6 +1583,9 @@
   },
   "commissions": {
     "title": "Ny komisiako",
+    "adminTitle": "Fanarahana mpivarotra iray",
+    "seller": "Mpivarotra",
+    "chooseSeller": "Misafidiana mpivarotra",
     "month": "Volana",
     "ringLabel": "{{percent}} % amin'ny lasibatra isam-bolana",
     "ofGoal": "amin'ny lasibatra",
@@ -1613,7 +1616,11 @@
     "noGoal": "varotra {{sales}} Ar ity volana ity · tsy mbola misy lasibatra napetraky ny mpitantana",
     "pickSeller": {
       "title": "Safidio ny mpivarotra",
-      "message": "Sokafy ny fanarahana ny mpivarotra ao amin'ny « Komisiona voakajy »."
+      "message": "Safidio ao amin'ny lisitra etsy ambony izy raha hijery ny komisiony sy ny lasibany amin'ity volana ity."
+    },
+    "noSeller": {
+      "title": "Tsy misy mpivarotra nahazo komisiona ity volana ity",
+      "message": "Misafidiana volana hafa."
     },
     "empty": {
       "title": "Tsy misy komisiona ity volana ity",

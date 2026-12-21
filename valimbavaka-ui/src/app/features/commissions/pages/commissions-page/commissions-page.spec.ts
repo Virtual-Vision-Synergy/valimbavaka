@@ -1,18 +1,24 @@
 import { HttpHeaders, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { buildUser } from '../../../../core/auth/auth-testing';
 import { errorInterceptor } from '../../../../core/http/error-interceptor';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { PageResponse } from '../../../../shared/models/page-response';
-import { CommissionFollowUpRDto, CommissionRDto } from '../../data-access/commission-models';
+import {
+  CommissionFollowUpRDto,
+  CommissionRDto,
+  SellerCommissionRDto,
+} from '../../data-access/commission-models';
 import { CommissionsPage } from './commissions-page';
 
 const FOLLOW_UP_URL = '/api/v1/commissions/follow-up';
 const LINES_URL = `${FOLLOW_UP_URL}/lines`;
+const STATEMENT_URL = `${FOLLOW_UP_URL}/statement`;
+const SELLERS_URL = '/api/v1/commissions/sellers';
 
 const followUp = (overrides: Partial<CommissionFollowUpRDto> = {}): CommissionFollowUpRDto => ({
   sellerId: 'u1',
@@ -53,7 +59,7 @@ const commission = (overrides: Partial<CommissionRDto> = {}): CommissionRDto => 
   ...overrides,
 });
 
-const pageOf = (items: CommissionRDto[]): PageResponse<CommissionRDto> => ({
+const pageOf = <T>(items: T[]): PageResponse<T> => ({
   items,
   page: 1,
   pageSize: 20,
@@ -63,13 +69,28 @@ const pageOf = (items: CommissionRDto[]): PageResponse<CommissionRDto> => ({
 
 const isFollowUp = (req: { url: string }): boolean => req.url === FOLLOW_UP_URL;
 const isLines = (req: { url: string }): boolean => req.url === LINES_URL;
+const isSellers = (req: { url: string }): boolean => req.url === SELLERS_URL;
+
+const sellerSummary = (sellerId: string, sellerName: string): SellerCommissionRDto => ({
+  sellerId,
+  sellerName,
+  status: 'TO_VALIDATE',
+  toValidateCount: 1,
+  toValidateAmount: 425,
+  validatedCount: 0,
+  validatedAmount: 0,
+});
 
 describe('CommissionsPage', () => {
   let httpMock: HttpTestingController;
   let fixture: ComponentFixture<CommissionsPage>;
   let element: HTMLElement;
 
-  const open = async (role: 'SELLER' | 'ADMIN', sellerId?: string): Promise<void> => {
+  const open = async (
+    role: 'SELLER' | 'ADMIN',
+    sellerId?: string,
+    sellers = [sellerSummary('u1', 'Miora Rakoto'), sellerSummary('u2', 'Hanta Rabe')],
+  ): Promise<void> => {
     await TestBed.configureTestingModule({
       imports: [CommissionsPage],
       providers: [
@@ -87,6 +108,13 @@ describe('CommissionsPage', () => {
       fixture.componentRef.setInput('sellerId', sellerId);
     }
     fixture.detectChanges();
+    if (role === 'ADMIN') {
+      httpMock.expectOne(isSellers).flush(pageOf(sellers));
+      if (!sellerId) {
+        await fixture.whenStable(); // avec une vendeuse, le suivi demandé n'a pas encore sa réponse
+        fixture.detectChanges();
+      }
+    }
   };
 
   const answer = async (
@@ -187,12 +215,40 @@ describe('CommissionsPage', () => {
     httpMock.expectOne(isLines).flush(pageOf([]));
   });
 
-  it('should ask an administrator to pick a seller and call nothing meanwhile', async () => {
+  it('should let an administrator pick a seller of the month and call nothing meanwhile', async () => {
     await open('ADMIN');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     httpMock.expectNone(isFollowUp);
     httpMock.expectNone(isLines);
-    expect(element.textContent).toContain('Choisissez une vendeuse');
+    expect(element.querySelector('h1')?.textContent).toContain("Suivi d'une vendeuse");
+    const select = element.querySelector('#commission-seller') as HTMLSelectElement;
+    expect([...select.options].map((option) => option.textContent?.trim())).toEqual([
+      'Choisir une vendeuse',
+      'Miora Rakoto',
+      'Hanta Rabe',
+    ]);
+
+    select.value = 'u2';
+    select.dispatchEvent(new Event('change'));
+
+    expect(navigate).toHaveBeenCalledWith(['/commissions'], {
+      queryParams: { sellerId: 'u2', month: expect.stringMatching(/^\d{4}-\d{2}$/) },
+    });
+  });
+
+  it('should tell an administrator when no seller has a commission this month', async () => {
+    await open('ADMIN', undefined, []);
+
+    expect(element.textContent).toContain('Aucune vendeuse commissionnée ce mois-ci');
+  });
+
+  it('should offer no seller choice to a seller', async () => {
+    await open('SELLER');
+    await answer(followUp());
+
+    expect(element.querySelector('#commission-seller')).toBeNull();
+    expect(element.querySelector('h1')?.textContent).toContain('Mes commissions');
   });
 
   it('should send the seller named by the administrator', async () => {

@@ -9,7 +9,8 @@ import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { PageResponse } from '../../../../shared/models/page-response';
 import { CommissionRDto, SellerCommissionRDto } from '../../data-access/commission-models';
-import { CommissionListPage, monthKey, monthRange } from './commission-list-page';
+import { monthKey, monthRange } from '../../data-access/commission-months';
+import { CommissionListPage } from './commission-list-page';
 
 const COMMISSIONS_URL = '/api/v1/commissions';
 const SELLERS_URL = `${COMMISSIONS_URL}/sellers`;
