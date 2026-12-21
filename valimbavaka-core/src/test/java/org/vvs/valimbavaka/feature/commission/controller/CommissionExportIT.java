@@ -102,6 +102,8 @@ class CommissionExportIT extends StockApiTestSupport {
                 .getStatus();
         assertThat(status).isIn(201, 409);
         endAutomaticPromotions();
+        // The list of sellers is read as one page of 100: the sellers of the other test classes would fill it.
+        jdbcTemplate.update("delete from commissions");
         channelId = UUID.randomUUID();
         var code = "IT-" + channelId.toString().substring(0, 8);
         jdbcTemplate.update("insert into sales_channels (id, code, label) values (?, ?, ?)", channelId, code, code);
