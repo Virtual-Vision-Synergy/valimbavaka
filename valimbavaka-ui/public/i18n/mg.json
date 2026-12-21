@@ -279,11 +279,14 @@
     "title": "Fampandrenesana",
     "unread": "tsy voavaky",
     "markAllRead": "Mariho ho voavaky daholo",
+    "empty": "Tsy misy fampandrenesana amin'izao fotoana izao.",
+    "unavailable": "Tsy azo jerena aloha ny fampandrenesana.",
     "item": {
       "stockOut": "Lany tanteraka : {{article}}",
-      "deliveryFailed": "Tsy tontosa ny fanaterana {{reference}} ({{driver}})",
+      "deliveryFailed": "Tsy tontosa ny fanaterana {{reference}} ({{customer}})",
       "lowStock": "Entana {{count}} latsaky ny fetra ambany",
-      "closingSoon": "Fanakatonana ny andro amin'ny {{time}}"
+      "previousDayOpen": "Mbola misokatra ny andro {{date}}",
+      "closingDue": "Mbola tsy nakatona ny andro {{date}}"
     }
   },
   "dashboard": {
@@ -615,7 +618,6 @@
       "kind": "FAKTIORA",
       "issuer": "Mpamoaka",
       "sale": "Varotra",
-      "nifMissing": "[hofenoina]",
       "linesCaption": "Entana voafaktiora",
       "article": "Entana",
       "quantity": "Isa",
@@ -638,14 +640,14 @@
       "pdfNeedsInvoice": "Azo atao ny PDF sy ny fandefasana rehefa navoaka ny faktiora : ampiasao ny « Hamorona indray ».",
       "regenerateFailed": "Tsy afaka nanamboatra indray : {{message}}",
       "credit": "Hamoaka avoir…",
-      "creditNote": "Tsy fafana ny faktiora efa navoaka : avoir misy antony no manafoana azy amin'ny ampahany na manontolo.",
+      "creditNote": "Tsy fafana ny faktiora efa navoaka : avoir misy antony no manafoana azy manontolo.",
       "open": "Hijery",
       "pendingNumber": "Mbola hamoahina",
       "previewNote": "Tsy nisy faktiora nalefa ho an'ity varotra ity (varotra talohan'ny faktiora ho azy) : topimaso avy amin'ny varotra."
     },
     "credit": {
       "title": "Avoir ho an'ny faktiora {{number}}",
-      "intro": "Ny avoir dia manafoana ny faktiora sy ny varotra ary mamerina ny entana ao amin'ny tahiry. Tsy azo averina ity asa ity.",
+      "intro": "Ny avoir dia manafoana ny faktiora sy ny varotra ary mamerina ny entana ao amin'ny tahiry, amin'ny daty androany misokatra : tsy miova ny andro efa nakatona. Tsy azo averina ity asa ity.",
       "reason": "Antony ny avoir",
       "reasonHint": "Tsy maintsy fenoina, litera {{max}} ho farafahabetsany.",
       "reasonInvalid": "Soraty ny antony (litera {{max}} ho farafahabetsany).",
@@ -661,7 +663,7 @@
     "saleStatus": {
       "VALIDATED": "Voamarina",
       "CANCELLED": "Nofoanana",
-      "REVERSED": "Nofoanana tamin'ny avoir"
+      "REVERSED": "Nahazo avoir"
     }
   },
   "stocks": {

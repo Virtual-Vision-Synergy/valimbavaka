@@ -1,0 +1,175 @@
+import { HttpClient } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
+import { PageResponse } from '../../../shared/models/page-response';
+
+export type NotificationKind = 'stock' | 'delivery' | 'day';
+
+/** Notification affichée dans la cloche ; `messageKey` + `params` sont traduits à l'affichage. */
+export interface AppNotification {
+  /** Stable d'un chargement à l'autre (l'état « lu » en dépend) et préfixé par la source : `stock:…`. */
+  readonly id: string;
+  readonly kind: NotificationKind;
+  readonly messageKey: string;
+  readonly params: Readonly<Record<string, string | number>>;
+  readonly route: string;
+  /** Ancienneté de l'événement ; nulle quand le serveur n'en donne pas l'heure (rien n'est inventé). */
+  readonly minutesAgo: number | null;
+}
+
+/** Une lecture d'API, faite seulement si le compte possède toutes les `permissions`. */
+export interface NotificationSource {
+  readonly key: NotificationKind;
+  readonly permissions: readonly string[];
+  load(http: HttpClient, now: Date): Observable<readonly AppNotification[]>;
+}
+
+/** Champs lus de `StockAlertRDto` (STK-04). */
+export interface StockAlertView {
+  readonly articleId: string;
+  readonly name: string;
+  readonly quantity: number;
+}
+
+/** Champs lus de `DeliveryOrderRDto` (LIV-04). */
+export interface FailedDeliveryView {
+  readonly id: string;
+  readonly number: string;
+  readonly customerName: string;
+  readonly updatedAt: string;
+}
+
+/** Champs lus de `DayOpeningRDto` (JR-01) : la journée d'aujourd'hui et l'état de la précédente. */
+export interface DayStateView {
+  readonly businessDate: string;
+  readonly previousDay: string | null;
+  readonly previousDayStatus: 'OPEN' | 'CLOSED' | null;
+  readonly day: { readonly status: 'OPEN' | 'CLOSED' } | null;
+}
+
+const BUSINESS_TIME_ZONE = 'Indian/Antananarivo';
+/** Heure de la boutique à partir de laquelle une journée encore ouverte est signalée. */
+const CLOSING_HOUR = 18;
+const MAX_STOCK_OUTS = 5;
+const PAGE_SIZE = 100;
+const MINUTE_MS = 60_000;
+
+/** Une notification par article en rupture (5 au plus), une seule pour tous les autres articles sous le seuil. */
+export function stockNotifications(alerts: PageResponse<StockAlertView>): AppNotification[] {
+  const stockOuts = alerts.items
+    .filter((alert) => alert.quantity <= 0)
+    .slice(0, MAX_STOCK_OUTS)
+    .map((alert) =>
+      stockNotification(`out:${alert.articleId}`, 'notifications.item.stockOut', {
+        article: alert.name,
+      }),
+    );
+  const others = alerts.totalCount - stockOuts.length;
+  return others <= 0
+    ? stockOuts
+    : [
+        ...stockOuts,
+        stockNotification(`low:${others}`, 'notifications.item.lowStock', { count: others }),
+      ];
+}
+
+export function deliveryNotifications(
+  failed: readonly FailedDeliveryView[],
+  now: Date,
+): AppNotification[] {
+  return failed.map((order) => ({
+    id: `delivery:failed:${order.id}`,
+    kind: 'delivery',
+    messageKey: 'notifications.item.deliveryFailed',
+    params: { reference: order.number, customer: order.customerName },
+    route: '/deliveries',
+    minutesAgo: Math.max(0, Math.round((now.getTime() - Date.parse(order.updatedAt)) / MINUTE_MS)),
+  }));
+}
+
+/** Journée précédente restée ouverte, et journée du jour encore ouverte après 18 h (heure de la boutique). */
+export function dayNotifications(state: DayStateView, now: Date): AppNotification[] {
+  const notifications: AppNotification[] = [];
+  if (state.previousDay && state.previousDayStatus === 'OPEN') {
+    notifications.push(
+      dayNotification('previous', state.previousDay, 'notifications.item.previousDayOpen'),
+    );
+  }
+  if (state.day?.status === 'OPEN' && businessHour(now) >= CLOSING_HOUR) {
+    notifications.push(
+      dayNotification('closing', state.businessDate, 'notifications.item.closingDue'),
+    );
+  }
+  return notifications;
+}
+
+function stockNotification(
+  topic: string,
+  messageKey: string,
+  params: AppNotification['params'],
+): AppNotification {
+  return {
+    id: `stock:${topic}`,
+    kind: 'stock',
+    messageKey,
+    params,
+    route: '/stocks',
+    minutesAgo: null,
+  };
+}
+
+function dayNotification(topic: string, date: string, messageKey: string): AppNotification {
+  return {
+    id: `day:${topic}:${date}`,
+    kind: 'day',
+    messageKey,
+    params: { date: date.split('-').reverse().join('/') },
+    route: '/day/close',
+    minutesAgo: null,
+  };
+}
+
+function businessHour(now: Date): number {
+  const format = new Intl.DateTimeFormat('en-GB', {
+    timeZone: BUSINESS_TIME_ZONE,
+    hour: '2-digit',
+    hourCycle: 'h23',
+  });
+  return Number(format.format(now));
+}
+
+/** Jour de la boutique `yyyy-MM-dd`. */
+function businessDate(now: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TIME_ZONE }).format(now);
+}
+
+/** Dans l'ordre d'affichage : la journée, les livraisons, puis le stock. */
+export const NOTIFICATION_SOURCES: readonly NotificationSource[] = [
+  {
+    key: 'day',
+    permissions: ['days.open', 'days.close'],
+    load: (http, now) =>
+      http
+        .get<DayStateView>('/api/v1/days/opening')
+        .pipe(map((state) => dayNotifications(state, now))),
+  },
+  {
+    key: 'delivery',
+    permissions: ['deliveries.read'],
+    load: (http, now) =>
+      http
+        .get<PageResponse<FailedDeliveryView>>('/api/v1/deliveries', {
+          params: { page: 1, size: PAGE_SIZE, status: 'FAILED', date: businessDate(now) },
+        })
+        .pipe(map((page) => deliveryNotifications(page.items, now))),
+  },
+  {
+    key: 'stock',
+    permissions: ['stocks.read'],
+    load: (http) =>
+      http
+        .get<PageResponse<StockAlertView>>('/api/v1/stocks/alerts', {
+          params: { page: 1, size: PAGE_SIZE },
+        })
+        .pipe(map(stockNotifications)),
+  },
+];

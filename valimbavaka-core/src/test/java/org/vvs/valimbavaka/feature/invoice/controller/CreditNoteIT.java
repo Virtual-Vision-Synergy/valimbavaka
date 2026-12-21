@@ -227,32 +227,6 @@ class CreditNoteIT extends StockApiTestSupport {
     }
 
     @Test
-    void issueCreditNote_dayOfTheSaleClosed_returns409AndChangesNothing() throws Exception {
-        // Arrange
-        var soap = stockedArticle("10");
-        var sale = recordSale(sellerToken, soap, "2");
-        var invoice = invoiceOf(sale);
-        var openDayId = jdbcTemplate.queryForObject("select business_day_id from sales where id = ?", UUID.class, sale);
-        var closedDayId = closedDay();
-        jdbcTemplate.update("update sales set business_day_id = ? where id = ?", closedDayId, sale);
-        var counter = creditNoteCounter();
-
-        // Act
-        try {
-            issue(adminToken(), invoice, REASON)
-                    .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.code").value("CONFLICT"));
-        } finally {
-            jdbcTemplate.update("update sales set business_day_id = ? where id = ?", openDayId, sale);
-            jdbcTemplate.update("delete from business_days where id = ?", closedDayId);
-        }
-
-        // Assert
-        assertNothingChanged(sale, soap, "8");
-        assertThat(creditNoteCounter()).isEqualTo(counter);
-    }
-
-    @Test
     void issueCreditNote_twoRequestsAtTheSameTime_issuesOneCreditNoteAndRejectsTheOther() throws Exception {
         // Arrange
         var soap = stockedArticle("10");
@@ -539,15 +513,6 @@ class CreditNoteIT extends StockApiTestSupport {
                 BigDecimal.class,
                 articleId,
                 location(locationCode));
-    }
-
-    /** A closed business day of the year 2000 (reused if an earlier test left it). */
-    private UUID closedDay() {
-        jdbcTemplate.update("insert into business_days (id, business_date, status, created_at, updated_at) "
-                + "values (gen_random_uuid(), date '2000-01-01', 'CLOSED', now(), now()) "
-                + "on conflict (business_date) do nothing");
-        return jdbcTemplate.queryForObject(
-                "select id from business_days where business_date = date '2000-01-01'", UUID.class);
     }
 
     private void deleteInvoiceOf(UUID saleId) {

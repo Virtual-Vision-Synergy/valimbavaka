@@ -61,8 +61,9 @@ class DayOpeningGrid {
                 .filter(location -> !location.id().equals(warehouseId))
                 .toList();
         var previousDate = previousDay == null ? null : previousDay.getBusinessDate();
+        var previousStatus = previousDay == null ? null : previousDay.getStatus();
         var lines = lines(warehouseId, previousDayQuantities.of(previousDay));
-        return new DayOpeningRDto(date, previousDate, day, warehouseId, destinations, lines);
+        return new DayOpeningRDto(date, previousDate, previousStatus, day, warehouseId, destinations, lines);
     }
 
     private List<DayOpeningLineRDto> lines(UUID warehouseId, Map<UUID, List<DayQuantityRDto>> yesterday) {

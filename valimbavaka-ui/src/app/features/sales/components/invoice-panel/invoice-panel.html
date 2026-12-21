@@ -38,29 +38,37 @@
         {{ 'sales.invoice.send' | translate }}
       </button>
     </div>
-    <div class="actions two">
-      <button
-        class="btn btn-secondary"
-        type="button"
-        [disabled]="regenerating()"
-        (click)="regenerate()"
-      >
-        {{ 'sales.invoice.regenerate' | translate }}
-      </button>
-      <button
-        class="btn btn-danger"
-        type="button"
-        [disabled]="doc.status === 'CREDITED' || !issued.hasValue()"
-        (click)="creditDialogOpen.set(true)"
-      >
-        {{ 'sales.invoice.credit' | translate }}
-      </button>
-    </div>
+    @if (canRegenerate() || canCredit()) {
+      <div class="actions two">
+        @if (canRegenerate()) {
+          <button
+            class="btn btn-secondary"
+            type="button"
+            [disabled]="regenerating()"
+            (click)="regenerate()"
+          >
+            {{ 'sales.invoice.regenerate' | translate }}
+          </button>
+        }
+        @if (canCredit()) {
+          <button
+            class="btn btn-danger"
+            type="button"
+            [disabled]="doc.status === 'CREDITED' || !issued.hasValue()"
+            (click)="creditDialogOpen.set(true)"
+          >
+            {{ 'sales.invoice.credit' | translate }}
+          </button>
+        }
+      </div>
+    }
     @if (!issued.hasValue()) {
       <p class="note">{{ 'sales.invoice.previewNote' | translate }}</p>
       <p class="note">{{ 'sales.invoice.pdfNeedsInvoice' | translate }}</p>
     }
-    <p class="note">{{ 'sales.invoice.creditNote' | translate }}</p>
+    @if (canCredit()) {
+      <p class="note">{{ 'sales.invoice.creditNote' | translate }}</p>
+    }
     @if (issued.hasValue()) {
       @if (doc.status === 'CREDITED') {
         <vvs-credit-note-notice [invoiceId]="issued.value().id" />

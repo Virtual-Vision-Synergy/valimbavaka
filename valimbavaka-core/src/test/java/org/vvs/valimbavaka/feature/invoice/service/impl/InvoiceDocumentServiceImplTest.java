@@ -96,7 +96,7 @@ class InvoiceDocumentServiceImplTest {
     }
 
     @Test
-    void renderPdf_nifNotConfiguredAndNoSeller_printsPlaceholders() throws IOException {
+    void renderPdf_nifNotConfiguredAndNoSeller_omitsTheNifAndDashesTheSeller() throws IOException {
         // Arrange
         var base = invoice(OperationStatus.VALIDATED, "0", "25500");
         when(invoiceService.getInvoiceById(INVOICE_ID)).thenReturn(withoutNifAndSeller(base));
@@ -105,7 +105,7 @@ class InvoiceDocumentServiceImplTest {
         var text = textOf(sut.renderPdf(INVOICE_ID).content().getContentAsByteArray());
 
         // Assert
-        assertThat(text).contains("NIF : [à compléter]").contains("Vendeuse : -");
+        assertThat(text).doesNotContain("NIF").doesNotContain("compléter").contains("Vendeuse : -");
     }
 
     @Test

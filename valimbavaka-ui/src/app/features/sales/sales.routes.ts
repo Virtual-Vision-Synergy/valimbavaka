@@ -2,8 +2,8 @@ import { Routes } from '@angular/router';
 import { permissionGuard } from '../../core/auth/permission-guard';
 
 /**
- * Ventes par canal (VTE-08) et statuts de facture (FAC-05), administrateur ; ventes du jour (VTE-07, API) ;
- * « en construction » tant que FAC-06 (livre des ventes) manque.
+ * Ventes par canal (VTE-08) et statuts de facture (FAC-05), administrateur ; ventes du jour (VTE-07), leur facture et
+ * le livre des ventes (FAC-06).
  */
 export const SALES_ROUTES: Routes = [
   {
@@ -25,7 +25,6 @@ export const SALES_ROUTES: Routes = [
   {
     path: '',
     title: 'sales.title',
-    data: { underConstruction: true },
     loadComponent: () => import('./pages/sales-page/sales-page').then((m) => m.SalesPage),
   },
 ];

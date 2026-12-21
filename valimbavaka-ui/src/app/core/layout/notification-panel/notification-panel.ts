@@ -7,24 +7,23 @@ import {
   output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CalendarClock, PackageX, RefreshCw, Truck } from 'lucide';
+import { CalendarClock, PackageX, Truck } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RelativeTimePipe } from '../../../shared/pipes/relative-time-pipe';
-import { UnderConstruction } from '../../../shared/components/under-construction/under-construction';
-import { NotificationKind, NotificationService } from './notification-service';
+import { NotificationService } from './notification-service';
+import { NotificationKind } from './notification-sources';
 import { Icon } from '../../../shared/components/icon/icon';
 
 const ICONS = {
   stock: PackageX,
   delivery: Truck,
   day: CalendarClock,
-  sync: RefreshCw,
 } satisfies Record<NotificationKind, unknown>;
 
 /** Panneau déroulant de la cloche : Échap ou clic extérieur le referment, le focus revient à la cloche. */
 @Component({
   selector: 'vvs-notification-panel',
-  imports: [RouterLink, TranslatePipe, RelativeTimePipe, UnderConstruction, Icon],
+  imports: [RouterLink, TranslatePipe, RelativeTimePipe, Icon],
   templateUrl: './notification-panel.html',
   styleUrl: './notification-panel.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,10 +40,17 @@ export class NotificationPanel {
 
   protected readonly notifications = this.service.notifications;
   protected readonly unreadCount = this.service.unreadCount;
+  protected readonly unavailable = this.service.unavailable;
   protected readonly icons = ICONS;
 
   constructor() {
+    this.service.refresh();
     afterNextRender(() => this.element.nativeElement.querySelector<HTMLElement>('h2')?.focus());
+  }
+
+  protected open(id: string): void {
+    this.service.markAsRead(id);
+    this.closed.emit();
   }
 
   protected markAllAsRead(): void {

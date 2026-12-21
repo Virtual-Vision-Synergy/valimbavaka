@@ -279,11 +279,14 @@
     "title": "Notifications",
     "unread": "non lue",
     "markAllRead": "Tout marquer comme lu",
+    "empty": "Rien à signaler pour le moment.",
+    "unavailable": "Notifications indisponibles pour le moment.",
     "item": {
       "stockOut": "Rupture : {{article}}",
-      "deliveryFailed": "Échec de livraison {{reference}} ({{driver}})",
-      "lowStock": "{{count}} articles sous le seuil minimum",
-      "closingSoon": "Clôture de journée prévue à {{time}}"
+      "deliveryFailed": "Échec de livraison {{reference}} ({{customer}})",
+      "lowStock": "{{count}} article(s) sous le seuil minimum",
+      "previousDayOpen": "La journée du {{date}} est restée ouverte",
+      "closingDue": "La journée du {{date}} n'est pas encore clôturée"
     }
   },
   "dashboard": {
@@ -615,7 +618,6 @@
       "kind": "FACTURE",
       "issuer": "Émetteur",
       "sale": "Vente",
-      "nifMissing": "[à compléter]",
       "linesCaption": "Articles facturés",
       "article": "Article",
       "quantity": "Qté",
@@ -638,14 +640,14 @@
       "pdfNeedsInvoice": "PDF et envoi sont disponibles une fois la facture émise : utilisez « Régénérer ».",
       "regenerateFailed": "Régénération impossible : {{message}}",
       "credit": "Émettre un avoir…",
-      "creditNote": "Une facture émise ne se supprime pas : un avoir motivé l'annule partiellement ou totalement.",
+      "creditNote": "Une facture émise ne se supprime pas : un avoir motivé la compense en totalité.",
       "open": "Voir",
       "pendingNumber": "À émettre",
       "previewNote": "Aucune facture n'a été émise pour cette vente (vente antérieure à la facturation automatique) : aperçu établi depuis la vente."
     },
     "credit": {
       "title": "Avoir de la facture {{number}}",
-      "intro": "L'avoir contre-passe la facture, annule la vente et remet les articles en stock. Cette action est définitive.",
+      "intro": "L'avoir contre-passe la facture, annule la vente et remet les articles en stock, à la date de la journée ouverte : une journée clôturée ne change pas. Cette action est définitive.",
       "reason": "Motif de l'avoir",
       "reasonHint": "Obligatoire, {{max}} caractères au plus.",
       "reasonInvalid": "Saisissez un motif de {{max}} caractères au plus.",
@@ -661,7 +663,7 @@
     "saleStatus": {
       "VALIDATED": "Validée",
       "CANCELLED": "Annulée",
-      "REVERSED": "Contre-passée"
+      "REVERSED": "Avoir émis"
     }
   },
   "stocks": {

@@ -35,6 +35,16 @@ public interface SaleService {
      */
     SaleRDto cancel(UUID saleId, String reason);
 
+    /**
+     * Reversal of a validated sale by a credit note (FAC-04), dated the opened business day. A sale of that day is
+     * cancelled as {@link #cancel} does. A sale of an earlier day becomes {@code REVERSED} at the date of the opened
+     * day and its own day does not change: the articles come back into the location they left ({@code RETURN}
+     * movements of the opened day), the use of the promotion is given back, a {@code REVERSE} line is added to the
+     * journal and {@code SaleCancelledEvent} is published, all or nothing. 404 if the sale is unknown; 409 if it is no
+     * longer validated or if no day is opened today. Must be called in a transaction.
+     */
+    SaleRDto reverse(UUID saleId, String reason);
+
     /** Sale entered at the counter: {@link #record} with the current prices of the articles. */
     SaleRDto createSale(SaleWDto request);
 

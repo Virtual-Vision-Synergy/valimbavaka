@@ -227,7 +227,7 @@ chez Njara. Modèle : `deploy/env.example`. Jamais commités, jamais sur GitHub,
 | `CORS_ALLOWED_ORIGINS` | oui | adresse(s) exacte(s) de l'application dans le navigateur, séparées par des virgules, jamais `*` |
 | `REFRESH_COOKIE_SECURE` | non (`true`) | `false` seulement si l'environnement est servi en HTTP |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_FIRST_NAME`, `ADMIN_LAST_NAME` | au premier démarrage | premier administrateur, créé seulement sur une base sans administrateur ; mot de passe provisoire de 15 caractères au moins, à changer à la première connexion |
-| `INVOICE_ISSUER_NIF` | non | NIF de l'émetteur imprimé sur les factures ; vide = pas de NIF sur la facture |
+| `INVOICE_ISSUER_NIF` | non | NIF de l'émetteur imprimé sur les factures ; vide = la ligne NIF est omise. Il est figé à l'émission : le renseigner ne modifie pas les factures déjà émises |
 | `CORE_MEM_LIMIT`, `DB_MEM_LIMIT` | non (`1g`, `512m`) | plafonds mémoire ; en prod, `CORE_MEM_LIMIT=2g` |
 | `BACKUP_DIR` | prod | dossier des sauvegardes, chemin absolu |
 | `BACKUP_INTERVAL_SECONDS`, `BACKUP_KEEP` | non (`1800`, `48`) | rythme et nombre des sauvegardes automatiques (prod) |

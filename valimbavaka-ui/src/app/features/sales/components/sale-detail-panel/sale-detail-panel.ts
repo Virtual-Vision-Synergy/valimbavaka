@@ -53,4 +53,9 @@ export class SaleDetailPanel {
     const sale = this.detail.value();
     return sale ? localDateTime(sale.createdAt) : '';
   });
+
+  /** Relit la vente après un avoir : son statut et celui de sa commission ont changé. */
+  reload(): void {
+    this.detail.reload();
+  }
 }

@@ -1,6 +1,10 @@
+/* Toute la largeur au tableau tant qu'aucune vente n'est choisie, puis détail et facture à côté. */
 .sales-grid {
-  grid-template-columns: minmax(0, 1.55fr) minmax(360px, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
+}
+.sales-grid.with-side {
+  grid-template-columns: minmax(0, 1.55fr) minmax(360px, 1fr);
 }
 .side {
   display: flex;
@@ -47,19 +51,36 @@ tr:has(.row-link:focus-visible) {
   outline-offset: -2px;
 }
 @media (max-width: 1280px) {
-  .sales-grid {
+  .sales-grid.with-side {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* Colonnes secondaires masquées selon la largeur réelle de la carte (facture ouverte à côté). */
-@container (max-width: 800px) {
+/*
+ * Colonnes secondaires masquées selon la largeur réelle de la carte (facture ouverte à côté) : « Voir » reste dans le
+ * cadre. Leurs valeurs se lisent dans le détail de la vente.
+ */
+.table th,
+.table td {
+  padding-inline: var(--space-4);
+}
+@container (max-width: 1060px) {
   .c-seller {
     display: none;
   }
 }
-@container (max-width: 640px) {
+@container (max-width: 890px) {
   .c-time,
   .c-payment {
+    display: none;
+  }
+}
+@container (max-width: 680px) {
+  .c-promo {
+    display: none;
+  }
+}
+@container (max-width: 570px) {
+  .c-channel {
     display: none;
   }
 }
@@ -75,8 +96,17 @@ tr:has(.row-link:focus-visible) {
   gap: var(--space-2);
   font-weight: 600;
 }
+.table .c-sale {
+  white-space: normal;
+}
+.number {
+  white-space: nowrap;
+}
+/* Prend la place restante et se coupe la première : les autres colonnes gardent leur contenu. */
 .c-articles {
-  max-width: 16rem;
+  width: 100%;
+  min-width: 5rem;
+  max-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }

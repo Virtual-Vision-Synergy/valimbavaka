@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { AuthStore } from '../../auth/auth-store';
 import { buildUser } from '../../auth/auth-testing';
 import { provideTestTranslations } from '../../i18n/i18n-testing';
+import { provideTestNotifications } from '../notification-panel/notification-testing';
 import { MainLayout } from './main-layout';
 
 /** SYS-04 : le bouton de la barre supérieure bascule tout l'écran entre thème clair et sombre. */
@@ -28,6 +29,7 @@ describe('MainLayout theme toggle', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTestTranslations(),
+        provideTestNotifications(),
       ],
     }).compileComponents();
     TestBed.inject(AuthStore).signIn('jeton', buildUser('SELLER'));

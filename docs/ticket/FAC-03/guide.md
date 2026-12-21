@@ -72,6 +72,9 @@ this.invoiceService.downloadPdf(invoice.id); // Observable<Blob> : le PDF tel qu
 
 ## Points d'attention
 
+- **NIF (décision client du 21/12/2026)** : sans NIF, la ligne d'en-tête du PDF ne porte que l'émetteur (voir [FAC-01](../FAC-01/guide.md)).
+- **Actions selon le rôle** : « Régénérer » n'apparaît qu'avec `invoices.regenerate`, « Émettre un avoir » qu'avec `invoices.credit` (`invoice-panel.ts`).
+
 - **Hypothèse (« envoi »)** : l'infrastructure d'envoi n'existe pas (pas de `spring-boot-starter-mail`, pas de SMTP, pas de WhatsApp Business) et le projet n'a pas d'adresse ou de téléphone client. Livré à la place : partage système du PDF, ou `mailto:` sans destinataire avec PDF à joindre à la main. **Écart assumé par rapport à un vrai envoi** : à valider par le PO ; un envoi serveur demanderait un SMTP, l'adresse du client sur la vente et une dépendance (non ajoutée ici, Maven Central étant inaccessible à l'écriture).
 - **Hypothèse (« export »)** : l'export est le PDF de la facture ; pas d'export xlsx d'une facture (non demandé).
 - **Hypothèse (permission)** : `sales.read`, comme la lecture de la facture, plutôt qu'une permission dédiée ; pas de migration.

@@ -18,7 +18,7 @@ L'administrateur exporte le livre des ventes d'une période en XLSX (et en PDF) 
 
 Les deux routes d'export sont créées par `@ExcelExport` sur `SalesBookController.getSalesBook` (`controller/SalesBookController.java`) ; elles héritent de la permission et de la validation de la liste (SYS-01). Lecture seule : ni corps, ni écriture, donc ni mass assignment ni 409.
 
-`SalesBookRowRDto` (`dto/SalesBookRowRDto.java`) : `id`, `businessDate`, `type` (« Facture » / « Avoir »), `number`, `invoiceNumber` (avoir seulement : facture d'origine), `saleNumber`, `salesChannelLabel`, `sellerName`, `paymentMethod`, `status` (facture seulement : « Validée », « Contre-passée », « Annulée »), `subtotal`, `discountAmount`, `total` (négatifs sur un avoir), `reason` (avoir seulement). Colonnes xlsx/PDF = ces champs, dans cet ordre, sauf `id`.
+`SalesBookRowRDto` (`dto/SalesBookRowRDto.java`) : `id`, `businessDate`, `type` (« Facture » / « Avoir »), `number`, `invoiceNumber` (avoir seulement : facture d'origine), `saleNumber`, `salesChannelLabel`, `sellerName`, `paymentMethod` (libellé français : « Espèces », « MVola »… `PaymentMethod.label()`), `status` (facture seulement : « Validée », « Contre-passée », « Annulée »), `subtotal`, `discountAmount`, `total` (négatifs sur un avoir), `reason` (avoir seulement). Colonnes xlsx/PDF = ces champs, dans cet ordre, sauf `id`.
 
 ### Services et ports Java réutilisables
 
@@ -41,7 +41,7 @@ Les deux routes d'export sont créées par `@ExcelExport` sur `SalesBookControll
 
 - **Facture et avoir = deux lignes** ; l'avoir est en négatif ; la facture contre-passée garde son montant et son numéro (la numérotation reste continue). Somme d'une facture contre-passée et de son avoir = 0.
 - **Une facture `CANCELLED` sans avoir** garde sa ligne mais compte 0 (la vue force ses montants à 0).
-- **Période obligatoire et bornée** (366 jours) ; **jour comptable** (`business_date`), pas l'heure d'émission. L'avoir porte le jour comptable de sa facture (copié par `CreditNote.issue`), la journée de la vente devant être ouverte pour l'émettre.
+- **Période obligatoire et bornée** (366 jours) ; **jour comptable** (`business_date`), pas l'heure d'émission. L'avoir porte la **journée ouverte du retour** (décision client du 21/12/2026) : le livre d'une journée clôturée garde ses montants, l'avoir apparaît en négatif au jour du retour. Seul le statut de la facture d'origine passe à « Contre-passée ».
 - **Aucun chargement de toute la base** : tout passe par une page (≤ 100 en JSON, ≤ 10 000 à l'export, au-delà 422).
 - **Colonnes exportées** : ne pas ajouter de donnée sensible à `SalesBookRowRDto` (les mêmes champs servent au JSON et aux deux fichiers).
 - Un nouveau type de document comptable (ex. note de débit) s'ajoute par un `UNION ALL` dans une nouvelle migration de la vue (ne pas modifier la migration 97 une fois mergée).

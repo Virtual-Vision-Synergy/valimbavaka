@@ -12,6 +12,7 @@ import org.vvs.valimbavaka.feature.sale.domain.SaleRecordedEvent;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
+import org.vvs.valimbavaka.shared.operation.OperationStatus;
 
 /**
  * Takes the stock of a recorded sale out of the location of its channel (one {@code SALE} movement per line,
@@ -60,7 +61,7 @@ class SaleLedger {
     /**
      * Undoes {@link #post}: the articles come back into the location they left, as {@code RETURN} movements
      * referencing the sale (a {@code SALE} movement only takes stock out); the use of the promotion is given back
-     * (PRO-03); the cancellation is journaled and published.
+     * (PRO-03); the cancellation, or the reversal of a sale of an earlier day, is journaled and published.
      */
     void unpost(Sale sale, String reason) {
         var movements = sale.getLines().stream()
@@ -76,11 +77,13 @@ class SaleLedger {
         if (promotionId != null) {
             promotionService.releaseUsage(promotionId);
         }
+        var reversed = sale.getStatus() == OperationStatus.REVERSED;
         journalService.record(
-                JournalAction.CANCEL,
+                reversed ? JournalAction.REVERSE : JournalAction.CANCEL,
                 RESOURCE_TYPE,
                 sale.getId(),
-                "Annulation de la vente %s : %s".formatted(sale.getNumber(), reason));
+                "%s de la vente %s : %s"
+                        .formatted(reversed ? "Contre-passation" : "Annulation", sale.getNumber(), reason));
         events.publishEvent(new SaleCancelledEvent(sale.getId(), sale.getNumber()));
     }
 
