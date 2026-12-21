@@ -11,12 +11,13 @@ import {
   TransferListQuery,
   TransferRDto,
   TransferSummaryRDto,
+  TransferWDto,
 } from './transfer-models';
 
 /**
- * Transferts de stock. L'historique (TRF-01) est lu sur `GET /api/v1/transfers` (paginé) ; le retour de stock
- * (TRF-03) passe par la file hors ligne (`OutboxService`, SYS-07) ; le détail d'un bon (TRF-04) est lu sur
- * `GET /api/v1/transfers/{id}`.
+ * Transferts de stock. L'historique (TRF-01) est lu sur `GET /api/v1/transfers` (paginé), le détail d'un bon (TRF-04)
+ * sur `GET /api/v1/transfers/{id}` ; le transfert manuel et le retour de stock (TRF-03) passent par la file hors ligne
+ * (`OutboxService`, SYS-07).
  */
 @Injectable({ providedIn: 'root' })
 export class TransferService {
@@ -35,6 +36,11 @@ export class TransferService {
   /** Détail complet d'un transfert : articles, quantités, trajet, émetteur et note (404 s'il est inconnu). */
   get(id: string): Observable<TransferDetailRDto> {
     return this.http.get<TransferDetailRDto>(`${this.baseUrl}/${encodeURIComponent(id)}`);
+  }
+
+  /** Enregistre un transfert manuel (statut `VALIDATED`, numéro `TRF-…`) ; `queued` si la saisie attend le réseau. */
+  create(body: TransferWDto): Observable<SubmitResult<TransferRDto>> {
+    return this.outbox.submit<TransferRDto>('POST', this.baseUrl, body);
   }
 
   /** Enregistre un retour (statut `RETURN`, numéro `RET-…`) ; `queued` vaut vrai si la saisie attend le réseau. */

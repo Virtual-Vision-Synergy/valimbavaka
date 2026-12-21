@@ -26,14 +26,15 @@ import org.vvs.valimbavaka.feature.transfer.dto.StockReturnWDto;
 import org.vvs.valimbavaka.feature.transfer.dto.TransferDetailRDto;
 import org.vvs.valimbavaka.feature.transfer.dto.TransferRDto;
 import org.vvs.valimbavaka.feature.transfer.dto.TransferSummaryRDto;
+import org.vvs.valimbavaka.feature.transfer.dto.TransferWDto;
 import org.vvs.valimbavaka.feature.transfer.service.TransferService;
 import org.vvs.valimbavaka.security.annotation.HasPermission;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 
 /**
- * Transfers of stock between locations: history and sheet of a transfer for the administrator (TRF-01, TRF-04); a
- * stock return is entered by a seller or the administrator (TRF-03).
+ * Transfers of stock between locations: history and sheet of a transfer for the administrator (TRF-01, TRF-04),
+ * who also records the manual transfers; a stock return is entered by a seller or the administrator (TRF-03).
  */
 @Tag(name = "Transfers")
 @ApiResponses({
@@ -69,6 +70,19 @@ public class TransferController {
     @HasPermission("transfers.read")
     public TransferDetailRDto getTransfer(@PathVariable UUID id) {
         return transferService.getTransfer(id);
+    }
+
+    @PostMapping
+    @Operation(summary = "Records a manual transfer between two locations and moves the stock")
+    @ApiResponse(responseCode = "201", description = "Transfer recorded with the VALIDATED status")
+    @ApiResponse(responseCode = "404", description = "Article not found (NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Not enough stock at the origin (CONFLICT)")
+    @ApiResponse(responseCode = "422", description = "Invalid data (VALIDATION_FAILED)")
+    @HasPermission("transfers.create")
+    public ResponseEntity<TransferRDto> createTransfer(@Valid @RequestBody TransferWDto request) {
+        var created = transferService.createTransfer(request);
+        return ResponseEntity.created(URI.create("/api/v1/transfers/" + created.id()))
+                .body(created);
     }
 
     @PostMapping("/returns")

@@ -49,3 +49,14 @@
     animation: none;
   }
 }
+/* Contenu `.print-area` (bon de transfert…) : le panneau ne borne ni ne coupe l'impression. */
+@media print {
+  :host,
+  .panel {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    box-shadow: none;
+    animation: none;
+  }
+}

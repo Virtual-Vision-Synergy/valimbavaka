@@ -1416,6 +1416,13 @@
     },
     "print": "Imprimer le bon",
     "createReturn": "Créer un retour",
+    "create": {
+      "title": "Nouveau transfert",
+      "subtitle": "Déplacer du stock d'un emplacement à un autre, par exemple de l'entrepôt vers la boutique.",
+      "lines": "Articles transférés",
+      "submit": "Enregistrer le transfert",
+      "saved": "Transfert {{number}} enregistré."
+    },
     "return": {
       "title": "Retour de stock",
       "subtitle": "Renvoyer les articles non écoulés vers un autre emplacement, par exemple de la boutique vers l'entrepôt.",
@@ -1433,6 +1440,8 @@
       "note": "Note",
       "submit": "Enregistrer le retour",
       "saved": "Retour {{number}} enregistré.",
+      "locationRequired": "Choisissez un emplacement.",
+      "quantityExceeds": "Quantité supérieure au stock disponible.",
       "sameLocation": "L'origine et la destination doivent être différentes."
     }
   },

@@ -12,6 +12,7 @@ import org.vvs.valimbavaka.feature.transfer.dto.StockReturnWDto;
 import org.vvs.valimbavaka.feature.transfer.dto.TransferDetailRDto;
 import org.vvs.valimbavaka.feature.transfer.dto.TransferRDto;
 import org.vvs.valimbavaka.feature.transfer.dto.TransferSummaryRDto;
+import org.vvs.valimbavaka.feature.transfer.dto.TransferWDto;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 
@@ -31,6 +32,9 @@ public interface TransferService {
 
     /** Records a stock return (origin {@code RETURN}, status {@code RETURN}, number {@code RET-0001}...). */
     TransferRDto recordReturn(StockReturnWDto request);
+
+    /** Records a transfer entered by the administrator (origin {@code MANUAL}, number {@code TRF-0001}...). */
+    TransferRDto createTransfer(TransferWDto request);
 
     /**
      * Transfer history (TRF-01), newest first by default; sortable by {@code createdAt}, {@code number},

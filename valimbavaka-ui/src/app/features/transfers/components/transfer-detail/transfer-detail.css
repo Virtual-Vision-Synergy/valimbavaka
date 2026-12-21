@@ -93,3 +93,16 @@
   border-top: 1px solid var(--border-subtle);
   background: var(--gris-fond);
 }
+@media print {
+  .detail {
+    overflow: visible;
+    border: 0;
+    box-shadow: none;
+  }
+  .title-row {
+    padding-right: 0;
+  }
+  .lines li {
+    break-inside: avoid;
+  }
+}

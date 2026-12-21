@@ -11,6 +11,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { MoveRight, Plus, Undo2 } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
+import { HasPermissionDirective } from '../../../../core/auth/has-permission-directive';
 import { ChipOption, FilterChips } from '../../../../shared/components/filter-chips/filter-chips';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { ListState } from '../../../../shared/components/list-state/list-state';
@@ -18,7 +19,6 @@ import { PageHeader } from '../../../../shared/components/page-header/page-heade
 import { Pagination } from '../../../../shared/components/pagination/pagination';
 import { SidePanel } from '../../../../shared/components/side-panel/side-panel';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
-import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { TransferDetail } from '../../components/transfer-detail/transfer-detail';
 import {
   TRANSFER_ORIGINS,
@@ -39,6 +39,7 @@ export const TRANSFER_PAGE_SIZE = 9;
   selector: 'vvs-transfer-list-page',
   imports: [
     RouterLink,
+    HasPermissionDirective,
     TranslatePipe,
     WhenPipe,
     Icon,
@@ -56,7 +57,6 @@ export const TRANSFER_PAGE_SIZE = 9;
 })
 export class TransferListPage {
   private readonly transferService = inject(TransferService);
-  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
   protected readonly icons = { MoveRight, Plus, Undo2 };
@@ -90,9 +90,5 @@ export class TransferListPage {
   /** « Créer un retour » depuis le détail : ouvre le formulaire de retour de stock (TRF-03). */
   protected openReturn(): void {
     void this.router.navigateByUrl('/transfers/return');
-  }
-
-  protected demoAction(): void {
-    this.toast.show('common.demoAction', {}, 'info');
   }
 }

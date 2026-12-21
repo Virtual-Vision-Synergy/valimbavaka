@@ -8,10 +8,10 @@
       <svg [vvsIcon]="icons.Undo2" [size]="18"></svg>
       {{ 'transfers.stockReturn' | translate }}
     </a>
-    <button class="btn btn-primary" type="button" (click)="demoAction()">
+    <a class="btn btn-primary" routerLink="/transfers/new" *vvsHasPermission="'transfers.create'">
       <svg [vvsIcon]="icons.Plus" [size]="18"></svg>
       {{ 'transfers.new' | translate }}
-    </button>
+    </a>
   </vvs-page-header>
 
   <div class="layout">
@@ -103,11 +103,7 @@
         [focusKey]="id"
         (closed)="selectedId.set(null)"
       >
-        <vvs-transfer-detail
-          [transferId]="id"
-          (print)="demoAction()"
-          (createReturn)="openReturn()"
-        />
+        <vvs-transfer-detail [transferId]="id" (createReturn)="openReturn()" />
       </vvs-side-panel>
     }
   </div>

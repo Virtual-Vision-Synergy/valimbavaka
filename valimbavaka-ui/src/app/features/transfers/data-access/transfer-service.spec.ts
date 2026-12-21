@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { OutboxService } from '../../../core/offline/outbox-service';
-import { StockReturnWDto } from './transfer-models';
+import { StockReturnWDto, TransferWDto } from './transfer-models';
 import { TransferService } from './transfer-service';
 
 describe('TransferService', () => {
@@ -38,6 +38,19 @@ describe('TransferService', () => {
 
     expect(submit).toHaveBeenCalledWith('POST', '/api/v1/transfers/returns', body);
     expect(queued).toBe(true);
+  });
+
+  it('envoie le transfert manuel par la file hors ligne (POST /api/v1/transfers)', () => {
+    const body: TransferWDto = {
+      fromLocationId: 'warehouse-id',
+      toLocationId: 'store-id',
+      lines: [{ articleId: 'article-id', quantity: 6 }],
+      note: 'Réassort',
+    };
+
+    TestBed.inject(TransferService).create(body).subscribe();
+
+    expect(submit).toHaveBeenCalledWith('POST', '/api/v1/transfers', body);
   });
 
   it("lit l'historique paginé sur GET /api/v1/transfers, filtré par origine", () => {

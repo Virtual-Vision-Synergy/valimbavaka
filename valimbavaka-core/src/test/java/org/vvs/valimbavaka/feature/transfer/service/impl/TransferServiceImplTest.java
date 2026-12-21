@@ -38,6 +38,7 @@ import org.vvs.valimbavaka.feature.transfer.dto.StockReturnWDto;
 import org.vvs.valimbavaka.feature.transfer.dto.TransferLineRDto;
 import org.vvs.valimbavaka.feature.transfer.dto.TransferLineWDto;
 import org.vvs.valimbavaka.feature.transfer.dto.TransferRDto;
+import org.vvs.valimbavaka.feature.transfer.dto.TransferWDto;
 import org.vvs.valimbavaka.feature.transfer.mapper.TransferMapper;
 import org.vvs.valimbavaka.feature.transfer.repository.TransferRepository;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
@@ -102,6 +103,28 @@ class TransferServiceImplTest {
         });
         verify(transferMapper).toRDto(transfer);
         verify(transferRepository, never()).nextTransferNumber();
+    }
+
+    @Test
+    void createTransfer_validRequest_savesAValidatedManualTransferNumberedLikeTheOthers() {
+        // Arrange
+        var lines = List.of(new TransferLineWDto(ARTICLE_ID, new BigDecimal("2.5")));
+        when(policy.check(any())).thenReturn("Entrepôt → Boutique");
+        when(transferRepository.nextTransferNumber()).thenReturn(93L);
+        when(transferRepository.save(any(Transfer.class))).thenAnswer(call -> call.getArgument(0));
+
+        // Act
+        sut.createTransfer(new TransferWDto(WAREHOUSE, STORE, lines, "Réassort"));
+
+        // Assert
+        var saved = ArgumentCaptor.forClass(Transfer.class);
+        verify(ledger).post(saved.capture(), eq("Entrepôt → Boutique"));
+        var transfer = saved.getValue();
+        assertThat(transfer.getNumber()).isEqualTo("TRF-0093");
+        assertThat(transfer.getOrigin()).isEqualTo(TransferOrigin.MANUAL);
+        assertThat(transfer.getStatus()).isEqualTo(TransferStatus.VALIDATED);
+        assertThat(transfer.getNote()).isEqualTo("Réassort");
+        verify(transferRepository, never()).nextReturnNumber();
     }
 
     @Test

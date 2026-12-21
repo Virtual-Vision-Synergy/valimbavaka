@@ -33,7 +33,7 @@ L'administrateur clique sur le numéro d'un transfert dans l'historique (`/trans
 - `data-access/transfer-service.ts:36` : `get(id)` → `GET /api/v1/transfers/{id}` (`Observable<TransferDetailRDto>`). Lecture seule : pas de file hors ligne.
 - `data-access/transfer-models.ts` : `TransferDetailRDto`, `TransferDetailLineRDto` alignés sur le serveur (unité typée par `ArticleUnit` de `features/article`). Les types de la maquette (`TransferRowRDto`, `TransferRowStatus`) et `transfer-fixtures.ts` sont **supprimés** ; `TRANSFER_STATUS_TONES` ne couvre plus que `VALIDATED` et `RETURN`.
 - `components/transfer-detail` : en-tête (numéro, badge de statut, origine · `<time datetime>` · émetteur, trajet avec « Emplacement désactivé » si libellé `null`, ±quantité totale, note si présente), liste nommée des lignes (nom, code, quantité + unité courte), états chargement et erreur (« Réessayer »).
-- `pages/transfer-list-page` : « Créer un retour » du panneau ouvre `/transfers/return` (`openReturn`, `transfer-list-page.ts:86`) ; « Imprimer le bon » reste une action de démonstration.
+- `pages/transfer-list-page` : « Créer un retour » du panneau ouvre `/transfers/return` (`openReturn`, `transfer-list-page.ts:86`) ; « Imprimer le bon » lance l'impression du navigateur (`window.print`) : la zone `.print-area` imprime le bon seul, sans menus ni boutons.
 - Traductions (fr, mg) : ajout `transfers.note`, `transfers.linesLabel`, `transfers.unit.{PIECE,KILOGRAM,LITER}` (« u. », « kg », « L ») ; retrait des clés de la maquette `transfers.status.{IN_TRANSIT,RECEIVED,DISCREPANCY}`, `transfers.detailPending`, `pending`, `receivedLine`, `gapLine`, `moreLines`.
 
 ### Données
@@ -99,7 +99,7 @@ var sheet = transferService.getTransfer(transferId);
 - **Unité** : chaque ligne affiche l'unité courte de l'article (« u. », « kg », « L ») ; le total du trajet (« −5.5 u. ») reste une somme brute de quantités, comme dans l'historique, même si les unités diffèrent.
 - **Nom actuel de l'article** : code, nom et unité sont lus au moment de la consultation (pas copiés dans `transfer_lines`) ; un article renommé apparaît sous son nom actuel ; un article désactivé reste affiché.
 - **Article introuvable** : impossible en base (clé étrangère, les articles ne sont jamais supprimés) ; si cela arrivait, `TransferSheet` lève une `IllegalStateException` (500) plutôt que d'afficher une ligne vide.
-- **Actions du panneau** : « Créer un retour » ouvre `/transfers/return` sans préremplissage ; « Imprimer le bon » reste une action de démonstration (impression à traiter avec SYS-01 si le client la demande).
+- **Actions du panneau** : « Créer un retour » ouvre `/transfers/return` sans préremplissage ; « Imprimer le bon » imprime réellement depuis le 21/12/2026 (`side-panel.css` ne borne plus la hauteur à l'impression).
 - **404 à l'écran** : traité comme toute erreur de chargement (état d'erreur avec « Réessayer ») ; en pratique le bon vient de la liste et existe.
 - PR initialement empilée sur TRF-01 ; TRF-01 a été mergée dans `develop` et `develop` a été fusionnée dans la branche : la PR vise `develop`.
 - Recette manuelle (🧪) à passer après le merge.

@@ -1416,6 +1416,13 @@
     },
     "print": "Hanonta ny taratasy",
     "createReturn": "Hamorona famerenana",
+    "create": {
+      "title": "Famindrana vaovao",
+      "subtitle": "Mamindra tahiry avy amin'ny toerana iray mankany amin'ny hafa, ohatra avy any amin'ny trano fitehirizana mankany amin'ny fivarotana.",
+      "lines": "Entana afindra",
+      "submit": "Hitahiry ny famindrana",
+      "saved": "Voatahiry ny famindrana {{number}}."
+    },
     "return": {
       "title": "Fampiverenana tahiry",
       "subtitle": "Avereno any amin'ny toerana hafa ny entana tsy lafo, ohatra avy any amin'ny fivarotana mankany amin'ny trano fitehirizana.",
@@ -1433,6 +1440,8 @@
       "note": "Fanamarihana",
       "submit": "Hitahiry ny famerenana",
       "saved": "Voatahiry ny famerenana {{number}}.",
+      "locationRequired": "Mifidiana toerana iray.",
+      "quantityExceeds": "Mihoatra ny tahiry misy ny isa.",
       "sameLocation": "Tsy maintsy samy hafa ny niaviana sy ny alehany."
     }
   },
