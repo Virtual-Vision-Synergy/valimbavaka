@@ -24,7 +24,7 @@ Statut : ✅ écrit le 2026-11-12 · Ticket : [#102](https://github.com/Virtual-
 |---|---|
 | `ReportSalesService#getRanking(ReportFilter)` | classement d'une période ; **période, canal et gamme du filtre s'appliquent tous les trois** (`service/impl/ReportSalesServiceImpl.java:83`) |
 | `ReportSaleRepository#topArticles` | un agrégat `group by` article, `order by` CA décroissant puis nom puis code, `limit 10` en base (`repository/ReportSaleRepository.java:117`) ; renvoie des `ArticleSales` |
-| `ReportSaleRepository#linesRevenue` | somme des `line_total` du même `where` (sans la coupure), base des parts (`:130`) |
+| `ReportSaleRepository#revenueByArticle` | CA net de chaque article du même `where` (sans la coupure) : total et base des parts |
 | `ReportSaleRepository.RANKING_SIZE` | taille du classement ; **le `limit` de la requête a la même valeur, à garder identique** (`:21`) |
 
 ### Frontend
@@ -41,8 +41,8 @@ Aucune migration, aucune permission, aucune écriture au journal (lecture).
 
 ## Règles métier à respecter par les autres tickets
 
-- Ventes `VALIDATED`, jour = `sales.business_date`, canal facultatif : même `where` que RPT-01.
-- **CA d'un article = somme des `line_total` de ses lignes, avant la remise globale de la vente** (règle de RPT-01) : la somme des lignes peut dépasser `sales.revenue` s'il y a des remises globales.
+- Même règle de CA que RPT-01, canal facultatif.
+- **CA d'un article = somme des `net_total` de ses lignes**, avoirs déduits : la somme de tous les articles égale `sales.revenue`.
 - **Tri** : CA décroissant (et non la quantité : c'est la consigne du ticket). **Égalité** : nom de l'article, puis code (unique) : l'ordre est le même à chaque appel.
 - **Marge brute** = CA de l'article − somme(quantité × coût unitaire figé sur la ligne de vente, `sale_lines.unit_cost`). Le coût est celui du moment de la vente, pas le coût actuel de la fiche. Si **une seule** ligne de l'article n'a pas de coût, la marge est `null` (on ne présente pas un coût partiel comme une marge). Pas de marge en pourcentage : l'écran n'affiche que le montant.
 - **Part** = CA de l'article / `ranking.revenue` × 100, une décimale, arrondi classique (demi supérieur) ; CA total nul : 0,0, jamais de division par zéro. Les parts des 10 lignes ne totalisent pas 100 (le reste est hors classement) : la méthode du plus fort reste de RPT-04 ne s'applique pas ici.
@@ -73,6 +73,13 @@ Aucune migration, aucune permission, aucune écriture au journal (lecture).
 ```java
 var ranking = reportSalesService.getRanking(new ReportFilter(period, channelId, rangeId)); // ReportRankingRDto
 ```
+
+## Décision client du 21/12/2026
+
+- CA, quantité et coût d'un article sont nets des avoirs de la période ([RPT-01](../RPT-01/guide.md)) et de la remise (`net_total`). Marge = CA net − coût, toujours `null` si un coût manque.
+- Un article dont les retours couvrent les ventes (quantité nette ≤ 0) ne figure pas dans le classement.
+- `ranking.revenue` égale le CA net des filtres. **Part** = CA de l'article / somme des articles au CA positif : jamais plus de 100 %. Sans avoir, c'est la part du CA, comme avant.
+- `revenueByArticle` (un montant par article) remplace `linesRevenue`.
 
 ## Points d'attention
 

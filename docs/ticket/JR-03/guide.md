@@ -15,7 +15,7 @@ Statut : ✅ écrit le 2026-11-11 — tests verts en CI (voir « Résultat de l'
 | GET | `/api/v1/days/live` | `reports.read` (administrateur) | aucune (ni corps ni paramètre) | 200 `DayLiveRDto` | 401, 403 (vendeuse, livreur) |
 
 - `DayLiveRDto` : `businessDate` (jour d'Antananarivo), `status` (`OPEN`, `CLOSED`, `null` si la journée n'est pas ouverte), `generatedAt` (heure serveur de la photo), `sales`, `deliveries`, `services`, `feed`.
-- `DaySalesRDto` : `revenue`, `count` (ventes `VALIDATED` seulement), `channels` (`ChannelSalesRDto` de VTE-08, tous les canaux actifs, même à 0).
+- `DaySalesRDto` : `revenue`, `count` (un avoir ne retire pas de vente), `channels` (`ChannelSalesRDto` de VTE-08, tous les canaux actifs, même à 0).
 - `DayDeliveriesRDto` : `total`, `toPrepare`, `onRound`, `delivered`, `failed`, `cancelled` (commandes dont `scheduled_date` = aujourd'hui).
 - `DayServicesRDto` : `count`, `revenue` (somme des prix facturés).
 - `DayFeedItemRDto` : `type` (`SALE`, `DELIVERY`, `SERVICE`), `id`, `reference` (numéro), `label` (canal, client ou prestation), `amount`, `status` (statut de la vente ou de la livraison, `null` pour une prestation), `actorName` (vendeuse, `null` pour une livraison), `occurredAt` (heure de la vente, dernière modification de la commande, heure de la prestation).
@@ -50,7 +50,7 @@ Fichiers : `service/impl/DayLiveServiceImpl.java` (orchestration, `FEED_LIMIT` =
 ## Règles métier à respecter par les autres tickets
 
 - **Jour** = jour d'Antananarivo. Ventes sur `sales.business_date`, commandes sur `delivery_orders.scheduled_date`, prestations sur la plage `[00:00, 24:00[` locale (horloge `Clock`, `DayLiveServiceImpl.BUSINESS_ZONE`).
-- **CA et nombre de ventes** : ventes `VALIDATED` seulement (règle de VTE-07 / VTE-08). Les ventes annulées ou contre-passées restent visibles dans le flux avec leur statut.
+- **CA et nombre de ventes** : règle de VTE-08 (avoirs au jour du retour). Les ventes annulées ou contre-passées restent visibles dans le flux avec leur statut.
 - **Vente issue d'une livraison** (LIV-03) : elle est déjà une vente du canal Livraison, donc comptée dans `sales` ; `deliveries` ne porte que les compteurs de commandes (pas de montant) pour ne pas compter deux fois.
 - **Prestations** : `services.revenue` = somme des `price` des prestations du jour ; la commission (COM-02) n'entre pas ici.
 - **Flux** : 30 éléments au plus, 30 lus dans chaque activité avant fusion ; heure d'une livraison = dernière modification (`updatedAt`) pour qu'un changement de statut remonte en tête.
@@ -92,6 +92,12 @@ var byStatus = deliveryDayService.countByStatus(LocalDate.of(2026, 11, 11));
 ```ts
 this.dayLiveService.live(); // Observable<DayLiveRDto>, à relire à intervalle régulier
 ```
+
+## Décision client du 21/12/2026
+
+- `sales.revenue` et `sales.channels` suivent la règle du CA de [VTE-08](../VTE-08/guide.md) : l'avoir d'une vente d'une journée close est retiré du CA d'aujourd'hui, qui peut être négatif. `sales.count` ne baisse pas.
+- Le flux ne montre que les opérations du jour : l'avoir d'une ancienne vente se voit dans le CA, pas dans le flux.
+- Le tableau de bord ([DSH-01](../DSH-01/guide.md)) réutilise ce flux pour « Activité récente ».
 
 ## Points d'attention
 

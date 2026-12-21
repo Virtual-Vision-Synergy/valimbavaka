@@ -32,9 +32,9 @@ La jointure lit `ProductRange` (référentiel) pour le code et le libellé, y co
 
 - `features/reports/data-access/report-models.ts` : `ReportRangeRDto`, `ReportRangesRDto`, `ReportRDto.ranges`.
 - `components/range-donut/` : entrée `ranges` (`ReportRangesRDto`) ; arcs proportionnels aux parts de l'API (aucun recalcul), couleur par `data-range = code` (ART-03, repli gris pour un code inconnu), légende libellé / montant / part en « 66,7 % ». Aucune dépendance npm ajoutée.
-- `pages/reports-page` : la section « CA par gamme » lit `summary` (même appel que la synthèse, mêmes période et canal) ; états chargement, erreur avec « Réessayer » et vide (« Aucune vente sur la période ») ; note quand le filtre gamme est actif, note d'écart quand les remises globales séparent la synthèse des gammes.
+- `pages/reports-page` : la section « CA par gamme » lit `summary` (même appel que la synthèse, mêmes période et canal) ; états chargement, erreur avec « Réessayer » et vide (« Aucune vente sur la période ») ; note quand le filtre gamme est actif.
 - `ReportDemoService` ne fournit plus les gammes : il reste le classement (RPT-05). Fixtures et type de la démo des gammes supprimés.
-- Traductions : `reports.ranges.emptyTitle`, `emptyMessage`, `rangeIgnored`, `gap` (fr, mg).
+- Traductions : `reports.ranges.emptyTitle`, `emptyMessage`, `rangeIgnored` (fr, mg).
 
 ### Données
 
@@ -42,8 +42,8 @@ Aucune migration, aucune permission, aucune écriture au journal (lecture).
 
 ## Règles métier à respecter par les autres tickets
 
-- Ventes `VALIDATED`, jour = `sales.business_date`, canal facultatif : même `where` que RPT-01.
-- **CA d'une gamme = somme des `line_total` des lignes d'articles de la gamme, avant la remise globale de la vente** (règle de RPT-01). `ranges.revenue` est donc la somme des lignes ; il égale `sales.revenue` sans filtre de gamme **quand aucune vente de la période n'a de remise globale**, sinon il lui est supérieur du total de ces remises.
+- Même règle de CA que RPT-01, canal facultatif.
+- **CA d'une gamme = somme des `net_total` des lignes d'articles de la gamme**, avoirs déduits ; `ranges.revenue` égale `sales.revenue` sans filtre de gamme.
 - **Parts** : `share` = CA de la gamme / `ranges.revenue` × 100, une décimale, méthode du plus fort reste : le total fait toujours exactement 100,0 (un arrondi simple donnerait 99,9 ou 100,1). En cas d'égalité des restes, la gamme au plus fort CA gagne le dixième. CA nul : liste vide, ou parts à 0,0 si des lignes valent 0 ; jamais de division par zéro. C'est la même règle de rééquilibrage que celle voulue pour le cockpit (DSH-04).
 - **Filtre gamme** : ignoré pour cette section (une seule gamme vaudrait toujours 100 %). Les filtres période et canal s'appliquent.
 
@@ -72,9 +72,14 @@ Aucune migration, aucune permission, aucune écriture au journal (lecture).
 var ranges = reportSalesService.getRanges(new ReportFilter(period, channelId, null)); // ReportRangesRDto
 ```
 
+## Décision client du 21/12/2026
+
+- La remise est répartie par ligne (`sale_lines.net_total`) : `ranges.revenue` égale **toujours** `sales.revenue` sans filtre de gamme. L'écart et sa note à l'écran sont supprimés (clé `reports.ranges.gap`).
+- **« Sans gamme »** : les articles sans gamme forment une entrée à part (`rangeId` et `code` nuls), sans laquelle la somme serait fausse.
+- Les avoirs sont retirés au jour du retour ([RPT-01](../RPT-01/guide.md)) : une gamme peut être négative. Son montant reste affiché, sa part vaut 0,0 et les autres totalisent 100,0.
+
 ## Points d'attention
 
-- **Hypothèse (somme et CA total)** : le critère « la somme par gamme correspond au CA total » est vrai quand aucune remise ne porte sur la vente entière. Pour rester cohérent avec RPT-01 (remise globale non répartie par ligne), l'écart est affiché à l'écran plutôt que réparti au prorata. À valider par le PO ; la répartition au prorata serait un changement de `revenueByRange` et de la règle de RPT-01.
 - **Hypothèse (filtre gamme)** : ignoré pour cette section, avec une note à l'écran. À valider par le PO.
 - **Hypothèse (parts)** : total exactement 100,0 par la méthode du plus fort reste, pour s'accorder avec DSH-04 (non mergé au moment de l'écriture : à vérifier à son merge).
 - Les traductions malgaches des quatre nouveaux textes sont de bonne foi : à faire relire.

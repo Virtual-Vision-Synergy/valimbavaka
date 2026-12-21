@@ -25,7 +25,7 @@ Statut : ✅ écrit le 2026-11-12 · Ticket : [#100](https://github.com/Virtual-
 | `ReportSalesService#getTrend(ReportFilter)` | série d'une période filtrée (`service/impl/ReportSalesServiceImpl.java`) ; appelable par DSH-* pour une courbe de 7 jours |
 | `ReportPeriod#points()` | les points de la période : chaque jour, ou le 1er de chacun des 12 mois |
 | `ReportPeriod#pointOf(day)` | le point auquel un jour appartient (lui-même, ou le 1er de son mois) |
-| `repository/ReportSaleRepository#dailyRevenue` / `dailyRevenueByRange` | `group by business_date` avec le **même `where`** que `totals` / `totalsByRange` ; renvoient des `DailyRevenue(day, revenue)` |
+| `repository/ReportSaleRepository#dailySales` / `dailyReversals` | ventes par jour de vente, avoirs par jour d'avoir ; renvoient des `DailyRevenue(day, revenue)` |
 
 Les lignes de SQL sont bornées par la période (au plus 366). Pour une année, le regroupement par mois se fait en Java sur ces lignes journalières (aucune vente n'est chargée).
 
@@ -43,7 +43,7 @@ Aucune migration, aucune permission, aucune écriture au journal (lecture).
 
 ## Règles métier à respecter par les autres tickets
 
-- Jour = `sales.business_date`, ventes `VALIDATED` uniquement, CA = somme de `sales.total` (ou de `line_total` pour une gamme) : somme de la série = `sales.revenue` sans filtre de gamme.
+- Somme de la série = `sales.revenue`, avec ou sans filtre de gamme.
 - Une série n'a jamais de trou : on complète avec 0 à partir de `ReportPeriod.points()`.
 
 ## Fichiers concernés
@@ -71,6 +71,12 @@ Aucune migration, aucune permission, aucune écriture au journal (lecture).
 ```java
 var points = reportSalesService.getTrend(new ReportFilter(period, channelId, rangeId)); // List<ReportTrendPointRDto>
 ```
+
+## Décision client du 21/12/2026
+
+- Chaque point suit la règle du CA de [RPT-01](../RPT-01/guide.md) : les ventes du jour moins les avoirs émis ce jour-là. Un point peut être négatif.
+- `dailySales` et `dailyReversals` (une requête chacune, gamme facultative) remplacent `dailyRevenue` et `dailyRevenueByRange` ; `getTrend` les combine.
+- À l'écran, la barre d'un jour négatif descend sous la ligne de 0, en rouge.
 
 ## Points d'attention
 

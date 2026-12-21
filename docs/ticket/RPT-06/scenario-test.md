@@ -60,8 +60,17 @@ Sans objet : corps de requête (routes GET, pas de mass assignment), 404 et 409 
 - Comparer les chiffres du fichier à l'écran (CA, ventes, panier, variations, gammes, classement).
 - Se connecter en vendeuse : `/reports` reste inaccessible, et l'appel direct à `/api/v1/reports/export` donne 403.
 
+## Évolution du 21/12/2026
+
+| Règle | Cas | Résultat attendu | Test auto | OK |
+|---|---|---|---|---|
+| Blocs du PDF | Mois, puis année | « CA par jour » / « CA par mois », « CA par gamme », « Meilleures ventes » | `ReportExportLayoutTest.pdfRows_report_chainsTheCurveTheRangesAndTheRanking`, `pdfRows_year_labelsTheCurveByMonth` | ☐ |
+| Titre | Lignes d’information du PDF | Titre non répété | `ReportExportLayoutTest.pdfDetails_report_printsFiltersAndIndicatorsInFrench` | ☐ |
+| Sans gamme | Entrée sans code, montant négatif | « Sans gamme », sans parenthèses | `ReportExportLayoutTest.pdfRows_articlesWithoutRange_haveNoCodeInTheirLabel` | ☐ |
+
 ## Résultat de l'exécution
 
 - Date : 2026-11-12
 - Environnement : CI GitHub Actions sur la branche `feature/RPT-06-export-rapports` (Testcontainers PostgreSQL, Vitest) : backend 1 050 tests verts dont `ReportExportIT` (12), `ReportExportLayoutTest` (7) et `ReportExportServiceImplTest` (4) ; frontend 913 tests verts (143 fichiers) ; Spotless, Checkstyle, Prettier, ESLint et Qodana sans annotation
 - Anomalies ouvertes : aucune connue. Le bloc « Gammes » de l'export ignore le filtre gamme, comme celui de l'écran (RPT-04) ; la recette manuelle de Njara reste à faire
+- Évolution du 21/12/2026 : tests écrits, non exécutés en local (règle n°3) ; à lancer en CI.

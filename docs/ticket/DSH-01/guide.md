@@ -4,7 +4,7 @@ Statut : ✅ rédigé le 11/11/2026 — tests verts en CI (voir « Résultat de 
 
 ## En bref
 
-`GET /api/v1/dashboard` renvoie en une lecture les 4 indicateurs d'**aujourd'hui** (jour d'Antananarivo) : chiffre d'affaires comparé à hier, ventes avec leur répartition par canal, livraisons du jour par statut, écart de stock de la réconciliation de clôture. Réservé à l'administrateur (`reports.read`). Le cockpit est une feature de **lecture** : elle compose des services existants et ne calcule aucun agrégat qui existait déjà. L'écran `/dashboard` affiche ces 4 cartes ; les autres zones (graphique 7 jours, répartition gamme et canal, flux, meilleurs articles, vendeuses, objectif mensuel) restent en démonstration et se branchent une à une.
+`GET /api/v1/dashboard` renvoie en une lecture les 4 indicateurs d'**aujourd'hui** (jour d'Antananarivo) : chiffre d'affaires comparé à hier, ventes avec leur répartition par canal, livraisons du jour par statut, écart de stock de la réconciliation de clôture. Réservé à l'administrateur (`reports.read`). Le cockpit est une feature de **lecture** : elle compose des services existants et ne calcule aucun agrégat qui existait déjà. L'écran `/dashboard` affiche ces 4 cartes ; les autres zones lisent chacune leur endpoint (voir « Décision client du 21/12/2026 »).
 
 ## Contrat exposé
 
@@ -34,10 +34,10 @@ Aucun nouvel agrégat de lecture n'a été nécessaire : tout vient de ces servi
 ### Frontend (`features/dashboard`)
 
 - Route : aucune nouvelle (`/dashboard`, `dashboard.read`). La page ne lit l'agrégat qu'avec `reports.read` (`DashboardPage.canSeeCockpit`) ; sinon elle affiche un message de réservation et, avec `stocks.read`, le bloc d'alertes de DSH-03.
-- `data-access/dashboard-service.ts` : `get()` → `GET /api/v1/dashboard` (type `DashboardRDto`) ; `demoZones()` → données de démonstration (type `DashboardDemoRDto`, ne contient plus aucun des 4 indicateurs).
-- `data-access/dashboard-models.ts` : types du serveur (`DashboardRDto`, `RevenueKpiRDto`, `SalesKpiRDto`, `ChannelSalesRDto`, `DeliveryKpiRDto`, `StockGapKpiRDto`) et type de la démonstration `DashboardDemoRDto`. `data-access/dashboard-testing.ts` : `DASHBOARD_TEST_VIEW`, un cockpit réaliste pour les specs.
+- `data-access/dashboard-service.ts` : `get()` → `GET /api/v1/dashboard` (type `DashboardRDto`) ; `overview()` → `GET /api/v1/dashboard/overview`.
+- `data-access/dashboard-models.ts` : types du serveur (`DashboardRDto`, `RevenueKpiRDto`, `SalesKpiRDto`, `ChannelSalesRDto`, `DeliveryKpiRDto`, `StockGapKpiRDto`). `data-access/dashboard-testing.ts` : `DASHBOARD_TEST_VIEW`, un cockpit réaliste pour les specs.
 - `components/dashboard-kpis` : les 4 cartes, présentationnel (`data: DashboardRDto`).
-- `pages/dashboard-page` : deux `rxResource` (`dashboard` réel, `demoZones` simulé) réunis dans `view` ; la date, l'heure de lecture et les étapes « Ventes » et « Livraisons » de la démonstration sont alignées sur les vrais chiffres (`alignedOnLive`). Les alertes de stock gardent leur propre ressource (guide DSH-03).
+- `pages/dashboard-page` : une `rxResource` par bloc, chacune avec ses états chargement, vide et erreur ; un bloc en échec n'empêche pas les autres. Les alertes de stock gardent leur propre ressource (guide DSH-03).
 - Traductions (fr, mg) : `dashboard.restricted`, `dashboard.kpi.deliveriesCancelled`, `stockGapNone`, `unknownChannel` ajoutées ; `revenueGoal` et `collected` supprimées ; `revenueCompare` et `deliveriesDetail` reformulées.
 
 ### Données
@@ -47,7 +47,7 @@ Aucun nouvel agrégat de lecture n'a été nécessaire : tout vient de ces servi
 ## Règles métier à respecter par les autres tickets
 
 - **Jour** = jour d'Antananarivo (`DashboardServiceImpl.BUSINESS_ZONE`, horloge `Clock`) ; la veille est `ReportPeriod.previous()`.
-- **CA et ventes** : ventes `VALIDATED` seulement (RPT-01 / VTE-08). Une vente issue d'une livraison (LIV-03) est déjà une vente du canal Livraison : elle n'est pas comptée une seconde fois dans `deliveries`, qui ne porte que des compteurs de commandes.
+- **CA et ventes** : règle de RPT-01 / VTE-08 (avoirs au jour du retour). Une vente issue d'une livraison (LIV-03) est déjà une vente du canal Livraison : elle n'est pas comptée une seconde fois dans `deliveries`, qui ne porte que des compteurs de commandes.
 - **Livraisons** : `total` = livrées + en tournée + à préparer + échouées ; les annulées sont à part.
 - **Écart de stock** : par ligne d'article, `counted - theoretical` si le comptage du soir existe (JR-05), sinon `gap` du serveur (`systemStock - theoretical`, JR-04). `units` est la somme signée de ces écarts ; `articles` compte les articles distincts (un article manquant dans deux emplacements compte une fois). JR-06 doit rester cohérent avec cette définition.
 - **Droit** : `reports.read` côté serveur ; le front ne fait que masquer.
@@ -73,7 +73,7 @@ Aucun nouvel agrégat de lecture n'a été nécessaire : tout vient de ces servi
 Brancher DSH-02 ou DSH-04 sans toucher aux 4 indicateurs :
 
 1. **Back** : ajouter dans `feature/dashboard` leur propre endpoint (par exemple `GET /api/v1/dashboard/revenue-trend`) avec leur service et leur DTO ; ne pas ajouter de champ à `DashboardRDto` (un échec d'un bloc ne doit pas casser les autres). DSH-02 : appeler `ReportSalesService.getSales(new ReportFilter(ReportPeriod.containing(ReportGranularity.DAY, jour), null, null))` pour chacun des 7 jours (un aller-retour SQL par jour, 7 au total) ; DSH-04 : `ReportFilter` avec `salesChannelId` ou `rangeId`, et `ChannelDashboardService.getDashboard(jour, jour)` pour la part par canal (`revenueSharePercent`). Même droit `reports.read`.
-2. **Front** : ajouter dans `DashboardService` une méthode qui lit le nouvel endpoint, une `rxResource` dans `DashboardPage` (gardée par `canSeeCockpit`), et supprimer de `DashboardDemoRDto` et de `dashboard-fixtures.ts` les champs remplacés (`revenueLast7Days`, `revenueLast4Weeks` pour DSH-02 ; `revenueByRange`, `revenueByChannel` pour DSH-04). `RevenueChartCard` et `RevenueSplitCard` prennent aujourd'hui `data: DashboardDemoRDto` ; ils passeront à un tableau de points ou de parts, sans que `DashboardKpis` change.
+2. **Front** : ajouter dans `DashboardService` une méthode qui lit le nouvel endpoint et une `rxResource` dans `DashboardPage` (gardée par `canSeeCockpit`), avec ses propres états.
 
 ```ts
 // DashboardPage : la ressource d'un nouveau bloc est indépendante de l'agrégat
@@ -83,12 +83,23 @@ protected readonly revenueTrend = rxResource({
 });
 ```
 
+## Décision client du 21/12/2026
+
+- **Plus aucune donnée fictive** : `dashboard-fixtures.ts`, `DashboardDemoRDto` et `DashboardService.demoZones` sont supprimés, le badge « En construction » aussi.
+- **Nouvel endpoint** `GET /api/v1/dashboard/overview` (`reports.read`, aucune entrée, 401/403) → `DashboardOverviewRDto` : `day` (statut, ouverture et son auteur, clôture ; tout nul si la journée n'est pas ouverte), `month` (CA net du mois, `target` nul sans objectif), `topArticles` (5 au plus), `sellers`. Service : `DashboardOverviewService#getOverview`.
+- **Objectif du mois** = somme des `users.monthly_target` des vendeuses actives. Sans objectif, une phrase invite à en saisir un, sans barre.
+- **Vendeuses** : toutes les actives (à 0 si besoin) et celles désactivées depuis qui ont vendu ce mois ; CA net au nom de la vendeuse de la vente. 100 vendeuses actives au plus.
+- **Heure de clôture** : `BusinessDayService#findTodayClosingTime` (dernière modification d'une journée close). Aucune heure de clôture n'est prévue ni affichée d'avance.
+- **Étapes** : `data-access/day-steps.ts` les déduit de la journée, des ventes et des livraisons du jour.
+- **Activité récente** : flux de [JR-03](../JR-03/guide.md) (`GET /api/v1/days/live`), lu à l'ouverture de l'écran.
+- **Vendeuse** (sans `reports.read`) : raccourcis caisse et livraisons, commission du mois (`GET /api/v1/commissions/follow-up`) et alertes de stock ; aucun appel au cockpit.
+- Le CA suit la règle de [RPT-01](../RPT-01/guide.md) et peut être négatif ; pas d'évolution en % si la veille est nulle ou négative.
+
 ## Points d'attention
 
 - **Hypothèse (droit)** : « administrateur » se traduit par `reports.read` (ADMIN seul), comme VTE-08 et JR-03, sans migration. La vendeuse et le livreur gardent l'accès à la page `/dashboard` (`dashboard.read`, inchangé) mais le serveur leur refuse l'agrégat (403) : ils ne voient que le message de réservation et, pour la vendeuse, les alertes de stock (DSH-03, `stocks.read`). Une version « chacun ses chiffres » (CA de la vendeuse, tournée du livreur) demanderait un agrégat par rôle : à décider avec le client.
 - **Hypothèse (comparaison)** : hier, pas « même jour la semaine dernière » comme la maquette ; le libellé est devenu « vs hier ». La comparaison est aussi celle de RPT-02 (période précédente d'un jour = la veille).
 - **Hypothèse (écart de stock)** : somme signée des écarts de toutes les lignes (boutique, livraison, salon) ; avant le comptage du soir, c'est l'écart du stock du système. Il est affiché « — » tant que la journée n'est pas ouverte.
-- **Retirés de la maquette** (aucune source) : l'objectif journalier de CA (jauge et pourcentage sous le CA), « Encaissé à la livraison » et « tournées actives » sous les livraisons. L'objectif mensuel du bandeau reste en démonstration (COM-04 porte l'objectif de la vendeuse, pas celui de l'entreprise).
-- **Restent en démonstration** : le graphique du CA (DSH-02), la répartition par gamme et par canal (DSH-04), le flux d'activité (JR-03 `GET /api/v1/days/live` le fournit déjà côté serveur), les meilleurs articles, les vendeuses, l'objectif mensuel, l'heure et l'auteur de l'ouverture du bandeau. La route garde donc `underConstruction: true`.
+- **Retirés de la maquette** (aucune source) : l'objectif journalier de CA (jauge et pourcentage sous le CA), « Encaissé à la livraison » et « tournées actives » sous les livraisons.
 - **Coût d'une lecture** : 2 lectures de CA (jour, veille), 1 lecture par canal, 1 comptage de livraisons et la réconciliation de clôture (3 lectures du registre de stock). Pas de relecture automatique à intervalle : l'écran se charge à l'ouverture (JR-03 relit déjà toutes les 15 s sur `/day/live`).
 - **Qodana** : `DashboardServiceImpl` a un constructeur package-private qui ne prend que des interfaces publiques.
