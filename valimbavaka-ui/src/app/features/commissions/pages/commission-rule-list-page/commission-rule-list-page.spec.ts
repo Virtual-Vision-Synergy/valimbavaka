@@ -104,7 +104,7 @@ describe('CommissionRuleListPage', () => {
     const cells = [...element.querySelectorAll('tbody tr')].map((row) =>
       row.querySelectorAll('td')[4].textContent?.trim(),
     );
-    expect(cells[0]).toContain('01/12');
+    expect(cells[0]).toContain('01 déc.');
     expect(cells[1]).toBe("Depuis l'origine");
     expect(cells[2]).toBe('—');
   });

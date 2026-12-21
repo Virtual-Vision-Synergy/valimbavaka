@@ -183,7 +183,8 @@ final class PdfTableWriter {
         }
         float total = 0;
         for (int i = 0; i < widths.length; i++) {
-            widths[i] = Math.min(widths[i] + 2 * CELL_PADDING, MAX_COLUMN_WIDTH);
+            // Arrondi au-dessus : sinon l'imprécision des flottants tronque le texte qui donne sa largeur à la colonne.
+            widths[i] = Math.min((float) Math.ceil(widths[i]) + 2 * CELL_PADDING, MAX_COLUMN_WIDTH);
             total += widths[i];
         }
         float scale = Math.min(1f, (PAGE.getWidth() - 2 * MARGIN) / total);
