@@ -260,7 +260,7 @@
                     [attr.aria-label]="'production.detail.open' | translate: { number: lot.number }"
                     >{{ lot.number }}</a
                   >
-                  · {{ lot.quantity }} u. · {{ lot.operator }}</span
+                  · {{ lot.quantity | decimal }} u. · {{ lot.operator }}</span
                 >
               </span>
               <span class="lot-status">

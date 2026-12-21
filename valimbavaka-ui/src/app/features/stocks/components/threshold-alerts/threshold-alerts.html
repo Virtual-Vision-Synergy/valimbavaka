@@ -54,9 +54,9 @@
             </td>
             <td class="cell-num">{{ alert.quantity | decimal }}</td>
             <td class="cell-num">{{ alert.threshold | decimal }}</td>
-            <td class="cell-num shortage">{{ alert.shortage }}</td>
+            <td class="cell-num shortage">{{ alert.shortage | decimal }}</td>
             <td class="cell-num">
-              <strong>{{ alert.suggestedQuantity }}</strong>
+              <strong>{{ alert.suggestedQuantity | decimal }}</strong>
               <span class="unit">{{ 'articles.unit.' + alert.unit | translate }}</span>
             </td>
             <td class="supplier">

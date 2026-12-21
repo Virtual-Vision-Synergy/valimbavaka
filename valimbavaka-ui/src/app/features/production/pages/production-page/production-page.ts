@@ -41,11 +41,13 @@ import {
 } from '../../data-access/production-models';
 import { CreatedLot, ProductionService } from '../../data-access/production-service';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 /** Production (PRD-01 à PRD-05) : un lot transforme des matières en produits finis, avec coût de revient. */
 @Component({
   selector: 'vvs-production-page',
   imports: [
+    DecimalPipe,
     ReactiveFormsModule,
     RouterLink,
     TranslatePipe,

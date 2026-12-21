@@ -27,6 +27,7 @@ import { ServiceRecordService } from '../../data-access/service-record-service';
 import { SalonService } from '../../data-access/service-service';
 import { ShootingService } from '../../data-access/shooting-service';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 type ServicesTab = 'salon' | 'shooting';
 
@@ -38,6 +39,7 @@ type ServicesTab = 'salon' | 'shooting';
 @Component({
   selector: 'vvs-services-page',
   imports: [
+    DecimalPipe,
     TranslatePipe,
     AriaryPipe,
     ListState,
@@ -119,6 +121,9 @@ export class ServicesPage {
 
   /** Le serveur déduit le stock salon ; la page relit ensuite mes prestations du jour et le stock. */
   protected register(request: ServiceRecordWDto): void {
+    if (this.saving()) {
+      return;
+    }
     const name =
       this.loadedContext()?.treatments.find((item) => item.id === request.salonServiceId)?.name ??
       '';
@@ -143,6 +148,9 @@ export class ServicesPage {
   }
 
   protected recordShooting(request: ShootingWDto): void {
+    if (this.savingShooting()) {
+      return;
+    }
     this.savingShooting.set(true);
     this.shootingError.set(null);
     this.shootingService.create(request).subscribe({

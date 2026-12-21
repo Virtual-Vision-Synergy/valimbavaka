@@ -4,6 +4,7 @@ import { StatusBadge } from '../../../../shared/components/status-badge/status-b
 import { WhenPipe } from '../../../transfers/data-access/when-pipe';
 import { ShootingRowRDto, ShootingStatus } from '../../data-access/service-models';
 import { Tone } from '../../../../shared/models/tone';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 const TONES: Readonly<Record<ShootingStatus, Tone>> = {
   OUT: 'warning',
@@ -14,7 +15,7 @@ const TONES: Readonly<Record<ShootingStatus, Tone>> = {
 /** Sorties de produits pour shooting (SHO-01 à SHO-03) : retour prévu, retards, réintégration. */
 @Component({
   selector: 'vvs-shooting-list',
-  imports: [TranslatePipe, WhenPipe, StatusBadge],
+  imports: [DecimalPipe, TranslatePipe, WhenPipe, StatusBadge],
   templateUrl: './shooting-list.html',
   styleUrl: './shooting-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

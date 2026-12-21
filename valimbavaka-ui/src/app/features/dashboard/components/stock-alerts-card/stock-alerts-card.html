@@ -63,7 +63,7 @@
                 </span>
               </td>
               <td class="secondary">
-                <span class="num">{{ row.suggestedQuantity }}</span>
+                <span class="num">{{ row.suggestedQuantity | decimal }}</span>
                 {{ 'articles.unit.' + row.unit | translate }}
               </td>
               <td>

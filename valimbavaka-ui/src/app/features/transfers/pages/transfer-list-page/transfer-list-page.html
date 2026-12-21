@@ -73,7 +73,7 @@
                   <td class="c-origin">{{ 'transfers.origin.' + transfer.origin | translate }}</td>
                   <td class="cell-num">
                     <strong class="num">{{ transfer.lineCount }}</strong>
-                    <span class="units num">· {{ transfer.quantity }} u.</span>
+                    <span class="units num">· {{ transfer.quantity | decimal }} u.</span>
                   </td>
                   <td class="c-date num">
                     <time [attr.datetime]="transfer.createdAt">{{

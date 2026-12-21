@@ -196,7 +196,7 @@
                 </span>
                 <strong class="num delta" [class.out]="move.quantity < 0">
                   {{ move.quantity > 0 ? '+' : '−'
-                  }}{{ move.quantity < 0 ? -move.quantity : move.quantity }}
+                  }}{{ (move.quantity < 0 ? -move.quantity : move.quantity) | decimal }}
                 </strong>
               </li>
             }

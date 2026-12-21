@@ -8,6 +8,7 @@ import { StatusBadge } from '../../../../shared/components/status-badge/status-b
 import { TransferService } from '../../data-access/transfer-service';
 import { TRANSFER_STATUS_TONES } from '../../data-access/transfer-tones';
 import { WhenPipe } from '../../data-access/when-pipe';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 /**
  * Détail d'un bon de transfert (TRF-04), lu sur `GET /api/v1/transfers/{id}` : trajet, statut, émetteur, note et
@@ -15,7 +16,7 @@ import { WhenPipe } from '../../data-access/when-pipe';
  */
 @Component({
   selector: 'vvs-transfer-detail',
-  imports: [TranslatePipe, WhenPipe, Icon, ListState, StatusBadge],
+  imports: [DecimalPipe, TranslatePipe, WhenPipe, Icon, ListState, StatusBadge],
   templateUrl: './transfer-detail.html',
   styleUrl: './transfer-detail.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
