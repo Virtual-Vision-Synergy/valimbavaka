@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -157,5 +158,64 @@ class SaleTest {
         // Assert
         assertThat(sut.getPromotionId()).isNull();
         assertThat(sut.getTotal()).isEqualByComparingTo("1000");
+    }
+
+    @Test
+    void record_discountWithoutShares_isSpreadOverTheLinesByAmount() {
+        // Arrange
+        var soap = new PricedSaleLine(UUID.randomUUID(), BigDecimal.ONE, new BigDecimal("10000"), null);
+        var oil = new PricedSaleLine(UUID.randomUUID(), BigDecimal.ONE, new BigDecimal("30000"), null);
+
+        // Act
+        var sut = Sale.record(
+                "VTE-0048", HEADER, List.of(soap, oil), new SaleDiscount(UUID.randomUUID(), new BigDecimal("4000")));
+
+        // Assert
+        assertThat(sut.getLines())
+                .extracting(SaleLine::getNetTotal)
+                .containsExactly(new BigDecimal("9000.00"), new BigDecimal("27000.00"));
+    }
+
+    @Test
+    void record_discountOnOneArticle_onlyLowersItsNetTotal() {
+        // Arrange
+        var soap = new PricedSaleLine(UUID.randomUUID(), BigDecimal.ONE, new BigDecimal("10000"), null);
+        var oil = new PricedSaleLine(UUID.randomUUID(), BigDecimal.ONE, new BigDecimal("20000"), null);
+        var amount = new BigDecimal("5000");
+        var discount = new SaleDiscount(UUID.randomUUID(), amount, Map.of(oil.articleId(), amount));
+
+        // Act
+        var sut = Sale.record("VTE-0049", HEADER, List.of(soap, oil), discount);
+
+        // Assert
+        assertThat(sut.getLines())
+                .extracting(SaleLine::getNetTotal)
+                .containsExactly(new BigDecimal("10000.00"), new BigDecimal("15000.00"));
+    }
+
+    @Test
+    void reverse_validatedSale_becomesReversedOnTheGivenDay() {
+        // Arrange
+        var sut = Sale.record("VTE-0050", HEADER, List.of(line()));
+        var day = sut.getBusinessDate().plusDays(1);
+
+        // Act
+        sut.reverse(day);
+
+        // Assert
+        assertThat(sut.getStatus()).isEqualTo(OperationStatus.REVERSED);
+        assertThat(sut.getReversedOn()).isEqualTo(day);
+    }
+
+    @Test
+    void reverse_cancelledSale_throwsConflict() {
+        // Arrange
+        var sut = Sale.record("VTE-0051", HEADER, List.of(line()));
+        sut.cancel();
+        var day = sut.getBusinessDate().plusDays(1);
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.reverse(day)).isInstanceOf(ConflictException.class);
+        assertThat(sut.getReversedOn()).isNull();
     }
 }

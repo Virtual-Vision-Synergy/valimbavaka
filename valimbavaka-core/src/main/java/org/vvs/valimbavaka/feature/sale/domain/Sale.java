@@ -66,6 +66,13 @@ public class Sale extends BaseEntity {
     @Column(name = "status", nullable = false, length = 20)
     private OperationStatus status;
 
+    /**
+     * Business day of the credit note issued once the day of the sale was closed (FAC-04): the sale still counts on
+     * its own day and is taken off the turnover of this one. {@code null} for any other sale.
+     */
+    @Column(name = "reversed_on")
+    private @Nullable LocalDate reversedOn;
+
     @Column(name = "subtotal", nullable = false, updatable = false, precision = 19, scale = 2)
     private BigDecimal subtotal;
 
@@ -110,7 +117,22 @@ public class Sale extends BaseEntity {
                 discount.amount().setScale(2, RoundingMode.HALF_UP).min(sale.subtotal);
         sale.promotionId = sale.discountAmount.signum() > 0 ? discount.promotionId() : null;
         sale.total = sale.subtotal.subtract(sale.discountAmount);
+        sale.spread(discount);
         return sale;
+    }
+
+    /** On the articles the promotion covers when it names them, otherwise on every line, by amount. */
+    private void spread(SaleDiscount discount) {
+        var shares = discount.shares();
+        var weights = lines.stream()
+                .map(line -> shares.isEmpty()
+                        ? line.getLineTotal()
+                        : shares.getOrDefault(line.getArticleId(), BigDecimal.ZERO))
+                .toList();
+        var parts = DiscountAllocation.split(discountAmount, weights);
+        for (int i = 0; i < lines.size(); i++) {
+            lines.get(i).discountBy(parts.get(i));
+        }
     }
 
     /**
@@ -132,6 +154,18 @@ public class Sale extends BaseEntity {
     public void cancel() {
         status.ensureCanCancel();
         status = OperationStatus.CANCELLED;
+    }
+
+    /**
+     * Reversal by a credit note after the day of the sale was closed (JNL-02, FAC-04): 409 unless the sale is still
+     * validated.
+     *
+     * @param day opened business day of the credit note, after the day of the sale
+     */
+    public void reverse(LocalDate day) {
+        status.ensureCanReverse();
+        status = OperationStatus.REVERSED;
+        reversedOn = day;
     }
 
     /** Lines in the order they were entered; they never change once recorded. */

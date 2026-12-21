@@ -55,7 +55,7 @@ class SaleDiscounts {
         var discount = promoCode == null
                 ? promotionService.priceBasket(command.salesChannelId(), basket)
                 : promotionService.priceBasket(command.salesChannelId(), promoCode, basket);
-        return new SaleDiscount(discount.promotionId(), discount.amount());
+        return new SaleDiscount(discount.promotionId(), discount.amount(), discount.shares());
     }
 
     /** Article id → range id; an article without a range is absent. */

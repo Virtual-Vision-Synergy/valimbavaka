@@ -2,7 +2,10 @@ package org.vvs.valimbavaka.feature.promotion.domain;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 
 /**
@@ -27,6 +30,30 @@ public final class PromotionPricing {
                 .filter(line -> promotion.covers(line.articleId(), line.rangeId()))
                 .toList();
         return amountOf(promotion, eligible).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Weight of each covered article in the discount (article id → ariary): what the promotion takes off its line, or
+     * its line total for an {@code AMOUNT} taken once off the basket. An article without discount is absent.
+     */
+    public static Map<UUID, BigDecimal> sharesOf(Promotion promotion, List<PromotionBasketLine> basket) {
+        var value = promotion.getValue();
+        var shares = new HashMap<UUID, BigDecimal>();
+        for (var line : basket) {
+            if (!promotion.covers(line.articleId(), line.rangeId())) {
+                continue;
+            }
+            var share =
+                    switch (promotion.getKind()) {
+                        case PERCENT -> percentOff(line, value);
+                        case AMOUNT -> line.total();
+                        case BUY_X -> freeUnits(line, value);
+                    };
+            if (share.signum() > 0) {
+                shares.merge(line.articleId(), share, BigDecimal::add);
+            }
+        }
+        return shares;
     }
 
     private static BigDecimal amountOf(Promotion promotion, List<PromotionBasketLine> eligible) {
