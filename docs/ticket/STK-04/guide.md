@@ -46,6 +46,12 @@ Endpoint : `StockController.getAlerts` (`feature/stock/controller/StockControlle
   `stock_movements` (STK-01). La permission `stocks.read` existait déjà.
 - Rien n'est écrit dans le journal : l'endpoint est en lecture seule.
 
+### Notifications de la cloche (`core/layout/notification-panel`, 21/12/2026)
+
+- Plus de données de démonstration. `notification-sources.ts` déduit la liste de trois lectures, chacune faite seulement si le compte en a la permission : `GET /stocks/alerts` (`stocks.read` : une notification par rupture, 5 au plus, puis une seule pour les autres articles sous le seuil), `GET /deliveries?status=FAILED&date=` (`deliveries.read`, jour de la boutique), `GET /days/opening` (`days.open` et `days.close` : journée précédente restée ouverte, journée du jour encore ouverte après 18 h).
+- `NotificationService` charge à l'ouverture de session, à l'ouverture du panneau et toutes les 5 minutes tant que l'onglet est visible ; arrêt à la déconnexion. Une lecture en échec garde la liste. L'état « lu » est gardé par compte sur le poste ; un sujet réglé puis revenu est de nouveau « non lu ».
+- Tests des écrans portant la barre : `provideTestNotifications()`.
+
 ## Règles métier pour les autres tickets
 
 - **Condition d'alerte** : l'article est actif, son seuil est > 0 et son stock total est **strictement inférieur**

@@ -74,6 +74,15 @@ Non applicable : mass assignment, 404 et 409 (lecture seule, pas d'identifiant d
 2. Porter le stock à 40 : l'article disparaît du bloc ; si plus aucune alerte, le bloc disparaît.
 3. Se connecter en vendeuse : même bloc visible. En livreur : `GET /api/v1/stocks/alerts` répond 403 (le serveur décide).
 
+## Notifications de la cloche (21/12/2026)
+
+| Cas | Résultat attendu | Test | Statut |
+|---|---|---|---|
+| Ruptures et seuils | 5 ruptures nommées au plus, le reste regroupé, rien sans alerte | `notification-sources.spec.ts` | ☐ |
+| Journée précédente ouverte ; 17:59 puis 18:00 | signalée ; journée du jour signalée à partir de 18:00 seulement | `notification-sources.spec.ts` | ☐ |
+| Permissions, échec d'appel, « lu » par compte, 5 minutes, onglet caché, déconnexion | voir le guide | `notification-service.spec.ts` | ☐ |
+| État vide, indisponible, ouverture d'une notification | texte propre, aucune ancienneté inventée | `notification-panel.spec.ts` | ☐ |
+
 ## Résultat de l'exécution
 
 - Date : à lancer (CI ou local) — aucun test exécuté par le traiteur.

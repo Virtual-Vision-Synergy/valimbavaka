@@ -53,12 +53,16 @@ Tests unitaires : `SalesBookServiceImplTest` (période à l'envers, 367 jours re
 - Période de 366 jours (acceptée), d'un seul jour (acceptée) : `SalesBookIT.getSalesBook_periodOf366Days_returns200`, `SalesBookIT.getSalesBook_oneDayPeriod_returns200`.
 - Période sans ligne : export avec la ligne d'en-têtes seule (`SalesBookIT.exportSalesBook_noLineInThePeriod_returnsTheHeaderRowOnly`), liste vide (`SalesBookIT.getSalesBook_searchNoMatch_returnsAnEmptyPage`).
 - Une facture annulée (`CANCELLED`) sans avoir garde sa ligne (le numéro reste visible) mais compte 0 : cas rare (FAC-04 émet l'avoir à l'annulation), non couvert par un test d'intégration ; à vérifier en recette sur la vue `sales_book_entries`.
-- Un avoir est daté du jour comptable de la facture (copié à l'émission, la journée de la vente doit être ouverte) : le livre d'une période close ne change plus après coup.
+- Un avoir est daté de la journée ouverte du retour : le livre d'une période close garde ses montants (`CreditNoteAfterClosingIT.issueCreditNote_saleOfAClosedDay_keepsTheSalesBookOfThatDayAndIsNegativeToday`, ☐).
+- Règlement en français dans la liste, le XLSX et le PDF, un code inconnu reste tel quel (`SalesBookMapperTest.paymentLabel_*`, `SalesBookIT.exportSalesBook_byAdmin_returnsXlsxWithTheInvoiceAndTheNegativeCreditNote`, ☐).
 - Hors ligne : l'export est une lecture déclenchée à l'écran, rien à mettre en file ni à rejouer (`Idempotency-Key` sans objet) ; hors connexion le téléchargement échoue avec le toast « Export impossible : réessayez ».
 - Journal : l'export n'est pas tracé (pas d'action `EXPORT` dans le journal, voir le guide de SYS-01).
+
+
 
 ## Résultat de l'exécution
 
 - Date : 11/11/2026
 - Environnement : CI GitHub (ci.yml, conventions.yml, Qodana : 0 annotation) sur c040afc9 ; backend 870 tests, 0 échec (dont `SalesBookIT` 22 et `SalesBookServiceImplTest` 7) ; frontend Vitest vert ; rien lancé en local (consigne n°3)
 - Anomalies ouvertes : aucune connue
+- Corrections du 21/12/2026 : tests écrits, **non exécutés** en local (consigne n°3), à lancer en CI
