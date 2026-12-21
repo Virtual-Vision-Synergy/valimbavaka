@@ -80,4 +80,14 @@ class ReportShareTest {
     private static BigDecimal total(List<BigDecimal> shares) {
         return shares.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
     }
+
+    @Test
+    void distribute_negativeAmount_countsAsZeroAndTheOthersAddUpTo100() {
+        // Act
+        var result = ReportShare.distribute(
+                List.of(new BigDecimal("6000.00"), new BigDecimal("2000.00"), new BigDecimal("-5000.00")));
+
+        // Assert
+        assertThat(result).containsExactly(new BigDecimal("75.0"), new BigDecimal("25.0"), new BigDecimal("0.0"));
+    }
 }

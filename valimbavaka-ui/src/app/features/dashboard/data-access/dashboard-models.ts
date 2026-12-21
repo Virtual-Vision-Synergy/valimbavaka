@@ -1,20 +1,7 @@
-import { ProductRange } from '../../../shared/models/tone';
-
-export type DayStepCode = 'OPENING' | 'SALES' | 'DELIVERIES' | 'CLOSING';
-export type ActivityKind =
-  'SALE' | 'DELIVERY' | 'DELIVERY_FAILED' | 'SERVICE' | 'SHOOTING' | 'TRANSFER';
-
-/** Étape de la journée commerciale (JR-01 → JR-06). */
-export interface DayStepRDto {
-  readonly code: DayStepCode;
-  readonly state: 'done' | 'current' | 'upcoming';
-  readonly params: Readonly<Record<string, string | number>>;
-}
-
 /** Statut de la journée du jour ; `null` tant qu'elle n'est pas ouverte (JR-01). */
 export type BusinessDayStatus = 'OPEN' | 'CLOSED';
 
-/** Chiffre d'affaires du jour et de la veille ; `changePercent` est `null` sans comparaison possible. */
+/** Chiffre d'affaires du jour et de la veille ; `changePercent` est `null` si la veille est à 0 ou négative. */
 export interface RevenueKpiRDto {
   readonly amount: number;
   readonly previousAmount: number;
@@ -54,7 +41,7 @@ export interface StockGapKpiRDto {
   readonly articles: number;
 }
 
-/** Un jour du graphique du CA (DSH-02) : chiffre d'affaires des ventes validées, 0 sans vente. */
+/** Un jour du graphique du CA (DSH-02) : CA net, 0 sans vente, négatif si les avoirs l'emportent. */
 export interface RevenueTrendPointRDto {
   /** Date ISO (yyyy-MM-dd). */
   readonly date: string;
@@ -67,29 +54,6 @@ export interface RevenueTrendRDto {
   readonly from: string;
   readonly to: string;
   readonly points: readonly RevenueTrendPointRDto[];
-}
-
-export interface ActivityRDto {
-  readonly id: string;
-  readonly kind: ActivityKind;
-  readonly actor: string;
-  readonly params: Readonly<Record<string, string | number>>;
-  readonly minutesAgo: number;
-}
-
-export interface TopArticleRDto {
-  readonly reference: string;
-  readonly name: string;
-  readonly range: ProductRange;
-  readonly quantity: number;
-  readonly amount: number;
-}
-
-export interface SellerPerformanceRDto {
-  readonly name: string;
-  readonly tickets: number;
-  readonly amount: number;
-  readonly target: number;
 }
 
 /**
@@ -107,20 +71,44 @@ export interface DashboardRDto {
   readonly stockGap: StockGapKpiRDto | null;
 }
 
-/**
- * Zones du cockpit encore simulées : flux d'activité, meilleurs articles,
- * vendeuses, objectif mensuel et étapes. Chaque zone sortira d'ici quand son API existera ; elles ne contiennent plus
- * aucun des 4 indicateurs.
- */
-export interface DashboardDemoRDto {
+/** État réel de la journée du jour ; tout est nul tant qu'elle n'est pas ouverte, `closedAt` tant qu'elle l'est. */
+export interface DayProgressRDto {
+  readonly status: BusinessDayStatus | null;
+  /** Instants ISO. */
+  readonly openedAt: string | null;
+  readonly openedByName: string | null;
+  readonly closedAt: string | null;
+}
+
+/** CA net du mois et somme des objectifs des vendeuses actives ; `target` est nul si aucune n'en a. */
+export interface MonthGoalRDto {
+  readonly revenue: number;
+  readonly target: number | null;
+}
+
+export interface TopArticleRDto {
+  readonly articleId: string;
+  readonly code: string;
+  readonly name: string;
+  readonly quantity: number;
+  readonly revenue: number;
+}
+
+/** Résultat d'une vendeuse sur le mois ; `target` est nul sans objectif sur sa fiche. */
+export interface SellerPerformanceRDto {
+  readonly sellerId: string;
+  readonly name: string;
+  readonly revenue: number;
+  readonly salesCount: number;
+  readonly target: number | null;
+}
+
+/** Cadre du cockpit (DSH-01), lu sur `GET /api/v1/dashboard/overview` à part des 4 indicateurs. */
+export interface DashboardOverviewRDto {
   readonly businessDate: string;
-  readonly openedAt: string;
-  readonly openedBy: string;
-  readonly updatedAt: string;
-  readonly monthlyTarget: number;
-  readonly monthlyRevenue: number;
-  readonly steps: readonly DayStepRDto[];
-  readonly activity: readonly ActivityRDto[];
+  readonly generatedAt: string;
+  readonly day: DayProgressRDto;
+  readonly month: MonthGoalRDto;
   readonly topArticles: readonly TopArticleRDto[];
   readonly sellers: readonly SellerPerformanceRDto[];
 }

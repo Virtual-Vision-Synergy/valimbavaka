@@ -57,8 +57,8 @@ public class ReportController {
     @Operation(
             summary = "Report of a day, a month or a year",
             description = "The period is the day, calendar month or calendar year containing date (default: month,"
-                    + " today in Indian/Antananarivo). Only validated sales count; a range filter counts the lines"
-                    + " of that range.")
+                    + " today in Indian/Antananarivo). Net turnover: credit notes are taken off on their own"
+                    + " day, cancelled sales are not counted; a range filter counts the lines of that range.")
     @ApiResponse(responseCode = "200", description = "Effective period, filters applied and sales indicators")
     @ApiResponse(responseCode = "422", description = "Period that has not begun yet (VALIDATION_FAILED)")
     @HasPermission("reports.read")

@@ -8,6 +8,6 @@ import org.vvs.valimbavaka.feature.dashboard.dto.RevenueSplitRDto;
  */
 public interface RevenueSplitService {
 
-    /** Split of today (Madagascar time, Indian/Antananarivo): validated sales only, 0 for a range without sale. */
+    /** Split of today (Madagascar time, Indian/Antananarivo): net turnover, 0 for a range without sale. */
     RevenueSplitRDto getToday();
 }

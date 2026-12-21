@@ -6,7 +6,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Sales of one article over a period (RPT-05): quantity, turnover (line totals) and purchase cost of the goods sold.
+ * Sales of one article over a period (RPT-05): quantity, net turnover and purchase cost of the goods sold.
  * {@code lines} is the number of sale lines, {@code costedLines} those whose unit cost was known when sold.
  */
 public record ArticleSales(

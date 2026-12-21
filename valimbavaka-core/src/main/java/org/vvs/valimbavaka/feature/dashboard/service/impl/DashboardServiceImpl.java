@@ -1,14 +1,12 @@
 package org.vvs.valimbavaka.feature.dashboard.service.impl;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.UUID;
 
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +24,7 @@ import org.vvs.valimbavaka.feature.delivery.service.DeliveryDayService;
 import org.vvs.valimbavaka.feature.report.domain.ReportFilter;
 import org.vvs.valimbavaka.feature.report.domain.ReportGranularity;
 import org.vvs.valimbavaka.feature.report.domain.ReportPeriod;
+import org.vvs.valimbavaka.feature.report.domain.ReportVariation;
 import org.vvs.valimbavaka.feature.report.dto.ReportSalesRDto;
 import org.vvs.valimbavaka.feature.report.service.ReportSalesService;
 import org.vvs.valimbavaka.feature.sale.service.ChannelDashboardService;
@@ -35,8 +34,6 @@ import org.vvs.valimbavaka.feature.sale.service.ChannelDashboardService;
 public class DashboardServiceImpl implements DashboardService {
 
     static final ZoneId BUSINESS_ZONE = ZoneId.of("Indian/Antananarivo");
-
-    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     private final BusinessDayService businessDayService;
     private final ReportSalesService reportSalesService;
@@ -80,7 +77,7 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     private static RevenueKpiRDto revenue(ReportSalesRDto today, ReportSalesRDto yesterday) {
-        var change = changePercent(today.revenue(), yesterday.revenue());
+        var change = ReportVariation.percent(today.revenue(), yesterday.revenue());
         return new RevenueKpiRDto(today.revenue(), yesterday.revenue(), change);
     }
 
@@ -115,12 +112,5 @@ public class DashboardServiceImpl implements DashboardService {
     private static BigDecimal gapOf(ClosingLineRDto line) {
         var counted = line.counted();
         return counted == null ? line.gap() : counted.subtract(line.theoretical());
-    }
-
-    private static @Nullable BigDecimal changePercent(BigDecimal amount, BigDecimal previous) {
-        if (previous.signum() == 0) {
-            return null;
-        }
-        return amount.subtract(previous).multiply(HUNDRED).divide(previous, 1, RoundingMode.HALF_UP);
     }
 }

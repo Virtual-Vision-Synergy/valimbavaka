@@ -4,7 +4,7 @@ Statut : ✅ écrit le 2026-11-11 · Ticket : [#69](https://github.com/Virtual-V
 
 ## En bref
 
-`GET /api/v1/sales/channel-dashboard` donne, pour une période de jours ouvrés (mois en cours par défaut), le chiffre d'affaires, le nombre de ventes et la part du CA total de **chaque canal** de vente, du meilleur au moins bon, ainsi que les totaux de la période. Seules les ventes validées comptent. Il est réservé à l'administrateur (`reports.read`). L'écran `/sales/channels` l'affiche ; un lien y mène depuis « Ventes du jour » pour qui a `reports.read`.
+`GET /api/v1/sales/channel-dashboard` donne, pour une période de jours ouvrés (mois en cours par défaut), le chiffre d'affaires, le nombre de ventes et la part du CA total de **chaque canal** de vente, du meilleur au moins bon, ainsi que les totaux de la période. Les avoirs sont retirés au jour du retour. Il est réservé à l'administrateur (`reports.read`). L'écran `/sales/channels` l'affiche ; un lien y mène depuis « Ventes du jour » pour qui a `reports.read`.
 
 ## Contrat exposé
 
@@ -43,9 +43,9 @@ Statut : ✅ écrit le 2026-11-11 · Ticket : [#69](https://github.com/Virtual-V
 
 ## Règles métier à respecter par les autres tickets
 
-- **CA = somme de `sales.total` des ventes `VALIDATED`** (après remise) ; les ventes annulées ou contre-passées ne comptent pas (règle posée par VTE-07). RPT-* et DSH-* peuvent appeler `ChannelDashboardService` plutôt que réécrire l'agrégat.
+- **CA** = ventes nettes de la période moins les avoirs émis pendant la période (décision du 21/12/2026) ; les ventes annulées ne comptent pas. RPT-* et DSH-* peuvent appeler `ChannelDashboardService` plutôt que réécrire l'agrégat.
 - **Jour** = `sales.business_date`, jamais la date UTC de `created_at`.
-- **Part** = CA du canal / CA total × 100, arrondie à une décimale (les parts peuvent donc totaliser 99,9 ou 100,1).
+- **Part** = CA du canal / CA des canaux positifs × 100, arrondie à une décimale (les parts peuvent donc totaliser 99,9 ou 100,1).
 
 ## Fichiers concernés
 
@@ -79,11 +79,16 @@ var dashboard = channelDashboardService.getDashboard(LocalDate.of(2026, 11, 1), 
 this.channelDashboardService.get({ from: '2026-11-01', to: '2026-11-30' });
 ```
 
+## Décision client du 21/12/2026
+
+- Même règle de CA que les rapports ([RPT-01](../RPT-01/guide.md)) : les avoirs sont retirés du canal de la vente, au jour du retour. Un canal, ou le total, peut être négatif ; un avoir ne retire pas de vente.
+- **Part** = CA du canal / somme des canaux au CA positif ; 0 pour un canal négatif. Une part ne dépasse jamais 100 %.
+- `SaleQueryRepository.totalsByChannel(from, to)` n'a plus de paramètre de statut.
+
 ## Points d'attention
 
 - **Hypothèse (période)** : la description ne fixe pas de période ; mois en cours par défaut, modifiable par deux dates. À valider par le PO.
 - **Hypothèse (permission)** : « administrateur » traduit par `reports.read` (seul l'ADMIN l'a), sans nouvelle permission ni migration.
-- **Hypothèse (CA)** : CA = total après remise des ventes validées ; une vente annulée ou contre-passée sort du CA.
 - **Hypothèse (canaux)** : tous les canaux actifs sont montrés, même à 0, pour comparer ; pas de filtre par vendeuse.
 - Pas de graphique : tableau avec barre de part ; un graphique relève de DSH-* / RPT-*.
 - Pas d'entrée de menu : l'accès se fait par le lien de l'écran « Ventes du jour » (à rediscuter avec le PO).

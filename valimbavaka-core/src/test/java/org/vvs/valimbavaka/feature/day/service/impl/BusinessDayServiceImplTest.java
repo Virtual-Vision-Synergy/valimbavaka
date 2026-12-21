@@ -24,6 +24,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.feature.day.domain.BusinessDay;
@@ -283,6 +284,30 @@ class BusinessDayServiceImplTest {
 
         // Assert
         assertThat(result).isSameAs(expected);
+    }
+
+    @Test
+    void findTodayClosingTime_closedDay_isItsLastModification() {
+        // Arrange
+        var closedAt = Instant.parse("2026-11-08T16:12:00Z");
+        var day = BusinessDay.open(TODAY);
+        day.close();
+        ReflectionTestUtils.setField(day, "updatedAt", closedAt);
+        when(policy.today()).thenReturn(TODAY);
+        when(dayRepository.findByBusinessDate(TODAY)).thenReturn(Optional.of(day));
+
+        // Act + Assert
+        assertThat(sut.findTodayClosingTime()).isEqualTo(closedAt);
+    }
+
+    @Test
+    void findTodayClosingTime_openDay_isNull() {
+        // Arrange
+        when(policy.today()).thenReturn(TODAY);
+        when(dayRepository.findByBusinessDate(TODAY)).thenReturn(Optional.of(BusinessDay.open(TODAY)));
+
+        // Act + Assert
+        assertThat(sut.findTodayClosingTime()).isNull();
     }
 
     /** Store: soap 12 and oil 4; delivery: soap 5. */

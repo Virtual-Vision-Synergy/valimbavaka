@@ -149,6 +149,24 @@ class DashboardServiceImplTest {
     }
 
     @Test
+    void getDashboard_dayBeforeInTheRed_hasNoChangePercent() {
+        // Arrange: yesterday only had the credit note of an older sale
+        stubDay(DayStatus.OPEN);
+        stubSales(TODAY, "8500", 1, "8500.00");
+        stubSales(TODAY.minusDays(1), "-4000", 0, "0");
+        stubChannels(TODAY, "8500", 1);
+        stubDeliveries(Map.of());
+        stubClosing(location());
+
+        // Act
+        var dashboard = sut.getDashboard();
+
+        // Assert
+        assertThat(dashboard.revenue().previousAmount()).isEqualByComparingTo("-4000");
+        assertThat(dashboard.revenue().changePercent()).isNull();
+    }
+
+    @Test
     void getDashboard_revenueDrop_hasNegativeChangePercentRoundedToOneDecimal() {
         // Arrange
         stubDay(DayStatus.OPEN);

@@ -64,8 +64,16 @@ Critère unique : « Les indicateurs et le flux d'opérations se mettent à jour
 - **Hors ligne** : lecture seule, rien n'est mis en file (`Idempotency-Key` sans objet) ; la dernière vue reste affichée avec l'alerte (voir ci-dessus).
 - **Base partagée entre classes de test** : `DayLiveIT` compare des différences avant / après ses propres opérations, ouvre la journée si besoin (201 ou 409 accepté, comme `ChannelDashboardIT`) et appelle `endAutomaticPromotions()` avant les ventes.
 
+## Évolution du 21/12/2026
+
+| Règle | Cas | Résultat attendu | Test auto | OK |
+|---|---|---|---|---|
+| Avoir d’une ancienne vente | Avoir émis aujourd’hui | CA du jour diminué, nombre de ventes inchangé (agrégat de VTE-08) | `ReportTurnoverIT.getChannelDashboard_creditNoteTheNextDay_isTakenOffTheChannelOnItsOwnDay` | ☐ |
+| Flux sur le tableau de bord | Une vente, une livraison en échec | Deux lignes, ancienneté à l’heure du serveur | `dashboard-overview.spec.ts` « montre l’activité réelle du jour, avec son ancienneté à l’heure du serveur » | ☐ |
+
 ## Résultat de l'exécution
 
 - Date : 11/11/2026
 - Environnement : CI GitHub Actions sur la branche `feature/JR-03-suivi-temps-reel-journee` (workflows `ci.yml` : Backend Spring Boot et Frontend Angular verts, tous les tests de ce scénario passent ; `conventions.yml` verte ; Qodana for JVM verte, 0 annotation)
 - Anomalies ouvertes : aucune connue ; la recette manuelle 🧪 (écran qui se met à jour pendant qu'une vente est saisie sur un autre poste) reste à passer par Njara.
+- Évolution du 21/12/2026 : tests écrits, non exécutés en local (règle n°3) ; à lancer en CI.

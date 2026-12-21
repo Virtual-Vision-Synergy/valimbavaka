@@ -78,6 +78,11 @@ Noms de fichier : `rapport-journalier-AAAA-MM-JJ`, `rapport-mensuel-AAAA-MM`, `r
 this.reportService.export(toQuery(this.filter()), 'pdf').subscribe({ error: () => undefined });
 ```
 
+## Décision client du 21/12/2026
+
+- Les exports copient les chiffres de l'écran : CA net, avoirs au jour du retour, montants négatifs, ligne « Sans gamme » (sans code).
+- PDF : le titre n'est plus répété dans les lignes d'information ; les blocs s'appellent « CA par jour » (ou « CA par mois »), « CA par gamme » et « Meilleures ventes ». Les onglets du xlsx ne changent pas.
+
 ## Points d'attention
 
 - **Pas de `@ExcelExport`** : l'annotation de SYS-01 exporte une liste tabulaire d'un seul type ; un rapport a plusieurs blocs. Les deux routes sont donc écrites à la main (`ResponseEntity<Resource>`, comme `GET /api/v1/invoices/{id}/pdf`), sans l'événement `ExcelExportedEvent` ni le plafond de 10 000 lignes (le classement est borné à 10 articles et la courbe à 31 points au plus).

@@ -80,7 +80,7 @@ describe('ReportsPage', () => {
     const element = await open();
 
     const summary = (element.querySelector('.summary')?.textContent ?? '').replace(/\s+/g, ' ');
-    expect(summary).toContain('Du 2026-11-01 au 2026-11-30');
+    expect(summary).toContain('Du 01/11/2026 au 30/11/2026');
     expect(summary).toContain('25');
     expect(summary).toContain('12');
     expect(element.querySelectorAll('.summary vvs-kpi-card')).toHaveLength(3);
@@ -94,7 +94,7 @@ describe('ReportsPage', () => {
     ).map((badge) => (badge.textContent ?? '').trim());
     expect(badges).toEqual(['+27,5 %', '−50,0 %', '+155,0 %']);
     const summary = (element.querySelector('.summary')?.textContent ?? '').replace(/\s+/g, ' ');
-    expect(summary).toContain('du 2026-10-01 au 2026-10-31');
+    expect(summary).toContain('du 01/10/2026 au 31/10/2026');
     expect(element.querySelectorAll('.summary .vs')).toHaveLength(3);
   });
 
@@ -273,28 +273,64 @@ describe('ReportsPage', () => {
     expect(element.querySelectorAll('.legend li')).toHaveLength(2);
   });
 
-  it('should explain the gap when the sale discounts make the summary lower than the ranges', async () => {
-    const element = await open();
-    const [channel] = Array.from(element.querySelectorAll('select')) as HTMLSelectElement[];
-
-    change(channel, 'c-fb');
+  /** Recharge le rapport (filtre canal) avec la réponse donnée. */
+  const reloadWith = async (element: HTMLElement, report: ReportRDto): Promise<void> => {
+    change(element.querySelector('select') as HTMLSelectElement, 'c-fb');
     fixture.detectChanges();
-    httpMock
-      .expectOne((req) => req.url === REPORTS)
-      .flush({ ...REPORT, sales: { ...REPORT.sales, revenue: 25000 } });
+    httpMock.expectOne((req) => req.url === REPORTS).flush(report);
     await fixture.whenStable();
     fixture.detectChanges();
+  };
 
-    const section = (
-      element.querySelector('[aria-labelledby="range-title"]')?.textContent ?? ''
-    ).replace(/\s+/g, ' ');
-    expect(section).toContain('Écart avec le CA de la synthèse');
-    expect(section).toContain('500');
-  });
-
-  it('should not mention a gap when the ranges add up to the summary', async () => {
+  it('should list the articles without a range apart, with the ranges', async () => {
     const element = await open();
 
+    await reloadWith(element, {
+      ...REPORT,
+      ranges: {
+        revenue: 25500,
+        items: [
+          { rangeId: null, code: null, label: 'Sans gamme', revenue: 17000, share: 66.7 },
+          { rangeId: 'r-bot', code: 'BOTANIKA', label: 'Botanika', revenue: 8500, share: 33.3 },
+        ],
+      },
+    });
+
+    const first = element.querySelector('.legend li');
+    expect(first?.textContent).toContain('Sans gamme');
+    expect(first?.hasAttribute('data-range')).toBe(false);
     expect(element.querySelector('[aria-labelledby="range-title"] .note')).toBeNull();
+  });
+
+  it('should draw a day of credit notes below the zero line and keep the negative amounts', async () => {
+    const element = await open();
+
+    await reloadWith(element, {
+      ...REPORT,
+      sales: { revenue: -8500, salesCount: 1, averageBasket: 0 },
+      trend: [
+        { date: '2026-11-01', revenue: 10000 },
+        { date: '2026-11-02', revenue: -10000 },
+      ],
+      ranges: {
+        revenue: -8500,
+        items: [
+          { rangeId: 'r-bot', code: 'BOTANIKA', label: 'Botanika', revenue: -8500, share: 0 },
+        ],
+      },
+    });
+
+    const bars = Array.from(element.querySelectorAll<HTMLElement>('.chart .bar'));
+    expect(bars.map((bar) => bar.style.height)).toEqual(['50%', '50%']);
+    expect(bars.map((bar) => bar.style.bottom)).toEqual(['50%', '0%']);
+    expect(bars[1].classList).toContain('negative');
+    expect(element.querySelector('.legend li')?.textContent).toContain('0,0 %');
+    expect(element.textContent).not.toContain('NaN');
+  });
+
+  it('should announce in its subtitle only what the page shows', async () => {
+    const element = await open();
+
+    expect(element.querySelector('vvs-page-header')?.textContent).not.toContain('livraisons');
   });
 });

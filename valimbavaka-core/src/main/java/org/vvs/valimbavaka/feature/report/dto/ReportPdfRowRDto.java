@@ -11,7 +11,7 @@ import org.vvs.valimbavaka.shared.excel.annotation.ExcelColumn;
  * ranges and the ranking follow one another in it, each row naming its block. Empty cells for what a block lacks.
  */
 public record ReportPdfRowRDto(
-        @ExcelColumn(header = "Bloc", order = 1, width = 14) String section,
+        @ExcelColumn(header = "Bloc", order = 1, width = 20) String section,
 
         @ExcelColumn(header = "Libellé", order = 2, width = 40)
         String label,

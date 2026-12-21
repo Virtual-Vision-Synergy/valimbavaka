@@ -5,8 +5,9 @@ import java.math.BigDecimal;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Turnover of today (validated sales) against the day before. {@code changePercent} is the evolution in percent
- * with one decimal, {@code null} when the day before had no turnover (nothing to compare with).
+ * Turnover of today (net, credit notes deducted: it may be negative) against the day before. {@code changePercent} is
+ * the evolution in percent with one decimal, {@code null} when the day before had no turnover or a negative one
+ * (nothing to compare with).
  */
 public record RevenueKpiRDto(
         BigDecimal amount,

@@ -8,7 +8,12 @@ import { AuthStore } from '../core/auth/auth-store';
 import { buildUser } from '../core/auth/auth-testing';
 import { provideTestTranslations } from '../core/i18n/i18n-testing';
 import { DEMO_LATENCY_MS } from '../shared/data-access/demo';
-import { DASHBOARD_TEST_VIEW } from './dashboard/data-access/dashboard-testing';
+import {
+  DASHBOARD_TEST_VIEW,
+  OVERVIEW_TEST_VIEW,
+  REVENUE_TREND_TEST_VIEW,
+} from './dashboard/data-access/dashboard-testing';
+import { REVENUE_SPLIT_TEST_VIEW } from './dashboard/data-access/revenue-split-testing';
 
 /** Pages alimentées par des données de démonstration : chacune se charge puis ne doit violer aucune règle axe. */
 const PAGES: readonly (readonly [string, () => Promise<Type<unknown>>])[] = [
@@ -50,13 +55,22 @@ const PAGES: readonly (readonly [string, () => Promise<Type<unknown>>])[] = [
 const settle = (): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, DEMO_LATENCY_MS + 100));
 
+/** Réponses du tableau de bord, un appel par bloc. */
+const DASHBOARD_ANSWERS: Readonly<Record<string, object>> = {
+  '/api/v1/dashboard': DASHBOARD_TEST_VIEW,
+  '/api/v1/dashboard/overview': OVERVIEW_TEST_VIEW,
+  '/api/v1/dashboard/revenue-trend': REVENUE_TREND_TEST_VIEW,
+  '/api/v1/dashboard/revenue-split': REVENUE_SPLIT_TEST_VIEW,
+  '/api/v1/days/live': { generatedAt: '2026-11-11T10:05:00Z', feed: [] },
+};
+
 /** Pages déjà branchées sur l'API (référentiels…) : chaque appel reçoit une page vide pour que la page se charge. */
 const answerApiCalls = async (): Promise<void> => {
   await new Promise((resolve) => setTimeout(resolve));
   for (const request of TestBed.inject(HttpTestingController).match(() => true)) {
     request.flush(
-      request.request.url === '/api/v1/dashboard'
-        ? DASHBOARD_TEST_VIEW
+      request.request.url in DASHBOARD_ANSWERS
+        ? DASHBOARD_ANSWERS[request.request.url]
         : request.request.url === '/api/v1/reports'
           ? {
               granularity: 'MONTH',

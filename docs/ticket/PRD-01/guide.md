@@ -46,7 +46,7 @@ Ajouts à la feature `user` : `UserService.getActiveSellers(PageQuery)` et `User
 ### Frontend (`features/production`)
 
 - Route `/production` (permission `production.read`, désormais visible par la vendeuse), page
-  `pages/production-page` conservée ; le marqueur « En construction » reste (indicateurs PRD-04).
+  `pages/production-page` conservée ; le marqueur « En construction » est retiré depuis le 21/12/2026 (toutes les zones lisent l'API).
 - `data-access/production-service.ts` : `context()` assemble l'écran (produits finis et entrants via
   `ArticleService.listForProduction`, disponible en entrepôt via `GET /api/v1/stocks`, vendeuses, 10 derniers
   lots) ; `batches(query)`, `getById(id)`, `operators()` ; `createLot(lot, libellés)` passe par la file hors

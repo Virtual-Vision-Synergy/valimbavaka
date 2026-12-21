@@ -8,8 +8,8 @@ import org.jspecify.annotations.Nullable;
 import org.vvs.valimbavaka.shared.excel.annotation.ExcelColumn;
 
 /**
- * One row of the ranking of the best-selling articles (RPT-05): quantity sold (3 decimals), turnover (sum of the line
- * totals, before the discount of the whole sale), gross margin (turnover minus purchase cost, {@code null} when the
+ * One row of the ranking of the best-selling articles (RPT-05): quantity sold (3 decimals), net turnover (sum of the
+ * net line totals), gross margin (turnover minus purchase cost, {@code null} when the
  * cost of a line was unknown when it was sold) and share of the turnover of all the lines of the period, in percent
  * with one decimal. The fields marked {@code @ExcelColumn} are those of the export (RPT-06).
  */

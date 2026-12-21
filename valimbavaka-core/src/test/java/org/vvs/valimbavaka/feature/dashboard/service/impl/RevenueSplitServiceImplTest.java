@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,8 @@ import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.feature.report.domain.ReportFilter;
 import org.vvs.valimbavaka.feature.report.domain.ReportGranularity;
 import org.vvs.valimbavaka.feature.report.domain.ReportPeriod;
-import org.vvs.valimbavaka.feature.report.dto.ReportSalesRDto;
+import org.vvs.valimbavaka.feature.report.dto.ReportRangeRDto;
+import org.vvs.valimbavaka.feature.report.dto.ReportRangesRDto;
 import org.vvs.valimbavaka.feature.report.service.ReportSalesService;
 import org.vvs.valimbavaka.feature.sale.dto.ChannelDashboardRDto;
 import org.vvs.valimbavaka.feature.sale.dto.ChannelSalesRDto;
@@ -59,9 +61,7 @@ class RevenueSplitServiceImplTest {
         // Arrange
         var sut = serviceAt(NOW);
         stubRanges(BOTANIKA, ZEZIKA, SOLIKA);
-        stubRangeRevenue(BOTANIKA, "286000");
-        stubRangeRevenue(ZEZIKA, "562000");
-        stubRangeRevenue(SOLIKA, "436000");
+        stubSold(sold(ZEZIKA, "562000", "43.8"), sold(SOLIKA, "436000", "33.9"), sold(BOTANIKA, "286000", "22.3"));
         stubChannels();
 
         // Act
@@ -81,7 +81,7 @@ class RevenueSplitServiceImplTest {
         // Arrange
         var sut = serviceAt(NOW);
         stubRanges(BOTANIKA);
-        stubRangeRevenue(BOTANIKA, "0");
+        stubSold();
         stubChannels(channel("Boutique", "100"), channel("Facebook", "100"), channel(null, "100"));
 
         // Act
@@ -99,8 +99,7 @@ class RevenueSplitServiceImplTest {
         // Arrange
         var sut = serviceAt(NOW);
         stubRanges(BOTANIKA, ZEZIKA);
-        when(reportSalesService.getSales(any(ReportFilter.class)))
-                .thenReturn(new ReportSalesRDto(BigDecimal.ZERO, 0, BigDecimal.ZERO));
+        stubSold();
         var store = new ChannelSalesRDto(UUID.randomUUID(), "Boutique", BigDecimal.ZERO, 0, BigDecimal.ZERO);
         stubChannels(store);
 
@@ -124,6 +123,7 @@ class RevenueSplitServiceImplTest {
         // Arrange
         var sut = serviceAt(NOW);
         stubRanges();
+        stubSold();
         stubChannels();
 
         // Act
@@ -139,7 +139,7 @@ class RevenueSplitServiceImplTest {
         // Arrange
         var sut = serviceAt(NOW);
         stubRanges(BOTANIKA);
-        stubRangeRevenue(BOTANIKA, "8500");
+        stubSold(sold(BOTANIKA, "8500", "100.0"));
         stubChannels();
 
         // Act
@@ -162,10 +162,16 @@ class RevenueSplitServiceImplTest {
                 .thenReturn(new PageResponse<>(items, 1, 100, items.size(), 1));
     }
 
-    private void stubRangeRevenue(ProductRangeRDto range, String revenue) {
+    private void stubSold(ReportRangeRDto... items) {
         var period = ReportPeriod.containing(ReportGranularity.DAY, TODAY);
-        when(reportSalesService.getSales(new ReportFilter(period, null, range.id())))
-                .thenReturn(new ReportSalesRDto(new BigDecimal(revenue), 1, BigDecimal.ZERO));
+        var revenue = Stream.of(items).map(ReportRangeRDto::revenue).reduce(BigDecimal.ZERO, BigDecimal::add);
+        when(reportSalesService.getRanges(new ReportFilter(period, null, null)))
+                .thenReturn(new ReportRangesRDto(revenue, List.of(items)));
+    }
+
+    private static ReportRangeRDto sold(ProductRangeRDto range, String revenue, String share) {
+        return new ReportRangeRDto(
+                range.id(), range.code(), range.label(), new BigDecimal(revenue), new BigDecimal(share));
     }
 
     private static ChannelSalesRDto channel(@Nullable String label, String revenue) {
@@ -175,5 +181,43 @@ class RevenueSplitServiceImplTest {
     private void stubChannels(ChannelSalesRDto... channels) {
         when(channelDashboardService.getDashboard(TODAY, TODAY))
                 .thenReturn(new ChannelDashboardRDto(TODAY, TODAY, BigDecimal.ZERO, 0, List.of(channels)));
+    }
+
+    @Test
+    void getToday_articlesWithoutRange_areKeptAndTheIdleRangesFollowAtZero() {
+        // Arrange
+        var sut = serviceAt(NOW);
+        stubRanges(BOTANIKA, ZEZIKA);
+        var none = new ReportRangeRDto(null, null, "Sans gamme", new BigDecimal("8500"), new BigDecimal("100.0"));
+        stubSold(none);
+        stubChannels();
+
+        // Act
+        var split = sut.getToday();
+
+        // Assert
+        assertThat(split.byRange())
+                .extracting(RangeShareRDto::label)
+                .containsExactly("Sans gamme", "Botanika", "Zezika");
+        assertThat(split.byRange().getFirst().rangeId()).isNull();
+        assertThat(split.byRange().getLast().sharePercent()).isEqualByComparingTo("0.0");
+    }
+
+    @Test
+    void getToday_channelInTheRed_hasAZeroShareAndTheOthersAddUpToOneHundred() {
+        // Arrange
+        var sut = serviceAt(NOW);
+        stubRanges();
+        stubSold();
+        stubChannels(channel("Boutique", "10000"), channel("Facebook", "-4000"));
+
+        // Act
+        var split = sut.getToday();
+
+        // Assert
+        assertThat(split.byChannel())
+                .extracting(ChannelShareRDto::sharePercent)
+                .containsExactly(new BigDecimal("100.0"), new BigDecimal("0.0"));
+        assertThat(split.byChannel().getLast().revenue()).isEqualByComparingTo("-4000");
     }
 }

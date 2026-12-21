@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.day.service.impl;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -94,6 +95,15 @@ public class BusinessDayServiceImpl implements BusinessDayService {
     public @Nullable BusinessDayRDto findToday() {
         var day = dayRepository.findByBusinessDate(policy.today());
         return day.map(dayMapper::toRDto).orElse(null);
+    }
+
+    /** Nothing changes a day once it is closed: its last modification is the closing. */
+    @Override
+    public @Nullable Instant findTodayClosingTime() {
+        var day = dayRepository.findByBusinessDate(policy.today());
+        return day.filter(found -> !found.isOpen())
+                .map(BusinessDay::getUpdatedAt)
+                .orElse(null);
     }
 
     @Override

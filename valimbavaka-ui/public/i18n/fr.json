@@ -291,7 +291,7 @@
   },
   "dashboard": {
     "title": "Tableau de bord",
-    "subtitle": "Pilotage de la journée en temps réel",
+    "subtitle": "L'essentiel de la journée",
     "restricted": "Les indicateurs du jour sont réservés à l'administrateur.",
     "tab": {
       "label": "Vues du tableau de bord",
@@ -309,25 +309,37 @@
       "openPos": "Ouvrir la caisse",
       "newArticle": "Nouvel article",
       "prepareClosing": "Préparer la clôture",
-      "updatedAt": "Mis à jour à {{time}}"
+      "updatedAt": "Mis à jour à {{time}}",
+      "leadAnonymous": "Journée ouverte à {{time}} — voici l'essentiel de votre activité.",
+      "notOpened": "La journée n'est pas encore ouverte.",
+      "closed": "Journée clôturée à {{time}}.",
+      "loading": "Lecture de la journée…",
+      "failed": "L'état de la journée n'a pas pu être lu.",
+      "monthRevenue": "Chiffre d'affaires du mois : {{amount}}.",
+      "noGoal": "Aucun objectif mensuel n'est défini : saisissez-le sur la fiche de chaque vendeuse.",
+      "setGoal": "Ouvrir les utilisateurs",
+      "openDeliveries": "Voir les livraisons"
     },
     "step": {
       "title": "Déroulement de la journée",
       "OPENING": {
         "label": "Ouverture",
-        "caption": "Répartition validée à {{time}}"
+        "done": "Ouverte à {{time}}",
+        "waiting": "Pas encore ouverte"
       },
       "SALES": {
         "label": "Ventes",
-        "caption": "{{tickets}} tickets · caisse ouverte"
+        "count": "{{tickets}} vente(s)"
       },
       "DELIVERIES": {
         "label": "Livraisons",
-        "caption": "{{done}} / {{total}} terminées"
+        "progress": "{{done}} / {{total}} livrées",
+        "none": "Aucune livraison prévue"
       },
       "CLOSING": {
         "label": "Clôture",
-        "caption": "Prévue à {{time}}"
+        "done": "Verrouillée à {{time}}",
+        "waiting": "À faire en fin de journée"
       }
     },
     "kpi": {
@@ -348,11 +360,6 @@
       "unknownChannel": "Canal désactivé",
       "reconcile": "Voir la réconciliation",
       "failure": "{{count}} échec"
-    },
-    "channel": {
-      "SHOP": "Boutique",
-      "FACEBOOK": "Facebook",
-      "PHONE": "Téléphone"
     },
     "chart": {
       "today": "Aujourd'hui",
@@ -384,28 +391,30 @@
       "emptyMessage": "Tous les articles suivis ont un stock au moins égal à leur seuil minimum."
     },
     "activity": {
-      "title": "En direct",
-      "live": "Temps réel",
-      "openJournal": "Ouvrir le journal complet",
-      "kind": {
-        "SALE": "a encaissé {{reference}} · {{amount}}",
-        "DELIVERY": "a livré {{reference}} à {{place}} · {{amount}} encaissés",
-        "DELIVERY_FAILED": "a signalé un échec sur {{reference}} : {{reason}}",
-        "SERVICE": "a enregistré une prestation {{service}}",
-        "SHOOTING": "a sorti {{count}} articles pour un shooting",
-        "TRANSFER": "a validé le transfert {{reference}} ({{from}} → {{to}})"
-      }
+      "title": "Activité récente",
+      "openLive": "Ouvrir le suivi de la journée"
     },
     "top": {
-      "title": "Meilleurs articles du jour",
-      "subtitle": "Classés par chiffre d'affaires",
-      "units": "{{count}} vendus"
+      "title": "Meilleurs articles du mois",
+      "subtitle": "Classés par chiffre d'affaires, avoirs déduits",
+      "units": "{{count}} vendus",
+      "emptyTitle": "Aucun article vendu ce mois",
+      "emptyMessage": "Le classement apparaîtra dès la première vente du mois."
     },
     "sellers": {
-      "title": "Performance des vendeuses",
-      "subtitle": "Chiffre d'affaires du jour vs objectif",
-      "tickets": "{{count}} tickets",
-      "progress": "Objectif de {{name}}"
+      "title": "Résultats des vendeuses",
+      "subtitle": "Chiffre d'affaires du mois et objectif",
+      "tickets": "{{count}} vente(s)",
+      "progress": "Objectif de {{name}}",
+      "emptyTitle": "Aucune vendeuse active",
+      "emptyMessage": "Créez un compte vendeuse pour suivre ses résultats."
+    },
+    "commission": {
+      "title": "Ma commission du mois",
+      "revenue": "sur {{amount}} de ventes",
+      "goal": "Objectif du mois : {{amount}}",
+      "noGoal": "Aucun objectif fixé par l'administrateur",
+      "open": "Voir le détail"
     }
   },
   "pagination": {
@@ -553,7 +562,7 @@
     },
     "dashboard": {
       "title": "Ventes par canal",
-      "subtitle": "Chiffre d'affaires, nombre de ventes et part du total de chaque canal (ventes validées).",
+      "subtitle": "Chiffre d'affaires net, nombre de ventes et part de chaque canal ; un avoir est retiré au jour du retour.",
       "back": "Ventes du jour",
       "link": "Ventes par canal",
       "from": "Du",
@@ -1323,7 +1332,7 @@
     "chooseOperator": "Choisir un responsable…",
     "materials": "Matières consommées",
     "addMaterial": "Ajouter une matière",
-    "noMaterials": "Choisissez un produit : les matières de sa recette s'affichent ici.",
+    "noMaterials": "Aucune matière pour l'instant : ajoutez celles que ce lot consomme.",
     "removeMaterial": "Retirer {{name}}",
     "col": {
       "material": "Matière",
@@ -1344,7 +1353,6 @@
     "saveDraft": "Enregistrer en brouillon",
     "validate": "Valider le lot",
     "recent": "Lots récents",
-    "all": "Tous →",
     "status": {
       "DRAFT": "Planifié",
       "CURING": "En cours",
@@ -1928,7 +1936,7 @@
   },
   "reports": {
     "title": "Rapports",
-    "subtitle": "Chiffre d'affaires, ventes et livraisons comparés à la période précédente.",
+    "subtitle": "Chiffre d'affaires, ventes et panier moyen comparés à la période précédente.",
     "exportXlsx": "Exporter XLSX",
     "filters": "Filtres du rapport",
     "periodLabel": "Période",
@@ -1967,8 +1975,7 @@
       "total": "total",
       "emptyTitle": "Aucune vente sur la période",
       "emptyMessage": "Aucune vente validée ne porte sur cette période et ce canal.",
-      "rangeIgnored": "Le filtre gamme ne s'applique pas ici : toutes les gammes sont affichées.",
-      "gap": "Écart avec le CA de la synthèse : {{amount}} (remises appliquées à l'ensemble d'une vente, non réparties par gamme)."
+      "rangeIgnored": "Le filtre gamme ne s'applique pas ici : toutes les gammes sont affichées."
     },
     "top": {
       "title": "Produits les plus vendus",
