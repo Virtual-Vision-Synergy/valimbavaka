@@ -1,9 +1,12 @@
 import { SaleChannel } from '../../../shared/models/commerce';
+import { SellableArticleCountRDto } from '../../article/data-access/article-models';
+import { ProductRangeRDto } from '../../referential/data-access/referential-models';
 import {
   PromotionCardView,
   PromotionDraft,
   PromotionRDto,
   PromotionReferences,
+  PromotionScopeOption,
   PromotionWDto,
 } from './promotion-models';
 
@@ -14,9 +17,9 @@ export const CHANNEL_CODES: Readonly<Record<SaleChannel, string>> = {
   PHONE: 'PHONE',
 };
 
-/** Traduit la saisie du formulaire en `PromotionWDto` (codes de gamme et de canal → identifiants). */
+/** Traduit la saisie du formulaire en `PromotionWDto` (codes de canal → identifiants). */
 export function toPromotionWDto(draft: PromotionDraft, refs: PromotionReferences): PromotionWDto {
-  const range = refs.ranges.find((item) => item.code === draft.scope);
+  const range = refs.ranges.find((item) => item.id === draft.scope);
   const channelCodes = draft.channels.map((channel) => CHANNEL_CODES[channel]);
   return {
     name: draft.name,
@@ -35,7 +38,24 @@ export function toPromotionWDto(draft: PromotionDraft, refs: PromotionReferences
   };
 }
 
-/** Carte affichée juste après la création (la remise accordée viendra de PRO-03). */
+/** Périmètres du formulaire : tout le catalogue puis chaque gamme du référentiel, avec leurs vrais nombres. */
+export function toScopes(
+  ranges: readonly ProductRangeRDto[],
+  counts: SellableArticleCountRDto | null,
+): PromotionScopeOption[] {
+  const countOf = (rangeId: string): number =>
+    counts?.ranges.find((item) => item.rangeId === rangeId)?.count ?? 0;
+  return [
+    { value: 'ALL', label: null, articleCount: counts?.total ?? null },
+    ...ranges.map((range) => ({
+      value: range.id,
+      label: range.label,
+      articleCount: counts ? countOf(range.id) : null,
+    })),
+  ];
+}
+
+/** Carte de la liste. */
 export function toCardView(promotion: PromotionRDto): PromotionCardView {
   return {
     id: promotion.id,
@@ -48,6 +68,5 @@ export function toCardView(promotion: PromotionRDto): PromotionCardView {
     endsOn: promotion.endsOn,
     uses: promotion.usageCount,
     limit: promotion.usageLimit,
-    discountGranted: 0,
   };
 }

@@ -1,5 +1,5 @@
 import { PromotionDraft, PromotionRDto, PromotionReferences } from './promotion-models';
-import { toCardView, toPromotionWDto } from './promotion-request';
+import { toCardView, toPromotionWDto, toScopes } from './promotion-request';
 
 const REFS: PromotionReferences = {
   ranges: [
@@ -19,7 +19,7 @@ const DRAFT: PromotionDraft = {
   kind: 'PERCENT',
   value: 15,
   code: 'ROSE15',
-  scope: 'BOTANIKA',
+  scope: 'range-botanika',
   startsOn: '2026-11-09',
   endsOn: '2026-12-09',
   channels: ['SHOP', 'PHONE'],
@@ -46,10 +46,30 @@ describe('toPromotionWDto', () => {
   });
 
   it("n'envoie pas de cible inconnue quand la gamme manque au référentiel (le serveur répond 422)", () => {
-    const body = toPromotionWDto({ ...DRAFT, scope: 'SOLIKA' }, REFS);
+    const body = toPromotionWDto({ ...DRAFT, scope: 'range-solika' }, REFS);
 
     expect(body.scope).toBe('RANGES');
     expect(body.targetIds).toEqual([]);
+  });
+});
+
+describe('toScopes', () => {
+  it('reprend les gammes du référentiel avec les nombres du serveur, zéro pour une gamme vide', () => {
+    const counts = { total: 5, ranges: [{ rangeId: 'range-botanika', count: 4 }] };
+
+    expect(toScopes(REFS.ranges, counts)).toEqual([
+      { value: 'ALL', label: null, articleCount: 5 },
+      { value: 'range-botanika', label: 'Botanika', articleCount: 4 },
+      { value: 'range-zezika', label: 'Zezika', articleCount: 0 },
+    ]);
+  });
+
+  it('n’invente aucun nombre quand le compte n’a pas pu être lu', () => {
+    expect(toScopes(REFS.ranges, null).map((scope) => scope.articleCount)).toEqual([
+      null,
+      null,
+      null,
+    ]);
   });
 });
 
@@ -79,7 +99,6 @@ describe('toCardView', () => {
       description: '',
       uses: 0,
       limit: 100,
-      discountGranted: 0,
     });
   });
 });

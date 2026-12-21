@@ -1548,7 +1548,6 @@
     "code": "Code",
     "uses": "Utilisations",
     "unlimited": "illimité",
-    "granted": "Remise accordée",
     "empty": "Aucune promotion dans ce filtre",
     "new": "Nouvelle promotion",
     "name": "Nom",
@@ -1569,10 +1568,9 @@
     "codeInvalid": "3 à 12 lettres ou chiffres, sans espace.",
     "scopeLabel": "S'applique à",
     "scope": {
-      "ALL": "Tout le catalogue ({{count}} articles)",
-      "BOTANIKA": "Gamme Botanika ({{count}} articles)",
-      "ZEZIKA": "Gamme Zezika ({{count}} articles)",
-      "SOLIKA": "Gamme Solika ({{count}} articles)"
+      "ALL": "Tout le catalogue",
+      "range": "Gamme {{label}}",
+      "count": "({{count}} articles)"
     },
     "from": "Du",
     "to": "Au",

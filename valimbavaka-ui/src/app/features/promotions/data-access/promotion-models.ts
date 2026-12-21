@@ -13,12 +13,15 @@ export type PromotionTargetScope = 'ALL' | 'RANGES' | 'ARTICLES';
 export const PROMOTION_KINDS: readonly PromotionKind[] = ['PERCENT', 'AMOUNT', 'BUY_X'];
 export const PROMOTION_STATUSES: readonly PromotionStatus[] = ['ACTIVE', 'SCHEDULED', 'ENDED'];
 
-/** Choix du formulaire : tout le catalogue ou une gamme (code du référentiel). */
-export type PromotionScope = 'ALL' | 'BOTANIKA' | 'ZEZIKA' | 'SOLIKA';
+/** Choix du formulaire : `ALL` (tout le catalogue) ou l'identifiant d'une gamme du référentiel. */
+export type PromotionScope = string;
 
-export interface PromotionScopeRDto {
+export interface PromotionScopeOption {
   readonly value: PromotionScope;
-  readonly articleCount: number;
+  /** Libellé de la gamme ; `null` pour tout le catalogue. */
+  readonly label: string | null;
+  /** Produits finis actifs atteints, comptés par le serveur ; `null` si le compte n'a pas pu être lu. */
+  readonly articleCount: number | null;
 }
 
 /** Carte de promotion affichée dans la liste (construite depuis `PromotionRDto` par `toCardView`). */
@@ -33,7 +36,6 @@ export interface PromotionCardView {
   readonly endsOn: string;
   readonly uses: number;
   readonly limit: number | null;
-  readonly discountGranted: number;
 }
 
 /** Référentiels utiles à la création : gammes ciblables et canaux de vente (SYS-05). */
@@ -42,9 +44,9 @@ export interface PromotionReferences {
   readonly channels: readonly SalesChannelRDto[];
 }
 
-/** Contexte du formulaire : référentiels réels et choix du périmètre (nombres d'articles de démonstration). */
+/** Contexte du formulaire : référentiels et choix du périmètre. */
 export interface PromotionContext extends PromotionReferences {
-  readonly scopes: readonly PromotionScopeRDto[];
+  readonly scopes: readonly PromotionScopeOption[];
 }
 
 /** Paramètres de `GET /api/v1/promotions` : sans statut, toutes les promotions. */

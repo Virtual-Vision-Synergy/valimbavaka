@@ -90,8 +90,7 @@
 .code {
   color: var(--gris-anthracite);
 }
-.usage p,
-.granted {
+.usage p {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
@@ -111,9 +110,4 @@
 }
 [data-status='ENDED'] .bar span {
   background: var(--gris-moyen);
-}
-.granted {
-  margin-top: auto;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border-subtle);
 }

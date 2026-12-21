@@ -1548,7 +1548,6 @@
     "code": "Kaody",
     "uses": "Fampiasana",
     "unlimited": "tsy voatery",
-    "granted": "Fihenam-bidy nomena",
     "empty": "Tsy misy fampiroboroboana amin'io sivana io",
     "new": "Fampiroboroboana vaovao",
     "name": "Anarana",
@@ -1569,10 +1568,9 @@
     "codeInvalid": "Litera na isa 3 ka hatramin'ny 12, tsy misy elanelana.",
     "scopeLabel": "Mihatra amin'ny",
     "scope": {
-      "ALL": "Entana rehetra ({{count}})",
-      "BOTANIKA": "Karazana Botanika ({{count}})",
-      "ZEZIKA": "Karazana Zezika ({{count}})",
-      "SOLIKA": "Karazana Solika ({{count}})"
+      "ALL": "Entana rehetra",
+      "range": "Karazana {{label}}",
+      "count": "({{count}})"
     },
     "from": "Manomboka",
     "to": "Hatramin'ny",

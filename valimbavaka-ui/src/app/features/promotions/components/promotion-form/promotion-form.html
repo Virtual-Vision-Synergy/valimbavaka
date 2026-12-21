@@ -82,7 +82,14 @@
       <select id="promo-scope" class="input" formControlName="scope">
         @for (scope of scopes(); track scope.value) {
           <option [value]="scope.value">
-            {{ 'promotions.scope.' + scope.value | translate: { count: scope.articleCount } }}
+            {{
+              scope.label === null
+                ? ('promotions.scope.ALL' | translate)
+                : ('promotions.scope.range' | translate: { label: scope.label })
+            }}
+            @if (scope.articleCount !== null) {
+              {{ 'promotions.scope.count' | translate: { count: scope.articleCount } }}
+            }
           </option>
         }
       </select>
