@@ -279,11 +279,14 @@
     "title": "Fampandrenesana",
     "unread": "tsy voavaky",
     "markAllRead": "Mariho ho voavaky daholo",
+    "empty": "Tsy misy fampandrenesana amin'izao fotoana izao.",
+    "unavailable": "Tsy azo jerena aloha ny fampandrenesana.",
     "item": {
       "stockOut": "Lany tanteraka : {{article}}",
-      "deliveryFailed": "Tsy tontosa ny fanaterana {{reference}} ({{driver}})",
+      "deliveryFailed": "Tsy tontosa ny fanaterana {{reference}} ({{customer}})",
       "lowStock": "Entana {{count}} latsaky ny fetra ambany",
-      "closingSoon": "Fanakatonana ny andro amin'ny {{time}}"
+      "previousDayOpen": "Mbola misokatra ny andro {{date}}",
+      "closingDue": "Mbola tsy nakatona ny andro {{date}}"
     }
   },
   "dashboard": {

@@ -1,7 +1,6 @@
 <section class="panel glass" [attr.aria-labelledby]="'notif-title'">
   <header class="head">
     <h2 id="notif-title" tabindex="-1">{{ 'notifications.title' | translate }}</h2>
-    <vvs-under-construction />
   </header>
   <ul class="list">
     @for (item of notifications(); track item.id) {
@@ -10,19 +9,25 @@
           class="item"
           [class.unread]="!item.read"
           [routerLink]="item.route"
-          (click)="closed.emit()"
+          (click)="open(item.id)"
         >
           <span class="icon" [attr.data-kind]="item.kind">
             <svg [vvsIcon]="icons[item.kind]" [size]="18"></svg>
           </span>
           <span class="text">
             <span class="message">{{ item.messageKey | translate: item.params }}</span>
-            <span class="when">{{ item.minutesAgo | relativeTime }}</span>
+            @if (item.minutesAgo !== null) {
+              <span class="when">{{ item.minutesAgo | relativeTime }}</span>
+            }
           </span>
           @if (!item.read) {
             <span class="sr-only">{{ 'notifications.unread' | translate }}</span>
           }
         </a>
+      </li>
+    } @empty {
+      <li class="empty">
+        {{ (unavailable() ? 'notifications.unavailable' : 'notifications.empty') | translate }}
       </li>
     }
   </ul>

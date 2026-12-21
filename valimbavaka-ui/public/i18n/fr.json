@@ -279,11 +279,14 @@
     "title": "Notifications",
     "unread": "non lue",
     "markAllRead": "Tout marquer comme lu",
+    "empty": "Rien à signaler pour le moment.",
+    "unavailable": "Notifications indisponibles pour le moment.",
     "item": {
       "stockOut": "Rupture : {{article}}",
-      "deliveryFailed": "Échec de livraison {{reference}} ({{driver}})",
-      "lowStock": "{{count}} articles sous le seuil minimum",
-      "closingSoon": "Clôture de journée prévue à {{time}}"
+      "deliveryFailed": "Échec de livraison {{reference}} ({{customer}})",
+      "lowStock": "{{count}} article(s) sous le seuil minimum",
+      "previousDayOpen": "La journée du {{date}} est restée ouverte",
+      "closingDue": "La journée du {{date}} n'est pas encore clôturée"
     }
   },
   "dashboard": {

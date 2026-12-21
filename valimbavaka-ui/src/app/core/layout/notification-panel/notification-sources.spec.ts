@@ -1,0 +1,75 @@
+import {
+  DayStateView,
+  StockAlertView,
+  dayNotifications,
+  stockNotifications,
+} from './notification-sources';
+
+const alerts = (totalCount: number, ...quantities: number[]) => ({
+  items: quantities.map((quantity, index): StockAlertView => ({
+    articleId: `article-${index}`,
+    name: `Article ${index}`,
+    quantity,
+  })),
+  page: 1,
+  pageSize: 100,
+  totalCount,
+  totalPages: 1,
+});
+
+const DAY: DayStateView = {
+  businessDate: '2026-12-21',
+  previousDay: '2026-12-20',
+  previousDayStatus: 'CLOSED',
+  day: { status: 'OPEN' },
+};
+/** 18:00 à Antananarivo (UTC+3). */
+const SIX_PM = new Date('2026-12-21T15:00:00Z');
+const JUST_BEFORE_SIX_PM = new Date('2026-12-21T14:59:00Z');
+
+describe('stockNotifications', () => {
+  it('ne dit rien sans alerte', () => {
+    expect(stockNotifications(alerts(0))).toEqual([]);
+  });
+
+  it('nomme 5 ruptures au plus et regroupe tout le reste', () => {
+    const result = stockNotifications(alerts(9, 0, 0, 0, 0, 0, 0, 2, 3, 4));
+
+    expect(result).toHaveLength(6);
+    expect(result[0].params).toEqual({ article: 'Article 0' });
+    expect(result[5]).toMatchObject({ id: 'stock:low:4', params: { count: 4 } });
+  });
+
+  it('ne regroupe rien quand chaque alerte est une rupture nommée', () => {
+    expect(stockNotifications(alerts(2, 0, 0)).map((item) => item.id)).toEqual([
+      'stock:out:article-0',
+      'stock:out:article-1',
+    ]);
+  });
+});
+
+describe('dayNotifications', () => {
+  it('signale la journée précédente restée ouverte', () => {
+    const result = dayNotifications({ ...DAY, previousDayStatus: 'OPEN' }, JUST_BEFORE_SIX_PM);
+
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({
+      messageKey: 'notifications.item.previousDayOpen',
+      params: { date: '20/12/2026' },
+    });
+  });
+
+  it('signale la journée du jour encore ouverte à partir de 18 h, heure de la boutique', () => {
+    expect(dayNotifications(DAY, JUST_BEFORE_SIX_PM)).toEqual([]);
+    expect(dayNotifications(DAY, SIX_PM).map((item) => item.id)).toEqual([
+      'day:closing:2026-12-21',
+    ]);
+  });
+
+  it("ne dit rien d'une journée clôturée, pas encore ouverte, ou sans journée précédente", () => {
+    expect(dayNotifications({ ...DAY, day: { status: 'CLOSED' } }, SIX_PM)).toEqual([]);
+    expect(
+      dayNotifications({ ...DAY, day: null, previousDay: null, previousDayStatus: null }, SIX_PM),
+    ).toEqual([]);
+  });
+});

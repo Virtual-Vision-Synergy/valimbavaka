@@ -6,6 +6,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { AuthStore } from '../../auth/auth-store';
 import { provideTestTranslations } from '../../i18n/i18n-testing';
 import { buildUser } from '../../auth/auth-testing';
+import { provideTestNotifications } from '../notification-panel/notification-testing';
 import { MainLayout } from './main-layout';
 
 describe('MainLayout', () => {
@@ -17,6 +18,7 @@ describe('MainLayout', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTestTranslations(),
+        provideTestNotifications(),
       ],
     }).compileComponents();
     TestBed.inject(AuthStore).signIn('jeton', buildUser(role));

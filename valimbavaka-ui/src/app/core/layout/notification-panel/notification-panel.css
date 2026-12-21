@@ -24,6 +24,13 @@ h2 {
   overflow-y: auto;
   list-style: none;
 }
+.empty {
+  padding: var(--space-5) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--gris-moyen);
+  font-size: var(--text-md);
+  text-align: center;
+}
 .item {
   display: flex;
   gap: var(--space-3);
