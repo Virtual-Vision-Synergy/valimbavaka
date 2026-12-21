@@ -143,7 +143,7 @@ class ServiceRecordServiceImplTest {
         sut.recordService(request);
 
         // Assert
-        verifyNoInteractions(stockMovementService);
+        verify(stockMovementService).recordAll(List.of());
         verify(journalService)
                 .record(eq(JournalAction.CREATE), eq("SERVICE_RECORD"), eq(RECORD_ID), contains("0 produit"));
         var mapped = ArgumentCaptor.forClass(ServiceRecord.class);

@@ -82,7 +82,7 @@ describe('CommissionRuleListPage', () => {
     const rows = element.querySelectorAll('tbody tr');
     expect(rows[0].textContent).toContain('Boutique standard');
     expect(rows[0].textContent).toContain('Boutique');
-    expect(rows[0].textContent).toContain('3.5 %');
+    expect(rows[0].textContent).toContain('3,5 %');
     expect(rows[0].textContent).toContain('Marge brute');
     expect(rows[0].textContent).toContain('ACTIVE');
     expect(rows[1].textContent).toContain('Canal inactif');

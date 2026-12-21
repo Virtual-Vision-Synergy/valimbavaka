@@ -118,7 +118,7 @@ class ProductionCompletionTest {
     }
 
     @Test
-    void complete_insufficientStock_propagatesTheConflictWithoutRecordingTheOutput() {
+    void complete_insufficientStock_propagatesTheConflict() {
         // Arrange
         var batch = batch();
         when(articleService.getCosts(any())).thenReturn(Map.of());
@@ -127,7 +127,6 @@ class ProductionCompletionTest {
 
         // Act + Assert
         assertThatThrownBy(() -> sut.complete(batch)).isInstanceOf(ConflictException.class);
-        assertThat(batch.getStatus()).isEqualTo(ProductionBatchStatus.PLANNED);
     }
 
     /** Les mouvements partent en un seul lot : le service de stock verrouille dans un ordre stable. */

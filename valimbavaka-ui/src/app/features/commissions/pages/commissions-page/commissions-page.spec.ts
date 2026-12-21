@@ -167,7 +167,7 @@ describe('CommissionsPage', () => {
     expect(rows[0].textContent).toContain('VTE-0042');
     expect(rows[0].textContent).toContain('5 %');
     expect(rows[0].textContent).toContain('Calculée');
-    expect(rows[1].textContent).toContain('4.5 %');
+    expect(rows[1].textContent).toContain('4,5 %');
     expect(rows[1].textContent).toContain('Validée');
     expect(rows[2].textContent).toContain('Annulée');
   });

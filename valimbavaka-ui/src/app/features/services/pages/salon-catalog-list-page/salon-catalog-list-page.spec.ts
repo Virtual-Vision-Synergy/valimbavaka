@@ -83,7 +83,7 @@ describe('SalonCatalogListPage', () => {
     expect(rows[0].textContent).toContain('Soin visage éclat');
     expect(rows[0].textContent).toContain('45 min');
     expect(rows[0].textContent).toContain('Ar');
-    expect(rows[0].textContent).toContain('12.5 %');
+    expect(rows[0].textContent).toContain('12,5 %');
     expect(rows[0].textContent).toContain('2 produit(s)');
     expect(rows[1].textContent).toContain('Canal ou vendeuse');
     expect(rows[1].textContent).toContain('0 produit(s)');

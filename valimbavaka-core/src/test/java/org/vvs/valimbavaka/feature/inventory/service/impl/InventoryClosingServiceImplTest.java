@@ -167,7 +167,7 @@ class InventoryClosingServiceImplTest {
         sut.closeSession(SESSION_ID);
 
         // Assert
-        verifyNoInteractions(stockMovementService);
+        verify(stockMovementService).recordAll(List.of());
         assertThat(session.getStatus()).isEqualTo(InventoryStatus.CLOSED);
         verify(journalService).record(JournalAction.UPDATE, "INVENTORY_SESSION", SESSION_ID, closingLabel(1, 0));
     }
