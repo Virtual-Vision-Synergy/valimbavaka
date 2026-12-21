@@ -236,7 +236,7 @@ class DeliveryOrderIT extends DeliveryApiTestSupport {
         var articleId = createArticle(uniqueName());
         var otherOrder = createdOrderId(adminToken(), body(createDriver(), tomorrow(), line(articleId, "1")));
         var token = tokenOfDriver(driverId);
-        jdbcTemplate.update("update users set active = false where id = ?", driverId);
+        jdbcTemplate.update("update users set is_active = false where id = ?", driverId);
 
         // Act + Assert
         mockMvc.perform(get(DELIVERIES + "/" + otherOrder).header(HttpHeaders.AUTHORIZATION, bearer(token)))

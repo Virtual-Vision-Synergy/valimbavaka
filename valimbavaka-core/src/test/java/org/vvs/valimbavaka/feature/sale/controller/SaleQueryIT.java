@@ -128,7 +128,7 @@ class SaleQueryIT extends StockApiTestSupport {
         // Arrange
         var colleague = createSeller("Lova", "Rabe");
         var saleId = createSale(adminToken(), "STORE", colleague.getId(), "CASH", "1");
-        jdbcTemplate.update("update users set active = false where id = ?", seller.getId());
+        jdbcTemplate.update("update users set is_active = false where id = ?", seller.getId());
 
         // Act + Assert
         list(sellerToken, "")
