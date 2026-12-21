@@ -14,7 +14,7 @@ Un seul appel, `GET /api/v1/sales/{id}/detail`, rend une vente avec les noms de 
 |---|---|---|---|---|---|
 | GET | `/api/v1/sales/{saleId}/detail` | `sales.read` (admin, vendeuse) | identifiant de la vente, aucun corps | 200 `SaleDetailRDto` | 401, 403 (livreur), 404 (vente inconnue ou d'une autre vendeuse) |
 
-- `SaleDetailRDto` (`feature/saledetail/dto/SaleDetailRDto.java`) : `id`, `number`, `businessDate`, `createdAt`, `salesChannelId`, `salesChannelLabel` (`null` si le canal est désactivé), `sellerId` / `sellerName` (`null` pour une vente créditée à personne), `paymentMethod`, `status`, `subtotal`, `discountAmount`, `total`, `promotion` (`id`, `name`, `code` ; `null` sans remise), `lines` (`articleId`, `articleCode`, `articleName` nuls si la fiche est introuvable, `quantity`, `unitPrice`, `lineTotal`), `invoice` (`id`, `number`, `issuedAt`, `status` ; `null` sans facture), `commission` (`id`, `revenue`, `baseAmount`, `base`, `rate`, `rateSource`, `ruleId`, `ruleName`, `amount`, `status` ; `null` sans commission).
+- `SaleDetailRDto` (`feature/saledetail/dto/SaleDetailRDto.java`) : `id`, `number`, `businessDate`, `createdAt`, `salesChannelId`, `salesChannelLabel` (`null` si le canal est désactivé), `sellerId` / `sellerName` (`null` pour une vente créditée à personne), `paymentMethod`, `status`, `subtotal`, `discountAmount`, `total`, `promotion` (`id`, `name`, `code` ; `null` sans remise), `lines` (`articleId`, `articleCode`, `articleName` nuls si la fiche est introuvable, `quantity`, `unitPrice`, `lineTotal`), `invoice` (`id`, `number`, `issuedAt`, `status` ; `null` sans facture), `commission` (`id`, `revenue`, `baseAmount`, `base`, `rate`, `rateSource`, `ruleId`, `ruleName`, `amount`, `status`, `costMissing` ; `null` sans commission).
 - Le coût d'achat n'est jamais exposé.
 
 ### Services et ports Java réutilisables
@@ -39,6 +39,7 @@ Un seul appel, `GET /api/v1/sales/{id}/detail`, rend une vente avec les noms de 
 
 - **Droits** : l'accès se décide dans `SaleDetailServiceImpl.requireReadable` : une vendeuse active ne lit que `sales.seller_id = elle` ; une vente créditée à personne n'est lisible que par l'administrateur. Réponse 404 et non 403, pour ne pas révéler l'existence d'une vente. À noter : `GET /api/v1/sales/{id}` (VTE-01) ne filtre pas par vendeuse, le détail est le point d'entrée à utiliser pour un écran vendeuse.
 - **Commission** : une vente a au plus une commission (`uq_commissions_source`) ; `rateSource` dit le niveau gagnant (`SALES_CHANNEL`, `SELLER`, `NONE`), `ruleName` n'est renseigné que pour `SALES_CHANNEL`. La règle affichée est celle **appliquée au calcul** (`commissions.commission_rule_id`), pas la règle actuelle du canal : modifier ou désactiver la règle ensuite ne change pas le détail (le recalcul est COM-05). Le nom de la règle, lui, est lu à la consultation : un renommage s'y reflète.
+- `costMissing` (décision client du 21/12/2026, COM-02) : commission sur la marge sans coût d'achat connu pour un article ; le bloc « Commission » l'explique. Le coût lui-même n'est toujours pas exposé.
 - Une commission `CANCELLED` (vente annulée, LIV-05) est rendue avec son statut, pas masquée.
 
 ## Fichiers concernés

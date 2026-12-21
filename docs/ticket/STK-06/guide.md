@@ -37,6 +37,9 @@ une contre-passation qui enregistre les mouvements inverses (JNL-02).
 - `SupplierReceiptService` (`feature/stock/service/SupplierReceiptService.java`) : `receive`, `getReceipts`,
   `getReceiptById`, `reverse(UUID, String reason)` ; implémenté dans `service/impl/SupplierReceiptServiceImpl.java:62`,
   `:81`, `:87`, `:93`. Les règles avant écriture sont dans `SupplierReceiptPolicy.check` (`SupplierReceiptPolicy.java:41`).
+- `SupplierReceiptService.getLastUnitCosts(Collection<UUID>)` : coût unitaire de la dernière réception `VALIDATED` de
+  chaque article, en une requête ; une réception contre-passée ne compte pas, un article jamais reçu est absent
+  (décision client du 21/12/2026, COM-02).
 - Ajout à STK-05 : `RestockOrderService.markReceived(UUID restockOrderId, String receiptNumber)`
   (`RestockOrderServiceImpl.java:103`) → `PENDING` à `RECEIVED`, journal `UPDATE`, renvoie la référence `BR-…` ;
   domaine `RestockOrder.markReceived()` (`domain/RestockOrder.java:46`), 409 si déjà reçu.
@@ -117,8 +120,7 @@ une contre-passation qui enregistre les mouvements inverses (JNL-02).
 - [JNL-02](../JNL-02/description.md) · [guide](../JNL-02/guide.md) : `OperationRepository`, `OperationStatus`, contre-passation.
 - [SYS-05](../SYS-05/description.md) · [guide](../SYS-05/guide.md) : emplacements, rôle `ADMIN`.
 
-**Ces tickets s'appuient sur lui** : aucun pour l'instant (un futur calcul du coût moyen pondéré pourrait lire les
-réceptions).
+**Ces tickets s'appuient sur lui** : [COM-02](../COM-02/guide.md) (coût d'achat d'un article vendu sans coût sur sa fiche).
 
 ## Comment l'utiliser depuis un autre ticket
 
