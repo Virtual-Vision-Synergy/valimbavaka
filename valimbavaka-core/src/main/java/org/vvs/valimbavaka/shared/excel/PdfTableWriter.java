@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.shared.excel;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -12,7 +13,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * Met en page un tableau sur des pages A4 paysage : titre et lignes d'information en tête, en-tête du tableau
  * répété sur chaque page, résumé après la dernière ligne, puis pied « Généré le … · Page x / n » sur chaque page.
- * Les colonnes prennent la largeur de leur plus long texte (plafonnée), réduite à la largeur de la page.
+ * Les colonnes prennent la largeur de leur plus long texte (plafonnée) ; si la page est trop étroite,
+ * les plus larges rétrécissent d'abord.
  */
 final class PdfTableWriter {
 
@@ -181,16 +183,35 @@ final class PdfTableWriter {
                 widths[i] = Math.max(widths[i], text.width(text.regular(), row.get(i)));
             }
         }
-        float total = 0;
         for (int i = 0; i < widths.length; i++) {
             // Arrondi au-dessus : sinon l'imprécision des flottants tronque le texte qui donne sa largeur à la colonne.
             widths[i] = Math.min((float) Math.ceil(widths[i]) + 2 * CELL_PADDING, MAX_COLUMN_WIDTH);
-            total += widths[i];
         }
-        float scale = Math.min(1f, (PAGE.getWidth() - 2 * MARGIN) / total);
-        for (int i = 0; i < widths.length; i++) {
-            widths[i] *= scale;
-        }
+        fitToPage(widths, PAGE.getWidth() - 2 * MARGIN);
         return widths;
+    }
+
+    /**
+     * Trop large pour la page : seules les colonnes les plus larges rétrécissent, jusqu'à une même largeur. Un motif
+     * long est coupé avant un montant ou un numéro de facture, qui doivent rester lisibles en entier.
+     */
+    static void fitToPage(float[] widths, float available) {
+        float[] ascending = widths.clone();
+        Arrays.sort(ascending);
+        float remaining = available;
+        for (int i = 0; i < ascending.length; i++) {
+            float share = remaining / (ascending.length - i);
+            if (ascending[i] > share) {
+                capAt(widths, share);
+                return;
+            }
+            remaining -= ascending[i];
+        }
+    }
+
+    private static void capAt(float[] widths, float limit) {
+        for (int i = 0; i < widths.length; i++) {
+            widths[i] = Math.min(widths[i], limit);
+        }
     }
 }
