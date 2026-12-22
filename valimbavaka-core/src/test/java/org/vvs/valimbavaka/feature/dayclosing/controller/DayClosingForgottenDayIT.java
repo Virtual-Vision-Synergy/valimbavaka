@@ -62,14 +62,15 @@ class DayClosingForgottenDayIT extends StockApiTestSupport {
     @AfterEach
     void bringTheDayBackToToday() {
         jdbcTemplate.update("update business_days set business_date = ? where business_date = ?", TODAY, YESTERDAY);
-        jdbcTemplate.update("update business_days set status = 'OPEN' where status = 'CLOSED'");
+        jdbcTemplate.update("update business_days set status = 'OPEN' where business_date = ?", TODAY);
         jdbcTemplate.update("delete from day_closing_counts");
         jdbcTemplate.update("delete from day_closing_cash");
     }
 
     @Test
     void lock_sellerOnTheForgottenDay_closesItAndTheChecklistStopsNamingIt() throws Exception {
-        // Arrange: today's day becomes the one of the evening before, still open
+        // Arrange: today's day becomes the one of the evening before, still open, the only one of the shared database
+        jdbcTemplate.update("update business_days set status = 'CLOSED' where business_date < ?", YESTERDAY);
         leaveTheDayOpenSinceYesterday();
         perform(get(CLOSING)).andExpect(status().isConflict());
         perform(get(CLOSING + "/checklist"))

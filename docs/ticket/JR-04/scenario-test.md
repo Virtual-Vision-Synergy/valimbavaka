@@ -52,7 +52,7 @@ Critère unique : « Chaque article affiche les 6 composantes et l'écart théor
 | Appel avec un mauvais rôle (vendeuse, livreur) | 403 `FORBIDDEN` | `DayClosingIT.getClosing_sellerAndDeliveryDriver_return403` | ✅ auto |
 | Journée du jour non ouverte | 409 `CONFLICT`, détail « La journée du 11/11/2026 n'est pas ouverte. » ; l'écran affiche une alerte au lieu du tableau | `DayClosingIT.getClosing_dayNotOpened_returns409`, `DayClosingServiceImplTest.getClosing_dayNotOpened_throwsConflictWithoutReadingTheStock`, `day-close-page.spec.ts` « should tell the administrator that the day is not opened (409) » | ✅ auto |
 | Champ interdit dans le corps (`role`, `id`) | sans objet : lecture seule, aucun corps | — | — |
-| Paramètre `date` | ignoré : on réconcilie toujours aujourd'hui | `DayClosingIT.getClosing_dateParameter_isIgnoredAndTodayIsReconciled` | ✅ auto |
+| Paramètre `date` | pris en compte depuis la v1.1.0 (journée oubliée, JR-06) | `DayClosingIT.getClosing_dateParameterOfToday_reconcilesToday` | ☐ à lancer en CI |
 | Données invalides (422), ressource inconnue (404) | sans objet : aucune entrée, aucun identifiant | — | — |
 | Accessibilité de l'écran | aucune violation axe (WCAG 2 A / AA) | `day-close-page.spec.ts` « should have no detectable accessibility violation » (remplace l'entrée « day close » de `demo-pages.a11y.spec.ts`, la page n'étant plus alimentée par des données de démonstration) | ✅ auto |
 | Journal | sans objet : lecture seule, rien n'est écrit | — | — |
