@@ -12,8 +12,8 @@ Ce ticket pose le **domaine « journée de vente »** (`feature/day`) : une jour
 
 | Méthode | URL | Permission (`@HasPermission`) | Entrée (`XxxWDto`) | Sortie (`XxxRDto`) | Erreurs |
 |---|---|---|---|---|---|
-| GET | `/api/v1/days/opening` | `days.open` (administrateur) | — | 200 `DayOpeningRDto` | 401, 403 |
-| POST | `/api/v1/days` | `days.open` (administrateur) | `DayOpeningWDto` | 201 `BusinessDayRDto` (pas d'en-tête `Location` : aucune lecture par id) | 401, 403, 404 (article inconnu), 409 (journée déjà ouverte, stock insuffisant à l'entrepôt), 422 (voir règles) |
+| GET | `/api/v1/days/opening` | `days.open` (administrateur, vendeuse) | — | 200 `DayOpeningRDto` | 401, 403 |
+| POST | `/api/v1/days` | `days.open` (administrateur, vendeuse) | `DayOpeningWDto` | 201 `BusinessDayRDto` (pas d'en-tête `Location` : aucune lecture par id) | 401, 403, 404 (article inconnu), 409 (journée déjà ouverte, stock insuffisant à l'entrepôt), 422 (voir règles) |
 
 - `DayOpeningWDto` : `lines` (0 à 300 `DispatchLineWDto` : `articleId`, `destinationId` (UUID d'emplacement SYS-05), `quantity` > 0, 9 chiffres et 3 décimales au maximum). **Aucune date** : c'est toujours la journée du jour. `id`, `businessDate`, `status` glissés dans le corps sont ignorés.
 - `BusinessDayRDto` : `id`, `businessDate` (`2026-11-08`), `status` (`OPEN`, `CLOSED`), `transfers` (`DayTransferRDto` : `transferId`, `transferNumber`, `locationId`, `lineCount`, `quantity`, dans l'ordre de première apparition des destinations dans la requête), `createdAt` (heure d'ouverture), `createdBy` (qui a ouvert).
@@ -45,6 +45,7 @@ Implémentation : `service/impl/BusinessDayServiceImpl.java` (`openDay` l.74), `
   - table `business_days` : `business_date` **unique** (une journée par date), `status` (CHECK `OPEN`, `CLOSED`), champs d'audit et `version` (`BaseEntity`) ;
   - table `business_day_transfers` (`@ElementCollection`, ordre `line_number`) : `transfer_id` (→ `transfers`, unique), `transfer_number`, `location_id` (→ `stock_locations`, unique par journée), `line_count` > 0, `quantity` > 0 — résumé figé des bons du matin ;
   - permission `days.open` donnée à `ADMIN`.
+- Migration `2026_12_22-30-changelog.sql` (rollback fourni) : permission `days.dispatch-all` donnée à `ADMIN` ; `days.open` donnée à `SELLER`. Un compte déjà connecté reçoit ces droits au renouvellement de son jeton.
 - Mouvements : ceux de TRF-03 (deux `TRANSFER` par ligne, `reference_id` = id du transfert).
 - Journal : ressource `BUSINESS_DAY`, action `CREATE`, libellé `Ouverture de la journée du 08/11/2026 : 3 transfert(s) du matin (TRF-0093, TRF-0094, TRF-0095)` (ou `… sans transfert du matin`), en plus des lignes `TRANSFER` (« Transfert du matin TRF-0093 · Entrepôt → Boutique … ») et `STOCK_MOVEMENT`.
 
@@ -57,7 +58,7 @@ Implémentation : `service/impl/BusinessDayServiceImpl.java` (`openDay` l.74), `
 - **TRF-02** : les transferts générés par l'ouverture sont déjà `MORNING` / `VALIDATED` dès leur création (statut fixé par `TransferOrigin.initialStatus`) et apparaissent dans l'historique TRF-01 avec l'administrateur comme émetteur (requête authentifiée). Il reste à TRF-02 de vérifier / présenter ce comportement (par exemple un lien depuis la carte de fin vers `/transfers?origin=MORNING`), sans regénérer de transferts.
 - **JR-02 (reprendre hier)** : la veille = `DayOpeningRDto.previousDay` (dernière journée ouverte, pas forcément la date d'hier) ; ses quantités par article et destination se lisent dans les lignes des transferts `business_day_transfers.transfer_id` (TRF-04 exposera `GET /api/v1/transfers/{id}` ; sinon ajouter un port de lecture des lignes côté `transfer`). À renvoyer dans `DayOpeningLineRDto` puis à mapper dans `DispatchLineRDto.yesterday` (aujourd'hui à zéro) : le bouton « Reprendre hier » de l'écran l'utilise déjà.
 - Grille : seulement les articles **finis** (`ArticleType.FINISHED`) **actifs** ayant du stock à l'entrepôt (> 0), triés par nom, 2 000 au plus (`DayOpeningGrid.MAX_PAGES`). Matières premières et semi-finis restent à l'entrepôt.
-- Droits : `days.open` (administrateur) pour la grille et l'ouverture.
+- Droits : `days.open` (administrateur et, depuis le 22/12/2026, vendeuse) pour la grille et l'ouverture. Sans `days.dispatch-all` (administrateur), la seule destination permise est la boutique (`DispatchScope`) : la grille ne renvoie qu'elle, et un envoi ailleurs est refusé (403). Une fois la journée ouverte, toutes les destinations sont renvoyées pour afficher les bons. La clôture (`days.close`) reste réservée à l'administrateur.
 
 ## Fichiers concernés
 
@@ -122,3 +123,8 @@ this.dayService.open({ lines: [{ articleId, destinationId: storeId, quantity: 12
 - `/day/close` reste une maquette gardée par `sales.read` (JR-04 à JR-06).
 - Tests exécutés et verts en CI le 2026-11-08 ; la recette manuelle (🧪) reste à passer.
 - **Classe du tableau** : ne pas nommer un `<table>` `grid`, classe utilitaire globale (`valimbavaka-ui/src/styles/components.css:376`) qui sépare les en-têtes des lignes ; la grille du matin utilise `dispatch-table`.
+- **Entrepôt vide** (22/12/2026) : l'écran permet d'ouvrir la journée sans transfert ; avant, la boutique restait bloquée.
+- **Date du jour côté interface** : toujours `businessDate()` (`shared/models/iso-day.ts`), jamais `new Date()` ; le PC de
+  la boutique peut être réglé sur un autre fuseau.
+- **Livraison et Salon quand une vendeuse a ouvert** (22/12/2026) : une seule ouverture par jour, donc l'administrateur les
+  alimente ensuite par un transfert manuel (`transfers.create`, TRF-03).

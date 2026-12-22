@@ -73,7 +73,11 @@ public class SaleServiceImpl implements SaleService {
         var discount = discounts.of(command, lines);
         var number = "VTE-%04d".formatted(saleRepository.nextNumber());
         var sale = saleRepository.save(Sale.record(number, header, lines, discount));
-        ledger.post(sale, checked.channel().label());
+        if (command.agreedDiscount() == null) {
+            ledger.post(sale, checked.channel().label());
+        } else {
+            ledger.postAgreed(sale, checked.channel().label());
+        }
         log.info(
                 "Vente {} enregistrée ({} ligne(s))",
                 sale.getNumber(),

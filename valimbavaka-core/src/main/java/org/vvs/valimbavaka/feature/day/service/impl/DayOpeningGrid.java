@@ -27,7 +27,8 @@ import org.vvs.valimbavaka.shared.dto.SortDirection;
 /**
  * Builds the morning dispatch grid: active finished articles holding stock at the warehouse, by name, and every
  * active location but the warehouse as destination. Raw materials and semi-finished goods stay at the warehouse.
- * Each line carries the quantities of the previous working day (JR-02).
+ * A user limited to the store only gets the store as destination, until today is opened: its transfers are then shown
+ * whatever their destination. Each line carries the quantities of the previous working day (JR-02).
  */
 @Component
 class DayOpeningGrid {
@@ -43,22 +44,27 @@ class DayOpeningGrid {
     private final StockService stockService;
     private final ReferentialService referentialService;
     private final PreviousDayQuantities previousDayQuantities;
+    private final DispatchScope scope;
 
     DayOpeningGrid(
             ArticleService articleService,
             StockService stockService,
             ReferentialService referentialService,
-            PreviousDayQuantities previousDayQuantities) {
+            PreviousDayQuantities previousDayQuantities,
+            DispatchScope scope) {
         this.articleService = articleService;
         this.stockService = stockService;
         this.referentialService = referentialService;
         this.previousDayQuantities = previousDayQuantities;
+        this.scope = scope;
     }
 
     DayOpeningRDto build(LocalDate date, @Nullable BusinessDay previousDay, @Nullable BusinessDayRDto day) {
         var warehouseId = referentialService.requireActiveStockLocationId(DayOpeningPolicy.WAREHOUSE_CODE);
+        var storeOnly = day == null && scope.storeOnly();
         var destinations = referentialService.getStockLocations(ALL_LOCATIONS).items().stream()
                 .filter(location -> !location.id().equals(warehouseId))
+                .filter(location -> !storeOnly || DispatchScope.STORE_CODE.equals(location.code()))
                 .toList();
         var previousDate = previousDay == null ? null : previousDay.getBusinessDate();
         var previousStatus = previousDay == null ? null : previousDay.getStatus();

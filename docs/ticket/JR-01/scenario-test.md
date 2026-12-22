@@ -8,7 +8,7 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 
 | Élément | Valeur |
 |---|---|
-| Rôle(s) utilisé(s) | `ADMIN` (permission `days.open`) ; `SELLER` et `DELIVERY_DRIVER` pour les refus |
+| Rôle(s) utilisé(s) | `ADMIN` (`days.open`, `days.dispatch-all`) ; `SELLER` (`days.open`, boutique seulement) ; `DELIVERY_DRIVER` pour les refus |
 | Données de départ | Entrepôt : « Savon noir » 20, « Huile de coco » 10 (articles finis actifs) ; emplacements actifs `WAREHOUSE`, `STORE` (Boutique), `DELIVERY` (Livraison), `TRADE_SHOW` (Salon) ; aucune journée ouverte pour la date du jour (fuseau Indian/Antananarivo) |
 | Tickets à avoir déployés avant | STK-01, TRF-03 (port `TransferService.record`), JNL-01, JNL-02, SYS-05 (emplacements), SYS-07 / SYS-12 (file hors ligne, `Idempotency-Key`) |
 | Migration | `2026_11_08-10-changelog.sql` : tables `business_days`, `business_day_transfers`, permission `days.open` (ADMIN) |
@@ -36,8 +36,8 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 | Cas | Exemple | Résultat attendu | Test | Statut |
 |---|---|---|---|---|
 | Sans jeton | `POST /api/v1/days` sans `Authorization` | 401 `UNAUTHENTICATED` | `BusinessDayIT.openDay_withoutToken_returns401` | ✅ auto |
-| Mauvais rôle (écriture) | jeton vendeuse | 403 `FORBIDDEN` | `BusinessDayIT.openDay_withSellerRole_returns403` | ✅ auto |
-| Mauvais rôle (grille) | `GET /api/v1/days/opening`, jeton vendeuse | 403 `FORBIDDEN` | `BusinessDayIT.getOpening_withSellerRole_returns403` | ✅ auto |
+| Mauvais rôle (écriture) | jeton livreur | 403 `FORBIDDEN` | `BusinessDayIT.openDay_withDeliveryDriverRole_returns403` | ☐ à lancer en CI |
+| Mauvais rôle (grille) | `GET /api/v1/days/opening`, jeton livreur | 403 `FORBIDDEN` | `BusinessDayIT.getOpening_withDeliveryDriverRole_returns403` | ☐ à lancer en CI |
 | Mass assignment | `{"id":"…","businessDate":"2020-01-01","status":"CLOSED","lines":[]}` | 201 ; id généré, date du jour, `status` = `OPEN` | `BusinessDayIT.openDay_massAssignmentOfIdDateAndStatus_isIgnored` | ✅ auto |
 | Destination = entrepôt | Savon 1 → `WAREHOUSE` | 422 `VALIDATION_FAILED` | `BusinessDayIT.openDay_destinationIsTheWarehouse_returns422`, `DayOpeningPolicyTest.check_destinationIsTheWarehouse_throwsBusinessException` | ✅ auto |
 | Destination inconnue ou inactive | `destinationId` aléatoire | 422 `VALIDATION_FAILED` | `BusinessDayIT.openDay_unknownDestination_returns422`, `DayOpeningPolicyTest.check_inactiveDestination_throwsBusinessException` | ✅ auto |
@@ -47,7 +47,7 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 | Stock insuffisant à l'entrepôt (toutes destinations) | Savon 8 → Boutique + 5 → Livraison, 12 à l'entrepôt | 409 `CONFLICT` « Stock insuffisant à l'entrepôt pour Savon noir : 13 demandé(s), 12 disponible(s). » ; rien n'est écrit (entrepôt 12, aucune journée) | `BusinessDayIT.openDay_totalAboveWarehouseStock_returns409AndWritesNothing`, `DayOpeningPolicyTest.check_totalAcrossDestinationsAboveWarehouseStock_throwsConflictNamingTheArticle` | ✅ auto |
 | Journal | ouverture avec Savon 2 → Salon | ligne `CREATE` / `BUSINESS_DAY` « Ouverture de la journée du … : 1 transfert(s) du matin (TRF-…) », en plus des lignes `TRANSFER` de TRF-03 | `BusinessDayIT.openDay_validDispatch_isTracedInTheJournal`, `BusinessDayServiceImplTest.openDay_validDispatch_tracesTheOpeningInTheJournal` | ✅ auto |
 | Écran : refus du serveur | 409 « déjà ouverte » | message dans une alerte (`role="alert"`), bouton de nouveau actif | `day-open-page.spec.ts` « affiche le refus du serveur (journée déjà ouverte) » | ✅ auto |
-| Écran : accès | vendeuse | entrée « Ouverture de journée » absente du menu ; route `/day/open` gardée par `days.open` | `menu.spec.ts` « should show sales, catalogue and production modules… » | ✅ auto |
+| Écran : accès | vendeuse | entrée « Ouverture » dans le menu, ni suivi en direct ni clôture | `menu.spec.ts` « should show day opening, sales, deliveries, catalogue and production but no administration to a seller » | ☐ à lancer en CI |
 
 ## Cas limites
 
@@ -78,7 +78,7 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 | Parcours complet | administrateur, `/day/open`, saisie au clavier (Entrée descend d'une ligne), validation | carte « Journée ouverte · 3 bons générés », bons visibles dans `/transfers` avec l'origine « Matin », statut Validé et l'administrateur comme émetteur | 🧪 |
 | Retour sur l'écran | recharger `/day/open` après ouverture | carte des bons du matin, pas de nouvelle saisie possible | 🧪 |
 | Stocks | `/stocks` après ouverture | entrepôt diminué, boutique / livraison / salon augmentés des quantités saisies | 🧪 |
-| Vendeuse | connexion vendeuse | pas d'entrée « Ouverture de journée » ; `/day/open` → page « accès refusé » | 🧪 |
+| Vendeuse | connexion vendeuse, `/day/open`, répartition, validation | une seule colonne Boutique ; journée ouverte, vente possible ; `/day/close` → page « accès refusé » | 🧪 |
 | Mobile | écran de 375 px | tableau défilant, bouton de validation accessible | 🧪 |
 
 ## Correctif du 22/12/2026 : en-têtes du tableau décalés
@@ -89,6 +89,25 @@ Constaté au lancement (v1.0.1) : les en-têtes n'étaient plus au-dessus de leu
 |---|---|---|---|---|
 | Classe du tableau | 2 articles, 3 destinations | tableau sans la classe `grid`, 7 en-têtes | `day-open-page.spec.ts` « garde le tableau hors de la classe utilitaire « grid », qui décale les en-têtes » | ☐ à lancer en CI |
 | Alignement à l'écran | `/day/open` avec 10 articles, écran de 1600 px puis de 375 px | Entrepôt, Boutique, Livraison, Salon et Reste entrepôt au-dessus de leurs colonnes, sans vide sous les en-têtes | — | 🧪 |
+
+## Correctifs du 22/12/2026 : entrepôt vide et date de la boutique
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Entrepôt vide | tout le stock est déjà en boutique | la journée s'ouvre sans transfert | `day-open-page.spec.ts` « ouvre la journée sans transfert quand l’entrepôt est vide » | ☐ à lancer en CI |
+| PC réglé sur un autre fuseau | poste en heure du Pacifique, 11 h de retard | les écrans prennent le jour de Madagascar | `iso-day.spec.ts` « donne une date dont les champs locaux sont ceux de Madagascar » | ☐ à lancer en CI |
+| Heure des transferts | même poste | jour et heure de Madagascar | `when-pipe.spec.ts` (`toBusinessTimestamp`) | ☐ à lancer en CI |
+
+## Évolution du 22/12/2026 : une vendeuse ouvre la journée, stock vers la boutique seulement
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Ouverture | jeton vendeuse, 12 → Boutique | 201, journée `OPEN`, 1 transfert | `BusinessDayIT.openDay_sellerFillsTheStore_returns201`, `DayOpeningPolicyTest.check_storeOnlyUserFillsTheStore_returnsThePlan` | ☐ à lancer en CI |
+| Autre destination | jeton vendeuse, 2 → Boutique et 1 → Livraison | 403 `FORBIDDEN`, journée non ouverte | `BusinessDayIT.openDay_sellerSendsElsewhere_returns403AndOpensNothing`, `DayOpeningPolicyTest.check_storeOnlyUserSendsElsewhere_throwsForbidden` | ☐ à lancer en CI |
+| Grille | jeton vendeuse, journée non ouverte | une seule destination : `STORE` | `BusinessDayIT.getOpening_seller_onlyGetsTheStoreAsDestination` | ☐ à lancer en CI |
+| Grille après ouverture | ouverte par l'administrateur, jeton vendeuse | toutes les destinations, pour afficher les bons | `BusinessDayIT.getOpening_sellerOnceTheDayIsOpened_getsEveryDestination` | ☐ à lancer en CI |
+| Écran | vendeuse | colonne Boutique seule, sans lien vers le cockpit | `day-open-page.spec.ts` « ne propose que la boutique quand le serveur ne donne qu’elle (vendeuse) » | ☐ à lancer en CI |
+| Clôture toujours refusée | comptage, jeton vendeuse | 403 `FORBIDDEN` | `DayClosingCountIT.saveCounts_sellerAndDeliveryDriver_return403` | ✅ auto |
 
 ## Résultat de l'exécution
 

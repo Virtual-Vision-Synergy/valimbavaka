@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.UUID;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -26,6 +27,13 @@ import org.vvs.valimbavaka.feature.user.repository.UserRepository;
 abstract class DeliveryApiTestSupport extends StockApiTestSupport {
 
     protected static final String DELIVERIES = "/api/v1/deliveries";
+
+    /** An order takes the automatic promotions of the delivery channel (LIV-01): none left by other test classes. */
+    @BeforeEach
+    void endPromotionsOfOtherTests() {
+        endAutomaticPromotions();
+    }
+
     protected static final ZoneId BUSINESS_ZONE = ZoneId.of("Indian/Antananarivo");
 
     @Autowired

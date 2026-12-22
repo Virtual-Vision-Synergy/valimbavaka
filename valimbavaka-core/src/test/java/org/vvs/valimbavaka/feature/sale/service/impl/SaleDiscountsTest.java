@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -135,6 +136,21 @@ class SaleDiscountsTest {
 
         // Act + Assert
         assertThatThrownBy(() -> sut.of(command, lines)).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void of_discountAgreedBeforehand_isAppliedAsIsWithoutReadingThePromotions() {
+        // Arrange : an order delivered (LIV-03) carries the discount announced to the customer
+        var agreed = new SaleDiscount(UUID.randomUUID(), new BigDecimal("5000.00"), Map.of(SOAP, BigDecimal.ONE));
+        var lines = List.of(new SaleLineCommand(SOAP, BigDecimal.ONE, new BigDecimal("8500")));
+        var command = new SaleCommand(CHANNEL, null, PaymentMethod.ON_DELIVERY, lines, agreed);
+
+        // Act
+        var discount = sut.of(command, List.of(priced(SOAP, "1", "8500")));
+
+        // Assert
+        assertThat(discount).isEqualTo(agreed);
+        verifyNoInteractions(promotionService, articleService);
     }
 
     @Test

@@ -291,6 +291,8 @@ class DayLiveServiceImplTest {
                 TODAY,
                 1,
                 new BigDecimal("8500"),
+                BigDecimal.ZERO,
+                null,
                 null,
                 null,
                 null,

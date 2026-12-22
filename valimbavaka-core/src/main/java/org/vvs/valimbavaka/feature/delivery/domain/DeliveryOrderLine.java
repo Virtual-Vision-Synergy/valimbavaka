@@ -29,11 +29,18 @@ public class DeliveryOrderLine {
     @Column(name = "unit_price", nullable = false, updatable = false, precision = 12, scale = 2)
     private BigDecimal unitPrice;
 
-    static DeliveryOrderLine of(DeliveryOrderLineCommand command) {
+    /** Part of the discount of the order that comes from this article; it spreads the discount on the sale (PRO-02). */
+    @Column(name = "discount_share", nullable = false, updatable = false, precision = 14, scale = 2)
+    private BigDecimal discountShare;
+
+    static DeliveryOrderLine of(DeliveryOrderLineCommand command, DeliveryDiscount discount) {
         var line = new DeliveryOrderLine();
         line.articleId = command.articleId();
         line.quantity = command.quantity();
         line.unitPrice = command.unitPrice();
+        line.discountShare = discount.shares()
+                .getOrDefault(command.articleId(), BigDecimal.ZERO)
+                .setScale(2, RoundingMode.HALF_UP);
         return line;
     }
 

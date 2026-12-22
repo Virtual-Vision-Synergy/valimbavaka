@@ -22,7 +22,7 @@ La vendeuse (ou l'administrateur) crée une **commande à livrer** : client, té
 - **Livreur cloisonné** : pour un appelant livreur actif, la liste est toujours limitée à **ses** commandes (le `driverId` demandé est remplacé par le sien) et la commande d'un autre livreur répond 404 (`DeliveryOrderServiceImpl.ownDriverId`, `valimbavaka-core/src/main/java/org/vvs/valimbavaka/feature/delivery/service/impl/DeliveryOrderServiceImpl.java:106`).
 - Tri autorisé : `createdAt` (défaut, décroissant), `number`, `scheduledDate`, `stopNumber`, `status`. **Tournée d'un livreur** = `?driverId=<id>&date=<jour>&sortBy=stopNumber&sortDirection=ASC`.
 - `DeliveryOrderWDto` : `customerName` (obligatoire, ≤ 120), `customerPhone` (obligatoire, chiffres / espaces / `.` / `-`, `+` initial, 7 chiffres au moins), `address` (obligatoire, ≤ 255), `district` (≤ 80, facultatif), `driverId`, `scheduledDate`, `lines` (1 à 100 `DeliveryOrderLineWDto` : `articleId`, `quantity` > 0, 3 décimales), `note` (≤ 500). **Ni `id`, ni numéro, ni statut, ni arrêt, ni prix, ni montant** : envoyés, ils sont ignorés.
-- `DeliveryOrderRDto` : `id`, `number`, `status`, `customerName`, `customerPhone`, `address`, `district`, `driverId`, `scheduledDate`, `stopNumber`, `amount` (montant à encaisser), `note`, `lines` (`articleId`, `quantity`, `unitPrice`, `amount`), `createdAt`, `createdBy` (la vendeuse qui a saisi), `version`.
+- `DeliveryOrderRDto` : `id`, `number`, `status`, `customerName`, `customerPhone`, `address`, `district`, `driverId`, `scheduledDate`, `stopNumber`, `amount` (montant à encaisser, remise déduite), `discountAmount`, `promotionId`, `note`, `lines` (`articleId`, `quantity`, `unitPrice`, `amount`), `createdAt`, `createdBy` (la vendeuse qui a saisi), `version`.
 - `DeliveryDriverRDto` : `id`, `firstName`, `lastName` (ni email ni autre donnée du compte), livreurs actifs triés par prénom.
 - Pas de `DELETE`, pas de changement de statut exposé : c'est le travail de LIV-03, LIV-04 et LIV-05.
 
@@ -157,7 +157,7 @@ this.http.get<PageResponse<DeliveryOrderRDto>>('/api/v1/deliveries', { params })
   - le statut initial est `TO_PREPARE` (nom de la maquette) ; « attente / en cours / livrée / retour / annulée » de LIV-06 correspondent à `TO_PREPARE` / `ON_ROUND` / `DELIVERED` / `FAILED` / `CANCELLED` ;
   - le jour de livraison est saisi (aujourd'hui par défaut) et ne peut pas être passé ; une commande pour demain n'apparaît pas sur le tableau du jour ;
   - la création ne touche pas au stock et n'en vérifie pas la disponibilité ;
-  - le prix est copié de la fiche article à la création (ni remise ni promotion : PRO-xx à brancher par LIV-03 ou VTE-01) ;
+  - le prix est copié de la fiche article à la création (la promotion du canal Livraison s'y ajoute depuis le 22/12/2026, voir plus bas) ;
   - la vendeuse reçoit `deliveries.read` (nécessaire pour ouvrir `/deliveries` et y trouver le bouton « Nouvelle commande ») ; `AuthSecurityIT.me_withSellerToken_returnsOnlyTheSellerPermissions` et `menu.spec.ts` ont été adaptés ;
   - le cloisonnement du livreur (ses commandes seulement) est fait par le service, pas par une permission séparée.
 - **Tableau du jour** : seules les colonnes et cartes viennent de l'API ; le panneau de détail, son historique (vide pour une commande de l'API, LIV-07) et ses boutons d'action restent en démonstration (LIV-06, LIV-07) ; la route garde `underConstruction`. La tournée mobile du livreur (`/round`) reste sur les données de démonstration (LIV-02).
@@ -178,3 +178,17 @@ this.http.get<PageResponse<DeliveryOrderRDto>>('/api/v1/deliveries', { params })
 
 - Une quantité en pièces doit être entière dès le formulaire (`deliveries.form.quantityWhole`).
 - Un livreur désactivé pendant sa session ne lit plus aucune commande, 404 (`UserService.isDriver`).
+
+## Promotions sur les commandes à livrer (22/12/2026)
+
+- À la création, `DeliveryDiscounts.of` demande à `PromotionService.priceBasket` la meilleure promotion automatique
+  ouverte **ce jour-là** au canal `DELIVERY`, avec la règle de la caisse (PRO-02). Le client n'envoie aucun montant.
+- La remise est **figée avec les prix** : `delivery_orders.discount_amount`, `promotion_id` et la part de chaque ligne
+  (`delivery_order_lines.discount_share`), changelog `2026_12_22-20-changelog.sql`. `amount` est déjà net : le livreur
+  encaisse ce qui a été annoncé, même si la promotion finit ou change avant la livraison.
+- Le jour qui compte est celui de la **saisie**, pas `scheduledDate`. Les commandes d'avant la mise à jour gardent leur
+  montant sans remise.
+- Pas de code promo sur une commande à livrer. L'usage est compté à la livraison (LIV-03), pas à la commande.
+- Formulaire : `DeliveryService.promotions` lit `GET /api/v1/sales/form` et garde le canal Livraison ;
+  `bestDiscount` (`pos-pricing.ts`) calcule l'estimation. Le serveur décide.
+- Tests : `DeliveryApiTestSupport` termine les promotions des autres classes avant chaque test.

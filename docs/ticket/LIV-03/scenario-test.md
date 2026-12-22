@@ -83,9 +83,21 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 | R5 | Commande sans stock en Livraison, ou journée non ouverte | toast « saisie refusée » avec le message du serveur ; la commande reste à faire | ☐ |
 | R6 | (après FAC-01) livraison marquée livrée | la facture de la vente existe | ☐ |
 
+## Remise de la commande (22/12/2026)
+
+| Cas | Exemple | Résultat attendu | Test auto | Statut |
+|---|---|---|---|---|
+| Promotion finie depuis la commande | 2 savons, remise 2 000 Ar, promotion terminée avant la livraison | vente : sous-total 17 000, remise 2 000, total 15 000 Ar, un usage compté | `DeliveryPromotionIT.markDelivered_promotionEndedSinceTheOrder_sellsAtTheAgreedAmount` | ☐ à lancer en CI |
+| Plafond atteint depuis la commande | limite de 1 usage déjà pris | livraison acceptée, total 7 500 Ar | `DeliveryPromotionIT.markDelivered_usageLimitReachedSinceTheOrder_stillDelivers` | ☐ à lancer en CI |
+| Remise transmise à la vente | remise 5 000 Ar et ses parts | même remise dans la commande de vente, sans code promo | `DeliverySaleTest.record_orderWithAPromotion_passesItsAgreedDiscountToTheSale` | ☐ à lancer en CI |
+| Remise convenue appliquée telle quelle | remise de 5 000 Ar | les promotions du jour ne sont pas relues | `SaleDiscountsTest.of_discountAgreedBeforehand_isAppliedAsIsWithoutReadingThePromotions` | ☐ à lancer en CI |
+| Usage au-delà du plafond | vente de livraison avec promotion | usage compté sans contrôle du plafond | `SaleLedgerTest.postAgreed_saleWithPromotion_countsTheUseWithoutCheckingTheLimit` | ☐ à lancer en CI |
+
 ## Résultat de l'exécution
 
 - Date : 2026-11-11, commit `5d6be4c` de `feature/LIV-03-marquage-rapide-livraison` (PR #216)
 - Environnement : CI GitHub Actions — `ci.yml` vert (Backend Spring Boot avec Testcontainers PostgreSQL, Frontend Vitest + build), `conventions.yml` vert (Spotless, Checkstyle, Prettier, ESLint, gitleaks, PR et migrations), Qodana for JVM vert sans annotation
 - Recette manuelle 🧪 : à passer par Njara après le merge
 - Anomalies ouvertes : aucune connue
+
+- Remise de la commande (22/12/2026) : tests écrits, à lancer en CI.

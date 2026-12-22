@@ -14,7 +14,7 @@ Aucun nouvel endpoint. Le contrat de `GET /api/v1/days/opening` (JR-01, permissi
 
 | Méthode | URL | Permission (`@HasPermission`) | Entrée (`XxxWDto`) | Sortie (`XxxRDto`) | Erreurs |
 |---|---|---|---|---|---|
-| GET | `/api/v1/days/opening` | `days.open` (administrateur) | — | 200 `DayOpeningRDto` : chaque `DayOpeningLineRDto` a un champ `yesterday` | 401, 403 |
+| GET | `/api/v1/days/opening` | `days.open` (administrateur, vendeuse) | — | 200 `DayOpeningRDto` : chaque `DayOpeningLineRDto` a un champ `yesterday` | 401, 403 |
 
 - `DayOpeningLineRDto.yesterday` : liste de `DayQuantityRDto` (`locationId`, `quantity`), une entrée par destination servie la veille pour cet article (ordre non garanti) ; **vide** si l'article n'a pas été envoyé, s'il n'y a pas de veille ou si la veille a été ouverte sans transfert.
 - `DayOpeningRDto.previousDay` (déjà là depuis JR-01) : date de cette veille (`null` la toute première fois).
@@ -44,7 +44,7 @@ Côté `day` (package-private) : `service/impl/PreviousDayQuantities.java` (`of(
 - **Dernier jour ouvré** = dernière journée **ouverte** avant aujourd'hui (`BusinessDayRepository.findFirstByBusinessDateLessThanOrderByBusinessDateDesc`), pas la date calendaire d'hier : le lundi, on reprend le vendredi (ou le samedi s'il a été ouvert).
 - Les quantités reprises sont celles des **transferts du matin** de cette journée (ce qui est sorti de l'entrepôt), pas les ventes ni le reste du soir (reste de la veille : JR-04 / JR-06).
 - Un article envoyé la veille mais absent de la grille du jour (plus de stock à l'entrepôt, désactivé, non fini) n'est pas repris. Une quantité reprise supérieure au stock du jour est appliquée telle quelle : l'écran marque la ligne en erreur et bloque la validation (règle JR-01), l'administrateur corrige.
-- Droits : ceux de la grille, `days.open` (administrateur).
+- Droits : ceux de la grille, `days.open` (administrateur, vendeuse).
 
 ## Fichiers concernés
 

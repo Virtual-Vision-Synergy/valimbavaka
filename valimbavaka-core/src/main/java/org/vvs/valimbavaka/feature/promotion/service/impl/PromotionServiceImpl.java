@@ -173,6 +173,12 @@ public class PromotionServiceImpl implements PromotionService {
 
     @Override
     @Transactional
+    public void recordAgreedUsage(UUID promotionId) {
+        promotionRepository.incrementAgreedUsage(promotionId);
+    }
+
+    @Override
+    @Transactional
     public void releaseUsage(UUID promotionId) {
         promotionRepository.decrementUsage(promotionId);
     }

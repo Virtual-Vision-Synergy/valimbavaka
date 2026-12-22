@@ -9,12 +9,14 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
 import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.ConflictException;
+import org.vvs.valimbavaka.core.exception.ForbiddenException;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.day.dto.DayOpeningWDto;
 import org.vvs.valimbavaka.feature.day.dto.DispatchLineWDto;
@@ -24,7 +26,7 @@ import org.vvs.valimbavaka.feature.stock.service.StockService;
 
 /**
  * Rules of the morning dispatch checked before anything is written: today not opened yet, destinations active and
- * other than the warehouse, enough stock at the warehouse for the total asked of each article (all destinations).
+ * other than the warehouse, within the scope of the user (a seller only fills the store), enough stock at the warehouse for the total asked of each article (all destinations).
  */
 @Component
 class DayOpeningPolicy {
@@ -37,6 +39,7 @@ class DayOpeningPolicy {
     private final ReferentialService referentialService;
     private final StockService stockService;
     private final ArticleService articleService;
+    private final DispatchScope scope;
     private final Clock clock;
 
     DayOpeningPolicy(
@@ -44,11 +47,13 @@ class DayOpeningPolicy {
             ReferentialService referentialService,
             StockService stockService,
             ArticleService articleService,
+            DispatchScope scope,
             Clock clock) {
         this.dayRepository = dayRepository;
         this.referentialService = referentialService;
         this.stockService = stockService;
         this.articleService = articleService;
+        this.scope = scope;
         this.clock = clock;
     }
 
@@ -69,8 +74,20 @@ class DayOpeningPolicy {
                 throw new BusinessException("Chaque destination doit être un emplacement actif hors entrepôt.");
             }
         }
+        checkScope(byDestination.keySet());
         checkWarehouseStock(warehouseId, byDestination);
         return new DispatchPlan(warehouseId, byDestination);
+    }
+
+    /** 403 when a user limited to the store sends stock elsewhere. */
+    private void checkScope(Set<UUID> destinations) {
+        if (destinations.isEmpty() || !scope.storeOnly()) {
+            return;
+        }
+        var storeId = referentialService.requireActiveStockLocationId(DispatchScope.STORE_CODE);
+        if (!destinations.equals(Set.of(storeId))) {
+            throw new ForbiddenException("Vous pouvez envoyer le stock du matin vers la boutique seulement.");
+        }
     }
 
     private static Map<UUID, Map<UUID, BigDecimal>> group(List<DispatchLineWDto> lines) {

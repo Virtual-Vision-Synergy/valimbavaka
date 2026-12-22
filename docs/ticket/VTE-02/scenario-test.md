@@ -92,3 +92,10 @@ Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée
 | R4, prix modifié entre-temps | avertissement avec le prix du serveur (21 000 Ar au lieu de 20 000 Ar) | ✅ recette |
 
 Non vérifié : R5 : lecteur d’écran non essayé.
+
+## Correctifs du 22/12/2026
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Entrée dans la recherche vide | aucun texte, touche Entrée | aucun article ajouté | `pos-page.spec.ts` « Entrée dans la recherche vide n’ajoute aucun article, même sans code-barres » | ☐ à lancer en CI |
+| Remise par article | −5 000 Ar par article | le ticket n'écrit pas « Offert » | `pos-cart.spec.ts` « ne présente pas comme offert un montant retiré par article (ITEM_AMOUNT) » | ☐ à lancer en CI |

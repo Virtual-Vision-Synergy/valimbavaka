@@ -1,5 +1,8 @@
 package org.vvs.valimbavaka.feature.sale.service.impl;
 
+import java.util.UUID;
+import java.util.function.Consumer;
+
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
@@ -41,6 +44,18 @@ class SaleLedger {
     }
 
     void post(Sale sale, String channelLabel) {
+        post(sale, channelLabel, promotionService::recordUsage);
+    }
+
+    /**
+     * {@link #post} of a sale whose discount was agreed beforehand (an order delivered, LIV-03): the use is counted
+     * even if the promotion has reached its limit in the meantime, so the driver is never blocked at the door.
+     */
+    void postAgreed(Sale sale, String channelLabel) {
+        post(sale, channelLabel, promotionService::recordAgreedUsage);
+    }
+
+    private void post(Sale sale, String channelLabel, Consumer<UUID> usage) {
         var movements = sale.getLines().stream()
                 .map(line -> new StockMovementCommand(
                         line.getArticleId(),
@@ -52,7 +67,7 @@ class SaleLedger {
         stockMovementService.recordAll(movements);
         var promotionId = sale.getPromotionId();
         if (promotionId != null) {
-            promotionService.recordUsage(promotionId);
+            usage.accept(promotionId);
         }
         journalService.record(JournalAction.CREATE, RESOURCE_TYPE, sale.getId(), description(sale, channelLabel));
         events.publishEvent(new SaleRecordedEvent(sale.getId(), sale.getNumber()));

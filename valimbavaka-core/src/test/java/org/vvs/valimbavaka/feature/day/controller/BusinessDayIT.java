@@ -249,8 +249,35 @@ class BusinessDayIT extends StockApiTestSupport {
     }
 
     @Test
-    void openDay_withSellerRole_returns403() throws Exception {
-        openDay(tokenOf(RoleName.SELLER), body(""))
+    void openDay_sellerFillsTheStore_returns201() throws Exception {
+        // Arrange
+        var article = createArticle(uniqueName());
+        move(article, "WAREHOUSE", StockMovementType.RECEIPT, "20");
+
+        // Act + Assert
+        openDay(tokenOf(RoleName.SELLER), body(line(article, "STORE", "12")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("OPEN"))
+                .andExpect(jsonPath("$.transfers.length()").value(1));
+    }
+
+    @Test
+    void openDay_sellerSendsElsewhere_returns403AndOpensNothing() throws Exception {
+        // Arrange
+        var article = createArticle(uniqueName());
+        move(article, "WAREHOUSE", StockMovementType.RECEIPT, "20");
+        var lines = String.join(",", line(article, "STORE", "2"), line(article, "DELIVERY", "1"));
+
+        // Act + Assert
+        openDay(tokenOf(RoleName.SELLER), body(lines))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        assertThat(businessDayService.findToday()).isNull();
+    }
+
+    @Test
+    void openDay_withDeliveryDriverRole_returns403() throws Exception {
+        openDay(tokenOf(RoleName.DELIVERY_DRIVER), body(""))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }
@@ -354,8 +381,33 @@ class BusinessDayIT extends StockApiTestSupport {
     }
 
     @Test
-    void getOpening_withSellerRole_returns403() throws Exception {
+    void getOpening_seller_onlyGetsTheStoreAsDestination() throws Exception {
         getOpening(tokenOf(RoleName.SELLER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.destinations.length()").value(1))
+                .andExpect(jsonPath("$.destinations[0].code").value("STORE"));
+    }
+
+    @Test
+    void getOpening_sellerOnceTheDayIsOpened_getsEveryDestination() throws Exception {
+        // Arrange
+        openDay(adminToken(), body("")).andExpect(status().isCreated());
+
+        // Act
+        var json = getOpening(tokenOf(RoleName.SELLER))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        // Assert
+        List<String> destinations = JsonPath.read(json, "$.destinations[*].code");
+        assertThat(destinations).contains("STORE", "DELIVERY");
+    }
+
+    @Test
+    void getOpening_withDeliveryDriverRole_returns403() throws Exception {
+        getOpening(tokenOf(RoleName.DELIVERY_DRIVER))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }

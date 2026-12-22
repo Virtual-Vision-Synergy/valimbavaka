@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
@@ -26,6 +27,8 @@ import org.vvs.valimbavaka.feature.article.domain.ArticleType;
 import org.vvs.valimbavaka.feature.article.domain.ArticleUnit;
 import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
+import org.vvs.valimbavaka.feature.delivery.domain.DeliveryDiscount;
+import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderLineCommand;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryOrderLineWDto;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryOrderWDto;
 import org.vvs.valimbavaka.feature.user.service.UserService;
@@ -46,11 +49,14 @@ class DeliveryOrderPolicyTest {
     @Mock
     private ArticleService articleService;
 
+    @Mock
+    private DeliveryDiscounts discounts;
+
     private DeliveryOrderPolicy sut;
 
     @BeforeEach
     void setUp() {
-        sut = new DeliveryOrderPolicy(userService, articleService, CLOCK);
+        sut = new DeliveryOrderPolicy(userService, articleService, discounts, CLOCK);
     }
 
     @Test
@@ -73,6 +79,24 @@ class DeliveryOrderPolicyTest {
             assertThat(line.quantity()).isEqualByComparingTo("2");
             assertThat(line.unitPrice()).isEqualByComparingTo("8500.00");
         });
+    }
+
+    @Test
+    void check_promotionOfTheDay_agreesItsDiscountOnThePricedLines() {
+        // Arrange
+        var discount = new DeliveryDiscount(
+                UUID.randomUUID(), new BigDecimal("10000.00"), Map.of(ARTICLE_ID, new BigDecimal("10000.00")));
+        when(userService.isActiveDriver(DRIVER_ID)).thenReturn(true);
+        when(articleService.getArticleById(ARTICLE_ID)).thenReturn(article(ArticleType.FINISHED, true, "30000.00"));
+        when(discounts.of(List.of(
+                        new DeliveryOrderLineCommand(ARTICLE_ID, new BigDecimal("2"), new BigDecimal("30000.00")))))
+                .thenReturn(discount);
+
+        // Act
+        var command = sut.check(request(TODAY, null, null, line(ARTICLE_ID, "2")));
+
+        // Assert
+        assertThat(command.discount()).isEqualTo(discount);
     }
 
     @Test

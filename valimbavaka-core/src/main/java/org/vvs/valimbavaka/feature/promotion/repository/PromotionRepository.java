@@ -93,6 +93,11 @@ public interface PromotionRepository extends Repository<Promotion, UUID> {
             """)
     int incrementUsage(UUID promotionId);
 
+    /** Counts one use agreed beforehand (LIV-03), whatever the usage limit. Returns the number of rows changed. */
+    @Modifying
+    @Query("update Promotion p set p.usageCount = p.usageCount + 1 where p.id = :promotionId")
+    int incrementAgreedUsage(UUID promotionId);
+
     /** Gives back one use (cancelled sale, PRO-03); never goes below zero. Returns the number of rows changed. */
     @Modifying
     @Query("update Promotion p set p.usageCount = p.usageCount - 1 where p.id = :promotionId and p.usageCount > 0")

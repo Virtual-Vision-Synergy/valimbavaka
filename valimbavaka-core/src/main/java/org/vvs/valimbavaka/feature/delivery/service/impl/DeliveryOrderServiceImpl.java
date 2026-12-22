@@ -126,11 +126,15 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
     }
 
     private static String describe(DeliveryOrder order) {
-        return "Création de la commande à livrer %s : %d article(s), %s Ar, tournée du %s (arrêt %d)"
+        var discount = order.getDiscountAmount().signum() > 0
+                ? " (remise %s Ar)".formatted(order.getDiscountAmount().toPlainString())
+                : "";
+        return "Création de la commande à livrer %s : %d article(s), %s Ar%s, tournée du %s (arrêt %d)"
                 .formatted(
                         order.getNumber(),
                         order.getLines().size(),
                         order.getAmount().toPlainString(),
+                        discount,
                         order.getScheduledDate(),
                         order.getStopNumber());
     }
