@@ -11,7 +11,8 @@ import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { ConnectivityService } from '../../../../core/offline/connectivity-service';
 import { OutboxService } from '../../../../core/offline/outbox-service';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
-import { InventoryOpenPage, todayIso } from './inventory-open-page';
+import { businessToday } from '../../../../shared/models/iso-day';
+import { InventoryOpenPage } from './inventory-open-page';
 
 const INVENTORIES_URL = '/api/v1/inventories';
 const ADMIN_ID = '0195f0a0-0000-7000-8000-000000000001';
@@ -98,7 +99,7 @@ describe('InventoryOpenPage', () => {
     await open();
 
     expect(element.querySelector<HTMLSelectElement>('#responsibleId')?.value).toBe(ADMIN_ID);
-    expect(element.querySelector<HTMLInputElement>('#countDate')?.value).toBe(todayIso());
+    expect(element.querySelector<HTMLInputElement>('#countDate')?.value).toBe(businessToday());
     expect(element.querySelector('#responsibleId')?.textContent).not.toContain('Ancien');
     expect(element.querySelector('#rangeId')).toBeNull();
   });
@@ -155,7 +156,7 @@ describe('InventoryOpenPage', () => {
       scope: 'RANGE',
       rangeId: RANGE.id,
       responsibleId: ADMIN_ID,
-      countDate: todayIso(),
+      countDate: businessToday(),
     });
     request.flush({ number: 'INV-0012' }, { status: 201, statusText: 'Created' });
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/inventory']));

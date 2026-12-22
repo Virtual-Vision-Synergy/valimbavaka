@@ -17,7 +17,7 @@ import {
   SegmentedControl,
 } from '../../../../shared/components/segmented-control/segmented-control';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
-import { PosCart } from '../../data-access/pos-cart';
+import { PosCart, PricedLine } from '../../data-access/pos-cart';
 import { PaymentMethod, PosSeller, SaleChannel } from '../../data-access/pos-models';
 import { KeypadKey, PosKeypad } from '../pos-keypad/pos-keypad';
 
@@ -89,6 +89,14 @@ export class PosTicket {
         this.codeField()?.nativeElement.focus();
       }
     });
+  }
+
+  /** Libellé de la remise d'une ligne : pourcentage, unité offerte (« 2 achetés, 1 offert ») ou montant retiré. */
+  protected discountKey(line: PricedLine): string {
+    if (line.rate) {
+      return 'pos.ticket.lineDiscount';
+    }
+    return line.offered ? 'pos.ticket.lineDiscountFree' : 'pos.ticket.lineDiscountAmount';
   }
 
   protected submitCode(event: Event): void {

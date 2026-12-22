@@ -13,16 +13,11 @@ import { catchError, finalize, map, of } from 'rxjs';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
+import { businessToday } from '../../../../shared/models/iso-day';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
 import { UserService } from '../../../user/data-access/user-service';
 import { InventoryScope, InventorySessionWDto } from '../../data-access/inventory-models';
 import { InventoryService } from '../../data-access/inventory-service';
-
-/** Date du jour `AAAA-MM-JJ` dans le fuseau du navigateur. */
-export function todayIso(now: Date = new Date()): string {
-  const pad = (value: number): string => String(value).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
 
 /** Gamme exigée pour le périmètre `RANGE` (même règle que le serveur, qui refuse aussi une gamme avec `ALL`). */
 function rangeRequiredForRangeScope(group: AbstractControl): ValidationErrors | null {
@@ -48,7 +43,7 @@ export class InventoryOpenPage {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly scopes: readonly InventoryScope[] = ['ALL', 'RANGE'];
-  protected readonly today = todayIso();
+  protected readonly today = businessToday();
   protected readonly isSaving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly locations = toSignal(

@@ -25,6 +25,7 @@ import { InvoicePanel } from '../../components/invoice-panel/invoice-panel';
 import { SaleDetailPanel } from '../../components/sale-detail-panel/sale-detail-panel';
 import { SalesBookExport } from '../../components/sales-book-export/sales-book-export';
 import { localIsoDate, toSaleRow } from '../../data-access/sales-mapping';
+import { businessDate } from '../../../../shared/models/iso-day';
 import { SaleStatus } from '../../data-access/sales-models';
 import { SalesService } from '../../data-access/sales-service';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
@@ -80,7 +81,7 @@ export class SalesPage {
   protected readonly icons = { ChartColumn, Download, Plus, Receipt };
   protected readonly tones = STATUS_TONES;
   protected readonly pageSize = PAGE_SIZE;
-  protected readonly date = signal(localIsoDate(new Date()));
+  protected readonly date = signal(localIsoDate(businessDate()));
   protected readonly channel = signal(ALL_CHANNELS);
   protected readonly page = linkedSignal({
     source: () => [this.date(), this.channel()],

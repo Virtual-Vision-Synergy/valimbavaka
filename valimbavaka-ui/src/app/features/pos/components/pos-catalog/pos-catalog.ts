@@ -69,9 +69,12 @@ export class PosCatalog {
     this.searchField().focus();
   }
 
-  /** Entrée dans la recherche : un code-barres exact ou un résultat unique est ajouté directement. */
+  /** Entrée dans la recherche : un code-barres exact ou un résultat unique est ajouté ; un champ vide n'ajoute rien. */
   protected submit(value: string): void {
     const code = value.trim();
+    if (!code) {
+      return;
+    }
     const exact = this.articles().find((article) => article.barcode === code);
     const cards = this.cards();
     const article = exact ?? (cards.length === 1 ? cards[0].article : undefined);

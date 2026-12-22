@@ -1,7 +1,12 @@
 <div class="page">
   <vvs-page-header
     [heading]="'day.open.title' | translate"
-    [subtitle]="subtitle() ? ('day.open.subtitle' | translate: { date: subtitle() }) : ''"
+    [subtitle]="
+      subtitle()
+        ? ((storeOnly() ? 'day.open.subtitleStore' : 'day.open.subtitle')
+          | translate: { date: subtitle() })
+        : ''
+    "
   />
 
   @if (loadedOpening(); as data) {
@@ -11,8 +16,13 @@
       @if (vouchers(); as done) {
         <section class="card success" aria-labelledby="done-title">
           <svg class="success-icon" [vvsIcon]="icons.CircleCheck" [size]="40"></svg>
-          <h2 id="done-title">{{ 'day.open.doneTitle' | translate: { count: done.length } }}</h2>
-          <p>{{ 'day.open.doneHint' | translate }}</p>
+          <h2 id="done-title">
+            {{
+              (done.length ? 'day.open.doneTitle' : 'day.open.doneTitleEmpty')
+                | translate: { count: done.length }
+            }}
+          </h2>
+          <p>{{ (done.length ? 'day.open.doneHint' : 'day.open.doneHintEmpty') | translate }}</p>
           <ul class="vouchers">
             @for (voucher of done; track voucher.number) {
               <li>
@@ -35,9 +45,11 @@
           </ul>
           <div class="success-actions">
             <a class="btn btn-primary" routerLink="/pos">{{ 'day.open.goPos' | translate }}</a>
-            <a class="btn btn-secondary" routerLink="/dashboard">{{
-              'day.open.goDashboard' | translate
-            }}</a>
+            @if (canSeeCockpit) {
+              <a class="btn btn-secondary" routerLink="/dashboard">{{
+                'day.open.goDashboard' | translate
+              }}</a>
+            }
             @if (canReadTransfers) {
               <a
                 class="btn btn-secondary"
@@ -84,7 +96,7 @@
                   <th scope="col" rowspan="2" class="cell-num">
                     {{ 'day.col.warehouse' | translate }}
                   </th>
-                  <th scope="colgroup" colspan="3" class="group">
+                  <th scope="colgroup" [attr.colspan]="destinations().length" class="group">
                     {{ 'day.col.dispatch' | translate }}
                   </th>
                   <th scope="col" rowspan="2" class="cell-num">
@@ -92,7 +104,7 @@
                   </th>
                 </tr>
                 <tr>
-                  @for (destination of destinations; track destination) {
+                  @for (destination of destinations(); track destination) {
                     <th scope="col" class="cell-num">
                       {{ 'day.destination.' + destination | translate }}
                     </th>
@@ -123,7 +135,7 @@
                       </span>
                     </th>
                     <td class="cell-num muted">{{ row.line.warehouse }}</td>
-                    @for (destination of destinations; track destination) {
+                    @for (destination of destinations(); track destination) {
                       <td class="cell-qty">
                         <input
                           #qty
@@ -198,25 +210,34 @@
             <button
               class="btn btn-primary btn-lg btn-block"
               type="button"
-              [disabled]="submitting() || queued() || voucherCount() === 0"
+              [disabled]="submitting() || queued() || (voucherCount() === 0 && !nothingToSend())"
               [attr.aria-describedby]="conflicts().length ? null : 'validate-hint'"
               (click)="validate()"
             >
-              {{ 'day.open.validate' | translate: { count: voucherCount() } }}
+              {{
+                (nothingToSend() ? 'day.open.validateEmpty' : 'day.open.validate')
+                  | translate: { count: voucherCount() }
+              }}
             </button>
-            <p id="validate-hint" class="hint">{{ 'day.open.validateHint' | translate }}</p>
+            <p id="validate-hint" class="hint">
+              {{
+                (nothingToSend() ? 'day.open.validateEmptyHint' : 'day.open.validateHint')
+                  | translate
+              }}
+            </p>
           }
         </section>
-        <section class="card after" aria-labelledby="after-title">
-          <h2 id="after-title" class="caption">
-            {{ 'day.open.after' | translate }}
-          </h2>
-          <p>
-            {{ 'day.open.afterText' | translate }}
-            <a routerLink="/dashboard">{{ 'day.open.cockpit' | translate }}</a
-            >.
-          </p>
-        </section>
+        @if (canSeeCockpit) {
+          <section class="card after" aria-labelledby="after-title">
+            <h2 id="after-title" class="caption">
+              {{ 'day.open.after' | translate }}
+            </h2>
+            <p>
+              {{ 'day.open.afterText' | translate }}
+              <a routerLink="/dashboard">{{ 'day.open.cockpit' | translate }}</a>.
+            </p>
+          </section>
+        }
       </aside>
     </div>
   } @else if (opening.error()) {

@@ -9,6 +9,9 @@
  */
 import { PosPromotionRDto, SaleChannel } from './pos-models';
 
+/** Règle de remise d'une promotion et articles atteints, sans son canal (caisse et livraison). */
+export type PromotionRule = Pick<PosPromotionRDto, 'kind' | 'value' | 'articleIds'>;
+
 const CENTS_PER_UNIT = 100;
 /** Les quantités ont au plus 3 décimales (`sale_lines.quantity NUMERIC(12,3)`). */
 const QUANTITY_SCALE = 1000;
@@ -28,11 +31,15 @@ export interface PromotionLine {
   readonly gross: number;
 }
 
-/** Remise retenue : remise de chaque ligne (même ordre ; vide sans promotion) et remise du ticket (`AMOUNT`). */
-export interface AppliedPromotion {
-  readonly promotion: PosPromotionRDto | null;
+/** Remise d'une promotion : remise de chaque ligne (même ordre ; vide sans promotion) et du ticket (`AMOUNT`). */
+interface PromotionOff {
   readonly lineDiscounts: readonly number[];
   readonly ticketDiscount: number;
+}
+
+/** Remise retenue sur le ticket et la promotion qui la donne. */
+export interface AppliedPromotion extends PromotionOff {
+  readonly promotion: PosPromotionRDto | null;
 }
 
 /** Ligne déjà valorisée : total de la ligne et remise de la ligne. */
@@ -68,7 +75,7 @@ function divideHalfUp(numerator: number, divisor: number): number {
  * Remise de la ligne d'une promotion de ligne (`PERCENT`, `ITEM_AMOUNT`, `BUY_X`), en ariary, bornée au total
  * de la ligne.
  */
-function lineOff(promotion: PosPromotionRDto, line: PromotionLine): number {
+function lineOff(promotion: PromotionRule, line: PromotionLine): number {
   if (promotion.kind === 'PERCENT') {
     const rate = Math.round(promotion.value * CENTS_PER_UNIT);
     return Math.min(line.gross, divideHalfUp(toCents(line.gross) * rate, PERCENT_DIVISOR));
@@ -83,10 +90,7 @@ function lineOff(promotion: PosPromotionRDto, line: PromotionLine): number {
 }
 
 /** Remise d'une promotion sur les lignes qu'elle atteint ; 0 pour les autres. */
-function applyPromotion(
-  promotion: PosPromotionRDto,
-  lines: readonly PromotionLine[],
-): AppliedPromotion {
+function applyPromotion(promotion: PromotionRule, lines: readonly PromotionLine[]): PromotionOff {
   const reached = lines.map((line) => promotion.articleIds.includes(line.articleId));
   if (promotion.kind === 'AMOUNT') {
     const eligible = lines.reduce(
@@ -94,13 +98,13 @@ function applyPromotion(
       0,
     );
     const amount = Math.min(Math.round(promotion.value), fromCents(eligible));
-    return { promotion, lineDiscounts: lines.map(() => 0), ticketDiscount: amount };
+    return { lineDiscounts: lines.map(() => 0), ticketDiscount: amount };
   }
   const lineDiscounts = lines.map((line, i) => (reached[i] ? lineOff(promotion, line) : 0));
-  return { promotion, lineDiscounts, ticketDiscount: 0 };
+  return { lineDiscounts, ticketDiscount: 0 };
 }
 
-function totalOff(applied: AppliedPromotion): number {
+function totalOff(applied: PromotionOff): number {
   return applied.lineDiscounts.reduce(
     (sum, amount) => sum + toCents(amount),
     toCents(applied.ticketDiscount),
@@ -122,19 +126,31 @@ export function bestPromotion(
   let best = NO_PROMOTION;
   let bestOff = 0;
   for (const promotion of promotions.filter((item) => item.channels.includes(channel))) {
-    const applied = applyPromotion(promotion, lines);
+    const applied = { promotion, ...applyPromotion(promotion, lines) };
     if (totalOff(applied) > bestOff) {
       best = applied;
       bestOff = totalOff(applied);
     }
   }
   if (codePromotion?.channels.includes(channel)) {
-    const coded = applyPromotion(codePromotion, lines);
+    const coded = { promotion: codePromotion, ...applyPromotion(codePromotion, lines) };
     if (totalOff(coded) > 0 && totalOff(coded) >= bestOff) {
       return coded;
     }
   }
   return best;
+}
+
+/**
+ * Remise en ariary de la promotion la plus avantageuse sur des lignes, sans cumul ; 0 si aucune n'a d'effet. Sert à
+ * l'estimation d'une commande à livrer (LIV-01) : `promotions` ne contient que celles du canal concerné.
+ */
+export function bestDiscount(
+  promotions: readonly PromotionRule[],
+  lines: readonly PromotionLine[],
+): number {
+  const cents = promotions.map((promotion) => totalOff(applyPromotion(promotion, lines)));
+  return fromCents(Math.max(0, ...cents));
 }
 
 /** Sous-total, remise et net à payer du ticket (0 pour un ticket vide) ; `ticketDiscount` : remise hors ligne. */

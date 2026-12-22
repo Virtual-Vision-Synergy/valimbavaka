@@ -31,6 +31,8 @@ function serverOrder(id: string): DeliveryOrderRDto {
     scheduledDate: '2026-11-09',
     stopNumber: 1,
     amount: 8500,
+    discountAmount: 0,
+    promotionId: null,
     note: null,
     failureReason: null,
     failureNote: null,
@@ -78,6 +80,26 @@ describe('DeliveryService', () => {
     TestBed.inject(DeliveryService).create(body).subscribe();
 
     expect(submit).toHaveBeenCalledWith('POST', '/api/v1/deliveries', body);
+  });
+
+  it('ne garde que les promotions ouvertes au canal Livraison (GET /api/v1/sales/form)', () => {
+    const open = { id: 'fetes', channelIds: ['store', 'delivery'] };
+    let ids: string[] = [];
+
+    TestBed.inject(DeliveryService)
+      .promotions()
+      .subscribe((promotions) => (ids = promotions.map((promotion) => promotion.id)));
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/v1/sales/form')
+      .flush({
+        channels: [
+          { id: 'store', code: 'STORE' },
+          { id: 'delivery', code: 'DELIVERY' },
+        ],
+        promotions: [open, { id: 'boutique', channelIds: ['store'] }],
+      });
+
+    expect(ids).toEqual(['fetes']);
   });
 
   it('envoie l’échec et son motif par la file hors ligne (POST /api/v1/deliveries/{id}/failure)', () => {

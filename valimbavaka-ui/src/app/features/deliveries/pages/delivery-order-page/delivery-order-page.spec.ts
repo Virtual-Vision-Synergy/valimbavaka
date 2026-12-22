@@ -9,6 +9,7 @@ import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { ArticleRDto } from '../../../article/data-access/article-models';
 import { ArticleService } from '../../../article/data-access/article-service';
+import { SalePromotionRDto } from '../../../pos/data-access/pos-models';
 import { businessToday } from '../../data-access/delivery-mapping';
 import { DeliveryOrderRDto } from '../../data-access/delivery-models';
 import { DeliveryService } from '../../data-access/delivery-service';
@@ -32,11 +33,21 @@ const SOAP: ArticleRDto = {
   version: 0,
 };
 
+const PROMOTION: SalePromotionRDto = {
+  id: 'fetes',
+  name: 'Fêtes',
+  kind: 'ITEM_AMOUNT',
+  value: 1000,
+  articleIds: ['soap'],
+  channelIds: ['livraison'],
+};
+
 const CREATED = { id: 'order-id', number: 'LIV-0042', stopNumber: 3 } as DeliveryOrderRDto;
 
 describe('DeliveryOrderPage', () => {
   const create = vi.fn();
   const list = vi.fn();
+  const promotions = vi.fn();
   let fixture: ComponentFixture<DeliveryOrderPage>;
   let element: HTMLElement;
   let navigate: MockInstance<Router['navigate']>;
@@ -52,6 +63,7 @@ describe('DeliveryOrderPage', () => {
           provide: DeliveryService,
           useValue: {
             create,
+            promotions,
             drivers: () => of([{ id: 'tojo', firstName: 'Tojo', lastName: 'Nirina' }]),
           },
         },
@@ -87,6 +99,10 @@ describe('DeliveryOrderPage', () => {
     await fixture.whenStable();
   };
 
+  /** Chiffres d'un montant affiché, sans espaces ni devise. */
+  const digits = (testId: string): string =>
+    element.querySelector(`[data-testid="${testId}"]`)?.textContent?.replace(/\D/g, '') ?? '';
+
   const submit = async (): Promise<void> => {
     element.querySelector<HTMLFormElement>('form')?.dispatchEvent(new Event('submit'));
     fixture.detectChanges();
@@ -95,6 +111,7 @@ describe('DeliveryOrderPage', () => {
 
   beforeEach(() => {
     create.mockReset();
+    promotions.mockReset().mockReturnValue(of([]));
     list
       .mockReset()
       .mockReturnValue(of({ items: [SOAP], page: 1, pageSize: 100, totalCount: 1, totalPages: 1 }));
@@ -116,6 +133,25 @@ describe('DeliveryOrderPage', () => {
     await fill('2');
 
     expect(element.querySelector('[data-testid="estimate"]')?.textContent).toContain('17');
+  });
+
+  it('déduit de l’estimation la promotion du canal Livraison, une fois par pièce', async () => {
+    promotions.mockReturnValue(of([PROMOTION]));
+    await open();
+    await fill('2');
+
+    // 2 × 8 500 − 2 × 1 000
+    expect(digits('estimate')).toBe('15000');
+    expect(digits('discount')).toBe('2000');
+  });
+
+  it('n’affiche aucune remise quand la promotion n’atteint pas l’article choisi', async () => {
+    promotions.mockReturnValue(of([{ ...PROMOTION, articleIds: ['autre'] }]));
+    await open();
+    await fill('2');
+
+    expect(digits('estimate')).toBe('17000');
+    expect(element.querySelector('[data-testid="discount"]')).toBeNull();
   });
 
   it('crée la commande, annonce son arrêt dans la tournée et revient au tableau', async () => {

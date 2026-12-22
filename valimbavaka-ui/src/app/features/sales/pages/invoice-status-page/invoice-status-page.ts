@@ -7,6 +7,7 @@ import { PageHeader } from '../../../../shared/components/page-header/page-heade
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { InvoiceStatusService } from '../../data-access/invoice-status-service';
 import { localIsoDate } from '../../data-access/sales-mapping';
+import { businessDate } from '../../../../shared/models/iso-day';
 
 /** Premier jour du mois de `date`, au format `yyyy-MM-dd` (jour local). */
 function firstOfMonth(date: Date): string {
@@ -27,8 +28,8 @@ function firstOfMonth(date: Date): string {
 export class InvoiceStatusPage {
   private readonly service = inject(InvoiceStatusService);
 
-  protected readonly from = signal(firstOfMonth(new Date()));
-  protected readonly to = signal(localIsoDate(new Date()));
+  protected readonly from = signal(firstOfMonth(businessDate()));
+  protected readonly to = signal(localIsoDate(businessDate()));
   /** Une période à l'envers n'est pas envoyée : le serveur la refuserait (422). */
   protected readonly invalidPeriod = computed(
     () => !!this.from() && !!this.to() && this.from() > this.to(),

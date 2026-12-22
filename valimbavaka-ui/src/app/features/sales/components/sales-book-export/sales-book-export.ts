@@ -6,6 +6,7 @@ import { finalize } from 'rxjs';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { ExportFormat, ExportService } from '../../../../shared/data-access/export-service';
 import { localIsoDate } from '../../data-access/sales-mapping';
+import { businessDate } from '../../../../shared/models/iso-day';
 
 /** Route du livre des ventes : `<route>/export` (xlsx) et `<route>/export/pdf` (FAC-06). */
 export const SALES_BOOK_URL = '/api/v1/invoices/sales-book';
@@ -36,8 +37,8 @@ export class SalesBookExport {
   private readonly exportService = inject(ExportService);
 
   protected readonly icons = { Download };
-  protected readonly from = signal(firstOfMonth(new Date()));
-  protected readonly to = signal(localIsoDate(new Date()));
+  protected readonly from = signal(firstOfMonth(businessDate()));
+  protected readonly to = signal(localIsoDate(businessDate()));
   protected readonly exporting = signal(false);
   protected readonly invalidPeriod = computed(() => {
     const from = this.from();

@@ -56,6 +56,7 @@ export function toDelivery(order: DeliveryOrderRDto, status: DeliveryOrderStatus
     channel: null,
     articleCount: order.lines.length,
     amount: order.amount,
+    discount: order.discountAmount,
     prepaid: false,
     status,
     roundId: order.driverId,

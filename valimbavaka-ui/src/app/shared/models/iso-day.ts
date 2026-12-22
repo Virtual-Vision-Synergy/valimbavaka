@@ -8,9 +8,14 @@ export function businessToday(now = new Date()): string {
   }).format(now);
 }
 
-/** Date ISO locale (AAAA-MM-JJ) décalée de `offset` jours par rapport à aujourd'hui. */
+/** Jour ouvré de la boutique en `Date` (à midi) : année, mois et jour sont ceux de Madagascar. */
+export function businessDate(now = new Date()): Date {
+  return new Date(`${businessToday(now)}T12:00:00`);
+}
+
+/** Date ISO (AAAA-MM-JJ) décalée de `offset` jours par rapport au jour ouvré de la boutique. */
 export function isoDay(offset: number): string {
-  const day = new Date();
+  const day = businessDate();
   day.setDate(day.getDate() + offset);
   return [
     day.getFullYear(),

@@ -173,6 +173,21 @@ describe('PosPage', () => {
       expect(document.activeElement).toBe(root().querySelector('input'));
     });
 
+    it('Entrée dans la recherche vide n’ajoute aucun article, même sans code-barres', async () => {
+      const search = root().querySelector('input') as HTMLInputElement;
+      const enter = () => new KeyboardEvent('keydown', { key: 'Enter', bubbles: true });
+
+      search.dispatchEvent(enter());
+      expect(cart.isEmpty()).toBe(true);
+
+      search.value = 'savon';
+      search.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      search.dispatchEvent(enter());
+      expect(cart.total()).toBe(8500);
+    });
+
     it('+ ajoute une unité du dernier article et − la retire', async () => {
       cart.add(SAVON);
 

@@ -26,6 +26,13 @@ import { ToastService } from '../../../../shared/components/toast/toast-service'
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { ArticleRDto } from '../../../article/data-access/article-models';
 import { ArticleService } from '../../../article/data-access/article-service';
+import { SalePromotionRDto } from '../../../pos/data-access/pos-models';
+import {
+  PromotionLine,
+  bestDiscount,
+  lineTotal,
+  ticketTotals,
+} from '../../../pos/data-access/pos-pricing';
 import { businessToday, driverLabel } from '../../data-access/delivery-mapping';
 import {
   DeliveryDriverRDto,
@@ -87,6 +94,7 @@ export class DeliveryOrderPage {
   protected readonly today = businessToday();
   protected readonly drivers = signal<readonly DeliveryDriverRDto[]>([]);
   protected readonly articles = signal<readonly ArticleRDto[]>([]);
+  private readonly promotions = signal<readonly SalePromotionRDto[]>([]);
   protected readonly isSaving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly driverLabel = driverLabel;
@@ -106,13 +114,28 @@ export class DeliveryOrderPage {
     initialValue: this.form.controls.lines.getRawValue(),
   });
 
-  /** Montant indicatif (prix actuels des articles) ; le serveur calcule le montant à encaisser. */
-  protected readonly estimate = computed(() =>
-    this.lineValues().reduce((sum, line) => {
-      const price = this.articles().find((article) => article.id === line.articleId)?.price ?? 0;
+  /** Montant indicatif (prix et promotions du moment) ; le serveur calcule le montant à encaisser. */
+  protected readonly estimate = computed(() => {
+    const lines = this.pricedLines();
+    const discount = bestDiscount(this.promotions(), lines);
+    return ticketTotals(
+      lines.map((line) => ({ gross: line.gross, discount: 0 })),
+      discount,
+    );
+  });
+
+  /** Lignes complètes (article choisi, quantité lisible) aux prix actuels des articles. */
+  private readonly pricedLines = computed<readonly PromotionLine[]>(() =>
+    this.lineValues().flatMap((line) => {
+      const article = this.articles().find((item) => item.id === line.articleId);
       const quantity = toQuantity(line.quantity ?? '');
-      return Number.isFinite(quantity) ? sum + price * quantity : sum;
-    }, 0),
+      if (!article || !Number.isFinite(quantity) || quantity <= 0) {
+        return [];
+      }
+      const unitPrice = article.price ?? 0;
+      const gross = lineTotal(unitPrice, quantity);
+      return [{ articleId: article.id, unitPrice, quantity, gross }];
+    }),
   );
 
   constructor() {
@@ -121,6 +144,13 @@ export class DeliveryOrderPage {
       .pipe(takeUntilDestroyed())
       .subscribe({
         next: (drivers) => this.drivers.set(drivers),
+        error: (error: unknown) => this.errorMessage.set(errorMessage(error)),
+      });
+    this.deliveryService
+      .promotions()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (promotions) => this.promotions.set(promotions),
         error: (error: unknown) => this.errorMessage.set(errorMessage(error)),
       });
     inject(ArticleService)

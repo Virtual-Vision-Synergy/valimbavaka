@@ -94,8 +94,18 @@ describe('PosCart', () => {
     expect(cart.discount()).toBe(0);
     cart.add(savon);
 
-    expect(cart.priced()[0]).toMatchObject({ discount: 8500, rate: 0 });
+    expect(cart.priced()[0]).toMatchObject({ discount: 8500, rate: 0, offered: true });
     expect(cart.total()).toBe(8500);
+  });
+
+  it('ne présente pas comme offert un montant retiré par article (ITEM_AMOUNT)', () => {
+    const perItem = promotion({ kind: 'ITEM_AMOUNT', value: 1000, articleIds: [SAVON.id] });
+    cart.start([SAVON], [perItem], [], 0);
+
+    cart.add(SAVON);
+    cart.add(SAVON);
+
+    expect(cart.priced()[0]).toMatchObject({ discount: 2000, rate: 0, offered: false });
   });
 
   it("choisit la promotion la plus avantageuse quand plusieurs s'appliquent", () => {
