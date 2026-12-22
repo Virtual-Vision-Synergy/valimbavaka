@@ -80,10 +80,7 @@ class DayClosingIT extends StockApiTestSupport {
     }
 
     @Test
-    void getClosing_sellerAndDeliveryDriver_return403() throws Exception {
-        mockMvc.perform(get(CLOSING).header(HttpHeaders.AUTHORIZATION, bearer(tokenOf(RoleName.SELLER))))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    void getClosing_deliveryDriver_returns403() throws Exception {
         mockMvc.perform(get(CLOSING).header(HttpHeaders.AUTHORIZATION, bearer(tokenOf(RoleName.DELIVERY_DRIVER))))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));

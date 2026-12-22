@@ -1,3 +1,5 @@
+import { HttpErrorResponse } from '@angular/common/http';
+
 /** Corps d'erreur RFC 9457 renvoyé par le GlobalExceptionHandler du backend (convention §7.4). */
 export interface ProblemDetail {
   type?: string;
@@ -58,4 +60,12 @@ export function errorMessage(error: unknown): string {
 
 function isProblemDetail(body: unknown): body is ProblemDetail {
   return typeof body === 'object' && body !== null && 'status' in body;
+}
+
+/** Statut HTTP d'une erreur de lecture (`ApiError` de l'intercepteur, ou réponse brute éventuellement enveloppée). */
+export function statusOf(error: unknown): number | undefined {
+  if (error instanceof ApiError || error instanceof HttpErrorResponse) {
+    return error.status;
+  }
+  return error instanceof Error && error.cause ? statusOf(error.cause) : undefined;
 }

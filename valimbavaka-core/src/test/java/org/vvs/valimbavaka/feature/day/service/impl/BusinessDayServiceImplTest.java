@@ -153,7 +153,7 @@ class BusinessDayServiceImplTest {
     void requireOpenDay_noDayToday_throwsConflict() {
         // Arrange
         when(policy.today()).thenReturn(TODAY);
-        when(dayRepository.findByBusinessDate(TODAY)).thenReturn(Optional.empty());
+        when(dayRepository.findByBusinessDateForShare(TODAY)).thenReturn(Optional.empty());
 
         // Act + Assert
         assertThatThrownBy(() -> sut.requireOpenDay())
@@ -167,7 +167,7 @@ class BusinessDayServiceImplTest {
         var day = BusinessDay.open(TODAY);
         var expected = new BusinessDayRDto(UUID.randomUUID(), TODAY, DayStatus.OPEN, List.of(), Instant.EPOCH, null);
         when(policy.today()).thenReturn(TODAY);
-        when(dayRepository.findByBusinessDate(TODAY)).thenReturn(Optional.of(day));
+        when(dayRepository.findByBusinessDateForShare(TODAY)).thenReturn(Optional.of(day));
         when(dayMapper.toRDto(day)).thenReturn(expected);
 
         // Act
@@ -182,7 +182,7 @@ class BusinessDayServiceImplTest {
         // Arrange
         var day = closedDay();
         when(policy.today()).thenReturn(TODAY);
-        when(dayRepository.findByBusinessDate(TODAY)).thenReturn(Optional.of(day));
+        when(dayRepository.findByBusinessDateForShare(TODAY)).thenReturn(Optional.of(day));
 
         // Act + Assert
         assertThatThrownBy(() -> sut.requireOpenDay())
@@ -200,7 +200,7 @@ class BusinessDayServiceImplTest {
         when(dayMapper.toRDto(day)).thenReturn(expected);
 
         // Act
-        var result = sut.lockOpenDay();
+        var result = sut.lockOpenDay(null);
 
         // Assert
         assertThat(result).isSameAs(expected);
@@ -213,7 +213,7 @@ class BusinessDayServiceImplTest {
         when(dayRepository.findByBusinessDateForUpdate(TODAY)).thenReturn(Optional.of(closedDay()));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.lockOpenDay()).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> sut.lockOpenDay(null)).isInstanceOf(ConflictException.class);
     }
 
     @Test
@@ -225,7 +225,7 @@ class BusinessDayServiceImplTest {
         when(dayRepository.saveAndFlush(day)).thenReturn(day);
 
         // Act
-        sut.closeDay();
+        sut.closeDay(null);
 
         // Assert
         assertThat(day.getStatus()).isEqualTo(DayStatus.CLOSED);
@@ -239,7 +239,7 @@ class BusinessDayServiceImplTest {
         when(dayRepository.findByBusinessDateForUpdate(TODAY)).thenReturn(Optional.of(closedDay()));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.closeDay())
+        assertThatThrownBy(() -> sut.closeDay(null))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage("La journée du 08/11/2026 est déjà clôturée.");
         verify(dayRepository, never()).saveAndFlush(any());
@@ -252,9 +252,48 @@ class BusinessDayServiceImplTest {
         when(dayRepository.findByBusinessDateForUpdate(TODAY)).thenReturn(Optional.empty());
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.closeDay())
+        assertThatThrownBy(() -> sut.closeDay(null))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage("La journée du 08/11/2026 n'est pas ouverte.");
+    }
+
+    @Test
+    void closeDay_forgottenDay_closesThatDayAndNotToday() {
+        // Arrange
+        var yesterday = TODAY.minusDays(1);
+        var day = BusinessDay.open(yesterday);
+        when(dayRepository.findByBusinessDateForUpdate(yesterday)).thenReturn(Optional.of(day));
+        when(dayRepository.saveAndFlush(day)).thenReturn(day);
+
+        // Act
+        sut.closeDay(yesterday);
+
+        // Assert
+        assertThat(day.getStatus()).isEqualTo(DayStatus.CLOSED);
+        verify(dayRepository, never()).findByBusinessDateForUpdate(TODAY);
+    }
+
+    @Test
+    void findForgottenDate_dayLeftOpen_returnsItsDate() {
+        // Arrange
+        var yesterday = TODAY.minusDays(1);
+        when(policy.today()).thenReturn(TODAY);
+        when(dayRepository.findFirstByStatusAndBusinessDateLessThanOrderByBusinessDateAsc(DayStatus.OPEN, TODAY))
+                .thenReturn(Optional.of(BusinessDay.open(yesterday)));
+
+        // Act + Assert
+        assertThat(sut.findForgottenDate()).isEqualTo(yesterday);
+    }
+
+    @Test
+    void findForgottenDate_everyPastDayClosed_returnsNull() {
+        // Arrange
+        when(policy.today()).thenReturn(TODAY);
+        when(dayRepository.findFirstByStatusAndBusinessDateLessThanOrderByBusinessDateAsc(DayStatus.OPEN, TODAY))
+                .thenReturn(Optional.empty());
+
+        // Act + Assert
+        assertThat(sut.findForgottenDate()).isNull();
     }
 
     @Test

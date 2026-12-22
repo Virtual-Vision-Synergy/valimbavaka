@@ -68,11 +68,11 @@ public class DayClosingServiceImpl implements DayClosingService {
     }
 
     @Override
-    public DayClosingRDto getClosing() {
-        var day = businessDayService.findToday();
+    public DayClosingRDto getClosing(@Nullable LocalDate date) {
+        var day = businessDayService.findDay(date);
         if (day == null) {
-            var today = LocalDate.now(clock.withZone(BUSINESS_ZONE));
-            throw new ConflictException("La journée du %s n'est pas ouverte.".formatted(DATE_FORMAT.format(today)));
+            var missing = date == null ? LocalDate.now(clock.withZone(BUSINESS_ZONE)) : date;
+            throw new ConflictException("La journée du %s n'est pas ouverte.".formatted(DATE_FORMAT.format(missing)));
         }
         var locations = ClosingLocations.active(referentialService);
         var tallies = tallies(day.businessDate(), locations);

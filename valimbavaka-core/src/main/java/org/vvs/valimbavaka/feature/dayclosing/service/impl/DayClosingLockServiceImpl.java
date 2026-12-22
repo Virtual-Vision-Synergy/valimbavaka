@@ -3,6 +3,7 @@ package org.vvs.valimbavaka.feature.dayclosing.service.impl;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,22 +62,22 @@ public class DayClosingLockServiceImpl implements DayClosingLockService {
 
     @Override
     @Transactional
-    public DayClosingRDto lock() {
+    public DayClosingRDto lock(@Nullable LocalDate date) {
         // The day is locked first: a count saved at the same time (JR-05) waits for the end of the closing.
-        businessDayService.lockOpenDay();
-        var closing = dayClosingService.getClosing();
+        businessDayService.lockOpenDay(date);
+        var closing = dayClosingService.getClosing(date);
         var frozen = freeze(closing);
         countRepository.saveAll(frozen.changed());
         cashFreezer.freeze(closing.businessDayId(), closing.businessDate());
-        businessDayService.closeDay();
+        businessDayService.closeDay(date);
         journalService.record(
                 JournalAction.UPDATE, RESOURCE_TYPE, closing.businessDayId(), description(closing, frozen));
-        return dayClosingService.getClosing();
+        return dayClosingService.getClosing(date);
     }
 
     /**
      * Matches every line of the reconciliation with its saved count: a missing count, then a gap without reason
-     * (the gap is read again on today's theoretical quantity), refuse the lock (422). The counts whose theoretical
+     * (the gap is read again on the current theoretical quantity), refuse the lock (422). The counts whose theoretical
      * quantity moved since they were saved are replaced; a reason without gap anymore is cleared.
      */
     private Frozen freeze(DayClosingRDto closing) {
@@ -149,7 +151,7 @@ public class DayClosingLockServiceImpl implements DayClosingLockService {
 
     private record Line(DayClosingCount count, ClosingLineRDto line, CountResult result) {
 
-        /** The saved count read again on today's theoretical quantity of the line. */
+        /** The saved count read again on the current theoretical quantity of the line. */
         static Line of(DayClosingCount count, ClosingLineRDto line, Instant now) {
             var result = new CountResult(count.getCountedQuantity(), line.theoretical(), count.getReason(), now);
             return new Line(count, line, result);

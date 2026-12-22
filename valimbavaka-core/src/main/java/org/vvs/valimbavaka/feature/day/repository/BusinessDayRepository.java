@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import org.vvs.valimbavaka.feature.day.domain.BusinessDay;
+import org.vvs.valimbavaka.feature.day.domain.DayStatus;
 import org.vvs.valimbavaka.shared.operation.OperationRepository;
 
 /** A business day is never deleted (JNL-02): it is closed (JR-06). One day per date (unique constraint). */
@@ -23,9 +24,21 @@ public interface BusinessDayRepository extends OperationRepository<BusinessDay, 
     @Query("select d from BusinessDay d where d.businessDate = :date")
     Optional<BusinessDay> findByBusinessDateForUpdate(LocalDate date);
 
+    /**
+     * Day of the date locked in reading until the end of the transaction: the sales do not wait for each other, but a
+     * closing waits for them and they wait for it (JR-06).
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select d from BusinessDay d where d.businessDate = :date")
+    Optional<BusinessDay> findByBusinessDateForShare(LocalDate date);
+
     boolean existsByBusinessDate(LocalDate businessDate);
 
     Optional<BusinessDay> findByBusinessDate(LocalDate businessDate);
+
+    /** Oldest day before the given date still in the status: a day nobody closed when it is {@code OPEN}. */
+    Optional<BusinessDay> findFirstByStatusAndBusinessDateLessThanOrderByBusinessDateAsc(
+            DayStatus status, LocalDate businessDate);
 
     /** Last day opened before the given date (previous working day, JR-02); empty for the very first day. */
     Optional<BusinessDay> findFirstByBusinessDateLessThanOrderByBusinessDateDesc(LocalDate businessDate);

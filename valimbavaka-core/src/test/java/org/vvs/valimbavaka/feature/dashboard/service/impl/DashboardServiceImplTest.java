@@ -225,7 +225,7 @@ class DashboardServiceImplTest {
         // Assert
         assertThat(dashboard.stockGap().units()).isEqualByComparingTo("1");
         assertThat(dashboard.stockGap().articles()).isEqualTo(1);
-        verify(dayClosingService, never()).getClosing();
+        verify(dayClosingService, never()).getClosing(null);
     }
 
     @Test
@@ -307,7 +307,7 @@ class DashboardServiceImplTest {
     }
 
     private void stubClosing(ClosingLocationRDto... locations) {
-        when(dayClosingService.getClosing())
+        when(dayClosingService.getClosing(null))
                 .thenReturn(new DayClosingRDto(UUID.randomUUID(), TODAY, DayStatus.OPEN, List.of(locations)));
     }
 

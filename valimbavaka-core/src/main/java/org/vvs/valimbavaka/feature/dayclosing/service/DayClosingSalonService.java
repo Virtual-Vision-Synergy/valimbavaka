@@ -1,5 +1,9 @@
 package org.vvs.valimbavaka.feature.dayclosing.service;
 
+import java.time.LocalDate;
+
+import org.jspecify.annotations.Nullable;
+
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingSalonRDto;
 
 /**
@@ -8,6 +12,6 @@ import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingSalonRDto;
  */
 public interface DayClosingSalonService {
 
-    /** Same day and same 409 as {@link DayClosingService#getClosing()}: today's day must be opened. */
-    ClosingSalonRDto getSalonConsumption();
+    /** Same day and same 409 as {@link DayClosingService#getClosing}: the day must have been opened. */
+    ClosingSalonRDto getSalonConsumption(@Nullable LocalDate date);
 }

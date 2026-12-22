@@ -73,20 +73,20 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
     }
 
     @Override
-    public ClosingCashRDto getCash() {
-        var day = businessDayService.findToday();
+    public ClosingCashRDto getCash(@Nullable LocalDate date) {
+        var day = businessDayService.findDay(date);
         if (day == null) {
-            var today = LocalDate.now(clock.withZone(DayClosingServiceImpl.BUSINESS_ZONE));
-            throw new ConflictException("La journée du %s n'est pas ouverte.".formatted(DATE_FORMAT.format(today)));
+            var missing = date == null ? LocalDate.now(clock.withZone(DayClosingServiceImpl.BUSINESS_ZONE)) : date;
+            throw new ConflictException("La journée du %s n'est pas ouverte.".formatted(DATE_FORMAT.format(missing)));
         }
         return read(day);
     }
 
     @Override
     @Transactional
-    public ClosingCashRDto saveCash(ClosingCashWDto request) {
+    public ClosingCashRDto saveCash(@Nullable LocalDate date, ClosingCashWDto request) {
         // The day is locked first: a closing running at the same time finishes before this count is saved.
-        var day = businessDayService.lockOpenDay();
+        var day = businessDayService.lockOpenDay(date);
         var changed = persist(day, resolve(request.counts()));
         if (!changed.isEmpty()) {
             var text = "Comptage de caisse du %s : %s";

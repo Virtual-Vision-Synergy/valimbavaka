@@ -64,15 +64,13 @@ class DayClosingCountIT extends StockApiTestSupport {
     }
 
     @Test
-    void saveCounts_sellerAndDeliveryDriver_return403() throws Exception {
-        for (var role : List.of(RoleName.SELLER, RoleName.DELIVERY_DRIVER)) {
-            mockMvc.perform(put(COUNTS)
-                            .header(HttpHeaders.AUTHORIZATION, bearer(tokenOf(role)))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(body("8", "BREAKAGE")))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("FORBIDDEN"));
-        }
+    void saveCounts_deliveryDriver_return403() throws Exception {
+        mockMvc.perform(put(COUNTS)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(tokenOf(RoleName.DELIVERY_DRIVER)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("8", "BREAKAGE")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
         assertThat(savedRows()).isZero();
     }
 

@@ -87,12 +87,12 @@ class DayClosingLockServiceImplTest {
         stubSaved(saved(SOAP_ID, "10", "8", ClosingGapReason.LOSS), saved(OIL_ID, "5", "5", null));
 
         // Act
-        sut.lock();
+        sut.lock(null);
 
         // Assert
         var order = inOrder(businessDayService, journalService);
-        order.verify(businessDayService).lockOpenDay();
-        order.verify(businessDayService).closeDay();
+        order.verify(businessDayService).lockOpenDay(null);
+        order.verify(businessDayService).closeDay(null);
         var description = ArgumentCaptor.forClass(String.class);
         order.verify(journalService)
                 .record(any(JournalAction.class), any(String.class), any(UUID.class), description.capture());
@@ -107,12 +107,12 @@ class DayClosingLockServiceImplTest {
         stubSaved(saved(SOAP_ID, "10", "10", null));
 
         // Act
-        sut.lock();
+        sut.lock(null);
 
         // Assert
         var order = inOrder(cashFreezer, businessDayService);
         order.verify(cashFreezer).freeze(DAY_ID, LocalDate.of(2026, 11, 11));
-        order.verify(businessDayService).closeDay();
+        order.verify(businessDayService).closeDay(null);
     }
 
     @Test
@@ -125,10 +125,10 @@ class DayClosingLockServiceImplTest {
                 .freeze(any(), any());
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.lock())
+        assertThatThrownBy(() -> sut.lock(null))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("Boutique");
-        verify(businessDayService, never()).closeDay();
+        verify(businessDayService, never()).closeDay(null);
         verifyNoInteractions(journalService);
     }
 
@@ -139,10 +139,10 @@ class DayClosingLockServiceImplTest {
         stubSaved(saved(SOAP_ID, "10", "10", null));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.lock())
+        assertThatThrownBy(() -> sut.lock(null))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("Toutes les lignes doivent être comptées avant le verrouillage : ART-0032.");
-        verify(businessDayService, never()).closeDay();
+        verify(businessDayService, never()).closeDay(null);
         verify(countRepository, never()).saveAll(anyList());
         verifyNoInteractions(journalService);
     }
@@ -154,10 +154,10 @@ class DayClosingLockServiceImplTest {
         stubSaved(saved(SOAP_ID, "10", "10", null));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.lock())
+        assertThatThrownBy(() -> sut.lock(null))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("Un motif est obligatoire pour chaque écart : ART-0031.");
-        verify(businessDayService, never()).closeDay();
+        verify(businessDayService, never()).closeDay(null);
         verifyNoInteractions(journalService);
     }
 
@@ -169,7 +169,7 @@ class DayClosingLockServiceImplTest {
         stubSaved(count);
 
         // Act
-        sut.lock();
+        sut.lock(null);
 
         // Assert
         assertThat(count.getTheoreticalQuantity()).isEqualByComparingTo("9");
@@ -186,7 +186,7 @@ class DayClosingLockServiceImplTest {
         stubSaved(count);
 
         // Act
-        sut.lock();
+        sut.lock(null);
 
         // Assert
         assertThat(count.getReason()).isNull();
@@ -203,11 +203,11 @@ class DayClosingLockServiceImplTest {
         stubSaved(saved(SOAP_ID, "10", "10", null));
 
         // Act
-        sut.lock();
+        sut.lock(null);
 
         // Assert
         verify(countRepository).saveAll(List.of());
-        verify(businessDayService).closeDay();
+        verify(businessDayService).closeDay(null);
     }
 
     @Test
@@ -221,7 +221,7 @@ class DayClosingLockServiceImplTest {
         stubSaved();
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.lock())
+        assertThatThrownBy(() -> sut.lock(null))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("ART-0010 et 2 autre(s).");
     }
@@ -230,10 +230,10 @@ class DayClosingLockServiceImplTest {
     void lock_dayNotOpen_propagatesTheConflictAndReadsNothing() {
         // Arrange
         var closed = new ConflictException("La journée du 11/11/2026 est déjà clôturée.");
-        when(businessDayService.lockOpenDay()).thenThrow(closed);
+        when(businessDayService.lockOpenDay(null)).thenThrow(closed);
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.lock()).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> sut.lock(null)).isInstanceOf(ConflictException.class);
         verifyNoInteractions(dayClosingService, countRepository, journalService);
     }
 
@@ -244,16 +244,16 @@ class DayClosingLockServiceImplTest {
         stubSaved();
 
         // Act
-        sut.lock();
+        sut.lock(null);
 
         // Assert
-        verify(businessDayService).closeDay();
+        verify(businessDayService).closeDay(null);
     }
 
     private void stubClosing(ClosingLineRDto... lines) {
         var store = new ClosingLocationRDto(STORE_ID, "STORE", "Boutique", List.of(lines));
         var closing = new DayClosingRDto(DAY_ID, LocalDate.of(2026, 11, 11), DayStatus.OPEN, List.of(store));
-        when(dayClosingService.getClosing()).thenReturn(closing);
+        when(dayClosingService.getClosing(null)).thenReturn(closing);
     }
 
     private void stubSaved(DayClosingCount... counts) {

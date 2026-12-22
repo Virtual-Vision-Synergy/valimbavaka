@@ -111,7 +111,7 @@ public class DashboardServiceImpl implements DashboardService {
     private StockGapKpiRDto currentGap() {
         var units = BigDecimal.ZERO;
         var articles = new HashSet<UUID>();
-        for (var location : dayClosingService.getClosing().locations()) {
+        for (var location : dayClosingService.getClosing(null).locations()) {
             for (var line : location.lines()) {
                 var gap = gapOf(line);
                 if (gap.signum() != 0) {

@@ -2,6 +2,7 @@ package org.vvs.valimbavaka.feature.dayclosing.service.impl;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -11,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,10 +65,10 @@ public class DayClosingCountServiceImpl implements DayClosingCountService {
 
     @Override
     @Transactional
-    public DayClosingRDto saveCounts(DayClosingCountsWDto request) {
+    public DayClosingRDto saveCounts(@Nullable LocalDate date, DayClosingCountsWDto request) {
         // The day is locked first: a closing running at the same time (JR-06) finishes before this count is read.
-        businessDayService.lockOpenDay();
-        var closing = dayClosingService.getClosing();
+        businessDayService.lockOpenDay(date);
+        var closing = dayClosingService.getClosing(date);
         if (closing.status() != DayStatus.OPEN) {
             throw new ConflictException(
                     "La journée du %s est déjà clôturée.".formatted(DATE_FORMAT.format(closing.businessDate())));
@@ -78,10 +80,10 @@ public class DayClosingCountServiceImpl implements DayClosingCountService {
             journalService.record(
                     JournalAction.UPDATE, RESOURCE_TYPE, closing.businessDayId(), description(closing, saved));
         }
-        return dayClosingService.getClosing();
+        return dayClosingService.getClosing(date);
     }
 
-    /** Matches each count with its line of today's closing (404 if none) and refuses a line sent twice (422). */
+    /** Matches each count with its line of the closing (404 if none) and refuses a line sent twice (422). */
     private static Map<LineKey, Entry> resolve(DayClosingRDto closing, List<ClosingCountWDto> counts) {
         var lines = linesByKey(closing);
         var entries = new LinkedHashMap<LineKey, Entry>();

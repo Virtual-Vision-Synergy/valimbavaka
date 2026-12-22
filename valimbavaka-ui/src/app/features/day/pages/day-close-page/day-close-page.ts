@@ -10,13 +10,12 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Lock, LockKeyhole } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Observable, catchError, concat, finalize, map, of, toArray } from 'rxjs';
-import { ApiError, errorMessage } from '../../../../core/http/problem-detail';
+import { errorMessage, statusOf } from '../../../../core/http/problem-detail';
 import { SubmitResult } from '../../../../core/offline/outbox-models';
 import { LanguageService } from '../../../../core/i18n/language-service';
 import { ChipOption, FilterChips } from '../../../../shared/components/filter-chips/filter-chips';
@@ -29,8 +28,14 @@ import {
   ChecklistAction,
   ClosingChecklist,
 } from '../../components/closing-checklist/closing-checklist';
+import { ClosingDayNotice } from '../../components/closing-day-notice/closing-day-notice';
 import { ClosingCashRDto } from '../../data-access/closing-cash-models';
-import { ClosingCashState } from '../../data-access/closing-cash-state';
+import {
+  ClosingCashState,
+  formatAmount,
+  formatSignedAmount,
+} from '../../data-access/closing-cash-state';
+import { SaveOutcome, SavePart } from '../../data-access/closing-save';
 import { ClosingState } from '../../data-access/closing-state';
 import {
   DayClosing,
@@ -38,27 +43,9 @@ import {
   DISPATCH_DESTINATIONS,
   DispatchDestination,
 } from '../../data-access/day-models';
+import { dayLabel } from '../../data-access/day-label';
 import { DayService } from '../../data-access/day-service';
 import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
-
-/** Statut HTTP d'une erreur de lecture (`ApiError` de l'intercepteur, ou réponse brute éventuellement enveloppée). */
-function statusOf(error: unknown): number | undefined {
-  if (error instanceof ApiError || error instanceof HttpErrorResponse) {
-    return error.status;
-  }
-  return error instanceof Error && error.cause ? statusOf(error.cause) : undefined;
-}
-
-const AMOUNT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
-
-type SavePart = 'stock' | 'cash';
-
-/** Issue de l'enregistrement d'une des deux parties du comptage (stock, caisse). */
-interface SaveOutcome {
-  readonly part: SavePart;
-  readonly status: 'saved' | 'queued' | 'failed';
-  readonly message: string;
-}
 
 /**
  * Clôture de journée (JR-04 à JR-06) : réconciliation par emplacement, motifs d'écart, espèces comptées, puis
@@ -66,7 +53,16 @@ interface SaveOutcome {
  */
 @Component({
   selector: 'vvs-day-close-page',
-  imports: [DecimalPipe, TranslatePipe, Icon, PageHeader, ListState, FilterChips, ClosingChecklist],
+  imports: [
+    DecimalPipe,
+    TranslatePipe,
+    Icon,
+    PageHeader,
+    ListState,
+    FilterChips,
+    ClosingChecklist,
+    ClosingDayNotice,
+  ],
   templateUrl: './day-close-page.html',
   styleUrl: './day-close-page.css',
   providers: [ClosingState, ClosingCashState],
@@ -87,9 +83,23 @@ export class DayClosePage {
   protected readonly heldTickets = inject(HeldTicketStore).count;
   protected readonly icons = { Lock, LockKeyhole };
   protected readonly reasons = DISCREPANCY_REASONS;
-  protected readonly closing = rxResource({ stream: () => this.dayService.closing() });
-  protected readonly cash = rxResource({ stream: () => this.dayService.cash() });
-  protected readonly checklist = rxResource({ stream: () => this.dayService.checklist() });
+  protected readonly amount = formatAmount;
+  protected readonly signedAmount = formatSignedAmount;
+  /** Journée oubliée que l'on clôture ; `null` pour celle d'aujourd'hui. */
+  protected readonly day = signal<string | null>(null);
+  private readonly dayParams = computed(() => ({ date: this.day() }));
+  protected readonly closing = rxResource({
+    params: () => this.dayParams(),
+    stream: ({ params }) => this.dayService.closing(params.date),
+  });
+  protected readonly cash = rxResource({
+    params: () => this.dayParams(),
+    stream: ({ params }) => this.dayService.cash(params.date),
+  });
+  protected readonly checklist = rxResource({
+    params: () => this.dayParams(),
+    stream: ({ params }) => this.dayService.checklist(params.date),
+  });
   /** Points du serveur ; `null` tant qu'ils chargent ou si la lecture a échoué (affichés « — »). */
   protected readonly checklistData = computed(() =>
     this.checklist.hasValue() ? this.checklist.value() : null,
@@ -165,34 +175,20 @@ export class DayClosePage {
       ? { key: 'day.close.count.missingCash', params: { locations: this.missingCashLabels() } }
       : { key: 'day.close.count.ready', params: {} };
   });
-  protected readonly title = computed(() => {
-    const date = this.data()?.date;
-    const label = date
-      ? new Intl.DateTimeFormat(this.language.current(), {
-          weekday: 'long',
-          day: 'numeric',
-          month: 'long',
-        }).format(new Date(`${date}T12:00:00`))
-      : '';
-    return label;
-  });
+  protected readonly title = computed(() => dayLabel(this.data()?.date, this.language.current()));
 
   constructor() {
     effect(() => this.state.data.set(this.data()));
     effect(() => this.cashState.data.set(this.cash.hasValue() ? this.cash.value() : undefined));
   }
 
-  /** Montant en ariary, avec ses décimales s'il en a ; « — » quand le serveur ne connaît pas la valeur. */
-  protected amount(value: number | null): string {
-    return value === null ? '—' : `${AMOUNT.format(value)} Ar`;
-  }
-
-  protected signedAmount(value: number | null): string {
-    if (value === null) {
-      return '—';
-    }
-    const sign = value > 0 ? '+' : value < 0 ? '−' : '';
-    return `${sign}${this.amount(Math.abs(value))}`;
+  /** Passe à la journée oubliée, ou revient à aujourd'hui (`null`) : tout est relu pour cette journée. */
+  protected showDay(date: string | null): void {
+    this.day.set(date);
+    this.lockedAt.set(null);
+    this.lockError.set(null);
+    this.saveReport.set([]);
+    this.onlyGaps.set(false);
   }
 
   protected onChecklist(action: ChecklistAction): void {
@@ -241,11 +237,11 @@ export class DayClosePage {
     const cashRequest = this.cashState.toRequest();
     const parts: Observable<SaveOutcome>[] = [];
     if (this.state.rows().length) {
-      const stock = this.dayService.saveCounts(this.state.toCountsRequest());
+      const stock = this.dayService.saveCounts(this.state.toCountsRequest(), this.day());
       parts.push(this.savePart('stock', stock, (body: DayClosing) => this.closing.set(body)));
     }
     if (cashRequest) {
-      const cash = this.dayService.saveCash(cashRequest);
+      const cash = this.dayService.saveCash(cashRequest, this.day());
       parts.push(this.savePart('cash', cash, (body: ClosingCashRDto) => this.cash.set(body)));
     }
     concat(...parts)
@@ -314,7 +310,7 @@ export class DayClosePage {
     }
     this.locking.set(true);
     this.lockError.set(null);
-    this.dayService.lock().subscribe({
+    this.dayService.lock(this.day()).subscribe({
       next: (result) => this.lockDone(result),
       error: (error: unknown) => {
         this.locking.set(false);

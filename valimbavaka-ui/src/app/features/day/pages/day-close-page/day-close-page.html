@@ -14,6 +14,13 @@
     />
   </vvs-page-header>
 
+  <vvs-closing-day-notice
+    [day]="day()"
+    [forgottenDate]="checklistData()?.forgottenDate ?? null"
+    [disabled]="saving() || locking()"
+    (dayChange)="showDay($event)"
+  />
+
   @if (data(); as data) {
     @if (locked()) {
       <p class="locked-banner" role="status">

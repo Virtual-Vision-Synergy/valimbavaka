@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.day.service;
 
 import java.time.Instant;
+import java.time.LocalDate;
 
 import org.jspecify.annotations.Nullable;
 
@@ -34,23 +35,36 @@ public interface BusinessDayService {
     @Nullable
     BusinessDayRDto findToday();
 
+    /** Business day of the date, today when {@code null}, whatever its status; {@code null} when it was not opened. */
+    @Nullable
+    BusinessDayRDto findDay(@Nullable LocalDate date);
+
+    /** Date of the oldest day before today that nobody closed (JR-06), {@code null} when there is none. */
+    @Nullable
+    LocalDate findForgottenDate();
+
     /** Time today was closed (DSH-01), {@code null} while it is open or not opened yet. */
     @Nullable
     Instant findTodayClosingTime();
 
-    /** Today's business day; 409 (CONFLICT) if today is not opened yet or already closed. */
+    /**
+     * Today's business day, locked in reading until the end of the transaction: a closing running at the same time
+     * (JR-06) waits for the operation, or the operation waits for it and is refused. 409 (CONFLICT) if today is not
+     * opened yet or already closed.
+     */
     BusinessDayRDto requireOpenDay();
 
     /**
-     * Today's open day, locked in writing until the end of the transaction (JR-06): the closing and the saving of
-     * the evening counts of the day run one after the other. 409 (CONFLICT) if today is not opened or already closed.
+     * Open day of the date (today when {@code null}), locked in writing until the end of the transaction (JR-06): the
+     * closing and the saving of the evening counts of the day run one after the other. 409 (CONFLICT) if that day is
+     * not opened or already closed.
      */
-    BusinessDayRDto lockOpenDay();
+    BusinessDayRDto lockOpenDay(@Nullable LocalDate date);
 
     /**
-     * Closes today's day (JR-06): from then on {@link #requireOpenDay} refuses, so no sale, cancellation, credit
+     * Closes the day of the date, today when {@code null} (JR-06): from then on {@link #requireOpenDay} refuses, so no sale, cancellation, credit
      * note or count is recorded for that date. The checks of the evening and the journal line belong to the caller.
-     * 409 (CONFLICT) if today is not opened or already closed (two simultaneous closings: the second one fails).
+     * 409 (CONFLICT) if it is not opened or already closed (two simultaneous closings: the second one fails).
      */
-    BusinessDayRDto closeDay();
+    BusinessDayRDto closeDay(@Nullable LocalDate date);
 }

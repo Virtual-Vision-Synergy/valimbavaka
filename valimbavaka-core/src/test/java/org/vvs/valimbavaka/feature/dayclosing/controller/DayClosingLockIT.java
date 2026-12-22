@@ -39,7 +39,7 @@ import org.vvs.valimbavaka.feature.user.repository.RoleRepository;
 import org.vvs.valimbavaka.feature.user.repository.UserRepository;
 
 /**
- * JR-06: lock of today's closing, administrator only. The database is shared with the other test classes: a test that
+ * JR-06: lock of today's closing, administrator and sellers. The database is shared with the other test classes: a test that
  * closes today's day puts it back to OPEN and removes its count lines afterwards, so that no later class finds the
  * day closed. Every line of today's reconciliation must be counted to lock, so the helpers count all of them.
  */
@@ -94,12 +94,10 @@ class DayClosingLockIT extends StockApiTestSupport {
     }
 
     @Test
-    void lock_sellerAndDeliveryDriver_return403AndTheDayStaysOpen() throws Exception {
-        for (var role : List.of(RoleName.SELLER, RoleName.DELIVERY_DRIVER)) {
-            mockMvc.perform(post(LOCK).header(HttpHeaders.AUTHORIZATION, bearer(tokenOf(role))))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("FORBIDDEN"));
-        }
+    void lock_deliveryDriver_return403AndTheDayStaysOpen() throws Exception {
+        mockMvc.perform(post(LOCK).header(HttpHeaders.AUTHORIZATION, bearer(tokenOf(RoleName.DELIVERY_DRIVER))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
         assertThat(todayStatus()).isEqualTo("OPEN");
     }
 
