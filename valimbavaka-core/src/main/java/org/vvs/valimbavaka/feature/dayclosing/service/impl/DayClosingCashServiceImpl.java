@@ -139,7 +139,7 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
         return changed;
     }
 
-    /** An open day is computed from the sales, a closed one reads what the lock froze. */
+    /** An open day is computed from the sales and expenses, a closed one reads what the lock froze. */
     private ClosingCashRDto read(BusinessDayRDto day) {
         var saved = reader.saved(day.id());
         var totals = day.status() == DayStatus.CLOSED ? null : reader.totals(day.businessDate());
@@ -156,7 +156,7 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
 
     /** Amounts frozen by the lock; {@code null} for a day closed before the cash was recorded. */
     private static @Nullable CashTotals frozen(@Nullable DayClosingCash line) {
-        return line == null ? null : new CashTotals(line.getExpectedAmount(), line.getOtherMethodsAmount());
+        return line == null ? null : line.totals();
     }
 
     private static ClosingCashLineRDto toRDto(
@@ -169,6 +169,7 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
                 location.label(),
                 expected,
                 totals == null ? null : totals.otherMethods(),
+                totals == null ? null : totals.expenses(),
                 counted,
                 counted == null || expected == null ? null : counted.subtract(expected),
                 saved == null ? null : saved.getCountedAt());

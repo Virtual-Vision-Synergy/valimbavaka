@@ -56,7 +56,7 @@ class ClosingCashFreezer {
             lines.add(line);
             var amount = line.getCountedAmount();
             if (amount != null) {
-                counted.add(description(location.label(), expected.expected(), amount));
+                counted.add(description(location.label(), expected, amount));
             } else if (expected.expected().signum() != 0) {
                 missing.add(location.label());
             }
@@ -80,12 +80,14 @@ class ClosingCashFreezer {
         }
     }
 
-    /** E.g. {@code Boutique attendu 486500 Ar, compté 485000 Ar, écart -1500 Ar}. */
-    private static String description(String label, BigDecimal expected, BigDecimal counted) {
-        var gap = counted.subtract(expected);
+    /** E.g. {@code Boutique attendu 175000 Ar (dépenses 25000 Ar déduites), compté 175000 Ar, écart 0 Ar}. */
+    private static String description(String label, CashTotals totals, BigDecimal counted) {
+        var gap = counted.subtract(totals.expected());
+        var expenses =
+                totals.expenses().signum() == 0 ? "" : " (dépenses %s Ar déduites)".formatted(plain(totals.expenses()));
         var sign = gap.signum() > 0 ? "+" : "";
-        return "%s attendu %s Ar, compté %s Ar, écart %s Ar"
-                .formatted(label, plain(expected), plain(counted), sign + plain(gap));
+        return "%s attendu %s Ar%s, compté %s Ar, écart %s Ar"
+                .formatted(label, plain(totals.expected()), expenses, plain(counted), sign + plain(gap));
     }
 
     /** Amount without useless decimals: {@code 485000}, {@code 1200.5}. */

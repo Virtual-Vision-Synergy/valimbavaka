@@ -50,8 +50,8 @@ public class DayClosingCashController {
     @GetMapping("/closing/cash")
     @Operation(
             summary = "Evening cash of a day, today by default",
-            description = "Per location: cash expected from the sales, other payment methods, counted cash and gap."
-                    + " The salon services are given apart, their payment method is not recorded.")
+            description = "Per location: cash expected from the sales minus the cash expenses, other payment methods, "
+                    + "counted cash and gap. The salon services are given apart, their payment method is not recorded.")
     @ApiResponse(responseCode = "200", description = "Cash of the day")
     @ApiResponse(responseCode = "409", description = "The day is not opened (CONFLICT)")
     @HasPermission("days.close")

@@ -10,14 +10,17 @@ import org.vvs.valimbavaka.shared.excel.annotation.ExcelColumn;
 public record ClosingCashRowRDto(
         @ExcelColumn(header = "Emplacement", order = 1) String location,
 
-        @ExcelColumn(header = "Espèces attendues (Ar)", order = 2, format = "#,##0.00") @Nullable
+        @ExcelColumn(header = "Dépenses déduites (Ar)", order = 2, format = "#,##0.00") @Nullable
+        BigDecimal cashExpenses,
+
+        @ExcelColumn(header = "Espèces attendues (Ar)", order = 3, format = "#,##0.00") @Nullable
         BigDecimal expected,
 
-        @ExcelColumn(header = "Espèces comptées (Ar)", order = 3, format = "#,##0.00") @Nullable
+        @ExcelColumn(header = "Espèces comptées (Ar)", order = 4, format = "#,##0.00") @Nullable
         BigDecimal counted,
 
-        @ExcelColumn(header = "Écart (Ar)", order = 4, format = "#,##0.00") @Nullable
+        @ExcelColumn(header = "Écart (Ar)", order = 5, format = "#,##0.00") @Nullable
         BigDecimal gap,
 
-        @ExcelColumn(header = "Mobile money et carte (Ar)", order = 5, format = "#,##0.00") @Nullable
+        @ExcelColumn(header = "Mobile money et carte (Ar)", order = 6, format = "#,##0.00") @Nullable
         BigDecimal otherMethods) {}
