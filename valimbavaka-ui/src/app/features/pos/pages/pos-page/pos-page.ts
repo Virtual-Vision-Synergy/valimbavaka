@@ -71,6 +71,8 @@ export class PosPage {
   /** Numéro que prendrait la prochaine vente ; mettre un ticket en attente ne le consomme pas. */
   protected readonly ticketNumber = linkedSignal(() => this.loaded()?.ticketNumber ?? 0);
   protected readonly heldOpen = signal(false);
+  /** Vente que le serveur vient d'enregistrer (reçu à remettre) ; aucune si elle attend le réseau. */
+  protected readonly lastSale = signal<SaleRDto | null>(null);
   /** Vrai pendant la relecture du catalogue qui précède une reprise. */
   protected readonly resuming = signal(false);
   /** Vrai pendant l'envoi : un second F12 n'enregistre pas la vente deux fois. */
@@ -258,6 +260,7 @@ export class PosPage {
   private recorded(result: SubmitResult<SaleRDto>, displayedTotal: number): void {
     this.submitting.set(false);
     const sale = result.body;
+    this.lastSale.set(result.queued ? null : (sale ?? null));
     if (result.queued || !sale) {
       this.toast.show('common.queuedSaved', {}, 'info');
     } else if (sale.total !== displayedTotal) {

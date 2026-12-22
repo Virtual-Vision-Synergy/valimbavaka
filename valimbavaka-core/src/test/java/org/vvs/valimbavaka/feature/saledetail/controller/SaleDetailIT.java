@@ -139,18 +139,19 @@ class SaleDetailIT extends StockApiTestSupport {
     }
 
     @Test
-    void getDetail_sellerAskingForAColleaguesSale_returns404() throws Exception {
+    void getDetail_sellerAskingForAColleaguesSale_returnsItWithoutTheCommission() throws Exception {
         // Arrange : la vente est créditée à une collègue, saisie par l'administrateur
         var colleague = createSeller("Lova", "Rabe");
         var saleId = createSaleFor(adminToken(), colleague.getId(), "1");
 
         // Act + Assert
         detail(sellerToken, saleId)
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sellerName").value("Lova Rabe"))
+                .andExpect(jsonPath("$.commission").doesNotExist());
         detail(adminToken(), saleId)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.sellerName").value("Lova Rabe"));
+                .andExpect(jsonPath("$.commission.amount").isNotEmpty());
     }
 
     @Test

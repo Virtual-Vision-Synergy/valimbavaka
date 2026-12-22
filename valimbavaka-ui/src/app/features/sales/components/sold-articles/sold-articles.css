@@ -1,0 +1,49 @@
+.sold {
+  margin-bottom: var(--space-4);
+  padding: 0;
+  overflow: hidden;
+}
+summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  cursor: pointer;
+}
+summary::before {
+  content: '▸';
+}
+details[open] > summary::before {
+  content: '▾';
+}
+h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.total strong {
+  margin-left: var(--space-2);
+}
+.scroller {
+  max-height: 22rem;
+  overflow: auto;
+}
+tbody th {
+  font-weight: 600;
+  text-align: left;
+}
+.code {
+  margin-left: var(--space-2);
+  color: var(--gris-ardoise);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.quantity {
+  font-weight: 700;
+}
+.empty {
+  margin: 0;
+  padding: 0 var(--space-5) var(--space-4);
+}

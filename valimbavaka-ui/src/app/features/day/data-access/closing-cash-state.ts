@@ -5,6 +5,8 @@ import { DESTINATION_BY_LOCATION_CODE, DispatchDestination } from './day-models'
 /** Montant du serveur : 13 chiffres et 2 décimales au maximum, virgule ou point. */
 const AMOUNT_PATTERN = /^\d{1,13}([.,]\d{1,2})?$/;
 
+const AMOUNT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+
 export interface ClosingCashRow {
   readonly location: DispatchDestination;
   readonly line: ClosingCashLineRDto;
@@ -24,6 +26,20 @@ export interface ClosingCashRow {
 export function toAmount(text: string): number | null {
   const compact = text.replace(/\s/g, '');
   return AMOUNT_PATTERN.test(compact) ? Number(compact.replace(',', '.')) : null;
+}
+
+/** Montant en ariary, avec ses décimales s'il en a ; « — » quand le serveur ne connaît pas la valeur. */
+export function formatAmount(value: number | null): string {
+  return value === null ? '—' : `${AMOUNT.format(value)} Ar`;
+}
+
+/** Écart de caisse : le même montant, précédé de son signe. */
+export function formatSignedAmount(value: number | null): string {
+  if (value === null) {
+    return '—';
+  }
+  const sign = value > 0 ? '+' : value < 0 ? '−' : '';
+  return `${sign}${formatAmount(Math.abs(value))}`;
 }
 
 /** Saisie des espèces comptées par emplacement (JR-06) : le champ part du comptage enregistré, jamais de l'attendu. */

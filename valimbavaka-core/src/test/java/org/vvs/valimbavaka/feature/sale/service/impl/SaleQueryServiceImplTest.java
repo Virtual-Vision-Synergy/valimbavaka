@@ -14,7 +14,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -24,7 +23,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.AuditorAware;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -34,7 +32,6 @@ import org.springframework.data.domain.Sort;
 import org.vvs.valimbavaka.feature.sale.domain.SaleFilter;
 import org.vvs.valimbavaka.feature.sale.repository.SaleQueryRepository;
 import org.vvs.valimbavaka.feature.sale.service.SaleService;
-import org.vvs.valimbavaka.feature.user.service.UserService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.SortDirection;
 
@@ -45,8 +42,6 @@ class SaleQueryServiceImplTest {
     private static final Clock JUST_AFTER_MIDNIGHT = Clock.fixed(Instant.parse("2026-11-07T21:30:00Z"), ZoneOffset.UTC);
 
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 8);
-    private static final UUID ADMIN = UUID.randomUUID();
-    private static final UUID SELLER = UUID.randomUUID();
     private static final UUID COLLEAGUE = UUID.randomUUID();
     private static final UUID FACEBOOK = UUID.randomUUID();
     private static final PageQuery FIRST_PAGE = new PageQuery(1, 20, null, null, null);
@@ -60,12 +55,6 @@ class SaleQueryServiceImplTest {
     @Mock
     private SaleService saleService;
 
-    @Mock
-    private UserService userService;
-
-    @Mock
-    private AuditorAware<UUID> auditorAware;
-
     @Captor
     private ArgumentCaptor<Pageable> pageable;
 
@@ -73,14 +62,12 @@ class SaleQueryServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        sut = new SaleQueryServiceImpl(
-                saleQueryRepository, summaryAssembler, saleService, userService, auditorAware, JUST_AFTER_MIDNIGHT);
+        sut = new SaleQueryServiceImpl(saleQueryRepository, summaryAssembler, saleService, JUST_AFTER_MIDNIGHT);
     }
 
     @Test
     void getSales_withoutDate_readsTodayInMadagascarTimeAndSkipsTheLinesOfAnEmptyPage() {
         // Arrange
-        connectedAs(ADMIN, false);
         whenSearchedReturn(Page.empty());
 
         // Act
@@ -92,9 +79,8 @@ class SaleQueryServiceImplTest {
     }
 
     @Test
-    void getSales_administrator_keepsTheRequestedDayChannelAndSeller() {
+    void getSales_everyFilter_keepsTheRequestedDayChannelAndSeller() {
         // Arrange
-        connectedAs(ADMIN, false);
         whenSearchedReturn(Page.empty());
         var day = LocalDate.of(2026, 11, 2);
 
@@ -106,22 +92,8 @@ class SaleQueryServiceImplTest {
     }
 
     @Test
-    void getSales_activeSeller_readsOnlyTheSalesCreditedToHer() {
-        // Arrange
-        connectedAs(SELLER, true);
-        whenSearchedReturn(Page.empty());
-
-        // Act
-        sut.getSales(FIRST_PAGE, new SaleFilter(null, FACEBOOK, COLLEAGUE));
-
-        // Assert
-        verify(saleQueryRepository).searchIds(eq(TODAY), eq(FACEBOOK), eq(SELLER), any(Pageable.class));
-    }
-
-    @Test
     void getSales_sortOutsideTheWhitelist_fallsBackToTheMostRecentFirst() {
         // Arrange
-        connectedAs(ADMIN, false);
         whenSearchedReturn(Page.empty());
 
         // Act
@@ -137,7 +109,6 @@ class SaleQueryServiceImplTest {
     @Test
     void getSales_sortOnTheTotal_isKept() {
         // Arrange
-        connectedAs(ADMIN, false);
         whenSearchedReturn(Page.empty());
 
         // Act
@@ -151,7 +122,6 @@ class SaleQueryServiceImplTest {
     @Test
     void getSales_secondPage_returnsTheCountsAndTheRowsInThePageOrder() {
         // Arrange
-        connectedAs(ADMIN, false);
         var ids = List.of(UUID.randomUUID(), UUID.randomUUID());
         whenSearchedReturn(new PageImpl<>(ids, PageRequest.of(1, 2), 5));
         when(saleQueryRepository.findWithLinesByIdIn(ids)).thenReturn(List.of());
@@ -166,11 +136,6 @@ class SaleQueryServiceImplTest {
         assertThat(result.totalCount()).isEqualTo(5);
         assertThat(result.totalPages()).isEqualTo(3);
         verify(summaryAssembler).toRDtos(ids, List.of());
-    }
-
-    private void connectedAs(UUID userId, boolean activeSeller) {
-        when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(userId));
-        when(userService.isSeller(userId)).thenReturn(activeSeller);
     }
 
     private void whenSearchedReturn(Page<UUID> page) {

@@ -45,6 +45,7 @@
         [cashierName]="ctx.cashierName"
         [sellers]="ctx.sellers"
         [openedAt]="ctx.openedAt"
+        [lastSale]="lastSale()"
         (checkout)="checkout()"
         (hold)="hold()"
         (promoCode)="openPromoEntry()"

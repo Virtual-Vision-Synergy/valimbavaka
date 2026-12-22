@@ -99,3 +99,18 @@ Non vérifié : R5 : lecteur d’écran non essayé.
 |---|---|---|---|---|
 | Entrée dans la recherche vide | aucun texte, touche Entrée | aucun article ajouté | `pos-page.spec.ts` « Entrée dans la recherche vide n’ajoute aucun article, même sans code-barres » | ☐ à lancer en CI |
 | Remise par article | −5 000 Ar par article | le ticket n'écrit pas « Offert » | `pos-cart.spec.ts` « ne présente pas comme offert un montant retiré par article (ITEM_AMOUNT) » | ☐ à lancer en CI |
+
+## Reçu juste après l'encaissement (v1.1.0, 22/12/2026)
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Vente enregistrée | `VTE-0042`, 8 500 Ar | « Ouvrir la vente » et « Imprimer » dans le ticket, retirés dès le premier article suivant | `pos-page.spec.ts` « propose le reçu de la vente encaissée, puis laisse la place au ticket suivant » | ☐ à lancer en CI |
+| Ouvrir la vente | clic | `/sales?sale=VTE-0042`, détail et facture affichés | `pos-last-sale.spec.ts` « propose « Ouvrir la vente » vers la vente enregistrée et « Imprimer » » | ☐ à lancer en CI |
+| Imprimer | clic | impression du navigateur, avec la facture émise seule | `pos-last-sale.spec.ts` « imprime en un geste la facture émise de la vente » | ☐ à lancer en CI |
+| Reçu non chargé | coupure du réseau | message, rien d'imprimé, nouvel essai possible | `pos-last-sale.spec.ts` « n'imprime rien quand le reçu n'a pas pu être chargé, puis réussit au second essai » | ☐ à lancer en CI |
+| Vente hors connexion | saisie en file | aucun des deux boutons : pas encore de facture | `pos-page.spec.ts` « ne propose aucun reçu pour une vente mise en file hors connexion : elle n'a pas de facture » | ☐ à lancer en CI |
+| Vente saisie pour une collègue | Lova encaisse, Miora est créditée | les deux boutons | `pos-last-sale.spec.ts` « laisse aussi ouvrir la vente saisie pour une collègue » | ☐ à lancer en CI |
+| Même cas, côté serveur | `GET /invoices/sales/{saleId}` par Lova | 200 | `InvoiceIT.getInvoiceBySale_sellerAskingForAColleagueInvoice_readsItToPrintTheReceipt` | ☐ à lancer en CI |
+| Administrateur | vente d'une vendeuse | les deux boutons | `pos-last-sale.spec.ts` « laisse l'administrateur ouvrir la vente d'une vendeuse » | ☐ à lancer en CI |
+| Papier | A4, rouleaux de 80 et 58 mm, 40 articles au catalogue | une seule page, sans page blanche | Chromium piloté, API simulée | ✅ recette |
+| Vraie imprimante | poste de la boutique | reçu lisible et bien coupé | — | 🧪 |

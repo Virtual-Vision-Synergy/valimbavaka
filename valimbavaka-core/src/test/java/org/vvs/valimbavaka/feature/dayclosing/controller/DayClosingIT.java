@@ -80,10 +80,7 @@ class DayClosingIT extends StockApiTestSupport {
     }
 
     @Test
-    void getClosing_sellerAndDeliveryDriver_return403() throws Exception {
-        mockMvc.perform(get(CLOSING).header(HttpHeaders.AUTHORIZATION, bearer(tokenOf(RoleName.SELLER))))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    void getClosing_deliveryDriver_returns403() throws Exception {
         mockMvc.perform(get(CLOSING).header(HttpHeaders.AUTHORIZATION, bearer(tokenOf(RoleName.DELIVERY_DRIVER))))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
@@ -236,10 +233,10 @@ class DayClosingIT extends StockApiTestSupport {
     }
 
     @Test
-    void getClosing_dateParameter_isIgnoredAndTodayIsReconciled() throws Exception {
+    void getClosing_dateParameterOfToday_reconcilesToday() throws Exception {
         // Act + Assert
         mockMvc.perform(get(CLOSING)
-                        .param("date", "2020-01-01")
+                        .param("date", LocalDate.now(BUSINESS_ZONE).toString())
                         .header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.businessDate")

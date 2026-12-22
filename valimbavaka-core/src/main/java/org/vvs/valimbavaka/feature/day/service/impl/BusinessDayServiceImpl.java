@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.feature.day.domain.BusinessDay;
+import org.vvs.valimbavaka.feature.day.domain.DayStatus;
 import org.vvs.valimbavaka.feature.day.domain.DayTransfer;
 import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
 import org.vvs.valimbavaka.feature.day.dto.DayOpeningRDto;
@@ -93,8 +94,21 @@ public class BusinessDayServiceImpl implements BusinessDayService {
 
     @Override
     public @Nullable BusinessDayRDto findToday() {
-        var day = dayRepository.findByBusinessDate(policy.today());
+        return findDay(null);
+    }
+
+    @Override
+    public @Nullable BusinessDayRDto findDay(@Nullable LocalDate date) {
+        var day = dayRepository.findByBusinessDate(orToday(date));
         return day.map(dayMapper::toRDto).orElse(null);
+    }
+
+    @Override
+    public @Nullable LocalDate findForgottenDate() {
+        return dayRepository
+                .findFirstByStatusAndBusinessDateLessThanOrderByBusinessDateAsc(DayStatus.OPEN, policy.today())
+                .map(BusinessDay::getBusinessDate)
+                .orElse(null);
     }
 
     /** Nothing changes a day once it is closed: its last modification is the closing. */
@@ -107,30 +121,35 @@ public class BusinessDayServiceImpl implements BusinessDayService {
     }
 
     @Override
+    @Transactional
     public BusinessDayRDto requireOpenDay() {
         var date = policy.today();
         return dayMapper.toRDto(
-                requireOpen(date, dayRepository.findByBusinessDate(date).orElse(null)));
+                requireOpen(date, dayRepository.findByBusinessDateForShare(date).orElse(null)));
     }
 
     @Override
     @Transactional
-    public BusinessDayRDto lockOpenDay() {
-        var date = policy.today();
-        return dayMapper.toRDto(requireOpen(
-                date, dayRepository.findByBusinessDateForUpdate(date).orElse(null)));
+    public BusinessDayRDto lockOpenDay(@Nullable LocalDate date) {
+        return dayMapper.toRDto(requireOpenForUpdate(orToday(date)));
     }
 
     @Override
     @Transactional
-    public BusinessDayRDto closeDay() {
-        var date = policy.today();
-        var day = requireOpen(
-                date, dayRepository.findByBusinessDateForUpdate(date).orElse(null));
+    public BusinessDayRDto closeDay(@Nullable LocalDate date) {
+        var day = requireOpenForUpdate(orToday(date));
         day.close();
         var saved = dayRepository.saveAndFlush(day);
-        log.info("Journée du {} clôturée", date);
+        log.info("Journée du {} clôturée", day.getBusinessDate());
         return dayMapper.toRDto(saved);
+    }
+
+    private LocalDate orToday(@Nullable LocalDate date) {
+        return date == null ? policy.today() : date;
+    }
+
+    private BusinessDay requireOpenForUpdate(LocalDate date) {
+        return requireOpen(date, dayRepository.findByBusinessDateForUpdate(date).orElse(null));
     }
 
     /** The day found for the date ({@code null} if none), if it is open; 409 when it is missing or already closed. */

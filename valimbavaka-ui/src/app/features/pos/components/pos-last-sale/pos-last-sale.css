@@ -1,0 +1,31 @@
+.last-sale {
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--primary-xlight);
+}
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.actions .btn {
+  flex: 1 1 150px;
+}
+/* Le reçu n'existe que pour l'imprimante. */
+.receipt {
+  display: none;
+}
+@media print {
+  .receipt {
+    display: block;
+  }
+}

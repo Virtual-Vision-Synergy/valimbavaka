@@ -93,20 +93,18 @@ class DayClosingCashIT extends StockApiTestSupport {
     }
 
     @Test
-    void cashAndChecklist_sellerAndDeliveryDriver_return403() throws Exception {
-        for (var role : List.of(RoleName.SELLER, RoleName.DELIVERY_DRIVER)) {
-            var other = bearer(tokenOf(role));
-            for (var url : List.of(CASH, CHECKLIST)) {
-                mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, other))
-                        .andExpect(status().isForbidden())
-                        .andExpect(jsonPath("$.code").value("FORBIDDEN"));
-            }
-            mockMvc.perform(put(CASH)
-                            .header(HttpHeaders.AUTHORIZATION, other)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(body(count("STORE", "1"))))
-                    .andExpect(status().isForbidden());
+    void cashAndChecklist_deliveryDriver_return403() throws Exception {
+        var other = bearer(tokenOf(RoleName.DELIVERY_DRIVER));
+        for (var url : List.of(CASH, CHECKLIST)) {
+            mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, other))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("FORBIDDEN"));
         }
+        mockMvc.perform(put(CASH)
+                        .header(HttpHeaders.AUTHORIZATION, other)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(count("STORE", "1"))))
+                .andExpect(status().isForbidden());
     }
 
     @Test

@@ -1,7 +1,10 @@
 package org.vvs.valimbavaka.feature.dayclosing.service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+
+import org.jspecify.annotations.Nullable;
 
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingGapRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.DayClosingRDto;
@@ -14,10 +17,10 @@ import org.vvs.valimbavaka.feature.dayclosing.dto.DayClosingRDto;
 public interface DayClosingService {
 
     /**
-     * Reconciliation of today in Madagascar time (Indian/Antananarivo). 409 if today's day is not opened; a closed
-     * day can still be read.
+     * Reconciliation of the day of the date, today in Madagascar time (Indian/Antananarivo) when {@code null}. 409 if
+     * that day was not opened; a closed day can still be read.
      */
-    DayClosingRDto getClosing();
+    DayClosingRDto getClosing(@Nullable LocalDate date);
 
     /**
      * Gaps other than zero of the saved counts of a day. Unlike {@link #getClosing()}, a stock movement recorded after

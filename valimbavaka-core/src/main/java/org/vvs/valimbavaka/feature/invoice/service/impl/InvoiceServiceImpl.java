@@ -3,10 +3,8 @@ package org.vvs.valimbavaka.feature.invoice.service.impl;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.AuditorAware;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,7 +18,6 @@ import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
 import org.vvs.valimbavaka.feature.sale.service.SaleService;
-import org.vvs.valimbavaka.feature.user.service.UserService;
 
 @Service
 @Transactional(readOnly = true)
@@ -35,24 +32,18 @@ public class InvoiceServiceImpl implements InvoiceService {
     private final InvoiceDrafts drafts;
     private final SaleService saleService;
     private final JournalService journalService;
-    private final UserService userService;
-    private final AuditorAware<UUID> auditorAware;
 
     InvoiceServiceImpl(
             InvoiceRepository invoiceRepository,
             InvoiceMapper invoiceMapper,
             InvoiceDrafts drafts,
             SaleService saleService,
-            JournalService journalService,
-            UserService userService,
-            AuditorAware<UUID> auditorAware) {
+            JournalService journalService) {
         this.invoiceRepository = invoiceRepository;
         this.invoiceMapper = invoiceMapper;
         this.drafts = drafts;
         this.saleService = saleService;
         this.journalService = journalService;
-        this.userService = userService;
-        this.auditorAware = auditorAware;
     }
 
     @Override
@@ -70,7 +61,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     public InvoiceRDto regenerateForSale(UUID saleId) {
         var existing = invoiceRepository.findBySaleId(saleId);
         if (existing.isPresent()) {
-            var invoice = readable(existing.get());
+            var invoice = existing.get();
             journalService.record(
                     JournalAction.UPDATE,
                     RESOURCE_TYPE,
@@ -79,9 +70,7 @@ public class InvoiceServiceImpl implements InvoiceService {
             log.info("Facture {} régénérée", invoice.getNumber());
             return invoiceMapper.toRDto(invoice);
         }
-        var sale = saleService.getSaleById(saleId);
-        ensureSaleReadable(sale);
-        return issue(sale);
+        return issue(saleService.getSaleById(saleId));
     }
 
     private InvoiceRDto issue(SaleRDto sale) {
@@ -99,7 +88,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         var invoice = invoiceRepository
                 .findById(invoiceId)
                 .orElseThrow(() -> new NotFoundException("Facture introuvable : " + invoiceId));
-        return invoiceMapper.toRDto(readable(invoice));
+        return invoiceMapper.toRDto(invoice);
     }
 
     @Override
@@ -107,32 +96,12 @@ public class InvoiceServiceImpl implements InvoiceService {
         var invoice = invoiceRepository
                 .findBySaleId(saleId)
                 .orElseThrow(() -> new NotFoundException("Facture introuvable pour la vente : " + saleId));
-        return invoiceMapper.toRDto(readable(invoice));
+        return invoiceMapper.toRDto(invoice);
     }
 
     @Override
     public Optional<InvoiceRDto> findInvoiceBySaleId(UUID saleId) {
-        return invoiceRepository.findBySaleId(saleId).map(invoice -> invoiceMapper.toRDto(readable(invoice)));
-    }
-
-    /** An active seller only reads the invoices of the sales credited to her (as for the sales list, VTE-07). */
-    private Invoice readable(Invoice invoice) {
-        if (!isReadableBySeller(invoice.getSellerId())) {
-            throw new NotFoundException("Facture introuvable : " + invoice.getId());
-        }
-        return invoice;
-    }
-
-    /** Same rule for a sale that has no invoice yet (catch-up of a sale recorded before FAC-01). */
-    private void ensureSaleReadable(SaleRDto sale) {
-        if (!isReadableBySeller(sale.sellerId())) {
-            throw new NotFoundException("Vente introuvable : " + sale.id());
-        }
-    }
-
-    private boolean isReadableBySeller(@Nullable UUID sellerId) {
-        var own = auditorAware.getCurrentAuditor().filter(userService::isSeller);
-        return own.isEmpty() || own.get().equals(sellerId);
+        return invoiceRepository.findBySaleId(saleId).map(invoiceMapper::toRDto);
     }
 
     /** E.g. {@code Facture FAC-2026-0042 · vente VTE-0042 · 64000.00 Ar · Espèces}. */

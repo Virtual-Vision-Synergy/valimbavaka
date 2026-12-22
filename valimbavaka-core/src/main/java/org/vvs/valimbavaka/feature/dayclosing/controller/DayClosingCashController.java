@@ -1,12 +1,17 @@
 package org.vvs.valimbavaka.feature.dayclosing.controller;
 
+import java.time.LocalDate;
+
 import jakarta.validation.Valid;
 
+import org.jspecify.annotations.Nullable;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,38 +49,43 @@ public class DayClosingCashController {
 
     @GetMapping("/closing/cash")
     @Operation(
-            summary = "Evening cash of today",
+            summary = "Evening cash of a day, today by default",
             description = "Per location: cash expected from the sales, other payment methods, counted cash and gap."
                     + " The salon services are given apart, their payment method is not recorded.")
-    @ApiResponse(responseCode = "200", description = "Cash of today")
-    @ApiResponse(responseCode = "409", description = "Today's day is not opened (CONFLICT)")
+    @ApiResponse(responseCode = "200", description = "Cash of the day")
+    @ApiResponse(responseCode = "409", description = "The day is not opened (CONFLICT)")
     @HasPermission("days.close")
-    public ClosingCashRDto getCash() {
-        return dayClosingCashService.getCash();
+    public ClosingCashRDto getCash(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate date) {
+        return dayClosingCashService.getCash(date);
     }
 
     @PutMapping("/closing/cash")
     @Operation(
-            summary = "Saves the counted cash of today",
+            summary = "Saves the counted cash of a day, today by default",
             description = "One amount per location, all or nothing; a new count replaces the previous one and the"
                     + " locations left out keep theirs.")
-    @ApiResponse(responseCode = "200", description = "Cash of today with the saved counts")
+    @ApiResponse(responseCode = "200", description = "Cash of the day with the saved counts")
     @ApiResponse(responseCode = "404", description = "Location not part of the closing (NOT_FOUND)")
-    @ApiResponse(responseCode = "409", description = "Today's day is not open (CONFLICT)")
+    @ApiResponse(responseCode = "409", description = "The day is not open (CONFLICT)")
     @ApiResponse(responseCode = "422", description = "Invalid amount or location sent twice (VALIDATION_FAILED)")
     @HasPermission("days.close")
-    public ClosingCashRDto saveCash(@Valid @RequestBody ClosingCashWDto request) {
-        return dayClosingCashService.saveCash(request);
+    public ClosingCashRDto saveCash(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate date,
+            @Valid @RequestBody ClosingCashWDto request) {
+        return dayClosingCashService.saveCash(date, request);
     }
 
     @GetMapping("/closing/checklist")
     @Operation(
             summary = "Points to check before the lock",
-            description = "Deliveries of today settled out of the scheduled ones, and late shooting exits. Warnings"
-                    + " only: they never block the lock.")
+            description =
+                    "Deliveries of the day settled out of the scheduled ones, late shooting exits and the oldest day"
+                            + " nobody closed. Warnings only: they never block the lock.")
     @ApiResponse(responseCode = "200", description = "Points to check")
     @HasPermission("days.close")
-    public ClosingChecklistRDto getChecklist() {
-        return dayClosingChecklistService.getChecklist();
+    public ClosingChecklistRDto getChecklist(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate date) {
+        return dayClosingChecklistService.getChecklist(date);
     }
 }

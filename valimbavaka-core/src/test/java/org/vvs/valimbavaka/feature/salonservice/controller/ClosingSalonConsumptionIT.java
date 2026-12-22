@@ -118,14 +118,13 @@ class ClosingSalonConsumptionIT extends ServiceRecordApiTestSupport {
     }
 
     @Test
-    void getSalonConsumption_forbiddenQueryParameters_areIgnored() throws Exception {
-        // Act + Assert: the day is always today's, a date parameter changes nothing
+    void getSalonConsumption_dateNeverOpened_returns409() throws Exception {
+        // Act + Assert
         mockMvc.perform(get(CLOSING_SALON)
                         .param("date", "2020-01-01")
                         .header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.businessDate").isNotEmpty())
-                .andExpect(jsonPath("$.lines").isArray());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONFLICT"));
     }
 
     private int servicesCount() throws Exception {

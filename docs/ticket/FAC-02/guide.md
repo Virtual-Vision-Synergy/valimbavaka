@@ -15,7 +15,7 @@ Un seul endpoint d'écriture est ajouté à `feature/invoice` : `POST /api/v1/in
 | POST | `/api/v1/invoices/sales/{saleId}/regenerate` | `invoices.regenerate` (admin, vendeuse) | aucune (corps ignoré) | 200 `InvoiceRDto` | 400 (UUID mal formé), 401, 403, 404 |
 
 - `InvoiceController.regenerateForSale` (`InvoiceController.java:62`) : 2 lignes, aucune logique.
-- Vendeuse : seulement ses ventes (facture ou vente d'une collègue, ou sans vendeuse : **404**) ; l'administrateur régénère tout.
+- Vendeuse : toutes les ventes, comme l'administrateur (v1.1.0).
 - Pas de 422 (aucun corps), pas de 409 en usage normal (voir Points d'attention).
 - Même `InvoiceRDto` que FAC-01 ; la réponse est identique à `GET /api/v1/invoices/sales/{saleId}` tant que la facture existe déjà.
 
@@ -23,7 +23,7 @@ Un seul endpoint d'écriture est ajouté à `feature/invoice` : `POST /api/v1/in
 
 | Port | Méthode | Rôle |
 |---|---|---|
-| `feature.invoice.service.InvoiceService` | `InvoiceRDto regenerateForSale(UUID saleId)` (`InvoiceServiceImpl.java:69`) | Facture existante : la rend inchangée (règle de lecture vendeuse), journal `UPDATE` « Facture FAC-2026-0042 régénérée · vente VTE-0042 ». Sans facture : contrôle la vente (`ensureSaleReadable`, 404 si inconnue ou d'une collègue) puis l'émet comme `issueForSale` (numéro suivant, journal `CREATE`). |
+| `feature.invoice.service.InvoiceService` | `InvoiceRDto regenerateForSale(UUID saleId)` (`InvoiceServiceImpl.java:69`) | Facture existante : la rend inchangée (quelle que soit la vendeuse), journal `UPDATE` « Facture FAC-2026-0042 régénérée · vente VTE-0042 ». Sans facture : contrôle la vente (`ensureSaleReadable`, 404 si inconnue ou d'une collègue) puis l'émet comme `issueForSale` (numéro suivant, journal `CREATE`). |
 | idem | `issueForSale(UUID)` | Inchangée pour l'appelant ; le corps d'émission est désormais la méthode privée `issue(SaleRDto)` (`InvoiceServiceImpl.java:86`), partagée avec la régénération. |
 
 ### Frontend (`features/sales`)

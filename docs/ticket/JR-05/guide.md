@@ -12,7 +12,7 @@ Statut : ✅ écrit le 11/11/2026 — tests verts en CI le 11/11/2026 (voir « R
 
 | Méthode | URL | Permission (`@HasPermission`) | Entrée (`XxxWDto`) | Sortie (`XxxRDto`) | Erreurs |
 |---|---|---|---|---|---|
-| PUT | `/api/v1/days/closing/counts` | `days.close` (administrateur) | `DayClosingCountsWDto` : `counts` (1 à 1000 `ClosingCountWDto` : `locationId`, `articleId`, `counted` ≥ 0 à 3 décimales, `reason` facultatif) | 200 `DayClosingRDto` (la réconciliation relue avec les comptages) | 400 (motif inconnu), 401, 403, 404 (ligne hors clôture), 409 (journée non ouverte ou déjà clôturée, enregistrement simultané), 422 (écart sans motif, ligne en double, valeur invalide) |
+| PUT | `/api/v1/days/closing/counts` | `days.close` (administrateur, vendeuse) | `DayClosingCountsWDto` : `counts` (1 à 1000 `ClosingCountWDto` : `locationId`, `articleId`, `counted` ≥ 0 à 3 décimales, `reason` facultatif) | 200 `DayClosingRDto` (la réconciliation relue avec les comptages) | 400 (motif inconnu), 401, 403, 404 (ligne hors clôture), 409 (journée non ouverte ou déjà clôturée, enregistrement simultané), 422 (écart sans motif, ligne en double, valeur invalide) |
 | GET | `/api/v1/days/closing` | `days.close` | aucune | 200 `DayClosingRDto` | inchangé (JR-04) ; la réponse gagne `businessDayId` et, par ligne, `counted` et `reason` |
 
 - `ClosingLineRDto` : deux champs ajoutés à la fin, `counted` (comptage enregistré, `null` tant que la ligne n'est pas comptée) et `reason` (`null` sans écart ou sans comptage). `gap` garde son sens JR-04 (stock du système − théorique), il **ne** mesure **pas** le comptage : l'écart du comptage est `counted − theoretical`.
@@ -50,7 +50,7 @@ Règle d'enregistrement (`DayClosingCountServiceImpl`) : la réconciliation du j
 - **Théorique figé** : `theoretical_quantity` est celui du dernier enregistrement. Une vente ou un mouvement posté ensuite change le théorique affiché par `GET /closing` sans toucher la ligne. **JR-06** doit donc, au verrouillage, relire la réconciliation, vérifier que chaque ligne est comptée, que `counted − theoretical` est toujours justifié par un motif, puis figer les lignes (par exemple en appelant `DayClosingService.getClosing()` puis en comparant à `DayClosingCountRepository.findByBusinessDayId`) ; ne pas se fier à `theoretical_quantity` seul.
 - **Journée clôturée** : `saveCounts` refuse déjà une journée dont le statut n'est pas `OPEN` (409). JR-06 n'a qu'à passer le statut à `CLOSED` pour interdire tout nouveau comptage.
 - **Lignes non comptées** : un enregistrement ne touche que les lignes envoyées ; rien n'oblige encore à compter toutes les lignes (exigence de JR-06).
-- **Droit** : `days.close` (administrateur seul).
+- **Droit** : `days.close` (administrateur et, depuis la v1.1.0, vendeuse ; migration `2026_12_22-40-changelog.sql`).
 
 ## Fichiers concernés
 

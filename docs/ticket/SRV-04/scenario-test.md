@@ -36,7 +36,7 @@ et un indicateur `matches`.
 | Appel sans jeton | 401 `UNAUTHENTICATED` | `ClosingSalonConsumptionIT.getSalonConsumption_withoutToken_returns401` | ✅ auto |
 | Appel avec un mauvais rôle (livreur, sans `days.close`) | 403 `FORBIDDEN` | `ClosingSalonConsumptionIT.getSalonConsumption_withDeliveryDriverRole_returns403` | ✅ auto |
 | Journée du jour non ouverte | 409 `CONFLICT` (même règle que la clôture), aucune lecture des prestations | `DayClosingSalonServiceImplTest.getSalonConsumption_dayNotOpened_propagatesTheConflictWithoutReadingTheServices` | ✅ auto |
-| Paramètre `date` envoyé | ignoré : le jour est toujours celui d'aujourd'hui | `ClosingSalonConsumptionIT.getSalonConsumption_forbiddenQueryParameters_areIgnored` | ✅ auto |
+| Paramètre `date` envoyé | pris en compte depuis la v1.1.0 ; 409 si la journée n'a pas été ouverte | `ClosingSalonConsumptionIT.getSalonConsumption_dateNeverOpened_returns409` | ☐ à lancer en CI |
 
 Lecture seule : pas de corps, donc ni mass assignment, ni 404, ni 422 ; pas d'écriture au journal.
 

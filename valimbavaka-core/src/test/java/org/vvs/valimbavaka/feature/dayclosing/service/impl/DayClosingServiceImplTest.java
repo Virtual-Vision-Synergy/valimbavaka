@@ -93,10 +93,10 @@ class DayClosingServiceImplTest {
     @Test
     void getClosing_dayNotOpened_throwsConflictWithoutReadingTheStock() {
         // Arrange
-        when(businessDayService.findToday()).thenReturn(null);
+        when(businessDayService.findDay(null)).thenReturn(null);
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.getClosing())
+        assertThatThrownBy(() -> sut.getClosing(null))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage("La journée du 11/11/2026 n'est pas ouverte.");
         verifyNoInteractions(stockDayLedgerService, articleService);
@@ -110,7 +110,7 @@ class DayClosingServiceImplTest {
         stubLedger(List.of(), List.of(), List.of());
 
         // Act
-        var closing = sut.getClosing();
+        var closing = sut.getClosing(null);
 
         // Assert
         assertThat(closing.businessDate()).isEqualTo(TODAY);
@@ -130,7 +130,7 @@ class DayClosingServiceImplTest {
         stubLedger(List.of(), List.of(), List.of());
 
         // Act
-        var closing = sut.getClosing();
+        var closing = sut.getClosing(null);
 
         // Assert
         assertThat(closing.status()).isEqualTo(DayStatus.CLOSED);
@@ -145,7 +145,7 @@ class DayClosingServiceImplTest {
         stubLedger(List.of(), List.of(), List.of());
 
         // Act
-        sut.getClosing();
+        sut.getClosing(null);
 
         // Assert
         verify(stockDayLedgerService).getBalancesBefore(START_OF_TODAY, List.of(STORE.id()));
@@ -170,7 +170,7 @@ class DayClosingServiceImplTest {
         when(articleService.getArticlesByIds(any())).thenReturn(List.of(soap));
 
         // Act
-        var line = sut.getClosing().locations().getFirst().lines().getFirst();
+        var line = sut.getClosing(null).locations().getFirst().lines().getFirst();
 
         // Assert
         assertThat(line.reference()).isEqualTo("ART-0031");
@@ -201,7 +201,7 @@ class DayClosingServiceImplTest {
         when(articleService.getArticlesByIds(any())).thenReturn(List.of(soap));
 
         // Act
-        var closing = sut.getClosing();
+        var closing = sut.getClosing(null);
 
         // Assert
         assertThat(closing.locations().get(0).lines()).isEmpty();
@@ -229,7 +229,7 @@ class DayClosingServiceImplTest {
         when(articleService.getArticlesByIds(any())).thenReturn(List.of(shampoo, balm, oil));
 
         // Act
-        var lines = sut.getClosing().locations().getFirst().lines();
+        var lines = sut.getClosing(null).locations().getFirst().lines();
 
         // Assert
         assertThat(lines).extracting(ClosingLineRDto::name).containsExactly("Baume", "Huile", "shampoing");
@@ -250,7 +250,7 @@ class DayClosingServiceImplTest {
         when(articleService.getArticlesByIds(any())).thenReturn(List.of(soap));
 
         // Act
-        var lines = sut.getClosing().locations().getFirst().lines();
+        var lines = sut.getClosing(null).locations().getFirst().lines();
 
         // Assert
         assertThat(lines).isEmpty();
@@ -266,7 +266,7 @@ class DayClosingServiceImplTest {
         when(articleService.getArticlesByIds(any())).thenReturn(List.of(soap));
 
         // Act
-        var line = sut.getClosing().locations().getFirst().lines().getFirst();
+        var line = sut.getClosing(null).locations().getFirst().lines().getFirst();
 
         // Assert
         assertThat(line.opening()).isEqualByComparingTo("3");
@@ -293,7 +293,7 @@ class DayClosingServiceImplTest {
         when(countRepository.findByBusinessDayId(day.id())).thenReturn(List.of(count));
 
         // Act
-        var closing = sut.getClosing();
+        var closing = sut.getClosing(null);
 
         // Assert
         var line = closing.locations().getFirst().lines().getFirst();
@@ -336,7 +336,7 @@ class DayClosingServiceImplTest {
         when(articleService.getArticlesByIds(any())).thenReturn(List.of(soap));
 
         // Act
-        var line = sut.getClosing().locations().getFirst().lines().getFirst();
+        var line = sut.getClosing(null).locations().getFirst().lines().getFirst();
 
         // Assert
         assertThat(line.counted()).isNull();
@@ -345,7 +345,7 @@ class DayClosingServiceImplTest {
 
     private BusinessDayRDto stubDay(DayStatus status) {
         var day = new BusinessDayRDto(UUID.randomUUID(), TODAY, status, List.of(), NOW, null);
-        when(businessDayService.findToday()).thenReturn(day);
+        when(businessDayService.findDay(null)).thenReturn(day);
         return day;
     }
 

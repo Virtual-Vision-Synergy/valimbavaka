@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.dayclosing.service.impl;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -45,11 +46,11 @@ public class DayClosingSalonServiceImpl implements DayClosingSalonService {
     }
 
     @Override
-    public ClosingSalonRDto getSalonConsumption() {
-        var closing = dayClosingService.getClosing();
-        var date = closing.businessDate();
-        var from = date.atStartOfDay(DayClosingServiceImpl.BUSINESS_ZONE).toInstant();
-        var to = date.plusDays(1)
+    public ClosingSalonRDto getSalonConsumption(@Nullable LocalDate date) {
+        var closing = dayClosingService.getClosing(date);
+        var day = closing.businessDate();
+        var from = day.atStartOfDay(DayClosingServiceImpl.BUSINESS_ZONE).toInstant();
+        var to = day.plusDays(1)
                 .atStartOfDay(DayClosingServiceImpl.BUSINESS_ZONE)
                 .toInstant();
         var consumed = serviceRecordService.getSalonConsumption(from, to).stream()
@@ -68,7 +69,7 @@ public class DayClosingSalonServiceImpl implements DayClosingSalonService {
         var servicesCount =
                 serviceRecordService.getServiceRecordsBetween(from, to).size();
         return new ClosingSalonRDto(
-                date,
+                day,
                 servicesCount,
                 total(consumed),
                 total(inClosing),

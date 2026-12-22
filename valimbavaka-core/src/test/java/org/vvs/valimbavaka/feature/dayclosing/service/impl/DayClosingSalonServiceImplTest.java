@@ -63,10 +63,10 @@ class DayClosingSalonServiceImplTest {
     @Test
     void getSalonConsumption_dayNotOpened_propagatesTheConflictWithoutReadingTheServices() {
         // Arrange
-        when(dayClosingService.getClosing()).thenThrow(new ConflictException("La journée n'est pas ouverte."));
+        when(dayClosingService.getClosing(null)).thenThrow(new ConflictException("La journée n'est pas ouverte."));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.getSalonConsumption()).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> sut.getSalonConsumption(null)).isInstanceOf(ConflictException.class);
         verifyNoInteractions(serviceRecordService, articleService);
     }
 
@@ -80,7 +80,7 @@ class DayClosingSalonServiceImplTest {
         when(articleService.getArticlesByIds(anyCollection())).thenReturn(List.of(oil, gel));
 
         // Act
-        var salon = sut.getSalonConsumption();
+        var salon = sut.getSalonConsumption(null);
 
         // Assert
         assertThat(salon.matches()).isTrue();
@@ -100,7 +100,7 @@ class DayClosingSalonServiceImplTest {
         when(articleService.getArticlesByIds(anyCollection())).thenReturn(List.of(gel));
 
         // Act
-        var salon = sut.getSalonConsumption();
+        var salon = sut.getSalonConsumption(null);
 
         // Assert
         assertThat(salon.matches()).isFalse();
@@ -118,7 +118,7 @@ class DayClosingSalonServiceImplTest {
         when(articleService.getArticlesByIds(anyCollection())).thenReturn(List.of(oil));
 
         // Act
-        var salon = sut.getSalonConsumption();
+        var salon = sut.getSalonConsumption(null);
 
         // Assert
         assertThat(salon.matches()).isFalse();
@@ -134,7 +134,7 @@ class DayClosingSalonServiceImplTest {
         when(articleService.getArticlesByIds(anyCollection())).thenReturn(List.of());
 
         // Act
-        var salon = sut.getSalonConsumption();
+        var salon = sut.getSalonConsumption(null);
 
         // Assert
         assertThat(salon.matches()).isTrue();
@@ -151,7 +151,7 @@ class DayClosingSalonServiceImplTest {
         when(articleService.getArticlesByIds(anyCollection())).thenReturn(List.of());
 
         // Act
-        sut.getSalonConsumption();
+        sut.getSalonConsumption(null);
 
         // Assert
         verify(serviceRecordService).getSalonConsumption(START_OF_TODAY, START_OF_TOMORROW);
@@ -161,7 +161,7 @@ class DayClosingSalonServiceImplTest {
     private void stubClosing(ClosingLineRDto... salonLines) {
         var salon = new ClosingLocationRDto(UUID.randomUUID(), "TRADE_SHOW", "Salon", List.of(salonLines));
         var closing = new DayClosingRDto(UUID.randomUUID(), TODAY, DayStatus.OPEN, List.of(salon));
-        when(dayClosingService.getClosing()).thenReturn(closing);
+        when(dayClosingService.getClosing(null)).thenReturn(closing);
     }
 
     private void stubServices(List<SalonConsumptionRDto> consumption, int servicesCount) {

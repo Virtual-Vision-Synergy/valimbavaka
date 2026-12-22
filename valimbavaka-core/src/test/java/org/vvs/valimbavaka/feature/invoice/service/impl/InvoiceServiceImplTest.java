@@ -23,7 +23,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.AuditorAware;
 
 import org.vvs.valimbavaka.core.exception.NotFoundException;
 import org.vvs.valimbavaka.feature.invoice.domain.Invoice;
@@ -37,7 +36,6 @@ import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.sale.domain.PaymentMethod;
 import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
 import org.vvs.valimbavaka.feature.sale.service.SaleService;
-import org.vvs.valimbavaka.feature.user.service.UserService;
 import org.vvs.valimbavaka.shared.operation.OperationStatus;
 
 @ExtendWith(MockitoExtension.class)
@@ -64,12 +62,6 @@ class InvoiceServiceImplTest {
     @Mock
     private JournalService journalService;
 
-    @Mock
-    private UserService userService;
-
-    @Mock
-    private AuditorAware<UUID> auditorAware;
-
     @Captor
     private ArgumentCaptor<Invoice> saved;
 
@@ -77,8 +69,7 @@ class InvoiceServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        sut = new InvoiceServiceImpl(
-                invoiceRepository, invoiceMapper, drafts, saleService, journalService, userService, auditorAware);
+        sut = new InvoiceServiceImpl(invoiceRepository, invoiceMapper, drafts, saleService, journalService);
     }
 
     @Test
@@ -128,38 +119,15 @@ class InvoiceServiceImplTest {
     }
 
     @Test
-    void getInvoiceBySaleId_activeSellerAskingForAColleagueInvoice_returns404() {
-        // Arrange
-        var invoice = Invoice.issue("FAC-2026-0008", draft(COLLEAGUE));
-        when(invoiceRepository.findBySaleId(SALE_ID)).thenReturn(Optional.of(invoice));
-        connectedAs(SELLER, true);
-
-        // Act + Assert
-        assertThatThrownBy(() -> sut.getInvoiceBySaleId(SALE_ID)).isInstanceOf(NotFoundException.class);
-    }
-
-    @Test
-    void getInvoiceBySaleId_activeSellerAskingForHerOwnInvoice_returnsIt() {
+    void getInvoiceBySaleId_issuedInvoice_returnsIt() {
         // Arrange
         var invoice = Invoice.issue("FAC-2026-0009", draft(SELLER));
         var expected = view("FAC-2026-0009");
         when(invoiceRepository.findBySaleId(SALE_ID)).thenReturn(Optional.of(invoice));
         when(invoiceMapper.toRDto(invoice)).thenReturn(expected);
-        connectedAs(SELLER, true);
 
         // Act + Assert
         assertThat(sut.getInvoiceBySaleId(SALE_ID)).isSameAs(expected);
-    }
-
-    @Test
-    void getInvoiceBySaleId_activeSellerAskingForAnInvoiceWithoutSeller_returns404() {
-        // Arrange
-        var invoice = Invoice.issue("FAC-2026-0010", draft(null));
-        when(invoiceRepository.findBySaleId(SALE_ID)).thenReturn(Optional.of(invoice));
-        connectedAs(SELLER, true);
-
-        // Act + Assert
-        assertThatThrownBy(() -> sut.getInvoiceBySaleId(SALE_ID)).isInstanceOf(NotFoundException.class);
     }
 
     @Test
@@ -172,38 +140,25 @@ class InvoiceServiceImplTest {
     }
 
     @Test
-    void findInvoiceBySaleId_activeSellerAskingForHerOwnInvoice_returnsIt() {
+    void findInvoiceBySaleId_issuedInvoice_returnsIt() {
         // Arrange
         var invoice = Invoice.issue("FAC-2026-0011", draft(SELLER));
         var expected = view("FAC-2026-0011");
         when(invoiceRepository.findBySaleId(SALE_ID)).thenReturn(Optional.of(invoice));
         when(invoiceMapper.toRDto(invoice)).thenReturn(expected);
-        connectedAs(SELLER, true);
 
         // Act + Assert
         assertThat(sut.findInvoiceBySaleId(SALE_ID)).containsSame(expected);
     }
 
     @Test
-    void findInvoiceBySaleId_activeSellerAskingForAColleagueInvoice_returns404() {
-        // Arrange
-        var invoice = Invoice.issue("FAC-2026-0012", draft(COLLEAGUE));
-        when(invoiceRepository.findBySaleId(SALE_ID)).thenReturn(Optional.of(invoice));
-        connectedAs(SELLER, true);
-
-        // Act + Assert
-        assertThatThrownBy(() -> sut.findInvoiceBySaleId(SALE_ID)).isInstanceOf(NotFoundException.class);
-    }
-
-    @Test
-    void getInvoiceById_administrator_readsAnyInvoice() {
+    void getInvoiceById_issuedInvoice_returnsItWhoeverSold() {
         // Arrange
         var invoice = Invoice.issue("FAC-2026-0011", draft(COLLEAGUE));
         var expected = view("FAC-2026-0011");
         var invoiceId = UUID.randomUUID();
         when(invoiceRepository.findById(invoiceId)).thenReturn(Optional.of(invoice));
         when(invoiceMapper.toRDto(invoice)).thenReturn(expected);
-        connectedAs(ADMIN, false);
 
         // Act + Assert
         assertThat(sut.getInvoiceById(invoiceId)).isSameAs(expected);
@@ -226,7 +181,6 @@ class InvoiceServiceImplTest {
         var expected = view("FAC-2026-0007");
         when(invoiceRepository.findBySaleId(SALE_ID)).thenReturn(Optional.of(existing));
         when(invoiceMapper.toRDto(existing)).thenReturn(expected);
-        connectedAs(SELLER, true);
 
         // Act
         var result = sut.regenerateForSale(SALE_ID);
@@ -245,18 +199,6 @@ class InvoiceServiceImplTest {
     }
 
     @Test
-    void regenerateForSale_existingInvoiceOfAColleague_returns404AndTracesNothing() {
-        // Arrange
-        var existing = Invoice.issue("FAC-2026-0008", draft(COLLEAGUE));
-        when(invoiceRepository.findBySaleId(SALE_ID)).thenReturn(Optional.of(existing));
-        connectedAs(SELLER, true);
-
-        // Act + Assert
-        assertThatThrownBy(() -> sut.regenerateForSale(SALE_ID)).isInstanceOf(NotFoundException.class);
-        verify(journalService, never()).record(any(), any(), any(), any());
-    }
-
-    @Test
     void regenerateForSale_saleWithoutInvoice_issuesItFromTheSaleAndTracesTheCreation() {
         // Arrange
         var sale = sale();
@@ -267,7 +209,6 @@ class InvoiceServiceImplTest {
         when(invoiceRepository.save(any(Invoice.class))).thenAnswer(call -> call.getArgument(0));
         var expected = view("FAC-2026-0043");
         when(invoiceMapper.toRDto(any(Invoice.class))).thenReturn(expected);
-        connectedAs(SELLER, true);
 
         // Act
         var result = sut.regenerateForSale(SALE_ID);
@@ -294,40 +235,6 @@ class InvoiceServiceImplTest {
         assertThatThrownBy(() -> sut.regenerateForSale(SALE_ID)).isInstanceOf(NotFoundException.class);
         verify(invoiceRepository, never()).nextNumber(anyInt());
         verify(journalService, never()).record(any(), any(), any(), any());
-    }
-
-    @Test
-    void regenerateForSale_saleOfAColleagueWithoutInvoice_returns404AndUsesNoNumber() {
-        // Arrange
-        when(invoiceRepository.findBySaleId(SALE_ID)).thenReturn(Optional.empty());
-        when(saleService.getSaleById(SALE_ID)).thenReturn(saleOf(COLLEAGUE));
-        connectedAs(SELLER, true);
-
-        // Act + Assert
-        assertThatThrownBy(() -> sut.regenerateForSale(SALE_ID)).isInstanceOf(NotFoundException.class);
-        verify(invoiceRepository, never()).nextNumber(anyInt());
-    }
-
-    @Test
-    void regenerateForSale_administratorOnASaleOfASeller_issuesItWhenMissing() {
-        // Arrange
-        var sale = sale();
-        when(invoiceRepository.findBySaleId(SALE_ID)).thenReturn(Optional.empty());
-        when(saleService.getSaleById(SALE_ID)).thenReturn(sale);
-        when(drafts.of(sale)).thenReturn(draft(SELLER));
-        when(invoiceRepository.nextNumber(2026)).thenReturn(44L);
-        when(invoiceRepository.save(any(Invoice.class))).thenAnswer(call -> call.getArgument(0));
-        var expected = view("FAC-2026-0044");
-        when(invoiceMapper.toRDto(any(Invoice.class))).thenReturn(expected);
-        connectedAs(ADMIN, false);
-
-        // Act + Assert
-        assertThat(sut.regenerateForSale(SALE_ID)).isSameAs(expected);
-    }
-
-    private void connectedAs(UUID userId, boolean activeSeller) {
-        when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(userId));
-        when(userService.isSeller(userId)).thenReturn(activeSeller);
     }
 
     private static SaleRDto sale() {

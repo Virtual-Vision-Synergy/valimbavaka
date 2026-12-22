@@ -35,7 +35,7 @@ Ce que `/sales` affichait déjà (vérifié avant de coder) : la ligne de la ven
 |---|---|---|---|---|
 | Appel sans jeton | `GET /api/v1/sales/{id}/detail` sans `Authorization` | 401 `UNAUTHENTICATED` | `SaleDetailIT.getDetail_withoutToken_returns401` | ✅ auto |
 | Mauvais rôle | jeton livreur | 403 `FORBIDDEN` | `SaleDetailIT.getDetail_deliveryDriver_returns403` | ✅ auto |
-| Vente d'une collègue | vente créditée à Lova, lue avec le jeton de Miora | 404 `NOT_FOUND` (pas de fuite d'existence) ; l'administrateur la lit | `SaleDetailIT.getDetail_sellerAskingForAColleaguesSale_returns404`, `SaleDetailServiceImplTest.getDetail_sellerOnAColleaguesSale_throwsNotFoundWithoutReadingTheOtherBlocks` | ✅ auto |
+| Vente d'une collègue | vente créditée à Lova, lue avec le jeton de Miora | 200 sans commission (règle changée en v1.1.0, voir le complément) | `SaleDetailIT.getDetail_sellerAskingForAColleaguesSale_returnsItWithoutTheCommission` | ☐ à lancer en CI |
 | Vendeuse et vente créditée à personne | vente sans vendeuse lue par Miora | 404 | `SaleDetailServiceImplTest.getDetail_sellerOnASaleCreditedToNobody_throwsNotFound` | ✅ auto |
 | Vente inconnue | UUID aléatoire | 404 `NOT_FOUND` | `SaleDetailIT.getDetail_unknownSale_returns404`, `SaleDetailServiceImplTest.getDetail_unknownSale_propagatesNotFound` | ✅ auto |
 | Mass assignment, 422, 409 | — | sans objet : lecture seule, ni corps ni paramètre | — | ⏭ sans objet |
@@ -82,3 +82,10 @@ Ce que `/sales` affichait déjà (vérifié avant de coder) : la ligne de la ven
 - Anomalies ouvertes : aucune connue
 - Étapes 🧪 restantes : 4
 - Compléments du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+## Complément du 22/12/2026 (v1.1.0) : détail de la vente d'une collègue
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Vendeuse, vente d'une collègue | Miora ouvre la vente de Lova | 200 sans commission ; l'administrateur la voit | `SaleDetailIT.getDetail_sellerAskingForAColleaguesSale_returnsItWithoutTheCommission` | ☐ à lancer en CI |
+| Commission non calculée pour rien | idem | service des commissions non appelé | `SaleDetailServiceImplTest.getDetail_sellerOnAColleaguesSale_returnsItWithoutTheCommissionOfTheColleague` | ☐ à lancer en CI |

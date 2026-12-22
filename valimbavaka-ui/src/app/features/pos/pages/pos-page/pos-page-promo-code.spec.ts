@@ -6,6 +6,7 @@ import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { SubmitResult } from '../../../../core/offline/outbox-models';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { formatAriary } from '../../../../shared/pipes/ariary-pipe';
+import { InvoiceService } from '../../../sales/data-access/invoice-service';
 import { PosCart } from '../../data-access/pos-cart';
 import {
   PosArticleRDto,
@@ -88,6 +89,10 @@ describe('PosPage - code promo', () => {
         provideRouter([]),
         provideTestTranslations(),
         { provide: PosService, useValue: { context: () => of(CONTEXT), record, checkPromoCode } },
+        {
+          provide: InvoiceService,
+          useValue: { getBySale: () => throwError(() => new Error('reçu')) },
+        },
         { provide: ToastService, useValue: { show, toasts: () => [] } },
       ],
     }).compileComponents();

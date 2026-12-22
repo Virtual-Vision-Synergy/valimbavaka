@@ -85,7 +85,7 @@ class DayClosingCountServiceImplTest {
         stubClosing(DayStatus.OPEN, line(SOAP_ID, "ART-0031", "10"));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.saveCounts(request(count(SOAP_ID, "8", null))))
+        assertThatThrownBy(() -> sut.saveCounts(null, request(count(SOAP_ID, "8", null))))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("Un motif est obligatoire pour chaque écart : ART-0031.");
         verify(countRepository, never()).saveAll(anyList());
@@ -99,7 +99,7 @@ class DayClosingCountServiceImplTest {
         var request = request(count(SOAP_ID, "10", null), count(OIL_ID, "4", null));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.saveCounts(request))
+        assertThatThrownBy(() -> sut.saveCounts(null, request))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("Un motif est obligatoire pour chaque écart : ART-0032.");
         verify(countRepository, never()).saveAll(anyList());
@@ -118,7 +118,7 @@ class DayClosingCountServiceImplTest {
         stubClosing(DayStatus.OPEN, lines.toArray(ClosingLineRDto[]::new));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.saveCounts(new DayClosingCountsWDto(counts)))
+        assertThatThrownBy(() -> sut.saveCounts(null, new DayClosingCountsWDto(counts)))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("ART-0010 et 2 autre(s)");
     }
@@ -130,7 +130,7 @@ class DayClosingCountServiceImplTest {
         stubNoSavedCount();
 
         // Act
-        sut.saveCounts(request(count(SOAP_ID, "8", ClosingGapReason.BREAKAGE)));
+        sut.saveCounts(null, request(count(SOAP_ID, "8", ClosingGapReason.BREAKAGE)));
 
         // Assert
         var saved = savedCounts().getFirst();
@@ -156,7 +156,7 @@ class DayClosingCountServiceImplTest {
         stubNoSavedCount();
 
         // Act
-        sut.saveCounts(request(count(SOAP_ID, "10.000", null), count(OIL_ID, "5", ClosingGapReason.LOSS)));
+        sut.saveCounts(null, request(count(SOAP_ID, "10.000", null), count(OIL_ID, "5", ClosingGapReason.LOSS)));
 
         // Assert
         assertThat(savedCounts()).hasSize(2).allSatisfy(count -> {
@@ -171,7 +171,7 @@ class DayClosingCountServiceImplTest {
         stubClosing(DayStatus.OPEN, line(SOAP_ID, "ART-0031", "3"));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.saveCounts(request(count(SOAP_ID, "0", null))))
+        assertThatThrownBy(() -> sut.saveCounts(null, request(count(SOAP_ID, "0", null))))
                 .isInstanceOf(BusinessException.class);
     }
 
@@ -185,7 +185,7 @@ class DayClosingCountServiceImplTest {
         when(countRepository.saveAll(anyList())).thenAnswer(call -> call.getArgument(0));
 
         // Act
-        sut.saveCounts(request(count(SOAP_ID, "10", null)));
+        sut.saveCounts(null, request(count(SOAP_ID, "10", null)));
 
         // Assert
         assertThat(savedCounts()).containsExactly(previous);
@@ -204,7 +204,7 @@ class DayClosingCountServiceImplTest {
         when(countRepository.saveAll(anyList())).thenAnswer(call -> call.getArgument(0));
 
         // Act
-        sut.saveCounts(request(count(SOAP_ID, "8.0", ClosingGapReason.LOSS)));
+        sut.saveCounts(null, request(count(SOAP_ID, "8.0", ClosingGapReason.LOSS)));
 
         // Assert
         assertThat(savedCounts()).isEmpty();
@@ -218,7 +218,7 @@ class DayClosingCountServiceImplTest {
         stubClosing(DayStatus.OPEN, line(SOAP_ID, "ART-0031", "10"));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.saveCounts(request(count(UUID.randomUUID(), "1", null))))
+        assertThatThrownBy(() -> sut.saveCounts(null, request(count(UUID.randomUUID(), "1", null))))
                 .isInstanceOf(NotFoundException.class);
         verify(countRepository, never()).saveAll(anyList());
     }
@@ -230,7 +230,7 @@ class DayClosingCountServiceImplTest {
         var request = request(count(SOAP_ID, "10", null), count(SOAP_ID, "9", null));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.saveCounts(request))
+        assertThatThrownBy(() -> sut.saveCounts(null, request))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("Un article ne peut être compté qu'une fois par emplacement : ART-0031.");
     }
@@ -241,7 +241,7 @@ class DayClosingCountServiceImplTest {
         stubClosing(DayStatus.CLOSED, line(SOAP_ID, "ART-0031", "10"));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.saveCounts(request(count(SOAP_ID, "10", null))))
+        assertThatThrownBy(() -> sut.saveCounts(null, request(count(SOAP_ID, "10", null))))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage("La journée du 11/11/2026 est déjà clôturée.");
         verify(countRepository, never()).saveAll(anyList());
@@ -251,10 +251,10 @@ class DayClosingCountServiceImplTest {
     void saveCounts_dayNotOpened_propagatesTheConflictOfTheReconciliation() {
         // Arrange
         var notOpened = new ConflictException("La journée du 11/11/2026 n'est pas ouverte.");
-        when(dayClosingService.getClosing()).thenThrow(notOpened);
+        when(dayClosingService.getClosing(null)).thenThrow(notOpened);
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.saveCounts(request(count(SOAP_ID, "10", null))))
+        assertThatThrownBy(() -> sut.saveCounts(null, request(count(SOAP_ID, "10", null))))
                 .isInstanceOf(ConflictException.class);
         verifyNoInteractions(countRepository, journalService);
     }
@@ -266,7 +266,7 @@ class DayClosingCountServiceImplTest {
         stubNoSavedCount();
 
         // Act
-        var result = sut.saveCounts(request(count(SOAP_ID, "10", null)));
+        var result = sut.saveCounts(null, request(count(SOAP_ID, "10", null)));
 
         // Assert
         assertThat(result).isSameAs(closing);
@@ -288,7 +288,7 @@ class DayClosingCountServiceImplTest {
     private DayClosingRDto stubClosing(DayStatus status, ClosingLineRDto... lines) {
         var store = new ClosingLocationRDto(STORE_ID, "STORE", "Boutique", List.of(lines));
         var closing = new DayClosingRDto(DAY_ID, LocalDate.of(2026, 11, 11), status, List.of(store));
-        when(dayClosingService.getClosing()).thenReturn(closing);
+        when(dayClosingService.getClosing(null)).thenReturn(closing);
         return closing;
     }
 

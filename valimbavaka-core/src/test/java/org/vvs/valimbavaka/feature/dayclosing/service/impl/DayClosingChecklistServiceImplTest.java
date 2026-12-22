@@ -15,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingChecklistRDto;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
 import org.vvs.valimbavaka.feature.delivery.service.DeliveryDayService;
@@ -28,6 +29,9 @@ class DayClosingChecklistServiceImplTest {
     private static final Instant NOW = Instant.parse("2026-12-20T21:30:00Z");
 
     @Mock
+    private BusinessDayService businessDayService;
+
+    @Mock
     private DeliveryDayService deliveryDayService;
 
     @Mock
@@ -36,8 +40,7 @@ class DayClosingChecklistServiceImplTest {
     @Test
     void getChecklist_mixedStatuses_countsDeliveredFailedAndCancelledAsDone() {
         // Arrange
-        var sut = new DayClosingChecklistServiceImpl(
-                deliveryDayService, shootingSummaryService, Clock.fixed(NOW, ZoneOffset.UTC));
+        var sut = sut();
         when(deliveryDayService.countByStatus(LocalDate.of(2026, 12, 21)))
                 .thenReturn(Map.of(
                         DeliveryStatus.TO_PREPARE, 1L,
@@ -49,6 +52,25 @@ class DayClosingChecklistServiceImplTest {
                 .thenReturn(new ShootingSummaryRDto(4, 2, BigDecimal.ZERO, BigDecimal.ZERO));
 
         // Act + Assert
-        assertThat(sut.getChecklist()).isEqualTo(new ClosingChecklistRDto(7, 10, 2));
+        assertThat(sut.getChecklist(null)).isEqualTo(new ClosingChecklistRDto(7, 10, 2, null));
+    }
+
+    @Test
+    void getChecklist_forgottenDay_countsTheDeliveriesOfThatDayAndNamesIt() {
+        // Arrange
+        var sut = sut();
+        var forgotten = LocalDate.of(2026, 12, 20);
+        when(deliveryDayService.countByStatus(forgotten)).thenReturn(Map.of(DeliveryStatus.DELIVERED, 3L));
+        when(shootingSummaryService.getSummary())
+                .thenReturn(new ShootingSummaryRDto(0, 0, BigDecimal.ZERO, BigDecimal.ZERO));
+        when(businessDayService.findForgottenDate()).thenReturn(forgotten);
+
+        // Act + Assert
+        assertThat(sut.getChecklist(forgotten)).isEqualTo(new ClosingChecklistRDto(3, 3, 0, forgotten));
+    }
+
+    private DayClosingChecklistServiceImpl sut() {
+        return new DayClosingChecklistServiceImpl(
+                businessDayService, deliveryDayService, shootingSummaryService, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 }

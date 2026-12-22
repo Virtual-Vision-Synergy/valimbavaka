@@ -526,6 +526,12 @@
       "sellerLabel": "Mpivarotra",
       "sellerPlaceholder": "Safidio ny mpivarotra"
     },
+    "lastSale": {
+      "title": "Voatahiry ny varotra {{number}}",
+      "open": "Hijery ny varotra",
+      "print": "Hanonta",
+      "printFailed": "Tsy azo aloha ny rosia : andramo indray."
+    },
     "shortcuts": {
       "label": "Hitsin-dalana amin'ny klavie",
       "search": "hikaroka",
@@ -715,7 +721,18 @@
     },
     "noSeller": "Tsy misy mpivarotra",
     "filters": {
-      "date": "Andro"
+      "date": "Andro",
+      "seller": "Mpivarotra",
+      "allSellers": "Izy rehetra",
+      "me": "Izaho"
+    },
+    "sold": {
+      "title": "Entana lafo",
+      "total": "{{quantity}} lafo ·",
+      "article": "Entana",
+      "quantity": "Isa",
+      "amount": "Vola",
+      "empty": "Tsy nisy lafo tamin'io andro io."
     },
     "saleStatus": {
       "VALIDATED": "Voamarina",
@@ -1285,6 +1302,12 @@
       "reconciliation": "Fampitahana · {{location}}",
       "formula": "Tokony ho izy = Sisa omaly + Nafindra + Naverina − Lafo − Natolotra − Salon − Shooting",
       "notOpened": "Tsy mbola misokatra ny andro androany : sokafy aloha (fizarana maraina) vao akatona.",
+      "forgotten": {
+        "notice": "Tsy mbola nakatona ny andro {{date}}.",
+        "shown": "Eo amin'ny andro {{date}} ianao. Isao izay sisa tavela tamin'io hariva io, tsy misy ny hetsika tamin'ny andro manaraka.",
+        "close": "Akatona io andro io",
+        "back": "Hiverina amin'ny androany"
+      },
       "chooseReason": "Safidio ny antony…",
       "ok": "OK",
       "noGap": "Tsy misy elanelana amin'ity toerana ity.",

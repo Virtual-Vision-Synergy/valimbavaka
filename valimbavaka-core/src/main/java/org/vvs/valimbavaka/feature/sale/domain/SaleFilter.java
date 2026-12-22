@@ -12,10 +12,4 @@ import org.jspecify.annotations.Nullable;
 public record SaleFilter(
         @Nullable LocalDate businessDate,
         @Nullable UUID salesChannelId,
-        @Nullable UUID sellerId) {
-
-    /** Same filters restricted to the given seller (a seller only reads the sales credited to her). */
-    public SaleFilter forSeller(UUID ownSellerId) {
-        return new SaleFilter(businessDate, salesChannelId, ownSellerId);
-    }
-}
+        @Nullable UUID sellerId) {}

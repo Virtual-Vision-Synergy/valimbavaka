@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { AuthStore } from '../../../../core/auth/auth-store';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ListState } from '../../../../shared/components/list-state/list-state';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
@@ -41,6 +42,7 @@ const COMMISSION_TONES: Readonly<Record<CommissionStatus, Tone>> = {
 })
 export class SaleDetailPanel {
   private readonly salesService = inject(SalesService);
+  private readonly currentUser = inject(AuthStore).currentUser;
 
   /** Identifiant de la vente (pas sa référence) : c'est la clé de l'API. */
   readonly saleId = input.required<string>();
@@ -55,6 +57,12 @@ export class SaleDetailPanel {
   protected readonly soldAt = computed(() => {
     const sale = this.loadedDetail();
     return sale ? localDateTime(sale.createdAt) : '';
+  });
+
+  /** Une vendeuse ne voit pas la commission d'une collègue : le serveur ne l'envoie pas. */
+  protected readonly showCommission = computed(() => {
+    const user = this.currentUser();
+    return user?.role !== 'SELLER' || user.id === this.loadedDetail()?.sellerId;
   });
 
   /** Relit la vente après un avoir : son statut et celui de sa commission ont changé. */

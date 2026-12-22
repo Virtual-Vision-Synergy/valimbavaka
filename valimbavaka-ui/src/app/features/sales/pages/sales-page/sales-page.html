@@ -46,7 +46,27 @@
       [options]="channelOptions()"
       [(value)]="channel"
     />
+    <label class="date-field">
+      <span>{{ 'sales.filters.seller' | translate }}</span>
+      <select id="sales-seller" class="input" (change)="onSellerChange($event)">
+        <option value="ALL" [selected]="seller() === 'ALL'">
+          {{ 'sales.filters.allSellers' | translate }}
+        </option>
+        @if (isSeller) {
+          <option value="ME" [selected]="seller() === 'ME'">
+            {{ 'sales.filters.me' | translate }}
+          </option>
+        }
+        @for (option of otherSellers(); track option.id) {
+          <option [value]="option.id" [selected]="seller() === option.id">{{ option.name }}</option>
+        }
+      </select>
+    </label>
   </div>
+
+  @if (loadedSummary(); as day) {
+    <vvs-sold-articles [summary]="day" />
+  }
 
   @if (sales.error()) {
     <div class="card"><vvs-list-state kind="error" (retry)="sales.reload()" /></div>
@@ -126,7 +146,7 @@
       @if (selectedSale(); as sale) {
         <div class="side">
           <vvs-sale-detail-panel #detail [saleId]="sale.id" />
-          <vvs-invoice-panel [sale]="sale" (credited)="sales.reload(); detail.reload()" />
+          <vvs-invoice-panel [sale]="sale" (credited)="onCredited(); detail.reload()" />
         </div>
       }
     </div>

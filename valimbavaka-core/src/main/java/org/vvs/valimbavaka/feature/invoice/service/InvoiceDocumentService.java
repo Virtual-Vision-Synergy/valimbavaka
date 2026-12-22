@@ -7,8 +7,8 @@ public interface InvoiceDocumentService {
 
     /**
      * The PDF of an invoice, named {@code <number>.pdf}: issuer, number, dates, seller, payment method, the frozen
-     * lines and the amounts, exactly as issued (never recomputed from the sale or the sheets). The same 404 rules as
-     * {@link InvoiceService#getInvoiceById}: unknown invoice, or invoice of another seller than the active seller.
+     * lines and the amounts, exactly as issued (never recomputed from the sale or the sheets). Same 404 rule as
+     * {@link InvoiceService#getInvoiceById}: unknown invoice.
      */
     InvoiceFile renderPdf(UUID invoiceId);
 }

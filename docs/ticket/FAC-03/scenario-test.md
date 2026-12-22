@@ -40,7 +40,7 @@ Hypothèses prises (à valider par le PO, « envoi » sans serveur de messagerie
 | Mauvais rôle | jeton livreur | 403 `FORBIDDEN` | `InvoiceIT.getInvoicePdf_deliveryDriver_returns403` | ✅ auto |
 | Identifiant mal formé | `/invoices/pas-un-uuid/pdf` | 400 `MALFORMED_REQUEST` | `InvoiceIT.getInvoicePdf_malformedId_returns400` | ✅ auto |
 | Facture inconnue | UUID aléatoire, jeton ADMIN | 404 `NOT_FOUND` | `InvoiceIT.getInvoicePdf_unknownInvoice_returns404` ; `InvoiceDocumentServiceImplTest.renderPdf_unknownInvoice_propagatesNotFound` | ✅ auto |
-| Facture d'une collègue | Lova demande le PDF de la facture de Miora | 404 ; l'administrateur obtient 200 | `InvoiceIT.getInvoicePdf_sellerAskingForAColleagueInvoice_returns404ButAdministratorReadsIt` | ✅ auto |
+| Facture d'une collègue (v1.1.0) | Lova demande le PDF de la facture de Miora | 200 | `InvoiceIT.getInvoicePdf_sellerAskingForAColleagueInvoice_returnsThePdf` | ☐ à lancer en CI |
 | Mass assignment | sans objet : aucun corps | — | — | ⏭ sans objet |
 | 422 / 409 | sans objet : lecture seule | — | — | ⏭ sans objet |
 | Ne modifie rien | PDF téléchargé deux fois (vendeuse puis administrateur) | aucun numéro consommé, aucune facture créée | `InvoiceIT.getInvoicePdf_downloadedTwice_changesNothingAndUsesNoNumber` | ✅ auto |

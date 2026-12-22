@@ -21,8 +21,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.vvs.valimbavaka.feature.sale.domain.SaleFilter;
+import org.vvs.valimbavaka.feature.sale.dto.SaleDaySummaryRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleSummaryRDto;
+import org.vvs.valimbavaka.feature.sale.service.SaleDaySummaryService;
 import org.vvs.valimbavaka.feature.sale.service.SaleQueryService;
 import org.vvs.valimbavaka.security.annotation.HasPermission;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
@@ -41,14 +43,16 @@ import org.vvs.valimbavaka.shared.dto.PageResponse;
 public class SaleQueryController {
 
     private final SaleQueryService saleQueryService;
+    private final SaleDaySummaryService saleDaySummaryService;
 
-    public SaleQueryController(SaleQueryService saleQueryService) {
+    public SaleQueryController(SaleQueryService saleQueryService, SaleDaySummaryService saleDaySummaryService) {
         this.saleQueryService = saleQueryService;
+        this.saleDaySummaryService = saleDaySummaryService;
     }
 
     @GetMapping
     @Operation(
-            summary = "Paged sales of one business day, most recent first; a seller only sees her own sales",
+            summary = "Paged sales of one business day, most recent first, every seller included",
             description = "Day in Madagascar time (Indian/Antananarivo), today by default; search is not applied.")
     @ApiResponse(responseCode = "200", description = "Page of sales with their articles, payment, promo and total")
     @ApiResponse(responseCode = "422", description = "Invalid paging (VALIDATION_FAILED)")
@@ -65,8 +69,22 @@ public class SaleQueryController {
         return saleQueryService.getSales(query, new SaleFilter(date, salesChannelId, sellerId));
     }
 
+    @GetMapping("/day-summary")
+    @Operation(
+            summary = "Articles sold on one business day, the most sold first",
+            description = "Quantity and amount after discount per article, cancelled sales left out, and the sellers"
+                    + " of the day. Day in Madagascar time, today by default.")
+    @ApiResponse(responseCode = "200", description = "Articles and sellers of the day")
+    @HasPermission("sales.read")
+    public SaleDaySummaryRDto getDaySummary(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate date,
+            @RequestParam(required = false) @Nullable UUID salesChannelId,
+            @RequestParam(required = false) @Nullable UUID sellerId) {
+        return saleDaySummaryService.getSummary(new SaleFilter(date, salesChannelId, sellerId));
+    }
+
     @GetMapping("/{id}")
-    @Operation(summary = "One sale with its lines; a seller only reads her own sales")
+    @Operation(summary = "One sale with its lines")
     @ApiResponse(responseCode = "200", description = "Sale")
     @ApiResponse(responseCode = "404", description = "Sale not found (NOT_FOUND)")
     @HasPermission("sales.read")

@@ -394,16 +394,16 @@ class CreditNoteIT extends StockApiTestSupport {
     }
 
     @Test
-    void getCreditNote_sellerAskingForAColleagueInvoice_returns404() throws Exception {
+    void getCreditNote_sellerAskingForAColleagueInvoice_readsIt() throws Exception {
         // Arrange
         var invoice = invoiceOf(recordSale(sellerToken, stockedArticle("10"), "1"));
-        issue(adminToken(), invoice, REASON).andExpect(status().isCreated());
+        var number = number(issue(adminToken(), invoice, REASON));
         var colleagueToken = login(createSeller("Lova").getEmail());
 
         // Act + Assert
         readCreditNote(colleagueToken, invoice)
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.number").value(number));
     }
 
     @Test
