@@ -87,6 +87,7 @@ Vérifié dans le code existant, rien n'a été recodé :
 
 ## Complément du 22/12/2026 (v1.1.0) : journée oubliée et course vente / verrouillage
 
+- **Dépenses internes** ([DEP-01](../DEP-01/guide.md)) : les dépenses en espèces du jour sont déduites des espèces attendues (`ClosingCashLineRDto.cashExpenses`, colonne `day_closing_cash.expenses_amount`) et nommées dans la ligne de journal de la caisse.
 - **Journée oubliée** : passé minuit, une journée restée ouverte ne pouvait plus être clôturée. Les routes `/closing`, `/closing/salon`, `/closing/counts`, `/closing/cash`, `/closing/checklist` et `/closing/lock` acceptent maintenant `?date=AAAA-MM-JJ` ; sans date, c'est aujourd'hui (rien ne change pour les appels existants). Date jamais ouverte ou future : 409 ; date illisible : 400.
 - **Signalement** : `ClosingChecklistRDto.forgottenDate` porte la plus ancienne journée passée encore ouverte (`BusinessDayService.findForgottenDate`), `null` sinon. L'écran affiche un avis avec le bouton « Clôturer cette journée » (`components/closing-day-notice`, `DayClosePage.showDay`), y compris quand la journée d'aujourd'hui n'est pas ouverte.
 - **Règles inchangées** : l'ouverture n'est pas bloquée par une veille non clôturée ; une journée close ne se rouvre pas. Le théorique et la caisse d'une journée oubliée ne contiennent que ses propres mouvements : il faut compter ce qu'il restait ce soir-là.
