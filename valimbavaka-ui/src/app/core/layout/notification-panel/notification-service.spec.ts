@@ -32,6 +32,13 @@ const PREVIOUS_DAY_OPEN = {
   day: { status: 'OPEN' },
 };
 
+const DAY_UP_TO_DATE = {
+  businessDate: '2026-12-21',
+  previousDay: null,
+  previousDayStatus: null,
+  day: { status: 'OPEN' },
+};
+
 /** Notifications de la cloche : déduites des API permises au compte, jamais inventées. */
 describe('NotificationService', () => {
   let httpMock: HttpTestingController;
@@ -44,13 +51,14 @@ describe('NotificationService', () => {
     httpMock
       .expectOne((request) => request.url === url)
       .flush({}, { status: 500, statusText: 'Erreur' });
-  /** Réponses d'une vendeuse : livraisons en échec puis alertes de stock. */
+  /** Réponses d'une vendeuse : journée à jour, livraisons en échec puis alertes de stock. */
   const flushSeller = (deliveries: object, alerts: object): void => {
+    flush(DAY_URL, DAY_UP_TO_DATE);
     flush(DELIVERIES_URL, deliveries);
     flush(ALERTS_URL, alerts);
   };
 
-  function start(role: 'ADMIN' | 'SELLER'): NotificationService {
+  function start(role: 'ADMIN' | 'SELLER' | 'DELIVERY_DRIVER'): NotificationService {
     authStore.signIn('jeton', buildUser(role));
     const service = TestBed.inject(NotificationService);
     TestBed.tick();
@@ -105,11 +113,21 @@ describe('NotificationService', () => {
     expect(service.unreadCount()).toBe(4);
   });
 
-  it("n'appelle pour une vendeuse que ce que ses permissions autorisent", () => {
-    start('SELLER');
+  it("n'appelle pour un livreur que ce que ses permissions autorisent", () => {
+    start('DELIVERY_DRIVER');
 
     httpMock.expectNone(DAY_URL);
-    flushSeller(page(), page());
+    httpMock.expectNone((request) => request.url === ALERTS_URL);
+    flush(DELIVERIES_URL, page());
+  });
+
+  it('signale à une vendeuse la veille restée ouverte : elle peut la clôturer', () => {
+    const service = start('SELLER');
+    flush(DAY_URL, PREVIOUS_DAY_OPEN);
+    flush(DELIVERIES_URL, page());
+    flush(ALERTS_URL, page());
+
+    expect(service.notifications().map((item) => item.id)).toEqual(['day:previous:2026-12-20']);
   });
 
   it('garde la liste quand une lecture échoue ensuite', () => {
@@ -117,6 +135,7 @@ describe('NotificationService', () => {
     flushSeller(page(FAILED), page(alert('savon', 0)));
 
     service.refresh();
+    fail(DAY_URL);
     fail(DELIVERIES_URL);
     fail(ALERTS_URL);
 
@@ -126,6 +145,7 @@ describe('NotificationService', () => {
 
   it("dit que les notifications sont indisponibles quand rien n'a pu être lu", () => {
     const service = start('SELLER');
+    fail(DAY_URL);
     fail(DELIVERIES_URL);
     fail(ALERTS_URL);
 

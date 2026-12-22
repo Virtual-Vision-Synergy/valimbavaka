@@ -21,13 +21,14 @@ describe('visibleSections', () => {
     expect(labels).toContain('menu.item.dayClose');
   });
 
-  it('should show day opening, sales, deliveries, catalogue and production but no administration to a seller', () => {
+  it('should show day opening and closing, sales, deliveries, catalogue and production but no administration to a seller', () => {
     const labels = labelsFor('SELLER');
 
     expect(labels).toEqual(
       expect.arrayContaining([
         'menu.item.dashboard',
         'menu.item.dayOpen',
+        'menu.item.dayClose',
         'menu.item.articles',
         'menu.item.stocks',
         'menu.item.production',
@@ -40,7 +41,6 @@ describe('visibleSections', () => {
     expect(labels).not.toContain('menu.item.users');
     expect(labels).not.toContain('menu.item.journal');
     expect(labels).not.toContain('menu.item.dayLive');
-    expect(labels).not.toContain('menu.item.dayClose');
     expect(labels).not.toContain('menu.item.commissionRules');
     expect(labels).not.toContain('menu.item.commissionList');
   });

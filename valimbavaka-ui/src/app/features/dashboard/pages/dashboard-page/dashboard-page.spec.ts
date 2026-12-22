@@ -149,7 +149,7 @@ describe('DashboardPage', () => {
     const links = Array.from(element.querySelectorAll('vvs-dashboard-hero .quick a')).map((link) =>
       link.getAttribute('href'),
     );
-    expect(links).toEqual(['/pos', '/deliveries']);
+    expect(links).toEqual(['/pos', '/deliveries', '/day/close']);
   });
 
   it('n’appelle aucune API et ne montre aucun indicateur au livreur', async () => {

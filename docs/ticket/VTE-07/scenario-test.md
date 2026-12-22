@@ -88,3 +88,4 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 | Jour sans vente | 01/12/2026 | listes vides, totaux à 0 | `SaleDaySummaryServiceImplTest.getSummary_nothingSold_isEmptyWithZeroTotals` | ☐ à lancer en CI |
 | Filtre à l'écran | Toutes → Moi → Miora | `sellerId` absent, le sien, celui de Miora | `sales-page.spec.ts` « laisse une vendeuse voir toutes les ventes, puis les siennes ou celles d’une collègue » | ☐ à lancer en CI |
 | Bloc à l'écran | 5 savons | nom et quantité affichés | `sales-page.spec.ts` « montre les articles vendus du jour, avec quantité et montant » | ☐ à lancer en CI |
+| Cloche de la vendeuse | veille restée ouverte | notification « clôturer », lien `/day/close` | `notification-service.spec.ts` « signale à une vendeuse la veille restée ouverte : elle peut la clôturer » | ☐ à lancer en CI |
