@@ -1,0 +1,66 @@
+<fieldset class="picker" [attr.aria-describedby]="invalid() ? 'promo-articles-error' : null">
+  <legend>
+    {{ 'promotions.articles.label' | translate }}
+    <span class="count" aria-live="polite">{{
+      'promotions.articles.selected' | translate: { count: selected().length }
+    }}</span>
+  </legend>
+
+  @if (selected().length) {
+    <ul class="chosen">
+      @for (article of selected(); track article.id) {
+        <li>
+          <button
+            type="button"
+            [attr.aria-label]="'promotions.articles.remove' | translate: { name: article.name }"
+            (click)="toggle(article)"
+          >
+            {{ article.name }}
+            <svg [vvsIcon]="icons.X" [size]="14"></svg>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  <!-- Entrée dans la recherche ne doit pas envoyer le formulaire qui contient ce choix. -->
+  <vvs-search-field
+    [label]="'promotions.articles.search' | translate"
+    [placeholder]="'promotions.articles.search' | translate"
+    [(value)]="search"
+    (keydown.enter)="$event.preventDefault()"
+  />
+
+  @if (results.error()) {
+    <vvs-list-state kind="error" (retry)="results.reload()" />
+  } @else if (!results.hasValue()) {
+    <vvs-list-state kind="loading" [rows]="3" />
+  } @else {
+    <ul class="results">
+      @for (article of articles(); track article.id) {
+        <li>
+          <label>
+            <input
+              type="checkbox"
+              [checked]="isSelected(article.id)"
+              [disabled]="full() && !isSelected(article.id)"
+              (change)="toggle(article)"
+            />
+            <span>{{ article.name }}</span>
+          </label>
+        </li>
+      } @empty {
+        <li class="hint">{{ 'promotions.articles.empty' | translate }}</li>
+      }
+    </ul>
+    @if (hasMore()) {
+      <p class="hint">{{ 'promotions.articles.more' | translate }}</p>
+    }
+  }
+
+  @if (invalid()) {
+    <p id="promo-articles-error" class="field-error">
+      {{ 'promotions.articles.required' | translate }}
+    </p>
+  }
+</fieldset>

@@ -72,6 +72,22 @@ describe('pos-pricing', () => {
     expect(applied.lineDiscounts).toEqual([0, 0]);
   });
 
+  it('retire un montant sur chaque unité entière des articles visés, borné à la ligne (ITEM_AMOUNT)', () => {
+    const fiveThousandOff = (quantity: number) =>
+      discountOf('ITEM_AMOUNT', 5000, [line(SAVON, 8500, quantity)]);
+    expect([1, 2, 2.5, 0.5].map(fiveThousandOff)).toEqual([5000, 10000, 10000, 0]);
+    expect(discountOf('ITEM_AMOUNT', 9000, [line(SAVON, 8500, 2)])).toBe(17000);
+    expect(discountOf('ITEM_AMOUNT', 0.5, [line(SAVON, 8500, 3)])).toBe(2);
+
+    const targeted = promotion('ITEM_AMOUNT', 5000, { articleIds: [SAVON] });
+    const applied = bestPromotion([targeted], 'SHOP', [
+      line(SAVON, 60000, 2),
+      line(HUILE, 35000, 1),
+    ]);
+    expect(applied.lineDiscounts).toEqual([10000, 0]);
+    expect(applied.ticketDiscount).toBe(0);
+  });
+
   it('offre une unité par groupe complet de N achetés (BUY_X)', () => {
     const buyThree = (quantity: number) => discountOf('BUY_X', 3, [line(SAVON, 8500, quantity)]);
     expect([2, 3, 5, 6, 7, 3.5, 2.999].map(buyThree)).toEqual([

@@ -8,7 +8,8 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
-import { errorMessage } from '../../../../core/http/problem-detail';
+import { finalize } from 'rxjs';
+import { ApiError, errorMessage } from '../../../../core/http/problem-detail';
 import { ChipOption, FilterChips } from '../../../../shared/components/filter-chips/filter-chips';
 import { ListState } from '../../../../shared/components/list-state/list-state';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
@@ -28,6 +29,14 @@ import { PromotionService } from '../../data-access/promotion-service';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
 
 export const PROMOTION_PAGE_SIZE = 12;
+
+/** Motif du refus : les messages par champ du serveur s'il y en a, plus précis que le message général. */
+function refusalReason(error: unknown): string {
+  return error instanceof ApiError && error.fieldErrors.length
+    ? error.fieldErrors.map(({ message }) => message).join(' ')
+    : errorMessage(error);
+}
+
 const STATUS_OPTIONS: readonly ChipOption<PromotionStatus | 'ALL'>[] = [
   { value: 'ALL', labelKey: 'promotions.filter.ALL' },
   ...PROMOTION_STATUSES.map((value) => ({ value, labelKey: `promotions.filter.${value}` })),
@@ -67,6 +76,8 @@ export class PromotionListPage {
   protected readonly status = signal<PromotionStatus | 'ALL'>('ALL');
   protected readonly page = linkedSignal({ source: this.status, computation: () => 1 });
   protected readonly formKey = signal(0);
+  /** Création en cours : un second envoi est ignoré. */
+  protected readonly saving = signal(false);
   protected readonly selectedId = signal<string | null>(null);
 
   /** Un nouveau filtre ou une nouvelle page annule la requête précédente. */
@@ -96,10 +107,12 @@ export class PromotionListPage {
   /** Le serveur décide (422, 409) ; hors connexion, la saisie part en file et sera rejouée. */
   protected create(draft: PromotionDraft): void {
     const refs = this.loadedContext();
-    if (!refs) {
+    if (!refs || this.saving()) {
       return;
     }
-    this.promotionService.create(draft, refs).subscribe({
+    this.saving.set(true);
+    const request = this.promotionService.create(draft, refs);
+    request.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: (result) => {
         this.formKey.update((key) => key + 1);
         if (result.queued || !result.body) {
@@ -110,7 +123,7 @@ export class PromotionListPage {
         this.promotions.reload();
       },
       error: (error: unknown) =>
-        this.toast.show('promotions.createFailed', { reason: errorMessage(error) }, 'danger'),
+        this.toast.show('promotions.createFailed', { reason: refusalReason(error) }, 'danger'),
     });
   }
 }

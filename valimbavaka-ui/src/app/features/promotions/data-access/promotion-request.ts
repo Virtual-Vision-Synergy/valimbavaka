@@ -2,11 +2,13 @@ import { SaleChannel } from '../../../shared/models/commerce';
 import { SellableArticleCountRDto } from '../../article/data-access/article-models';
 import { ProductRangeRDto } from '../../referential/data-access/referential-models';
 import {
+  ARTICLES_SCOPE,
   PromotionCardView,
   PromotionDraft,
   PromotionRDto,
   PromotionReferences,
   PromotionScopeOption,
+  PromotionTargetScope,
   PromotionWDto,
 } from './promotion-models';
 
@@ -17,9 +19,23 @@ export const CHANNEL_CODES: Readonly<Record<SaleChannel, string>> = {
   PHONE: 'PHONE',
 };
 
+/** Périmètre et cibles envoyés au serveur ; une gamme absente du référentiel ne donne aucune cible (422). */
+function toTarget(
+  draft: PromotionDraft,
+  refs: PromotionReferences,
+): { scope: PromotionTargetScope; targetIds: readonly string[] } {
+  if (draft.scope === 'ALL') {
+    return { scope: 'ALL', targetIds: [] };
+  }
+  if (draft.scope === ARTICLES_SCOPE) {
+    return { scope: 'ARTICLES', targetIds: draft.articleIds };
+  }
+  const range = refs.ranges.find((item) => item.id === draft.scope);
+  return { scope: 'RANGES', targetIds: range ? [range.id] : [] };
+}
+
 /** Traduit la saisie du formulaire en `PromotionWDto` (codes de canal → identifiants). */
 export function toPromotionWDto(draft: PromotionDraft, refs: PromotionReferences): PromotionWDto {
-  const range = refs.ranges.find((item) => item.id === draft.scope);
   const channelCodes = draft.channels.map((channel) => CHANNEL_CODES[channel]);
   return {
     name: draft.name,
@@ -27,8 +43,7 @@ export function toPromotionWDto(draft: PromotionDraft, refs: PromotionReferences
     kind: draft.kind,
     value: draft.value,
     code: draft.code,
-    scope: draft.scope === 'ALL' ? 'ALL' : 'RANGES',
-    targetIds: range ? [range.id] : [],
+    ...toTarget(draft, refs),
     startsOn: draft.startsOn,
     endsOn: draft.endsOn,
     channelIds: refs.channels

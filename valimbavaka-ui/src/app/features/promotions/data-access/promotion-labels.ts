@@ -14,13 +14,18 @@ export const PROMOTION_STATUS_TONES: Readonly<Record<PromotionStatus, Tone>> = {
   ENDED: 'muted',
 };
 
-/** Libellé court de la remise (« −15 % », « −5 000 Ar », « 3 = 2 »), commun à la carte et à la fiche. */
+/**
+ * Libellé court de la remise (« −15 % », « −5 000 Ar », « −5 000 Ar/art. », « 3 = 2 »), commun à la carte et à
+ * la fiche.
+ */
 export function discountLabel(kind: PromotionKind, value: number): string {
   switch (kind) {
     case 'PERCENT':
       return `−${value} %`;
     case 'AMOUNT':
       return value === 0 ? '0 Ar' : `−${formatAriary(value)}`;
+    case 'ITEM_AMOUNT':
+      return `−${formatAriary(value)} /art.`;
     case 'BUY_X':
       return `${value} = ${value - 1}`;
   }

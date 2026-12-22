@@ -47,6 +47,9 @@
             }
             @case ('ARTICLES') {
               {{ 'promotions.detail.scopeArticles' | translate: { count: p.targetIds.length } }}
+              @if (articleNames().length) {
+                : {{ articleNames().join(', ') }}
+              }
             }
           }
         </dd>

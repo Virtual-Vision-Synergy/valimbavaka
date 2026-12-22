@@ -1638,29 +1638,60 @@
     "kindLabel": "Karazana fihenam-bidy",
     "kind": {
       "PERCENT": "Isan-jato",
-      "AMOUNT": "Sandany",
+      "AMOUNT": "Sandany isaky ny kaomandy",
+      "ITEM_AMOUNT": "Sandany isaky ny entana",
       "BUY_X": "X novidiana"
+    },
+    "amount": {
+      "label": "Sandany",
+      "basis": "Esorina ny sandany",
+      "AMOUNT": "Isaky ny kaomandy",
+      "ITEM_AMOUNT": "Isaky ny entana",
+      "hint": {
+        "AMOUNT": "Esorina indray mandeha isaky ny kaomandy, na firy na firy ny entana.",
+        "ITEM_AMOUNT": "Esorina amin'ny entana voakasika tsirairay : ampoule 2 = fihenam-bidy in-2."
+      }
     },
     "valueLabel": "Sanda",
     "valueUnit": {
       "PERCENT": "%",
       "AMOUNT": "Ar",
+      "ITEM_AMOUNT": "Ar",
       "BUY_X": "novidiana"
+    },
+    "valueInvalid": {
+      "PERCENT": "Isan-jato eo anelanelan'ny 0,01 sy 100.",
+      "AMOUNT": "Sandany mihoatra ny 0, misy isa 2 aorian'ny faingo raha be indrindra.",
+      "ITEM_AMOUNT": "Sandany mihoatra ny 0, misy isa 2 aorian'ny faingo raha be indrindra.",
+      "BUY_X": "Isan'entana feno eo anelanelan'ny 2 sy 100."
     },
     "codeLabel": "Kaody",
     "codeInvalid": "Litera na isa 3 ka hatramin'ny 12, tsy misy elanelana.",
     "scopeLabel": "Mihatra amin'ny",
     "scope": {
       "ALL": "Entana rehetra",
+      "articles": "Entana voafidy",
       "range": "Karazana {{label}}",
       "count": "({{count}})"
+    },
+    "articles": {
+      "label": "Entana ampihenam-bidy *",
+      "selected": "({{count}} voafidy)",
+      "search": "Hitady entana",
+      "remove": "Esory {{name}}",
+      "empty": "Tsy misy entana vita mavitrika mifanaraka.",
+      "more": "Mbola misy entana hafa : hamarino bebe kokoa ny fikarohana.",
+      "required": "Mifidiana entana iray farafahakeliny."
     },
     "from": "Manomboka",
     "to": "Hatramin'ny",
     "periodInvalid": "Tsy maintsy aorian'ny daty fanombohana ny daty farany.",
+    "dateRequired": "Ampidiro ny daty fanombohana sy ny daty farany.",
+    "periodOver": "Efa tapitra ny fampiroboroboana : androany no daty farany aloha indrindra.",
     "channels": "Lalana",
     "channelRequired": "Mifidiana lalana iray farafahakeliny.",
     "limit": "Fetran'ny fampiasana",
+    "limitInvalid": "Isa feno eo anelanelan'ny 1 sy 1 000 000.",
     "schedule": "Alahatra",
     "scheduledToast": "Voasoratra ny fampiroboroboana « {{name}} »",
     "createFailed": "Tsy voasoratra ny fampiroboroboana : {{reason}}",

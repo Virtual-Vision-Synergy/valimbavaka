@@ -5,6 +5,7 @@ import { SubmitResult } from '../../../core/offline/outbox-models';
 import { OutboxService } from '../../../core/offline/outbox-service';
 import { toHttpParams } from '../../../shared/models/http-params';
 import { PageResponse } from '../../../shared/models/page-response';
+import { ArticleRDto } from '../../article/data-access/article-models';
 import { ArticleService } from '../../article/data-access/article-service';
 import { ReferentialService } from '../../referential/data-access/referential-service';
 import {
@@ -15,6 +16,9 @@ import {
   PromotionReferences,
 } from './promotion-models';
 import { toPromotionWDto, toScopes } from './promotion-request';
+
+const ARTICLE_RESULTS = 50;
+const MAX_PAGE_SIZE = 100;
 
 /**
  * Promotions. Les lectures (liste paginée filtrée par statut, fiche) passent par `HttpClient` (PRO-04) ;
@@ -56,6 +60,27 @@ export class PromotionService {
         channels,
       })),
     );
+  }
+
+  /** Produits finis actifs dont le nom, le code ou le code-barres correspond, par nom. */
+  searchArticles(search: string): Observable<PageResponse<ArticleRDto>> {
+    return this.articles.list({
+      page: 1,
+      size: ARTICLE_RESULTS,
+      search: search || undefined,
+      sortBy: 'name',
+      sortDirection: 'ASC',
+      type: 'FINISHED',
+      active: true,
+    });
+  }
+
+  /** Noms des articles ciblés, même désactivés depuis ; un article hors de la première page n'est pas nommé. */
+  articleNames(ids: readonly string[]): Observable<string[]> {
+    const query = { page: 1, size: MAX_PAGE_SIZE, type: 'FINISHED' } as const;
+    return this.articles
+      .list({ ...query, sortBy: 'name', sortDirection: 'ASC' })
+      .pipe(map(({ items }) => items.filter(({ id }) => ids.includes(id)).map(({ name }) => name)));
   }
 
   /** `queued` vaut vrai si la saisie attend le réseau ; sinon `body` porte la promotion créée. */

@@ -58,7 +58,11 @@
         }
         @if (!docked || !selectedId()) {
           @for (key of [formKey()]; track key) {
-            <vvs-promotion-form [scopes]="data.scopes" (submitted)="create($event)" />
+            <vvs-promotion-form
+              [scopes]="data.scopes"
+              [saving]="saving()"
+              (submitted)="create($event)"
+            />
           }
         }
       </aside>

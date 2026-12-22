@@ -5,16 +5,25 @@ import {
 import { SaleChannel } from '../../../shared/models/commerce';
 import { PageQuery } from '../../../shared/models/page-response';
 
-export type PromotionKind = 'PERCENT' | 'AMOUNT' | 'BUY_X';
+/** `AMOUNT` : montant retiré une fois de la commande ; `ITEM_AMOUNT` : montant retiré sur chaque article. */
+export type PromotionKind = 'PERCENT' | 'AMOUNT' | 'ITEM_AMOUNT' | 'BUY_X';
 export type PromotionStatus = 'ACTIVE' | 'SCHEDULED' | 'ENDED';
 /** Périmètre côté serveur : tout le catalogue, des gammes ou des articles (`targetIds`). */
 export type PromotionTargetScope = 'ALL' | 'RANGES' | 'ARTICLES';
 
-export const PROMOTION_KINDS: readonly PromotionKind[] = ['PERCENT', 'AMOUNT', 'BUY_X'];
 export const PROMOTION_STATUSES: readonly PromotionStatus[] = ['ACTIVE', 'SCHEDULED', 'ENDED'];
 
-/** Choix du formulaire : `ALL` (tout le catalogue) ou l'identifiant d'une gamme du référentiel. */
+/** Choix du formulaire : `ALL` (tout le catalogue), `ARTICLES` ou l'identifiant d'une gamme du référentiel. */
 export type PromotionScope = string;
+export const ARTICLES_SCOPE = 'ARTICLES';
+/** Même plafond que `PromotionWDto.targetIds` côté serveur. */
+export const MAX_PROMOTION_ARTICLES = 100;
+
+/** Article ciblé par une promotion. */
+export interface PromotionArticle {
+  readonly id: string;
+  readonly name: string;
+}
 
 export interface PromotionScopeOption {
   readonly value: PromotionScope;
@@ -61,6 +70,8 @@ export interface PromotionDraft {
   readonly value: number;
   readonly code: string | null;
   readonly scope: PromotionScope;
+  /** Articles ciblés, lus seulement pour le périmètre `ARTICLES`. */
+  readonly articleIds: readonly string[];
   readonly startsOn: string;
   readonly endsOn: string;
   readonly channels: readonly SaleChannel[];

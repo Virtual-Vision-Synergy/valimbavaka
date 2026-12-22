@@ -4,7 +4,7 @@ Statut : ☐ rédigé le 2026-11-08 sur le code livré, tests à exécuter (CI) 
 
 ## En bref
 
-L'administrateur crée une promotion : type de remise (`PERCENT`, `AMOUNT`, `BUY_X`), valeur, périmètre (tout le catalogue, des gammes ou des articles), canaux de vente, période (jours inclus, heure de Madagascar), code promo facultatif et plafond d'utilisation facultatif. PRO-01 ne fait que le **référentiel** : aucune remise n'est encore calculée, la caisse (VTE-02) n'existant pas. Ce guide fixe le contrat que PRO-02 (application automatique), VTE-04 (code promo), PRO-03 (statut et compteur) et PRO-04 (liste et détail) doivent utiliser.
+L'administrateur crée une promotion : type de remise (`PERCENT`, `AMOUNT`, `ITEM_AMOUNT`, `BUY_X`), valeur, périmètre (tout le catalogue, des gammes ou des articles), canaux de vente, période (jours inclus, heure de Madagascar), code promo facultatif et plafond d'utilisation facultatif. PRO-01 ne fait que le **référentiel** : aucune remise n'est encore calculée, la caisse (VTE-02) n'existant pas. Ce guide fixe le contrat que PRO-02 (application automatique), VTE-04 (code promo), PRO-03 (statut et compteur) et PRO-04 (liste et détail) doivent utiliser.
 
 ## Contrat exposé
 
@@ -93,7 +93,7 @@ this.promotionService.create(draft, refs).subscribe((result) => result.queued ||
 
 ## Points d'attention
 
-- **Formulaire inchangé** : il ne propose que « tout le catalogue » ou **une** gamme (pas la sélection d'articles ni de plusieurs gammes, ni la description) alors que l'API accepte `RANGES` multiples et `ARTICLES` : à ajouter dans l'écran par PRO-04 ou ART-06.
+- **Formulaire** : tout le catalogue, **une** gamme ou des articles précis (depuis le 22/12/2026) ; ni plusieurs gammes ni description, alors que l'API les accepte.
 - **Canaux** : l'interface connaît `SHOP` / `FACEBOOK` / `PHONE`, le référentiel `BOUTIQUE` / `FACEBOOK` / `TELEPHONE` / `LIVRAISON` ; la correspondance est dans `CHANNEL_CODES` (`promotion-request.ts`). `LIVRAISON` n'est pas proposé à l'écran.
 - **Pas de modification ni d'annulation** de promotion dans PRO-01 (aucun endpoint `PUT`/`PATCH`) ; pas de suppression (JNL-02). À prévoir par PRO-04 si besoin (désactivation).
 - **Plafond atteint** : le statut ne tient pas compte de `usageLimit` ; un statut « épuisée » éventuel relève de PRO-03.
@@ -106,3 +106,15 @@ this.promotionService.create(draft, refs).subscribe((result) => result.queued ||
   absente). Sans réponse, le formulaire reste utilisable, sans nombre. `promotion-fixtures.ts` est supprimé.
 - **Correction** : les canaux Boutique et Téléphone n'étaient pas envoyés (codes `BOUTIQUE` / `TELEPHONE` au lieu de `STORE` /
   `PHONE`). Les promotions créées avant sur l'écran ne visent donc que Facebook : **à vérifier en staging**.
+
+## Mise à jour du 22/12/2026
+
+- **Bornes du formulaire** : `isAllowedValue` et `periodError` (`promotion-form.ts`) reprennent les règles de `PromotionWDto` et `PromotionRules` ;
+  modifier les deux côtés ensemble. Le serveur décide toujours.
+- **Montant par article** : `ITEM_AMOUNT` retire `value` ariary sur chaque unité entière des lignes visées, borné au total de la ligne ;
+  `AMOUNT` reste retiré une fois par commande. Règle écrite deux fois, à modifier ensemble : `PromotionPricing.java` et `pos-pricing.ts`.
+- **Retour arrière** : la v1.0.1 ne sait pas lire `ITEM_AMOUNT`. Avant d'y revenir, passer ces promotions en `AMOUNT` (rollback de
+  `2026_12_22-10-changelog.sql`).
+- **Articles précis** : `PromotionArticlePicker` (`components/promotion-article-picker/`), 1 à 100 produits finis actifs cherchés par
+  `GET /api/v1/articles`. La fiche nomme les articles parmi les 100 premiers produits finis ; au-delà, elle garde le nombre.
+- **Jour ouvré** : `businessToday()` (`shared/models/iso-day.ts`) donne la date à Madagascar même si le fuseau du poste est faux.

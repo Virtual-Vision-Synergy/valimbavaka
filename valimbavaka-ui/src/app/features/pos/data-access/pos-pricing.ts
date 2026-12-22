@@ -64,11 +64,18 @@ function divideHalfUp(numerator: number, divisor: number): number {
   return Math.floor((numerator + divisor / 2) / divisor);
 }
 
-/** Remise de la ligne d'une promotion de ligne (`PERCENT`, `BUY_X`), en ariary, bornée au total de la ligne. */
+/**
+ * Remise de la ligne d'une promotion de ligne (`PERCENT`, `ITEM_AMOUNT`, `BUY_X`), en ariary, bornée au total
+ * de la ligne.
+ */
 function lineOff(promotion: PosPromotionRDto, line: PromotionLine): number {
   if (promotion.kind === 'PERCENT') {
     const rate = Math.round(promotion.value * CENTS_PER_UNIT);
     return Math.min(line.gross, divideHalfUp(toCents(line.gross) * rate, PERCENT_DIVISOR));
+  }
+  if (promotion.kind === 'ITEM_AMOUNT') {
+    const units = Math.floor(Math.round(line.quantity * QUANTITY_SCALE) / QUANTITY_SCALE);
+    return Math.min(line.gross, divideHalfUp(units * toCents(promotion.value), CENTS_PER_UNIT));
   }
   const group = Math.round(promotion.value * QUANTITY_SCALE);
   const free = Math.floor(Math.round(line.quantity * QUANTITY_SCALE) / group);
