@@ -1,3 +1,4 @@
+import { SalePaymentRDto } from '../../../shared/models/commerce';
 import { CurrentUserRDto } from '../../../core/auth/auth-models';
 import { ProductRange } from '../../../shared/models/tone';
 import { ProductRangeRDto } from '../../referential/data-access/referential-models';
@@ -128,6 +129,14 @@ function toPosArticles(
 /** Ajoute le code promo retenu au corps de la vente ; sans code, le corps reste tel quel. */
 export function withPromoCode(body: SaleWDto, promoCode: string | null): SaleWDto {
   return promoCode ? { ...body, promoCode } : body;
+}
+
+/** Ajoute les parts payées avec d'autres modes (VTE-05) ; avec un seul mode, le corps reste tel quel. */
+export function withOtherPayments(
+  body: SaleWDto,
+  otherPayments: readonly SalePaymentRDto[],
+): SaleWDto {
+  return otherPayments.length ? { ...body, otherPayments } : body;
 }
 
 /** Corps de `POST /api/v1/sales` : canal, vendeuse, règlement et lignes, sans aucun prix. */

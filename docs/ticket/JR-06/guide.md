@@ -136,3 +136,19 @@ this.dayService.lock(); // Observable<SubmitResult<DayClosing>> : body.status ==
 - **Traduction malgache** : les trois textes ajoutés en `mg.json` sont à faire relire.
 - **Base de test partagée** : `DayClosingLockIT` clôture la journée du jour ; elle la remet à `OPEN` et supprime les lignes de comptage après chaque test. Toute nouvelle classe qui clôture la journée doit faire de même.
 - La recette manuelle 🧪 reste à passer (six étapes, voir le scénario).
+
+## Complément du 22/12/2026 (v1.2.0) : export de la clôture et choix du jour
+
+| Méthode | URL | Permission | Sortie | Erreurs |
+|---|---|---|---|---|
+| GET | `/api/v1/days/closing/export?date=` | `days.close` | 200 xlsx `cloture-AAAA-MM-JJ.xlsx` : Clôture, Caisse, Stock, Articles vendus | 400, 401, 403 (livreur), 409 (journée non clôturée) |
+| GET | `/api/v1/days/closing/export/pdf?date=` | `days.close` | 200 PDF, mêmes chiffres, avec une ligne à signer | idem |
+
+- `date` absente = aujourd'hui à Madagascar. Seule une journée **clôturée** s'exporte : avant, les chiffres sont provisoires.
+- `ClosingExportReader` lit les quantités et la caisse **figées par le verrouillage** (`day_closing_counts`,
+  `day_closing_cash`). L'écran, lui, recalcule le théorique depuis le registre : un mouvement de stock fait après le
+  verrouillage peut donc y apparaître, pas dans le fichier. Les articles vendus viennent de `SaleDaySummaryService` (VTE-07).
+- `BusinessDayService.findClosure(date)` : heure et auteur du verrouillage.
+- `PdfExporter.export(out, reports…)` (SYS-01) : plusieurs tableaux dans un même PDF, l'un sous l'autre.
+- Écran : `components/closing-day-tools` (jour, puis « PDF » et « Excel » quand la journée est verrouillée). Changer de
+  jour perd un comptage saisi mais non enregistré.

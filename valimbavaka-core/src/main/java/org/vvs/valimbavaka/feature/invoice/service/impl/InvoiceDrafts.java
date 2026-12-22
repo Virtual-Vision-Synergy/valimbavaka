@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.invoice.service.impl;
 
 import java.time.Clock;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -13,6 +14,7 @@ import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.invoice.config.InvoiceProperties;
 import org.vvs.valimbavaka.feature.invoice.domain.InvoiceDraft;
 import org.vvs.valimbavaka.feature.invoice.domain.InvoiceLineDraft;
+import org.vvs.valimbavaka.feature.invoice.domain.InvoicePayment;
 import org.vvs.valimbavaka.feature.referential.dto.SalesChannelRDto;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.feature.sale.dto.SaleLineRDto;
@@ -64,12 +66,19 @@ class InvoiceDrafts {
                 sellerId,
                 sellerId == null ? null : fullName(userService.getUserById(sellerId)),
                 sale.paymentMethod().name(),
+                payments(sale),
                 properties.issuerName(),
                 properties.issuerNifOrNull(),
                 sale.subtotal(),
                 sale.discountAmount(),
                 sale.total(),
                 lines);
+    }
+
+    private static List<InvoicePayment> payments(SaleRDto sale) {
+        return sale.payments().stream()
+                .map(payment -> new InvoicePayment(payment.paymentMethod().name(), payment.amount()))
+                .toList();
     }
 
     private static InvoiceLineDraft toLineDraft(SaleLineRDto line, Map<UUID, String> articleNames) {

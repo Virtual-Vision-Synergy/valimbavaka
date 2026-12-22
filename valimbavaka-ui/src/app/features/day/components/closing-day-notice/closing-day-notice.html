@@ -2,10 +2,7 @@
   <div class="notice" role="status">
     <svg [vvsIcon]="icons.TriangleAlert" [size]="20"></svg>
     <p>
-      {{
-        (day() ? 'day.close.forgotten.shown' : 'day.close.forgotten.notice')
-          | translate: { date: date() }
-      }}
+      {{ messageKey() | translate: { date: date() } }}
     </p>
     <button
       class="btn btn-secondary btn-sm"

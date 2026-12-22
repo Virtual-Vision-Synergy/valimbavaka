@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
 
 import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
+import org.vvs.valimbavaka.feature.day.dto.DayClosureRDto;
 import org.vvs.valimbavaka.feature.day.dto.DayOpeningRDto;
 import org.vvs.valimbavaka.feature.day.dto.DayOpeningWDto;
 
@@ -46,6 +47,10 @@ public interface BusinessDayService {
     /** Time today was closed (DSH-01), {@code null} while it is open or not opened yet. */
     @Nullable
     Instant findTodayClosingTime();
+
+    /** Lock of the day of the date; {@code null} while that day is open or was never opened. */
+    @Nullable
+    DayClosureRDto findClosure(LocalDate date);
 
     /**
      * Today's business day, locked in reading until the end of the transaction: a closing running at the same time

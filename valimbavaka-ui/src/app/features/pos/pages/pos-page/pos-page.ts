@@ -26,7 +26,12 @@ import { PosHeldDialog } from '../../components/pos-held-dialog/pos-held-dialog'
 import { PosTicket } from '../../components/pos-ticket/pos-ticket';
 import { resumableLines, toHeldTicket } from '../../data-access/held-ticket';
 import { PosCart } from '../../data-access/pos-cart';
-import { toPosPromotion, toSaleWDto, withPromoCode } from '../../data-access/pos-mapping';
+import {
+  toPosPromotion,
+  toSaleWDto,
+  withOtherPayments,
+  withPromoCode,
+} from '../../data-access/pos-mapping';
 import { PosArticleRDto, PosContextRDto, SaleRDto } from '../../data-access/pos-models';
 import { PosService } from '../../data-access/pos-service';
 import { ShortcutAction, shortcutAction } from '../../data-access/pos-shortcuts';
@@ -111,10 +116,9 @@ export class PosPage {
       return;
     }
     this.submitting.set(true);
-    const body = withPromoCode(
-      toSaleWDto(channelId, sellerId, this.cart.payment(), this.cart.priced()),
-      this.cart.appliedCode(),
-    );
+    const sold = toSaleWDto(channelId, sellerId, this.cart.payment(), this.cart.priced());
+    const paid = withOtherPayments(sold, this.cart.otherPayments());
+    const body = withPromoCode(paid, this.cart.appliedCode());
     const displayedTotal = this.cart.total();
     this.posService.record(body).subscribe({
       next: (result) => this.recorded(result, displayedTotal),

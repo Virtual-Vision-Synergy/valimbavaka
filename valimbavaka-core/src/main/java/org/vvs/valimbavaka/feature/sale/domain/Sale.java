@@ -19,6 +19,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 
+import org.hibernate.annotations.BatchSize;
 import org.jspecify.annotations.Nullable;
 
 import lombok.AccessLevel;
@@ -59,6 +60,7 @@ public class Sale extends BaseEntity {
     @Column(name = "seller_id", updatable = false)
     private @Nullable UUID sellerId;
 
+    /** Only method, or the one that took the rest of a shared payment: {@link #getPayments()} holds the amounts. */
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_method", nullable = false, updatable = false, length = 20)
     private PaymentMethod paymentMethod;
@@ -92,6 +94,12 @@ public class Sale extends BaseEntity {
     @OrderColumn(name = "line_number")
     private List<SaleLine> lines = new ArrayList<>();
 
+    @ElementCollection
+    @CollectionTable(name = "sale_payments", joinColumns = @JoinColumn(name = "sale_id"))
+    @OrderColumn(name = "line_number")
+    @BatchSize(size = 100)
+    private List<SalePayment> payments = new ArrayList<>();
+
     /** A validated sale without discount: the total equals the subtotal. */
     public static Sale record(String number, SaleHeader header, List<PricedSaleLine> lines) {
         return record(number, header, lines, SaleDiscount.NONE);
@@ -118,6 +126,7 @@ public class Sale extends BaseEntity {
                 discount.amount().setScale(2, RoundingMode.HALF_UP).min(sale.subtotal);
         sale.promotionId = sale.discountAmount.signum() > 0 ? discount.promotionId() : null;
         sale.total = sale.subtotal.subtract(sale.discountAmount);
+        sale.payments.addAll(SalePayments.split(header.paymentMethod(), header.otherPayments(), sale.total));
         sale.spread(discount);
         return sale;
     }
@@ -178,5 +187,10 @@ public class Sale extends BaseEntity {
     /** Lines in the order they were entered; they never change once recorded. */
     public List<SaleLine> getLines() {
         return Collections.unmodifiableList(lines);
+    }
+
+    /** What was paid with each method, the main one first; the amounts add up to the total (VTE-05). */
+    public List<SalePayment> getPayments() {
+        return Collections.unmodifiableList(payments);
     }
 }

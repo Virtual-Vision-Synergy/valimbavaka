@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
+import { PaymentLabel } from '../payment-label/payment-label';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { InvoiceView } from '../../data-access/sales-models';
@@ -11,7 +12,7 @@ import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
  */
 @Component({
   selector: 'vvs-invoice-document',
-  imports: [DecimalPipe, NgOptimizedImage, TranslatePipe, AriaryPipe],
+  imports: [PaymentLabel, DecimalPipe, NgOptimizedImage, TranslatePipe, AriaryPipe],
   templateUrl: './invoice-document.html',
   styleUrl: './invoice-document.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

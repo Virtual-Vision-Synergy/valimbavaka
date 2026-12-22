@@ -19,6 +19,7 @@ import org.vvs.valimbavaka.feature.day.domain.BusinessDay;
 import org.vvs.valimbavaka.feature.day.domain.DayStatus;
 import org.vvs.valimbavaka.feature.day.domain.DayTransfer;
 import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
+import org.vvs.valimbavaka.feature.day.dto.DayClosureRDto;
 import org.vvs.valimbavaka.feature.day.dto.DayOpeningRDto;
 import org.vvs.valimbavaka.feature.day.dto.DayOpeningWDto;
 import org.vvs.valimbavaka.feature.day.mapper.BusinessDayMapper;
@@ -117,6 +118,15 @@ public class BusinessDayServiceImpl implements BusinessDayService {
         var day = dayRepository.findByBusinessDate(policy.today());
         return day.filter(found -> !found.isOpen())
                 .map(BusinessDay::getUpdatedAt)
+                .orElse(null);
+    }
+
+    @Override
+    public @Nullable DayClosureRDto findClosure(LocalDate date) {
+        return dayRepository
+                .findByBusinessDate(date)
+                .filter(day -> !day.isOpen())
+                .map(day -> new DayClosureRDto(day.getUpdatedAt(), day.getUpdatedBy()))
                 .orElse(null);
     }
 

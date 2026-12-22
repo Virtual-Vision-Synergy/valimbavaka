@@ -172,6 +172,33 @@ describe('PosTicket', () => {
       expect(element.querySelector<HTMLButtonElement>('button.pay')?.disabled).toBe(false);
     });
 
+    const settle = async (): Promise<void> => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+
+    it('partage le paiement : la vendeuse saisit la part MVola, le reste en espèces est affiché', async () => {
+      cart.add(SAVON);
+      cart.seller.set('seller-miora');
+      await settle();
+      element.querySelector<HTMLButtonElement>('vvs-pos-split button')?.click();
+      await settle();
+
+      const part = element.querySelector<HTMLInputElement>('#pos-part-MVOLA');
+      part!.value = '3 000';
+      part!.dispatchEvent(new Event('input'));
+      await settle();
+
+      expect(text('.rest')).toContain('Reste en Espèces');
+      expect(text('.rest strong')).toBe(formatAriary(5500));
+      expect(text('button.exact')).toContain(formatAriary(5500));
+
+      part!.value = '9000';
+      part!.dispatchEvent(new Event('input'));
+      await settle();
+      expect(text('#pos-blocked')).toContain('dépassent le net à payer');
+    });
+
     it('ne propose pas « à la livraison », réservé au livreur', () => {
       expect(radios().map((radio) => radio.value)).not.toContain('ON_DELIVERY');
     });

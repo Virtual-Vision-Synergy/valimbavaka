@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 import org.vvs.valimbavaka.feature.sale.domain.PaymentMethod;
+import org.vvs.valimbavaka.feature.sale.dto.SalePaymentRDto;
 import org.vvs.valimbavaka.shared.operation.OperationStatus;
 
 /**
@@ -27,6 +28,7 @@ public record SaleDetailRDto(
         @Nullable UUID sellerId,
         @Nullable String sellerName,
         PaymentMethod paymentMethod,
+        List<SalePaymentRDto> payments,
         OperationStatus status,
         BigDecimal subtotal,
         BigDecimal discountAmount,

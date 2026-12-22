@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param paymentMethod name of the payment method of the sale ({@code CASH}, {@code MVOLA}...), kept as text so that
  *     this domain does not depend on the sale one
+ * @param payments amount paid with each method, adding up to the total (VTE-05)
  */
 public record InvoiceDraft(
         UUID saleId,
@@ -24,6 +25,7 @@ public record InvoiceDraft(
         @Nullable UUID sellerId,
         @Nullable String sellerName,
         String paymentMethod,
+        List<InvoicePayment> payments,
         String issuerName,
         @Nullable String issuerNif,
         BigDecimal subtotal,

@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { formatAriary } from '../../../shared/pipes/ariary-pipe';
+import { COUNTER_PAYMENTS, SalePaymentRDto } from '../../../shared/models/commerce';
 import {
   PaymentMethod,
   PosArticleRDto,
@@ -7,7 +8,7 @@ import {
   PosTicketLineRDto,
   SaleChannel,
 } from './pos-models';
-import { bestPromotion, changeDue, lineTotal, ticketTotals } from './pos-pricing';
+import { bestPromotion, changeDue, lineTotal, remainder, ticketTotals } from './pos-pricing';
 
 export interface CartLine {
   readonly article: PosArticleRDto;
@@ -49,7 +50,10 @@ export class PosCart {
   private readonly typedCode = signal<TypedPromoCode | null>(null);
 
   readonly channel = signal<SaleChannel>('SHOP');
+  /** Mode de règlement ; quand le paiement est partagé, celui qui prend le reste. */
   readonly payment = signal<PaymentMethod>('CASH');
+  /** Montants saisis par mode quand le paiement est partagé (VTE-05) ; `null` : un seul mode paie tout. */
+  readonly split = signal<Readonly<Partial<Record<PaymentMethod, number>>> | null>(null);
   /** Vendeuse créditée de la vente (VTE-01) ; conservée d'un ticket à l'autre. */
   readonly seller = signal<string | null>(null);
   readonly received = signal(0);
@@ -98,7 +102,28 @@ export class PosCart {
   readonly subtotal = computed(() => this.totals().subtotal);
   readonly discount = computed(() => this.totals().discount);
   readonly total = computed(() => this.totals().total);
-  readonly change = computed(() => changeDue(this.received(), this.total()));
+  /** Parts payées avec un autre mode que `payment` : seules celles-ci partent au serveur, qui calcule le reste. */
+  readonly otherPayments = computed<readonly SalePaymentRDto[]>(() =>
+    COUNTER_PAYMENTS.filter((method) => method !== this.payment()).flatMap((paymentMethod) => {
+      const amount = this.split()?.[paymentMethod] ?? 0;
+      return amount > 0 ? [{ paymentMethod, amount }] : [];
+    }),
+  );
+  /** Ce que `payment` doit payer : le net moins les autres parts (nul ou négatif : parts trop élevées). */
+  readonly rest = computed(() =>
+    remainder(
+      this.total(),
+      this.otherPayments().map((part) => part.amount),
+    ),
+  );
+  readonly splitTooHigh = computed(() => this.otherPayments().length > 0 && this.rest() <= 0);
+  /** Part à recevoir en espèces : c'est sur elle que se calcule le rendu. */
+  readonly cashDue = computed(() =>
+    this.payment() === 'CASH'
+      ? Math.max(this.rest(), 0)
+      : (this.otherPayments().find((part) => part.paymentMethod === 'CASH')?.amount ?? 0),
+  );
+  readonly change = computed(() => changeDue(this.received(), this.cashDue()));
   readonly appliedPromotion = computed(() =>
     this.discount() > 0 ? this.applied().promotion : null,
   );
@@ -113,7 +138,8 @@ export class PosCart {
     () =>
       !this.isEmpty() &&
       this.seller() !== null &&
-      (this.payment() !== 'CASH' || this.change() >= 0),
+      !this.splitTooHigh() &&
+      (this.cashDue() === 0 || this.change() >= 0),
   );
 
   /** Ouvre le poste ou reprend un ticket : promotions automatiques du jour et lignes au prix du catalogue. */
@@ -138,6 +164,11 @@ export class PosCart {
   applyCode(code: string, promotion: PosPromotionRDto): void {
     this.typedCode.set({ code, promotion });
     this.promoEntry.set(false);
+  }
+
+  /** Saisit la part payée avec un mode ; ouvre le partage s'il ne l'est pas. */
+  setPart(method: PaymentMethod, amount: number): void {
+    this.split.update((parts) => ({ ...parts, [method]: amount }));
   }
 
   /** Retire le code promo du ticket. */
@@ -201,6 +232,7 @@ export class PosCart {
     this.promoEntry.set(false);
     this.received.set(0);
     this.payment.set('CASH');
+    this.split.set(null);
   }
 
   private refuseWhileLocked(): boolean {

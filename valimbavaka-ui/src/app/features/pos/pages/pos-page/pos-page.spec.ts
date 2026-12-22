@@ -43,6 +43,7 @@ const sale = (total: number): SaleRDto => ({
   stockLocationId: 'location-store',
   sellerId: 'seller-miora',
   paymentMethod: 'MVOLA',
+  payments: [{ paymentMethod: 'MVOLA', amount: total }],
   status: 'VALIDATED',
   subtotal: total,
   discountAmount: 0,

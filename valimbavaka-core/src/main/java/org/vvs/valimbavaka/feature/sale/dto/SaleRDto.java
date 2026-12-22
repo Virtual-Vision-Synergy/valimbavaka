@@ -24,6 +24,7 @@ public record SaleRDto(
         UUID stockLocationId,
         @Nullable UUID sellerId,
         PaymentMethod paymentMethod,
+        List<SalePaymentRDto> payments,
         OperationStatus status,
         BigDecimal subtotal,
         BigDecimal discountAmount,

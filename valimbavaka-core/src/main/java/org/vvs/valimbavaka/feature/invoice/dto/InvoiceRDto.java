@@ -27,6 +27,7 @@ public record InvoiceRDto(
         @Nullable UUID sellerId,
         @Nullable String sellerName,
         String paymentMethod,
+        List<InvoicePaymentRDto> payments,
         String issuerName,
         @Nullable String issuerNif,
         BigDecimal subtotal,

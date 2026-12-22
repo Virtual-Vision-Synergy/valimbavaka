@@ -41,6 +41,7 @@ import org.vvs.valimbavaka.feature.referential.dto.SalesChannelRDto;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.feature.sale.domain.PaymentMethod;
 import org.vvs.valimbavaka.feature.sale.dto.SaleLineRDto;
+import org.vvs.valimbavaka.feature.sale.dto.SalePaymentRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
 import org.vvs.valimbavaka.feature.sale.service.SaleService;
 import org.vvs.valimbavaka.feature.user.dto.UserRDto;
@@ -270,6 +271,7 @@ class SaleDetailServiceImplTest {
                 UUID.randomUUID(),
                 sellerId,
                 PaymentMethod.CASH,
+                List.of(new SalePaymentRDto(PaymentMethod.CASH, BigDecimal.TEN)),
                 OperationStatus.VALIDATED,
                 new BigDecimal("25500"),
                 BigDecimal.ZERO,

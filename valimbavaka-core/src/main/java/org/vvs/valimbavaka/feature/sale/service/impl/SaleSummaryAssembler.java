@@ -16,6 +16,7 @@ import org.vvs.valimbavaka.feature.referential.dto.SalesChannelRDto;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.feature.sale.domain.Sale;
 import org.vvs.valimbavaka.feature.sale.domain.SaleLine;
+import org.vvs.valimbavaka.feature.sale.dto.SalePaymentRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleSummaryLineRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleSummaryRDto;
 import org.vvs.valimbavaka.feature.user.dto.UserRDto;
@@ -64,11 +65,18 @@ class SaleSummaryAssembler {
                 sellerId,
                 sellerId == null ? null : names.sellers().get(sellerId),
                 sale.getPaymentMethod(),
+                payments(sale),
                 sale.getStatus(),
                 sale.getSubtotal(),
                 sale.getDiscountAmount(),
                 sale.getTotal(),
                 lines);
+    }
+
+    private static List<SalePaymentRDto> payments(Sale sale) {
+        return sale.getPayments().stream()
+                .map(payment -> new SalePaymentRDto(payment.paymentMethod(), payment.amount()))
+                .toList();
     }
 
     private static SaleSummaryLineRDto toLineRDto(SaleLine line, Names names) {

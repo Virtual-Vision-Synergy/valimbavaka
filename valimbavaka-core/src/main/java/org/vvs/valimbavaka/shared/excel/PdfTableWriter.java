@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.shared.excel;
 
+import java.io.Closeable;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
@@ -14,9 +15,9 @@ import org.jspecify.annotations.Nullable;
  * Met en page un tableau sur des pages A4 paysage : titre et lignes d'information en tête, en-tête du tableau
  * répété sur chaque page, résumé après la dernière ligne, puis pied « Généré le … · Page x / n » sur chaque page.
  * Les colonnes prennent la largeur de leur plus long texte (plafonnée) ; si la page est trop étroite,
- * les plus larges rétrécissent d'abord.
+ * les plus larges rétrécissent d'abord. Un second tableau continue sous le premier.
  */
-final class PdfTableWriter {
+final class PdfTableWriter implements Closeable {
 
     private static final PDRectangle PAGE = new PDRectangle(PDRectangle.A4.getHeight(), PDRectangle.A4.getWidth());
     private static final float MARGIN = 36;
@@ -33,40 +34,51 @@ final class PdfTableWriter {
 
     private final PDDocument document;
     private final PdfText text;
-    private final PdfRows rows;
-    private final float[] widths;
-    private final float tableWidth;
     private @Nullable PDPageContentStream content;
     private float y;
 
-    PdfTableWriter(PDDocument document, PdfText text, PdfRows rows) throws IOException {
-        this.document = document;
-        this.text = text;
-        this.rows = rows;
-        this.widths = columnWidths(text, rows);
-        float total = 0;
-        for (float width : widths) {
-            total += width;
+    /** Un tableau mis en page : ses lignes et la largeur de chaque colonne. */
+    private record Table(PdfRows rows, float[] widths) {
+
+        float width() {
+            float total = 0;
+            for (float width : widths) {
+                total += width;
+            }
+            return total;
         }
-        this.tableWidth = total;
     }
 
-    void write(PdfExporter.Report<?> report) throws IOException {
-        try {
+    PdfTableWriter(PDDocument document, PdfText text) {
+        this.document = document;
+        this.text = text;
+    }
+
+    /** Sur une nouvelle page pour le premier tableau, sinon à la suite du précédent. */
+    void write(PdfExporter.Report<?> report, PdfRows rows) throws IOException {
+        Table table = new Table(rows, columnWidths(text, rows));
+        if (content == null) {
             newPage();
-            writeLine(report.title(), text.title(), TITLE_HEIGHT);
-            for (String detail : report.details()) {
-                writeLine(detail, text.regular(), ROW_HEIGHT);
-            }
-            y -= ROW_HEIGHT / 2;
-            writeTable();
-            y -= ROW_HEIGHT / 2;
-            for (String line : report.summary()) {
-                writeLine(line, text.bold(), ROW_HEIGHT);
-            }
-        } finally {
-            closeContent();
+        } else {
+            y -= ROW_HEIGHT;
+            ensureSpace(TITLE_HEIGHT + 3 * ROW_HEIGHT);
         }
+        writeLine(report.title(), text.title(), TITLE_HEIGHT);
+        for (String detail : report.details()) {
+            writeLine(detail, text.regular(), ROW_HEIGHT);
+        }
+        y -= ROW_HEIGHT / 2;
+        writeTable(table);
+        y -= ROW_HEIGHT / 2;
+        for (String line : report.summary()) {
+            writeLine(line, text.bold(), ROW_HEIGHT);
+        }
+    }
+
+    /** À appeler après le dernier tableau (ou une erreur) : la dernière page est encore ouverte. */
+    @Override
+    public void close() throws IOException {
+        closeContent();
     }
 
     /** Second passage, une fois le nombre de pages connu. */
@@ -83,53 +95,51 @@ final class PdfTableWriter {
         }
     }
 
-    private void writeTable() throws IOException {
+    private void writeTable(Table table) throws IOException {
         ensureSpace(2 * ROW_HEIGHT);
-        writeHeaderRow();
-        if (rows.rows().isEmpty()) {
+        writeHeaderRow(table);
+        if (table.rows().rows().isEmpty()) {
             writeLine(EMPTY_TABLE, text.regular(), ROW_HEIGHT);
         }
-        for (List<String> row : rows.rows()) {
+        for (List<String> row : table.rows().rows()) {
             if (y - ROW_HEIGHT < MARGIN) {
                 newPage();
-                writeHeaderRow();
+                writeHeaderRow(table);
             }
-            writeCells(row, text.regular());
-            drawRowSeparator();
+            writeCells(table, row, text.regular());
+            strokeRowSeparator(content(), table.width());
         }
     }
 
-    private void writeHeaderRow() throws IOException {
-        fillHeaderBackground(content());
-        writeCells(rows.headers(), text.bold());
+    private void writeHeaderRow(Table table) throws IOException {
+        fillHeaderBackground(content(), table.width());
+        writeCells(table, table.rows().headers(), text.bold());
     }
 
     /** Le flux appartient à la page courante : il est fermé par {@link #closeContent()}, pas ici. */
-    private void fillHeaderBackground(PDPageContentStream stream) throws IOException {
+    private void fillHeaderBackground(PDPageContentStream stream, float tableWidth) throws IOException {
         stream.setNonStrokingColor(HEADER_GREY, HEADER_GREY, HEADER_GREY);
         stream.addRect(MARGIN, y - ROW_HEIGHT, tableWidth, ROW_HEIGHT);
         stream.fill();
         stream.setNonStrokingColor(0f, 0f, 0f);
     }
 
-    private void writeCells(List<String> cells, PdfText.Style style) throws IOException {
+    private void writeCells(Table table, List<String> cells, PdfText.Style style) throws IOException {
+        float[] widths = table.widths();
         float x = MARGIN;
         float baseline = y - ROW_HEIGHT + TEXT_OFFSET;
         for (int i = 0; i < cells.size(); i++) {
             String cell = text.fit(style, cells.get(i), widths[i] - 2 * CELL_PADDING);
-            float offset = rows.rightAligned(i) ? widths[i] - CELL_PADDING - text.width(style, cell) : CELL_PADDING;
+            float offset =
+                    table.rows().rightAligned(i) ? widths[i] - CELL_PADDING - text.width(style, cell) : CELL_PADDING;
             PdfText.show(content(), style, cell, new PdfText.At(x + offset, baseline));
             x += widths[i];
         }
         y -= ROW_HEIGHT;
     }
 
-    private void drawRowSeparator() throws IOException {
-        strokeRowSeparator(content());
-    }
-
     /** Le flux appartient à la page courante : il est fermé par {@link #closeContent()}, pas ici. */
-    private void strokeRowSeparator(PDPageContentStream stream) throws IOException {
+    private void strokeRowSeparator(PDPageContentStream stream, float tableWidth) throws IOException {
         stream.setStrokingColor(LINE_GREY, LINE_GREY, LINE_GREY);
         stream.setLineWidth(LINE_WIDTH);
         stream.moveTo(MARGIN, y);

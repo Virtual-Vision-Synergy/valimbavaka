@@ -24,7 +24,7 @@
       <p>{{ doc.saleNumber }} · {{ doc.channelLabel ?? '—' }}</p>
       <p class="muted">
         {{ doc.sellerName ?? ('sales.noSeller' | translate) }} ·
-        {{ 'sales.payment.' + doc.payment | translate }}
+        <vvs-payment-label [payments]="doc.payments" />
       </p>
     </div>
   </div>
@@ -68,5 +68,18 @@
       <dt>{{ 'sales.invoice.grandTotal' | translate }}</dt>
       <dd class="num">{{ doc.total | ariary }}</dd>
     </div>
+    @if (doc.payments.length > 1) {
+      @for (part of doc.payments; track part.paymentMethod) {
+        <div class="paid">
+          <dt>
+            {{
+              'sales.invoice.paidWith'
+                | translate: { method: ('sales.payment.' + part.paymentMethod | translate) }
+            }}
+          </dt>
+          <dd class="num">{{ part.amount | ariary }}</dd>
+        </div>
+      }
+    }
   </dl>
 </article>

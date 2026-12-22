@@ -518,6 +518,8 @@ class CreditNoteIT extends StockApiTestSupport {
     private void deleteInvoiceOf(UUID saleId) {
         jdbcTemplate.update(
                 "delete from invoice_lines where invoice_id in (select id from invoices where sale_id = ?)", saleId);
+        jdbcTemplate.update(
+                "delete from invoice_payments where invoice_id in (select id from invoices where sale_id = ?)", saleId);
         jdbcTemplate.update("delete from invoices where sale_id = ?", saleId);
     }
 

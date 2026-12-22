@@ -1,0 +1,33 @@
+<label class="day">
+  <span>{{ 'day.close.day' | translate }}</span>
+  <input
+    #date
+    id="closing-day"
+    class="input"
+    type="date"
+    [value]="day() ?? today"
+    [max]="today"
+    [disabled]="disabled()"
+    (change)="choose(date.value)"
+  />
+</label>
+@if (locked()) {
+  <button
+    class="btn btn-secondary"
+    type="button"
+    [disabled]="exporting()"
+    (click)="exportAs('pdf')"
+  >
+    <svg [vvsIcon]="icons.FileText" [size]="18"></svg>
+    {{ 'day.close.exportPdf' | translate }}
+  </button>
+  <button
+    class="btn btn-secondary"
+    type="button"
+    [disabled]="exporting()"
+    (click)="exportAs('xlsx')"
+  >
+    <svg [vvsIcon]="icons.FileSpreadsheet" [size]="18"></svg>
+    {{ 'day.close.exportXlsx' | translate }}
+  </button>
+}

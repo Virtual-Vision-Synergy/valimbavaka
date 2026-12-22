@@ -18,20 +18,20 @@ public interface SalePaymentRepository extends Repository<Sale, UUID> {
     /** Totals of the sales of the business day having one of the statuses. */
     @Query("""
             select new org.vvs.valimbavaka.feature.sale.dto.SalePaymentTotalRDto(
-                s.stockLocationId, s.paymentMethod, sum(s.total))
-            from Sale s
+                s.stockLocationId, p.paymentMethod, sum(p.amount))
+            from Sale s join s.payments p
             where s.businessDate = :day and s.status in :statuses
-            group by s.stockLocationId, s.paymentMethod
+            group by s.stockLocationId, p.paymentMethod
             """)
     List<SalePaymentTotalRDto> recordedOn(LocalDate day, Collection<OperationStatus> statuses);
 
     /** Totals of the earlier sales refunded by a credit note of the business day (FAC-04). */
     @Query("""
             select new org.vvs.valimbavaka.feature.sale.dto.SalePaymentTotalRDto(
-                s.stockLocationId, s.paymentMethod, sum(s.total))
-            from Sale s
+                s.stockLocationId, p.paymentMethod, sum(p.amount))
+            from Sale s join s.payments p
             where s.reversedOn = :day
-            group by s.stockLocationId, s.paymentMethod
+            group by s.stockLocationId, p.paymentMethod
             """)
     List<SalePaymentTotalRDto> refundedOn(LocalDate day);
 }

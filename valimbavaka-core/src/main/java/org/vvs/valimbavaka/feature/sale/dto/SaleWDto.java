@@ -16,6 +16,7 @@ import org.vvs.valimbavaka.feature.sale.domain.PaymentMethod;
 /**
  * Sale entered at the counter (VTE-01). Number, day, stock location, prices, totals, discount and status are set by
  * the server; {@code promoCode} (VTE-04) is only a request: the server checks it and computes the discount.
+ * {@code otherPayments} (VTE-05) are the amounts paid with other methods: {@code paymentMethod} takes the rest.
  */
 public record SaleWDto(
         @NotNull(message = "Le canal de vente est obligatoire")
@@ -33,4 +34,7 @@ public record SaleWDto(
 
         @Pattern(regexp = "^\\s*[A-Za-z0-9]{3,12}\\s*$|^\\s*$", message = "Le code compte 3 à 12 lettres ou chiffres")
         @Nullable
-        String promoCode) {}
+        String promoCode,
+
+        @Size(max = 3, message = "Une vente compte {max} autres modes de règlement au maximum") @Valid @Nullable
+        List<@NotNull(message = "Un règlement vide n'est pas accepté") SalePaymentWDto> otherPayments) {}

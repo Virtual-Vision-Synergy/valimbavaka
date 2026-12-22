@@ -506,10 +506,18 @@
         "ORANGE_MONEY": "Orange Money",
         "CARD": "Karatra"
       },
+      "split": {
+        "title": "Fandoavana amin'ny fomba maro",
+        "open": "Handoa amin'ny fomba maro",
+        "hint": "Soraty ny ampahany haloa amin'ny fomba hafa : kajiana ho azy ny ambiny.",
+        "rest": "Ambiny : {{method}}",
+        "close": "Fomba iray ihany"
+      },
       "received": "Voaray",
       "exact": "Vola marina ({{amount}})",
       "blocked": {
         "SELLER": "Safidio ny mpivarotra vao mandray vola.",
+        "SPLIT_TOO_HIGH": "Mihoatra ny tokony haloa ny ampahany voasoratra.",
         "NO_CASH": "Soraty ny vola voaray, na tsindrio ny « Vola marina ».",
         "MISSING_CASH": "Tsy ampy ny vola voaray : mbola ilaina {{amount}}."
       },
@@ -688,6 +696,7 @@
       "subtotal": "Totaly ampahany",
       "discount": "Fihenam-bidy {{label}}",
       "grandTotal": "Totaly",
+      "paidWith": "Voaloa : {{method}}",
       "print": "Hanonta",
       "pdf": "PDF",
       "send": "Handefa",
@@ -1302,9 +1311,14 @@
       "reconciliation": "Fampitahana · {{location}}",
       "formula": "Tokony ho izy = Sisa omaly + Nafindra + Naverina − Lafo − Natolotra − Salon − Shooting",
       "notOpened": "Tsy mbola misokatra ny andro androany : sokafy aloha (fizarana maraina) vao akatona.",
+      "neverOpened": "Tsy nisy andro nosokafana tamin'ny {{date}}.",
+      "day": "Andro",
+      "exportPdf": "PDF",
+      "exportXlsx": "Excel",
       "forgotten": {
         "notice": "Tsy mbola nakatona ny andro {{date}}.",
         "shown": "Eo amin'ny andro {{date}} ianao. Isao izay sisa tavela tamin'io hariva io, tsy misy ny hetsika tamin'ny andro manaraka.",
+        "past": "Mijery ny andro {{date}} ianao.",
         "close": "Akatona io andro io",
         "back": "Hiverina amin'ny androany"
       },
@@ -1853,11 +1867,19 @@
   "commissionList": {
     "title": "Kaomisiona voakajy",
     "subtitle": "Kajy ho azy isaky ny varotra na tolotra : fototra × taha mazava indrindra (tolotra salon, na fantsona, na mpivarotra).",
-    "sellers": { "title": "Kaomisiona isaky ny mpivarotra" },
+    "sellers": {
+      "title": "Kaomisiona isaky ny mpivarotra"
+    },
     "detail": "Antsipirian'ny kaomisiona",
     "commissionCount": "Kaomisiona {{count}}",
-    "sellerStatus": { "TO_VALIDATE": "Tokony hekena", "VALIDATED": "Voaekena" },
-    "follow": { "button": "Fanarahana", "action": "Fanarahana ny volana ho an'i {{name}}" },
+    "sellerStatus": {
+      "TO_VALIDATE": "Tokony hekena",
+      "VALIDATED": "Voaekena"
+    },
+    "follow": {
+      "button": "Fanarahana",
+      "action": "Fanarahana ny volana ho an'i {{name}}"
+    },
     "recalculate": {
       "button": "Avereno kajy",
       "confirmTitle": "Avereno kajy ny kaomisiona ?",

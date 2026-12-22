@@ -10,7 +10,8 @@ import org.vvs.valimbavaka.shared.excel.annotation.ExcelColumn;
 
 /**
  * One line of the sales book (FAC-06). The annotated components are the columns of the xlsx and PDF exports. A credit
- * note carries negative amounts; the payment method is its French label; the status is that of the invoice and stays
+ * note carries negative amounts; the payment method is its French label, with the amount of each
+ * one when the payment was shared (VTE-05); the status is that of the invoice and stays
  * empty on a credit note line.
  */
 public record SalesBookRowRDto(
@@ -35,7 +36,7 @@ public record SalesBookRowRDto(
         @ExcelColumn(header = "Vendeuse", order = 7, width = 22) @Nullable
         String sellerName,
 
-        @ExcelColumn(header = "Règlement", order = 8, width = 14)
+        @ExcelColumn(header = "Règlement", order = 8, width = 34)
         String paymentMethod,
 
         @ExcelColumn(header = "Statut", order = 9, width = 14) @Nullable

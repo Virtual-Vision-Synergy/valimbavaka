@@ -1,0 +1,33 @@
+@if (cart.split(); as parts) {
+  <section class="split" [attr.aria-label]="'pos.ticket.split.title' | translate">
+    <p class="hint">{{ 'pos.ticket.split.hint' | translate }}</p>
+    @for (method of others(); track method) {
+      <div class="part">
+        <label [for]="'pos-part-' + method">{{ 'pos.ticket.payment.' + method | translate }}</label>
+        <input
+          #partField
+          class="input num"
+          inputmode="numeric"
+          autocomplete="off"
+          [id]="'pos-part-' + method"
+          [value]="parts[method] ? (parts[method] | ariary: 'plain') : ''"
+          (input)="type(method, partField.value)"
+        />
+      </div>
+    }
+    <p class="part rest" aria-live="polite" [class.wrong]="cart.splitTooHigh()">
+      <span>{{
+        'pos.ticket.split.rest'
+          | translate: { method: ('pos.ticket.payment.' + cart.payment() | translate) }
+      }}</span>
+      <strong class="num">{{ cart.rest() | ariary }}</strong>
+    </p>
+    <button class="btn btn-ghost btn-sm" type="button" (click)="close()">
+      {{ 'pos.ticket.split.close' | translate }}
+    </button>
+  </section>
+} @else {
+  <button class="btn btn-secondary open" type="button" [disabled]="cart.isEmpty()" (click)="open()">
+    {{ 'pos.ticket.split.open' | translate }}
+  </button>
+}

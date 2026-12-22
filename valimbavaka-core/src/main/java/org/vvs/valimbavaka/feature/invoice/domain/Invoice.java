@@ -89,6 +89,11 @@ public class Invoice extends BaseEntity {
     @OrderColumn(name = "line_number")
     private List<InvoiceLine> lines = new ArrayList<>();
 
+    @ElementCollection
+    @CollectionTable(name = "invoice_payments", joinColumns = @JoinColumn(name = "invoice_id"))
+    @OrderColumn(name = "line_number")
+    private List<InvoicePayment> payments = new ArrayList<>();
+
     /** A validated invoice carrying the given number, the sale's amounts and one line per sale line. */
     public static Invoice issue(String number, InvoiceDraft draft) {
         var invoice = new Invoice();
@@ -107,6 +112,7 @@ public class Invoice extends BaseEntity {
         invoice.subtotal = draft.subtotal();
         invoice.discountAmount = draft.discountAmount();
         invoice.total = draft.total();
+        invoice.payments.addAll(draft.payments());
         draft.lines().forEach(line -> invoice.lines.add(InvoiceLine.of(line)));
         return invoice;
     }
@@ -120,5 +126,10 @@ public class Invoice extends BaseEntity {
     /** Lines in the order of the sale; they never change once issued. */
     public List<InvoiceLine> getLines() {
         return Collections.unmodifiableList(lines);
+    }
+
+    /** What was paid with each method; it never changes once issued. */
+    public List<InvoicePayment> getPayments() {
+        return Collections.unmodifiableList(payments);
     }
 }

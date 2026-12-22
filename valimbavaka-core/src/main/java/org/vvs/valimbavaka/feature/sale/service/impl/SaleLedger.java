@@ -11,6 +11,7 @@ import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.promotion.service.PromotionService;
 import org.vvs.valimbavaka.feature.sale.domain.Sale;
 import org.vvs.valimbavaka.feature.sale.domain.SaleCancelledEvent;
+import org.vvs.valimbavaka.feature.sale.domain.SalePayments;
 import org.vvs.valimbavaka.feature.sale.domain.SaleRecordedEvent;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
@@ -110,6 +111,6 @@ class SaleLedger {
                         channelLabel,
                         sale.getLines().size(),
                         sale.getTotal().toPlainString(),
-                        sale.getPaymentMethod().label());
+                        SalePayments.label(sale.getPayments()));
     }
 }

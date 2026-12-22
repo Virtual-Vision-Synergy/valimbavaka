@@ -12,11 +12,18 @@
       [options]="locationOptions()"
       [(value)]="location"
     />
+    <vvs-closing-day-tools
+      [day]="day()"
+      [locked]="locked()"
+      [disabled]="saving() || locking()"
+      (dayChange)="showDay($event)"
+    />
   </vvs-page-header>
 
   <vvs-closing-day-notice
     [day]="day()"
     [forgottenDate]="checklistData()?.forgottenDate ?? null"
+    [open]="data()?.status === 'OPEN'"
     [disabled]="saving() || locking()"
     (dayChange)="showDay($event)"
   />
@@ -294,7 +301,13 @@
       </aside>
     </div>
   } @else if (notOpened()) {
-    <p class="card pad" role="alert">{{ 'day.close.notOpened' | translate }}</p>
+    <p class="card pad" role="alert">
+      {{
+        day()
+          ? ('day.close.neverOpened' | translate: { date: dayName() })
+          : ('day.close.notOpened' | translate)
+      }}
+    </p>
   } @else if (closing.error()) {
     <div class="card"><vvs-list-state kind="error" (retry)="closing.reload()" /></div>
   } @else {

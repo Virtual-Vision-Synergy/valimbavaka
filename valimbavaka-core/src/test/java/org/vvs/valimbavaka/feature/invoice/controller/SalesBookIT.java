@@ -183,6 +183,20 @@ class SalesBookIT extends StockApiTestSupport {
     }
 
     @Test
+    void getSalesBook_sharedPaymentThenCreditNote_detailsEachMethodWithItsSign() throws Exception {
+        // Arrange : 25 500 Ar, dont 10 000 en MVola
+        var mvola = "{\"paymentMethod\":\"MVOLA\",\"amount\":10000}";
+        var sale = recordSale(stockedArticle("10"), "3", mvola);
+        issueCreditNote(sale, "Produit défectueux");
+
+        // Act + Assert
+        mockMvc.perform(bookRequest(adminToken(), businessDate(sale), businessDate(sale), invoiceNumber(sale)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].paymentMethod").value("Espèces 15 500 + MVola 10 000"))
+                .andExpect(jsonPath("$.items[1].paymentMethod").value("Espèces -15 500 + MVola -10 000"));
+    }
+
+    @Test
     void getSalesBook_reversedInvoice_listsTheInvoiceAndItsCreditNoteInNegative() throws Exception {
         // Arrange
         var sale = recordSale(stockedArticle("10"), "3");
@@ -438,10 +452,16 @@ class SalesBookIT extends StockApiTestSupport {
     }
 
     private UUID recordSale(UUID articleId, String quantity) throws Exception {
-        var body = "{\"salesChannelId\":\"%s\",\"sellerId\":\"%s\",\"paymentMethod\":\"CASH\",\"lines\":[%s]}"
+        return recordSale(articleId, quantity, "");
+    }
+
+    private UUID recordSale(UUID articleId, String quantity, String otherPayments) throws Exception {
+        var body = ("{\"salesChannelId\":\"%s\",\"sellerId\":\"%s\",\"paymentMethod\":\"CASH\","
+                        + "\"otherPayments\":[%s],\"lines\":[%s]}")
                 .formatted(
                         channel("STORE"),
                         seller.getId(),
+                        otherPayments,
                         "{\"articleId\":\"%s\",\"quantity\":%s}".formatted(articleId, quantity));
         var json = mockMvc.perform(post(SALES)
                         .header(HttpHeaders.AUTHORIZATION, bearer(sellerToken))

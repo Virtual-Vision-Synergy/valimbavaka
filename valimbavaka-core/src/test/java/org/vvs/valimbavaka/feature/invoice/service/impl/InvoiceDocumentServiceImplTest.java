@@ -24,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.vvs.valimbavaka.core.exception.NotFoundException;
 import org.vvs.valimbavaka.feature.invoice.dto.InvoiceLineRDto;
+import org.vvs.valimbavaka.feature.invoice.dto.InvoicePaymentRDto;
 import org.vvs.valimbavaka.feature.invoice.dto.InvoiceRDto;
 import org.vvs.valimbavaka.feature.invoice.service.InvoiceService;
 import org.vvs.valimbavaka.shared.excel.PdfExporter;
@@ -109,6 +110,23 @@ class InvoiceDocumentServiceImplTest {
     }
 
     @Test
+    void renderPdf_sharedPayment_printsTheAmountOfEachMethod() throws IOException {
+        // Arrange
+        var cash = new InvoicePaymentRDto("CASH", new BigDecimal("15500"));
+        var mvola = new InvoicePaymentRDto("MVOLA", new BigDecimal("10000"));
+        var base = invoice(OperationStatus.VALIDATED, "0", "25500");
+        when(invoiceService.getInvoiceById(INVOICE_ID)).thenReturn(withPayments(base, List.of(cash, mvola)));
+
+        // Act
+        var text = textOf(sut.renderPdf(INVOICE_ID).content().getContentAsByteArray());
+
+        // Assert
+        assertThat(text)
+                .contains("règlement : Espèces + MVola", "Total à payer : 25 500 Ar")
+                .contains("Réglé en Espèces : 15 500 Ar", "Réglé en MVola : 10 000 Ar");
+    }
+
+    @Test
     void renderPdf_cancelledInvoice_printsItsStatus() throws IOException {
         // Arrange
         when(invoiceService.getInvoiceById(INVOICE_ID)).thenReturn(invoice(OperationStatus.CANCELLED, "0", "25500"));
@@ -144,6 +162,7 @@ class InvoiceDocumentServiceImplTest {
                 UUID.randomUUID(),
                 "Miora Rakoto",
                 "MVOLA",
+                List.of(new InvoicePaymentRDto("MVOLA", BigDecimal.TEN)),
                 "By Valimbavaka Cosmetics",
                 "4001234567",
                 new BigDecimal("25500"),
@@ -165,8 +184,31 @@ class InvoiceDocumentServiceImplTest {
                 null,
                 null,
                 base.paymentMethod(),
+                base.payments(),
                 base.issuerName(),
                 null,
+                base.subtotal(),
+                base.discountAmount(),
+                base.total(),
+                base.lines());
+    }
+
+    private static InvoiceRDto withPayments(InvoiceRDto base, List<InvoicePaymentRDto> payments) {
+        return new InvoiceRDto(
+                base.id(),
+                base.number(),
+                base.saleId(),
+                base.saleNumber(),
+                base.issuedAt(),
+                base.businessDate(),
+                base.status(),
+                base.salesChannelLabel(),
+                base.sellerId(),
+                base.sellerName(),
+                base.paymentMethod(),
+                payments,
+                base.issuerName(),
+                base.issuerNif(),
                 base.subtotal(),
                 base.discountAmount(),
                 base.total(),

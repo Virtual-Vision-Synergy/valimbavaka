@@ -97,6 +97,7 @@ class CreditNoteTest {
                 UUID.randomUUID(),
                 "Miora Rakoto",
                 "MVOLA",
+                List.of(),
                 "By Valimbavaka Cosmetics",
                 "4001234567",
                 amount("29000"),

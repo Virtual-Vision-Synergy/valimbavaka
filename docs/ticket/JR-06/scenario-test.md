@@ -148,3 +148,18 @@ Aucune étape restante.
 |---|---|---|---|---|
 | Vendeuse | elle verrouille la journée oubliée | 200, journée `CLOSED` | `DayClosingForgottenDayIT.lock_sellerOnTheForgottenDay_closesItAndTheChecklistStopsNamingIt` | ☐ à lancer en CI |
 | Livreur | verrouiller, compter, lire | 403 | `DayClosingLockIT.lock_deliveryDriver_return403AndTheDayStaysOpen`, `DayClosingCountIT.saveCounts_deliveryDriver_return403`, `DayClosingCashIT.cashAndChecklist_deliveryDriver_return403` | ☐ à lancer en CI |
+
+## Complément du 22/12/2026 (v1.2.0) : export de la clôture et choix du jour
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Export Excel | 9 savons comptés sur 10 (casse), puis un mouvement après le verrouillage | 4 onglets ; attendu 10, compté 9, écart −1, « Casse » | `DayClosingExportIT.exportXlsx_closedDay_keepsTheFrozenCountWhateverMovesAfterTheLock` | ☐ à lancer en CI |
+| Export PDF | journée du jour verrouillée | titre daté, auteur, stock, articles vendus, signature | `DayClosingExportIT.exportPdf_closedDay_printsCashStockAndSignature` | ☐ à lancer en CI |
+| Journée encore ouverte | xlsx et PDF | 409 | `DayClosingExportIT.export_dayStillOpen_returns409` | ☐ à lancer en CI |
+| Jour jamais ouvert | 02/01/2020 | 409, la date est dans le message | `DayClosingExportIT.export_dayNeverOpened_returns409NamingIt` | ☐ à lancer en CI |
+| Date invalide | `?date=hier` | 400 | `DayClosingExportIT.export_dateThatIsNotADate_returns400` | ☐ à lancer en CI |
+| Droits | sans jeton, puis livreur | 401, puis 403 | `DayClosingExportIT.export_withoutTokenOrAsDeliveryDriver_returns401Then403` | ☐ à lancer en CI |
+| Deux tableaux dans un PDF | Boutique puis Livraison | une page, dans l'ordre | `PdfExporterTest.export_twoReports_writesTheSecondTableUnderTheFirst` | ☐ à lancer en CI |
+| Boutons d'export | journée ouverte, puis verrouillée | aucun bouton, puis PDF et Excel avec la date affichée | `closing-day-tools.spec.ts` | ☐ à lancer en CI |
+| Choix du jour | 08/11 jamais ouvert | message avec la date, retour à aujourd'hui possible | `day-close-forgotten.spec.ts` « should show a past day chosen by its date, then say when it was never opened » | ☐ à lancer en CI |
+| Papier | A4 paysage | lisible, assez de place pour signer | — | 🧪 |

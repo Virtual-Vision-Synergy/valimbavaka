@@ -243,4 +243,48 @@ describe('PosCart', () => {
     expect(cart.seller()).toBe('seller-miora');
     expect(cart.canCheckout()).toBe(false);
   });
+
+  describe('paiement en plusieurs modes (VTE-05)', () => {
+    beforeEach(() => {
+      cart.add(GOMMAGE);
+      cart.seller.set('seller-miora');
+    });
+
+    it('laisse le reste au mode principal et calcule le rendu sur la seule part en espèces', () => {
+      cart.setPart('MVOLA', 5000);
+      cart.received.set(10000);
+
+      expect(cart.otherPayments()).toEqual([{ paymentMethod: 'MVOLA', amount: 5000 }]);
+      expect(cart.rest()).toBe(7500);
+      expect(cart.change()).toBe(2500);
+      expect(cart.canCheckout()).toBe(true);
+    });
+
+    it('demande les espèces reçues quand elles sont une part et non le reste', () => {
+      cart.payment.set('MVOLA');
+      cart.setPart('CASH', 2500);
+      expect(cart.cashDue()).toBe(2500);
+      expect(cart.canCheckout()).toBe(false);
+
+      cart.received.set(2500);
+      expect(cart.canCheckout()).toBe(true);
+    });
+
+    it('refuse des parts qui ne laissent rien au mode principal', () => {
+      cart.payment.set('CARD');
+      cart.setPart('MVOLA', 12500);
+
+      expect(cart.splitTooHigh()).toBe(true);
+      expect(cart.canCheckout()).toBe(false);
+    });
+
+    it('oublie la part du mode devenu principal, et tout le partage au ticket suivant', () => {
+      cart.setPart('MVOLA', 5000);
+      cart.payment.set('MVOLA');
+      expect(cart.otherPayments()).toEqual([]);
+
+      cart.clear();
+      expect(cart.split()).toBeNull();
+    });
+  });
 });

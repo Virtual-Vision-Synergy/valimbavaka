@@ -65,6 +65,10 @@ public class SalesBookEntry {
     @Column(name = "payment_method", nullable = false, updatable = false, length = 20)
     private String paymentMethod;
 
+    /** {@code CASH:50000.00,MVOLA:30000.00} for a shared payment (VTE-05), signed as the line; otherwise empty. */
+    @Column(name = "payment_detail", updatable = false)
+    private @Nullable String paymentDetail;
+
     /** Status of the invoice; empty on a credit note line. */
     @Enumerated(EnumType.STRING)
     @Column(name = "status", updatable = false, length = 20)

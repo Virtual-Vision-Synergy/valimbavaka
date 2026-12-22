@@ -111,6 +111,7 @@ class SaleCommissionListenerTest {
                 UUID.randomUUID(),
                 sellerId,
                 PaymentMethod.CASH,
+                List.of(),
                 OperationStatus.VALIDATED,
                 new BigDecimal("28000.00"),
                 new BigDecimal("2500.00"),

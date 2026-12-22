@@ -253,6 +253,7 @@ class DayLiveServiceImplTest {
                 UUID.randomUUID(),
                 "Miora Rakoto",
                 PaymentMethod.CASH,
+                List.of(),
                 status,
                 amount,
                 BigDecimal.ZERO,

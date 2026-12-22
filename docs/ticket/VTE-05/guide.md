@@ -62,3 +62,21 @@ var sale = saleService.record(new SaleCommand(channelId, sellerId, PaymentMethod
 - **Hypothèse (écart avec le ticket)** : le critère « enregistré avec la vente » est déjà vrai ; « et la facture » est satisfait par dérivation (la facture FAC-01 n'existe pas encore, l'aperçu de `/sales` lit le mode de la vente). FAC-01 devra reprendre `Sale.paymentMethod`.
 - **Hypothèse** : « à la livraison » reste absent du sélecteur de la caisse, mais l'API `POST /api/v1/sales` l'accepte (LIV-03 passe par `SaleService.record`). Si Randy veut le refuser côté API pour la caisse, c'est un ticket à part (règle 422 dans `SalePolicy`).
 - Aucun changement de libellé ni de traduction : `pos.ticket.payment.*` et `sales.payment.*` existent en fr et en mg.
+
+## Complément du 22/12/2026 (v1.2.0) : paiement en plusieurs modes
+
+- `POST /api/v1/sales` accepte `otherPayments` (0 à 3 `{paymentMethod, amount}`) : les parts payées avec d'autres modes.
+  `paymentMethod` prend **toujours le reste** du total calculé par le serveur : la vente est payée en entier, il n'y a
+  pas de crédit ni de reste dû. Sans `otherPayments`, rien ne change (ventes en file hors ligne comprises).
+- 422 si une part est nulle ou négative, a plus de 2 décimales, répète un mode, ne laisse rien au mode principal, ou
+  concerne `ON_DELIVERY` (`SalePayments.split`).
+- Réponses vente, liste, détail et facture : `payments` (mode principal d'abord), dont la somme fait `total`.
+  `paymentMethod` reste le mode principal : **pour des montants par mode, lire `payments`**, jamais `paymentMethod`.
+- Données : `sale_payments` et `invoice_payments` (migration `2026_12_22-50-changelog.sql`) ; les ventes et factures
+  existantes reçoivent une ligne égale à leur total. `sales_book_entries.payment_detail` : détail si paiement partagé.
+- Caisse de clôture (`SalePaymentRepository`) : chaque part compte de son côté ; un avoir rend chaque part à son mode.
+- Facture (écran, impression, PDF) : une ligne « Réglé en … » par mode si le paiement est partagé. Livre des ventes :
+  « Espèces 20 000 + MVola 10 000 », en négatif sur un avoir.
+- Poste : `components/pos-split`, état dans `PosCart` (`split`, `otherPayments`, `rest`, `cashDue`). Le rendu se calcule
+  sur la seule part en espèces. Un ticket mis en attente garde son mode principal, pas les parts saisies.
+- Hors périmètre : une livraison reste réglée en une fois, en espèces au livreur.

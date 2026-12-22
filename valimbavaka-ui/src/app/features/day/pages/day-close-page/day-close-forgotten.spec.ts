@@ -115,4 +115,25 @@ describe('DayClosePage forgotten day', () => {
     await answerToday(null);
     expect(noticeButton()).toBeNull();
   });
+
+  it('should show a past day chosen by its date, then say when it was never opened', async () => {
+    await answerToday(null);
+    const field = host().querySelector<HTMLInputElement>('#closing-day');
+    if (field) {
+      field.value = '2026-11-08';
+      field.dispatchEvent(new Event('change'));
+    }
+    TestBed.tick();
+
+    const conflict = { status: 409, statusText: 'Conflict' };
+    httpMock.expectOne(`${URL}?date=2026-11-08`).flush({ code: 'CONFLICT' }, conflict);
+    httpMock.expectOne(`${URL}/cash?date=2026-11-08`).flush({ code: 'CONFLICT' }, conflict);
+    httpMock
+      .expectOne(`${URL}/checklist?date=2026-11-08`)
+      .flush({ deliveriesDone: 0, deliveriesTotal: 0, lateShootings: 0, forgottenDate: null });
+    await settle();
+
+    expect(host().querySelector('[role="alert"]')?.textContent).toContain('8 novembre');
+    expect(noticeButton()).not.toBeNull();
+  });
 });

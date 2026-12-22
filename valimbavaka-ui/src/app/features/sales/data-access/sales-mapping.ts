@@ -31,7 +31,7 @@ export function toSaleRow(sale: SaleSummaryRDto): SaleRowRDto {
     channelLabel: sale.salesChannelLabel,
     sellerName: sale.sellerName,
     articles: articlesLabel(sale.lines),
-    payment: sale.paymentMethod,
+    payments: sale.payments,
     discount: sale.discountAmount,
     total: sale.total,
     status: sale.status,
@@ -58,7 +58,7 @@ export function toInvoiceView(invoice: InvoiceRDto): InvoiceView {
     saleNumber: invoice.saleNumber,
     channelLabel: invoice.salesChannelLabel,
     sellerName: invoice.sellerName,
-    payment: invoice.paymentMethod,
+    payments: invoice.payments,
     issuerName: invoice.issuerName,
     issuerNif: invoice.issuerNif,
     lines: invoice.lines.map((line) => ({
@@ -85,7 +85,7 @@ export function toInvoicePreview(sale: SaleSummaryRDto): InvoiceView {
     saleNumber: sale.number,
     channelLabel: sale.salesChannelLabel,
     sellerName: sale.sellerName,
-    payment: sale.paymentMethod,
+    payments: sale.payments,
     issuerName: ISSUER_NAME,
     issuerNif: null,
     lines: sale.lines.map((line) => ({

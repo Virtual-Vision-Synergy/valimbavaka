@@ -34,6 +34,7 @@ import org.vvs.valimbavaka.feature.invoice.repository.InvoiceRepository;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.sale.domain.PaymentMethod;
+import org.vvs.valimbavaka.feature.sale.dto.SalePaymentRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
 import org.vvs.valimbavaka.feature.sale.service.SaleService;
 import org.vvs.valimbavaka.shared.operation.OperationStatus;
@@ -251,6 +252,7 @@ class InvoiceServiceImplTest {
                 UUID.randomUUID(),
                 sellerId,
                 PaymentMethod.MVOLA,
+                List.of(new SalePaymentRDto(PaymentMethod.MVOLA, BigDecimal.TEN)),
                 OperationStatus.VALIDATED,
                 new BigDecimal("17000.00"),
                 new BigDecimal("0.00"),
@@ -272,6 +274,7 @@ class InvoiceServiceImplTest {
                 sellerId,
                 sellerId == null ? null : "Miora Rakoto",
                 "MVOLA",
+                List.of(),
                 "By Valimbavaka Cosmetics",
                 null,
                 amount,
@@ -295,6 +298,7 @@ class InvoiceServiceImplTest {
                 SELLER,
                 "Miora Rakoto",
                 "MVOLA",
+                List.of(),
                 "By Valimbavaka Cosmetics",
                 null,
                 amount,

@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.sale.service.impl;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -14,6 +15,7 @@ import org.vvs.valimbavaka.feature.sale.domain.Sale;
 import org.vvs.valimbavaka.feature.sale.domain.SaleCommand;
 import org.vvs.valimbavaka.feature.sale.domain.SaleHeader;
 import org.vvs.valimbavaka.feature.sale.domain.SaleLineCommand;
+import org.vvs.valimbavaka.feature.sale.domain.SalePayment;
 import org.vvs.valimbavaka.feature.sale.domain.SalePurchaseCost;
 import org.vvs.valimbavaka.feature.sale.dto.SaleFormRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SalePromotionRDto;
@@ -68,7 +70,8 @@ public class SaleServiceImpl implements SaleService {
                 checked.channel().id(),
                 checked.channel().stockLocationId(),
                 command.sellerId(),
-                command.paymentMethod());
+                command.paymentMethod(),
+                command.otherPayments());
         var lines = costs.freeze(checked.lines());
         var discount = discounts.of(command, lines);
         var number = "VTE-%04d".formatted(saleRepository.nextNumber());
@@ -93,7 +96,23 @@ public class SaleServiceImpl implements SaleService {
                 .toList();
         var promoCode = request.promoCode() == null || request.promoCode().isBlank() ? null : request.promoCode();
         return record(new SaleCommand(
-                request.salesChannelId(), request.sellerId(), request.paymentMethod(), lines, promoCode));
+                request.salesChannelId(),
+                request.sellerId(),
+                request.paymentMethod(),
+                lines,
+                promoCode,
+                null,
+                otherPayments(request)));
+    }
+
+    private static List<SalePayment> otherPayments(SaleWDto request) {
+        var others = request.otherPayments();
+        if (others == null) {
+            return List.of();
+        }
+        return others.stream()
+                .map(other -> new SalePayment(other.paymentMethod(), other.amount()))
+                .toList();
     }
 
     @Override
