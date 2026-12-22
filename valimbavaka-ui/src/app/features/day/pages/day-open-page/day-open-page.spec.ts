@@ -149,6 +149,14 @@ describe('DayOpenPage', () => {
     expect(validateButton().disabled).toBe(true);
   });
 
+  it('garde le tableau hors de la classe utilitaire « grid », qui décale les en-têtes', async () => {
+    await render();
+
+    const table = element.querySelector('table') as HTMLTableElement;
+    expect(table.classList.contains('grid')).toBe(false);
+    expect(table.querySelectorAll('thead th')).toHaveLength(7);
+  });
+
   it('ouvre la journée : un bon par destination, numéros affichés', async () => {
     openDay.mockReturnValue(of({ queued: false, body: OPENED }));
     await render();

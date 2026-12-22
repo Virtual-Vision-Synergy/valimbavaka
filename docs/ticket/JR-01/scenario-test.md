@@ -81,6 +81,15 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 | Vendeuse | connexion vendeuse | pas d'entrée « Ouverture de journée » ; `/day/open` → page « accès refusé » | 🧪 |
 | Mobile | écran de 375 px | tableau défilant, bouton de validation accessible | 🧪 |
 
+## Correctif du 22/12/2026 : en-têtes du tableau décalés
+
+Constaté au lancement (v1.0.1) : les en-têtes n'étaient plus au-dessus de leurs colonnes. La classe `grid` du tableau recevait le `display: grid` de la classe utilitaire globale (`valimbavaka-ui/src/styles/components.css:376`) ; elle s'appelle maintenant `dispatch-table`.
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Classe du tableau | 2 articles, 3 destinations | tableau sans la classe `grid`, 7 en-têtes | `day-open-page.spec.ts` « garde le tableau hors de la classe utilitaire « grid », qui décale les en-têtes » | ☐ à lancer en CI |
+| Alignement à l'écran | `/day/open` avec 10 articles, écran de 1600 px puis de 375 px | Entrepôt, Boutique, Livraison, Salon et Reste entrepôt au-dessus de leurs colonnes, sans vide sous les en-têtes | — | 🧪 |
+
 ## Résultat de l'exécution
 
 - Date : 2026-11-08, CI GitHub Actions sur `feature/JR-01-repartition-matinale-stock` (commit `28a252a`) : workflows « CI » (backend `mvn verify` avec Testcontainers, frontend `ng test`) et « Convention VVS » (Spotless, Checkstyle, Prettier, ESLint, commits et migrations), tous deux verts ; « Qodana for JVM » sans nouveau problème dans `feature/day` (les 2 signalés concernent `InventoryServiceImpl`, déjà dans `develop`).
@@ -88,4 +97,4 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 - Frontend : 66 fichiers, 397 tests, 0 échec ; dont `day-open-page.spec.ts` 7, `day-service.spec.ts` 4, `menu.spec.ts` 4 (1 assertion ajoutée).
 - Premier passage : 1 test unitaire en échec (`requireOpenDay_openedToday_returnsTheDay` : mapper simulé renvoyant `null`, défaut du test) et formatage Spotless ; corrigés (`style(day)`).
 - Anomalies ouvertes : 1. (faible) ouverture simultanée par deux administrateurs vérifiée seulement à la lecture du code (`BusinessDayServiceImpl.openDay` : contrainte `uq_business_days_business_date` + `saveAndFlush`, transaction unique) ; correction proposée : test d'intégration concurrent sur le modèle de `TransferServiceIT.record_crossedTransfersAtTheSameTime_neverDeadlock`.
-- Étapes 🧪 restantes : 5.
+- Étapes 🧪 restantes : 5, plus 1 pour le correctif du 22/12/2026 (test écrit, à lancer en CI).

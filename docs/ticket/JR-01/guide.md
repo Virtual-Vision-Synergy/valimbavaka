@@ -121,3 +121,4 @@ this.dayService.open({ lines: [{ articleId, destinationId: storeId, quantity: 12
 - **Tests d'intégration** : une journée par date et une base partagée entre les classes d'IT ; `BusinessDayIT` vide `business_day_transfers` et `business_days` avant chaque test. Un futur test de vente (VTE-01) devra ouvrir la journée (ou la créer) dans son `@BeforeEach`, et ne pas supposer qu'elle est fermée.
 - `/day/close` reste une maquette gardée par `sales.read` (JR-04 à JR-06).
 - Tests exécutés et verts en CI le 2026-11-08 ; la recette manuelle (🧪) reste à passer.
+- **Classe du tableau** : ne pas nommer un `<table>` `grid`, classe utilitaire globale (`valimbavaka-ui/src/styles/components.css:376`) qui sépare les en-têtes des lignes ; la grille du matin utilise `dispatch-table`.
