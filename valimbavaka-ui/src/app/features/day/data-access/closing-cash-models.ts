@@ -2,8 +2,9 @@ import { DayStatus } from './day-models';
 
 /**
  * Caisse d'un emplacement (JR-06), en ariary : espèces attendues d'après les ventes du jour (paiements à la livraison
- * compris, remboursements déduits) et autres moyens de paiement. Tout vaut `null` pour une journée clôturée avant
- * l'enregistrement de la caisse ; `counted`, `gap` et `countedAt` valent `null` tant que rien n'est compté.
+ * compris, remboursements et dépenses en espèces déduits), autres moyens de paiement, et `cashExpenses`, les dépenses
+ * déjà déduites (DEP-01). Tout vaut `null` pour une journée clôturée avant l'enregistrement de la caisse ; `counted`,
+ * `gap` et `countedAt` valent `null` tant que rien n'est compté.
  */
 export interface ClosingCashLineRDto {
   readonly locationId: string;
@@ -11,6 +12,7 @@ export interface ClosingCashLineRDto {
   readonly label: string;
   readonly expected: number | null;
   readonly otherMethods: number | null;
+  readonly cashExpenses: number | null;
   readonly counted: number | null;
   readonly gap: number | null;
   readonly countedAt: string | null;

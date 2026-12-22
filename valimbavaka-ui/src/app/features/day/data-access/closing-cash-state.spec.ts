@@ -8,6 +8,7 @@ const STORE: ClosingCashLineRDto = {
   label: 'Boutique',
   expected: 1000.5,
   otherMethods: 0,
+  cashExpenses: 0,
   counted: null,
   gap: null,
   countedAt: null,

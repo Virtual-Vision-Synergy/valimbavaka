@@ -1,0 +1,184 @@
+<div class="page">
+  <vvs-page-header
+    [heading]="'expenses.title' | translate"
+    [subtitle]="'expenses.subtitle' | translate"
+  >
+    <button
+      class="btn btn-secondary"
+      type="button"
+      [disabled]="invalidPeriod() || exporting()"
+      (click)="export('xlsx')"
+    >
+      <svg [vvsIcon]="icons.Download" [size]="18"></svg>
+      {{ 'expenses.export.xlsx' | translate }}
+    </button>
+    <button
+      class="btn btn-secondary"
+      type="button"
+      [disabled]="invalidPeriod() || exporting()"
+      (click)="export('pdf')"
+    >
+      <svg [vvsIcon]="icons.Download" [size]="18"></svg>
+      {{ 'expenses.export.pdf' | translate }}
+    </button>
+  </vvs-page-header>
+
+  <div class="filters">
+    <button class="btn btn-secondary" type="button" (click)="showToday()">
+      {{ 'expenses.period.today' | translate }}
+    </button>
+    <button class="btn btn-secondary" type="button" (click)="showMonth()">
+      {{ 'expenses.period.month' | translate }}
+    </button>
+    <label class="date-field">
+      <span>{{ 'expenses.period.from' | translate }}</span>
+      <input class="input" type="date" [value]="from()" (change)="onFromChange($event)" />
+    </label>
+    <label class="date-field">
+      <span>{{ 'expenses.period.to' | translate }}</span>
+      <input class="input" type="date" [value]="to()" (change)="onToChange($event)" />
+    </label>
+    <vvs-filter-chips
+      [label]="'expenses.categoryFilter' | translate"
+      [options]="categoryOptions"
+      [(value)]="category"
+    />
+  </div>
+
+  <div class="grid" [class.grid-main-aside]="canCreate">
+    <div class="main">
+      @if (invalidPeriod()) {
+        <p class="card pad invalid" role="alert">{{ 'expenses.period.invalid' | translate }}</p>
+      } @else {
+        @if (loadedSummary(); as totals) {
+          <section class="card pad totals" [attr.aria-label]="'expenses.totals' | translate">
+            <dl>
+              <div class="total-row strong">
+                <dt>{{ 'expenses.total' | translate: { count: totals.count } }}</dt>
+                <dd class="num">{{ totals.total | ariary }}</dd>
+              </div>
+              <div class="total-row">
+                <dt>{{ 'expenses.cashTotal' | translate }}</dt>
+                <dd class="num">{{ totals.cashTotal | ariary }}</dd>
+              </div>
+              @for (entry of totals.categories; track entry.category) {
+                <div class="total-row muted">
+                  <dt>
+                    {{ 'expenses.category.' + entry.category | translate }} · {{ entry.count }}
+                  </dt>
+                  <dd class="num">{{ entry.amount | ariary }}</dd>
+                </div>
+              }
+            </dl>
+          </section>
+        } @else if (summary.error()) {
+          <div class="card"><vvs-list-state kind="error" (retry)="summary.reload()" /></div>
+        }
+
+        @if (expenses.error()) {
+          <div class="card"><vvs-list-state kind="error" (retry)="expenses.reload()" /></div>
+        } @else if (loadedExpenses(); as result) {
+          <section class="card flush" [attr.aria-label]="'expenses.listLabel' | translate">
+            <div class="table-wrap">
+              <table class="table">
+                <caption class="sr-only">
+                  {{
+                    'expenses.listLabel' | translate
+                  }}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'expenses.col.number' | translate }}</th>
+                    <th scope="col">{{ 'expenses.col.reason' | translate }}</th>
+                    <th scope="col" class="c-payment">{{ 'expenses.col.payment' | translate }}</th>
+                    <th scope="col" class="c-author">{{ 'expenses.col.author' | translate }}</th>
+                    <th scope="col" class="cell-num">{{ 'expenses.col.amount' | translate }}</th>
+                    @if (canCancel) {
+                      <th scope="col">
+                        <span class="sr-only">{{ 'expenses.col.action' | translate }}</span>
+                      </th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (expense of result.items; track expense.id) {
+                    <tr [class.voided]="expense.status === 'CANCELLED'">
+                      <td>
+                        <span class="mono">{{ expense.number }}</span>
+                        <span class="detail">{{ expense.businessDate | shortDate }}</span>
+                      </td>
+                      <td class="c-reason">
+                        {{ expense.reason }}
+                        <span class="detail">
+                          {{ 'expenses.category.' + expense.category | translate }}
+                          @if (expense.beneficiary) {
+                            · {{ expense.beneficiary }}
+                          }
+                        </span>
+                        @if (expense.status === 'CANCELLED') {
+                          <vvs-status-badge
+                            tone="danger"
+                            [label]="'expenses.cancelled' | translate"
+                          />
+                          <span class="detail">{{ expense.cancelReason }}</span>
+                        }
+                      </td>
+                      <td class="c-payment">
+                        {{ 'sales.payment.' + expense.paymentMethod | translate }}
+                        @if (expense.paymentMethod === 'CASH') {
+                          <span class="detail">{{ expense.stockLocationLabel ?? '—' }}</span>
+                        }
+                      </td>
+                      <td class="c-author">{{ expense.recordedByName }}</td>
+                      <td class="cell-num amount">{{ expense.amount | ariary }}</td>
+                      @if (canCancel) {
+                        <td>
+                          @if (expense.status === 'VALIDATED') {
+                            <button
+                              class="btn btn-secondary"
+                              type="button"
+                              [attr.aria-label]="
+                                'expenses.cancel.open' | translate: { number: expense.number }
+                              "
+                              (click)="toCancel.set(expense)"
+                            >
+                              {{ 'expenses.cancel.action' | translate }}
+                            </button>
+                          }
+                        </td>
+                      }
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td [attr.colspan]="canCancel ? 6 : 5"><vvs-list-state kind="empty" /></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <vvs-pagination [(page)]="page" [size]="pageSize" [total]="result.totalCount" />
+          </section>
+        } @else {
+          <div class="card"><vvs-list-state kind="loading" [rows]="5" /></div>
+        }
+      }
+    </div>
+
+    @if (canCreate) {
+      <div class="aside">
+        <vvs-expense-form [tills]="tills()" (recorded)="reload()" />
+        @if (locations.error()) {
+          <div class="card"><vvs-list-state kind="error" (retry)="locations.reload()" /></div>
+        }
+      </div>
+    }
+  </div>
+
+  @if (toCancel(); as expense) {
+    <vvs-expense-cancel-dialog
+      [expense]="expense"
+      (confirmed)="onCancelled($event)"
+      (cancelled)="toCancel.set(null)"
+    />
+  }
+</div>

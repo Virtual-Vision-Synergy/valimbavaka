@@ -19,6 +19,7 @@ import {
   Tag,
   Truck,
   Users,
+  Wallet,
   Warehouse,
   IconNode,
 } from 'lucide';
@@ -138,6 +139,12 @@ export const MENU_SECTIONS: readonly MenuSection[] = [
         route: '/sales',
         permission: 'sales.read',
         icon: ShoppingCart,
+      },
+      {
+        labelKey: 'menu.item.expenses',
+        route: '/expenses',
+        permission: 'expenses.read',
+        icon: Wallet,
       },
       {
         labelKey: 'menu.item.deliveries',

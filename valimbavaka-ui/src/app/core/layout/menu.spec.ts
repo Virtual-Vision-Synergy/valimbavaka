@@ -33,6 +33,7 @@ describe('visibleSections', () => {
         'menu.item.stocks',
         'menu.item.production',
         'menu.item.sales',
+        'menu.item.expenses',
         'menu.item.deliveries',
         'menu.item.commissions',
         'menu.item.salonCatalog',
