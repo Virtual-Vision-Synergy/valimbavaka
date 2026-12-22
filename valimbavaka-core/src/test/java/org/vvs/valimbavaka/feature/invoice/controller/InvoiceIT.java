@@ -299,7 +299,7 @@ class InvoiceIT extends StockApiTestSupport {
     }
 
     @Test
-    void getInvoiceBySale_sellerAskingForAColleagueInvoice_returns404ButAdministratorReadsIt() throws Exception {
+    void getInvoiceBySale_sellerAskingForAColleagueInvoice_readsItToPrintTheReceipt() throws Exception {
         // Arrange
         var soap = createArticle(uniqueName());
         move(soap, "STORE", StockMovementType.RECEIPT, "10");
@@ -307,10 +307,7 @@ class InvoiceIT extends StockApiTestSupport {
         var colleagueToken = login(createSeller("Lova").getEmail());
 
         // Act + Assert
-        getInvoiceOfSale(colleagueToken, saleId)
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
-        getInvoiceOfSale(adminToken(), saleId).andExpect(status().isOk());
+        getInvoiceOfSale(colleagueToken, saleId).andExpect(status().isOk());
     }
 
     @Test
@@ -524,7 +521,7 @@ class InvoiceIT extends StockApiTestSupport {
     }
 
     @Test
-    void regenerateInvoice_sellerAskingForAColleagueSale_returns404ButAdministratorRegenerates() throws Exception {
+    void regenerateInvoice_sellerAskingForAColleagueSale_returnsTheSameInvoice() throws Exception {
         // Arrange
         var soap = createArticle(uniqueName());
         move(soap, "STORE", StockMovementType.RECEIPT, "10");
@@ -532,26 +529,7 @@ class InvoiceIT extends StockApiTestSupport {
         var colleagueToken = login(createSeller("Lova").getEmail());
 
         // Act + Assert
-        regenerate(colleagueToken, saleId)
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
-        regenerate(adminToken(), saleId).andExpect(status().isOk());
-    }
-
-    @Test
-    void regenerateInvoice_sellerAskingForAColleagueSaleWithoutInvoice_returns404AndIssuesNothing() throws Exception {
-        // Arrange
-        var soap = createArticle(uniqueName());
-        move(soap, "STORE", StockMovementType.RECEIPT, "10");
-        var saleId = recordSale(sellerToken, "CASH", soap, "1");
-        deleteInvoiceOf(saleId);
-        var colleagueToken = login(createSeller("Lova").getEmail());
-
-        // Act
-        regenerate(colleagueToken, saleId).andExpect(status().isNotFound());
-
-        // Assert
-        assertThat(countInvoicesOf(saleId)).isZero();
+        regenerate(colleagueToken, saleId).andExpect(status().isOk());
     }
 
     @Test
@@ -648,7 +626,7 @@ class InvoiceIT extends StockApiTestSupport {
     }
 
     @Test
-    void getInvoicePdf_sellerAskingForAColleagueInvoice_returns404ButAdministratorReadsIt() throws Exception {
+    void getInvoicePdf_sellerAskingForAColleagueInvoice_returnsThePdf() throws Exception {
         // Arrange
         var soap = createArticle(uniqueName());
         move(soap, "STORE", StockMovementType.RECEIPT, "10");
@@ -657,10 +635,7 @@ class InvoiceIT extends StockApiTestSupport {
         var colleagueToken = login(createSeller("Lova").getEmail());
 
         // Act + Assert
-        getPdf(colleagueToken, invoiceId)
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
-        getPdf(adminToken(), invoiceId).andExpect(status().isOk());
+        getPdf(colleagueToken, invoiceId).andExpect(status().isOk());
     }
 
     private void deleteInvoiceOf(UUID saleId) {

@@ -1,0 +1,25 @@
+<section class="last-sale" aria-labelledby="last-sale-title">
+  <p id="last-sale-title" class="title">
+    {{ 'pos.lastSale.title' | translate: { number: sale().number } }}
+    <strong class="num">{{ sale().total | ariary }}</strong>
+  </p>
+  <div class="actions">
+    <a class="btn btn-secondary btn-lg" routerLink="/sales" [queryParams]="{ sale: sale().number }">
+      <svg [vvsIcon]="icons.Receipt" [size]="18"></svg>
+      {{ 'pos.lastSale.open' | translate }}
+    </a>
+    <button
+      class="btn btn-primary btn-lg"
+      type="button"
+      [disabled]="issued.isLoading()"
+      (click)="print()"
+    >
+      <svg [vvsIcon]="icons.Printer" [size]="18"></svg>
+      {{ 'pos.lastSale.print' | translate }}
+    </button>
+  </div>
+</section>
+
+@if (receipt(); as invoice) {
+  <div class="receipt"><vvs-invoice-document [invoice]="invoice" /></div>
+}

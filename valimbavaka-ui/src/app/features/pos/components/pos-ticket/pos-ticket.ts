@@ -18,8 +18,9 @@ import {
 } from '../../../../shared/components/segmented-control/segmented-control';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { PosCart, PricedLine } from '../../data-access/pos-cart';
-import { PaymentMethod, PosSeller, SaleChannel } from '../../data-access/pos-models';
+import { PaymentMethod, PosSeller, SaleChannel, SaleRDto } from '../../data-access/pos-models';
 import { KeypadKey, PosKeypad } from '../pos-keypad/pos-keypad';
+import { PosLastSale } from '../pos-last-sale/pos-last-sale';
 
 const CHANNELS: readonly SegmentOption<SaleChannel>[] = [
   { value: 'SHOP', labelKey: 'pos.ticket.channel.SHOP' },
@@ -42,7 +43,7 @@ type BlockedReason = 'SELLER' | 'NO_CASH' | 'MISSING_CASH';
 /** Ticket en cours (VTE-03 à VTE-06) : lignes, canal, remises, paiement et encaissement. */
 @Component({
   selector: 'vvs-pos-ticket',
-  imports: [TranslatePipe, AriaryPipe, Icon, SegmentedControl, PosKeypad],
+  imports: [TranslatePipe, AriaryPipe, Icon, SegmentedControl, PosKeypad, PosLastSale],
   templateUrl: './pos-ticket.html',
   styleUrl: './pos-ticket.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +56,8 @@ export class PosTicket {
   readonly cashierName = input.required<string>();
   readonly openedAt = input.required<string>();
   readonly sellers = input<readonly PosSeller[]>([]);
+  /** Dernière vente enregistrée : son reçu est proposé tant que le ticket suivant est vide. */
+  readonly lastSale = input<SaleRDto | null>(null);
   readonly checkout = output();
   readonly hold = output();
   /** Ouvre la saisie du code promo (bouton ou F6). */

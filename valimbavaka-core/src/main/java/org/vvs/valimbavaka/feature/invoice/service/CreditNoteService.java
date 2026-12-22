@@ -29,6 +29,6 @@ public interface CreditNoteService {
      */
     void issueForCancelledSale(UUID saleId);
 
-    /** The credit note of an invoice (same 404 rules as the invoice itself; 404 if it has none). */
+    /** The credit note of an invoice (404 if the invoice is unknown or has none). */
     CreditNoteRDto getCreditNoteByInvoiceId(UUID invoiceId);
 }

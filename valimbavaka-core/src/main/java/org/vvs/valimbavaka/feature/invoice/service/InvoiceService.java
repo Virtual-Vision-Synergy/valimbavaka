@@ -22,20 +22,16 @@ public interface InvoiceService {
      * Regenerates (re-edits) the invoice of an existing sale (FAC-02): the same invoice comes back, same number, same
      * lines, amounts and payment method (a snapshot never changes, no number used), and the re-edition is traced in
      * the journal ({@code UPDATE}). A sale recorded before FAC-01 that has no invoice yet gets it issued (catch-up,
-     * {@code CREATE}). Never creates an invoice that is not tied to a recorded sale: 404 if the sale is unknown, or
-     * belongs to another seller than the active seller who asks.
+     * {@code CREATE}). Never creates an invoice that is not tied to a recorded sale: 404 if the sale is unknown.
      */
     InvoiceRDto regenerateForSale(UUID saleId);
 
-    /** One invoice (404 if unknown, or if it belongs to another seller than the active seller who asks). */
+    /** One invoice, whoever sold (every seller may print the receipt again); 404 if it is unknown. */
     InvoiceRDto getInvoiceById(UUID invoiceId);
 
-    /** The invoice of a sale (same 404 rules as {@link #getInvoiceById}). */
+    /** The invoice of a sale (same 404 rule as {@link #getInvoiceById}). */
     InvoiceRDto getInvoiceBySaleId(UUID saleId);
 
-    /**
-     * The invoice of a sale, empty if none was issued (VTE-09); an active seller who asks for the invoice of another
-     * seller's sale gets 404, as for {@link #getInvoiceById}.
-     */
+    /** The invoice of a sale, empty if none was issued (VTE-09). */
     Optional<InvoiceRDto> findInvoiceBySaleId(UUID saleId);
 }

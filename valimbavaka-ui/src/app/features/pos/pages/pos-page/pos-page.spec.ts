@@ -1,11 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Observable, of } from 'rxjs';
+import { NEVER, Observable, of } from 'rxjs';
 import { vi } from 'vitest';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { SubmitResult } from '../../../../core/offline/outbox-models';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { formatAriary } from '../../../../shared/pipes/ariary-pipe';
+import { InvoiceService } from '../../../sales/data-access/invoice-service';
 import { PosCart } from '../../data-access/pos-cart';
 import { PosArticleRDto, PosContextRDto, SaleRDto } from '../../data-access/pos-models';
 import { PosService } from '../../data-access/pos-service';
@@ -78,6 +79,7 @@ describe('PosPage', () => {
         provideRouter([]),
         provideTestTranslations(),
         { provide: PosService, useValue: { context: () => of(CONTEXT), record } },
+        { provide: InvoiceService, useValue: { getBySale: () => NEVER } },
         { provide: ToastService, useValue: { show, toasts: () => [] } },
       ],
     }).compileComponents();
@@ -112,6 +114,28 @@ describe('PosPage', () => {
     });
     expect(cart.total()).toBe(0);
     expect(cart.isEmpty()).toBe(true);
+  });
+
+  it('propose le reçu de la vente encaissée, puis laisse la place au ticket suivant', async () => {
+    const lastSale = () => (fixture.nativeElement as HTMLElement).querySelector('.last-sale');
+    record.mockReturnValue(of({ queued: false, body: sale(8500) }));
+    expect(lastSale()).toBeNull();
+
+    await checkoutOneSoap();
+    expect(lastSale()?.textContent).toContain('VTE-0042');
+
+    cart.add(SAVON);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(lastSale()).toBeNull();
+  });
+
+  it("ne propose aucun reçu pour une vente mise en file hors connexion : elle n'a pas de facture", async () => {
+    record.mockReturnValue(of({ queued: true }));
+
+    await checkoutOneSoap();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.last-sale')).toBeNull();
   });
 
   it.each(['MVOLA', 'ORANGE_MONEY', 'CARD'] as const)(

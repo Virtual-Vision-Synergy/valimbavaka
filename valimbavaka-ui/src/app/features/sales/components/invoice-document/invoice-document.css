@@ -103,6 +103,15 @@
     grid-template-columns: 1fr;
   }
 }
+/* Rouleau de 58 mm : le numéro de facture passe sous le logo. */
+@media (max-width: 260px) {
+  .head {
+    flex-direction: column;
+  }
+  .ident {
+    text-align: left;
+  }
+}
 @media print {
   .paper {
     border: 0;

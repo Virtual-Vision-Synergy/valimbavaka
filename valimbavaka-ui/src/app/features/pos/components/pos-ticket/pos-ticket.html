@@ -40,6 +40,9 @@
   </div>
 
   @if (cart.isEmpty()) {
+    @if (lastSale(); as sale) {
+      <vvs-pos-last-sale [sale]="sale" />
+    }
     <div class="empty">
       <p class="empty-title">{{ 'pos.ticket.emptyTitle' | translate }}</p>
       <p>{{ 'pos.ticket.emptyMessage' | translate }}</p>

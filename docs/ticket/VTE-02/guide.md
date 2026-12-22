@@ -118,3 +118,13 @@ const net = cart.total();     // même valeur que SaleRDto.total si les prix n'o
   « Montant exact » remplit le reçu en un geste (net arrondi à l'ariary supérieur).
 - Quantités entières pour un article à la pièce : voir le [guide VTE-01](../VTE-01/guide.md).
 - La route n'est plus « en construction ».
+
+## Mise à jour du 22/12/2026 (v1.1.0) : reçu après l'encaissement
+
+- `components/pos-last-sale` (`PosLastSale`) : affiché par `PosTicket` (entrée `lastSale`) tant que le ticket suivant est
+  vide. `PosPage.lastSale` garde la dernière vente rendue par le serveur, rien si elle est en file hors connexion.
+- « Ouvrir la vente » mène à `/sales?sale=<numéro>`, aussi pour une vente créditée à une collègue (VTE-07, v1.1.0).
+- « Imprimer » imprime la facture émise (`InvoiceDocument`, FAC-01), chargée d'avance et cachée à l'écran. La fenêtre
+  d'impression est celle du navigateur : l'éviter demande de lancer Chrome avec `--kiosk-printing` sur le poste.
+- Impression d'une zone `.print-area` (`styles/base.css`) : le reste de la page ne prend plus de place, donc plus de
+  pages blanches. La règle vaut aussi pour la facture de `/sales` et le bon de transfert (TRF-04).
