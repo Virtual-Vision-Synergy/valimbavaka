@@ -29,6 +29,7 @@ import {
   ClosingChecklist,
 } from '../../components/closing-checklist/closing-checklist';
 import { ClosingDayNotice } from '../../components/closing-day-notice/closing-day-notice';
+import { ClosingDayTools } from '../../components/closing-day-tools/closing-day-tools';
 import { ClosingCashRDto } from '../../data-access/closing-cash-models';
 import {
   ClosingCashState,
@@ -62,6 +63,7 @@ import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
     FilterChips,
     ClosingChecklist,
     ClosingDayNotice,
+    ClosingDayTools,
   ],
   templateUrl: './day-close-page.html',
   styleUrl: './day-close-page.css',
@@ -85,7 +87,7 @@ export class DayClosePage {
   protected readonly reasons = DISCREPANCY_REASONS;
   protected readonly amount = formatAmount;
   protected readonly signedAmount = formatSignedAmount;
-  /** Journée oubliée que l'on clôture ; `null` pour celle d'aujourd'hui. */
+  /** Journée passée affichée (oubliée ou à revoir) ; `null` pour celle d'aujourd'hui. */
   protected readonly day = signal<string | null>(null);
   private readonly dayParams = computed(() => ({ date: this.day() }));
   protected readonly closing = rxResource({
@@ -177,12 +179,14 @@ export class DayClosePage {
   });
   protected readonly title = computed(() => dayLabel(this.data()?.date, this.language.current()));
 
+  protected readonly dayName = computed(() => dayLabel(this.day(), this.language.current()));
+
   constructor() {
     effect(() => this.state.data.set(this.data()));
     effect(() => this.cashState.data.set(this.cash.hasValue() ? this.cash.value() : undefined));
   }
 
-  /** Passe à la journée oubliée, ou revient à aujourd'hui (`null`) : tout est relu pour cette journée. */
+  /** Passe à une journée passée, ou revient à aujourd'hui (`null`) : tout est relu pour cette journée. */
   protected showDay(date: string | null): void {
     this.day.set(date);
     this.lockedAt.set(null);

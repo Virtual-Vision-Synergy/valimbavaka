@@ -106,6 +106,25 @@ class PdfExporterTest {
     }
 
     @Test
+    void export_twoReports_writesTheSecondTableUnderTheFirst() throws IOException {
+        // Arrange
+        var out = new ByteArrayOutputStream();
+
+        // Act
+        sut.export(
+                out,
+                PdfExporter.report("Boutique", SaleRow.class, Stream.of(sale(1))),
+                PdfExporter.report("Livraison", SaleRow.class, Stream.of(sale(2))));
+
+        // Assert
+        try (PDDocument document = Loader.loadPDF(out.toByteArray())) {
+            assertThat(document.getNumberOfPages()).isEqualTo(1);
+            assertThat(new PDFTextStripper().getText(document))
+                    .containsSubsequence("Boutique", "Livraison", "Page 1 / 1");
+        }
+    }
+
+    @Test
     void export_unprintableCharacters_areReplacedInsteadOfFailing() throws IOException {
         // Arrange
         var row = new SaleRow("Crème\tvisage → 🙂", BigDecimal.ONE, null, false, null, 0L);

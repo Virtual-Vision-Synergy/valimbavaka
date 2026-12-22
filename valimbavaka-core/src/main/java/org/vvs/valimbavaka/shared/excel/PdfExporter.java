@@ -5,6 +5,7 @@ import java.io.OutputStream;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -63,12 +64,24 @@ public class PdfExporter {
     }
 
     public void export(Report<?> report, OutputStream out) throws IOException {
+        export(out, report);
+    }
+
+    /** Un seul document avec un tableau par {@link Report}, l'un sous l'autre dans l'ordre fourni. */
+    public void export(OutputStream out, Report<?>... reports) throws IOException {
         PdfText text = new PdfText();
-        PdfRows rows = readRows(report, text);
+        List<PdfRows> tables = new ArrayList<>();
+        for (Report<?> report : reports) {
+            tables.add(readRows(report, text));
+        }
         try (PDDocument document = new PDDocument()) {
-            document.getDocumentInformation().setTitle(report.title());
-            PdfTableWriter writer = new PdfTableWriter(document, text, rows);
-            writer.write(report);
+            document.getDocumentInformation().setTitle(reports[0].title());
+            PdfTableWriter writer = new PdfTableWriter(document, text);
+            try (writer) {
+                for (int i = 0; i < reports.length; i++) {
+                    writer.write(reports[i], tables.get(i));
+                }
+            }
             writer.writeFooters(GENERATED_AT.format(LocalDateTime.ofInstant(clock.instant(), properties.timeZone())));
             document.save(out);
         }

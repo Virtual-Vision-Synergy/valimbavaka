@@ -1,0 +1,23 @@
+package org.vvs.valimbavaka.feature.dayclosing.dto;
+
+import java.math.BigDecimal;
+
+import org.jspecify.annotations.Nullable;
+
+import org.vvs.valimbavaka.shared.excel.annotation.ExcelColumn;
+
+/** Cash of one location in the closing export (JR-06), in ariary, as frozen by the lock. */
+public record ClosingCashRowRDto(
+        @ExcelColumn(header = "Emplacement", order = 1) String location,
+
+        @ExcelColumn(header = "Espèces attendues (Ar)", order = 2, format = "#,##0.00") @Nullable
+        BigDecimal expected,
+
+        @ExcelColumn(header = "Espèces comptées (Ar)", order = 3, format = "#,##0.00") @Nullable
+        BigDecimal counted,
+
+        @ExcelColumn(header = "Écart (Ar)", order = 4, format = "#,##0.00") @Nullable
+        BigDecimal gap,
+
+        @ExcelColumn(header = "Mobile money et carte (Ar)", order = 5, format = "#,##0.00") @Nullable
+        BigDecimal otherMethods) {}

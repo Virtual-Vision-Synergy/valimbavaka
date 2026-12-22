@@ -1302,9 +1302,14 @@
       "reconciliation": "Fampitahana · {{location}}",
       "formula": "Tokony ho izy = Sisa omaly + Nafindra + Naverina − Lafo − Natolotra − Salon − Shooting",
       "notOpened": "Tsy mbola misokatra ny andro androany : sokafy aloha (fizarana maraina) vao akatona.",
+      "neverOpened": "Tsy nisy andro nosokafana tamin'ny {{date}}.",
+      "day": "Andro",
+      "exportPdf": "PDF",
+      "exportXlsx": "Excel",
       "forgotten": {
         "notice": "Tsy mbola nakatona ny andro {{date}}.",
         "shown": "Eo amin'ny andro {{date}} ianao. Isao izay sisa tavela tamin'io hariva io, tsy misy ny hetsika tamin'ny andro manaraka.",
+        "past": "Mijery ny andro {{date}} ianao.",
         "close": "Akatona io andro io",
         "back": "Hiverina amin'ny androany"
       },
