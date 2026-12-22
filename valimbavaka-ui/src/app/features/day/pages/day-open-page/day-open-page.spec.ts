@@ -149,6 +149,19 @@ describe('DayOpenPage', () => {
     expect(validateButton().disabled).toBe(true);
   });
 
+  it('ouvre la journée sans transfert quand l’entrepôt est vide', async () => {
+    openDay.mockReturnValue(of({ queued: false, body: { ...OPENED, transfers: [] } }));
+    await render({ ...GRID, lines: [] });
+
+    expect(validateButton().disabled).toBe(false);
+    expect(validateButton().textContent).toContain('Ouvrir la journée sans transfert');
+    await validate();
+
+    expect(openDay).toHaveBeenCalledWith({ lines: [] });
+    expect(element.querySelector('.success')?.textContent).toContain('Journée ouverte');
+    expect(element.querySelector('.success')?.textContent).not.toContain('bons générés');
+  });
+
   it('garde le tableau hors de la classe utilitaire « grid », qui décale les en-têtes', async () => {
     await render();
 
@@ -247,6 +260,26 @@ describe('DayOpenPage', () => {
     expect(element.textContent).toContain('TRF-0093');
     expect(listTransfers).not.toHaveBeenCalled();
     expect(element.textContent).not.toContain('Voir les transferts du matin');
+  });
+
+  it('ne propose que la boutique quand le serveur ne donne qu’elle (vendeuse)', async () => {
+    openDay.mockReturnValue(
+      of({ queued: false, body: { ...OPENED, transfers: [OPENED.transfers[0]] } }),
+    );
+    await render({ ...GRID, destinationIds: { SHOP: 'store-id' } }, 'SELLER');
+
+    expect(element.querySelector('#qty-SHOP-0')).not.toBeNull();
+    expect(element.querySelector('#qty-DELIVERY-0')).toBeNull();
+    expect(element.querySelector('#qty-SALON-0')).toBeNull();
+    expect(element.querySelectorAll('.destinations li')).toHaveLength(1);
+    expect(element.textContent).toContain('vers la boutique');
+    expect(element.querySelector('.after')).toBeNull();
+    await type('qty-SHOP-0', '12');
+    await validate();
+
+    expect(openDay).toHaveBeenCalledWith({
+      lines: [{ articleId: 'soap', destinationId: 'store-id', quantity: 12 }],
+    });
   });
 
   it('n’envoie rien quand on demande plus que le stock de l’entrepôt', async () => {

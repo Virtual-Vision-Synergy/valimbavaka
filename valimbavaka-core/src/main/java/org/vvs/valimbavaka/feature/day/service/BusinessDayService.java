@@ -15,15 +15,18 @@ import org.vvs.valimbavaka.feature.day.dto.DayOpeningWDto;
  */
 public interface BusinessDayService {
 
-    /** Dispatch grid of today: articles available at the warehouse, destinations, and today's day if opened. */
+    /**
+     * Dispatch grid of today: articles available at the warehouse, destinations the signed-in user may send stock to
+     * (all of them once today is opened), and today's day if opened.
+     */
     DayOpeningRDto getOpening();
 
     /**
      * Opens today: records one morning transfer (origin {@code MORNING}, status {@code VALIDATED}) per destination
      * from the warehouse, noted {@code Ouverture de la journée du 08/11/2026} (TRF-02), moves the stock and traces
      * the opening in the journal, all or nothing. 409 if today is already opened or the warehouse does not hold
-     * enough stock; 422 if a destination is the warehouse, unknown or inactive, or holds more than 100 articles; 404
-     * if an article is unknown.
+     * enough stock; 422 if a destination is the warehouse, unknown or inactive, or holds more than 100 articles; 403
+     * if it is not the store and the user lacks {@code days.dispatch-all}; 404 if an article is unknown.
      */
     BusinessDayRDto openDay(DayOpeningWDto request);
 

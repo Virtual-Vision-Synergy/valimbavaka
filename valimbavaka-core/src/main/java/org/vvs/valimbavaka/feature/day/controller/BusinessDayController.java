@@ -22,7 +22,10 @@ import org.vvs.valimbavaka.feature.day.dto.DayOpeningWDto;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.security.annotation.HasPermission;
 
-/** Business day: the administrator opens today by dispatching the warehouse stock to the points of sale (JR-01). */
+/**
+ * Business day: an administrator opens today by dispatching the warehouse stock to the points of sale, a seller by
+ * sending it to the store only (JR-01).
+ */
 @Tag(name = "Business days")
 @ApiResponses({
     @ApiResponse(responseCode = "400", description = "Malformed request (MALFORMED_REQUEST)"),
@@ -51,6 +54,7 @@ public class BusinessDayController {
     @PostMapping
     @Operation(summary = "Opens today: one validated morning transfer per destination, stock moved")
     @ApiResponse(responseCode = "201", description = "Day opened with its morning transfers")
+    @ApiResponse(responseCode = "403", description = "Destination other than the store for a seller (FORBIDDEN)")
     @ApiResponse(responseCode = "404", description = "Article not found (NOT_FOUND)")
     @ApiResponse(responseCode = "409", description = "Day already opened or not enough stock (CONFLICT)")
     @ApiResponse(responseCode = "422", description = "Invalid data (VALIDATION_FAILED)")

@@ -74,6 +74,12 @@ public interface PromotionService {
     void recordUsage(UUID promotionId);
 
     /**
+     * Counts one use of a promotion agreed beforehand (order entered while it applied, delivered later, LIV-03), even
+     * past its usage limit. No effect on an unknown promotion.
+     */
+    void recordAgreedUsage(UUID promotionId);
+
+    /**
      * Gives back the use counted by {@link #recordUsage} when the sale is cancelled (PRO-03); the counter never goes
      * below zero. No effect on an unknown promotion.
      */

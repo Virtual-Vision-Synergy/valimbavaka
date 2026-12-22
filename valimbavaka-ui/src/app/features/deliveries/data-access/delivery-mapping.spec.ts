@@ -29,6 +29,8 @@ function order(
     scheduledDate: '2026-11-09',
     stopNumber: 2,
     amount: 17000,
+    discountAmount: 0,
+    promotionId: null,
     note: null,
     failureReason: null,
     failureNote: null,

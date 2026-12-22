@@ -30,6 +30,7 @@ import { monthKey } from '../../../commissions/data-access/commission-months';
 import { CommissionService } from '../../../commissions/data-access/commission-service';
 import { DayLiveService } from '../../../day/data-access/day-live-service';
 import { localIsoDate } from '../../../sales/data-access/sales-mapping';
+import { businessDate } from '../../../../shared/models/iso-day';
 import { StockService } from '../../../stocks/data-access/stock-service';
 import { Icon } from '../../../../shared/components/icon/icon';
 
@@ -136,7 +137,7 @@ export class DashboardPage {
     () => !this.canSeeCockpit() && this.authStore.hasPermission('commissions.read'),
   );
   protected readonly commission = rxResource({
-    params: () => (this.canSeeCommission() ? monthKey(new Date(), 0) : undefined),
+    params: () => (this.canSeeCommission() ? monthKey(businessDate(), 0) : undefined),
     stream: ({ params }) => this.commissionService.followUp(params),
   });
   protected readonly commissionValue = computed(() =>
@@ -145,7 +146,7 @@ export class DashboardPage {
   protected readonly commissionFailed = computed(() => this.commission.status() === 'error');
   /** Date de la journée du serveur, celle du poste tant qu'elle n'est pas lue. */
   protected readonly date = computed(
-    () => this.overviewValue()?.businessDate ?? localIsoDate(new Date()),
+    () => this.overviewValue()?.businessDate ?? localIsoDate(businessDate()),
   );
   protected readonly firstName = computed(() => this.authStore.currentUser()?.firstName ?? '');
   /** Alertes de stock (DSH-03) : réservées à `stocks.read`, sinon aucun appel (le livreur n'y a pas droit). */

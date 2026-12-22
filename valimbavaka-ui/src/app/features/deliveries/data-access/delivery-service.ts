@@ -5,6 +5,7 @@ import { AuthStore } from '../../../core/auth/auth-store';
 import { SubmitResult } from '../../../core/offline/outbox-models';
 import { OutboxService } from '../../../core/offline/outbox-service';
 import { PageResponse } from '../../../shared/models/page-response';
+import { SaleFormRDto, SalePromotionRDto } from '../../pos/data-access/pos-models';
 import { businessToday, toBoard, toDriverRound } from './delivery-mapping';
 import { withQueuedActions } from './delivery-queue';
 import {
@@ -93,6 +94,21 @@ export class DeliveryService {
     return this.http
       .get<PageResponse<DeliveryDriverRDto>>(`${this.baseUrl}/drivers`, { params })
       .pipe(map((page) => page.items));
+  }
+
+  /**
+   * Promotions automatiques du jour ouvertes au canal Livraison (PRO-02), pour l'estimation du formulaire : lues sur
+   * le formulaire de vente (`sales.create`, administrateur et vendeuse comme `deliveries.create`).
+   */
+  promotions(): Observable<SalePromotionRDto[]> {
+    return this.http.get<SaleFormRDto>('/api/v1/sales/form').pipe(
+      map((form) => {
+        const channelId = form.channels.find((channel) => channel.code === 'DELIVERY')?.id;
+        return form.promotions.filter(
+          (promotion) => channelId !== undefined && promotion.channelIds.includes(channelId),
+        );
+      }),
+    );
   }
 
   /** Crée la commande (statut `TO_PREPARE`, ajoutée en fin de tournée) ; `queued` si elle attend le réseau. */

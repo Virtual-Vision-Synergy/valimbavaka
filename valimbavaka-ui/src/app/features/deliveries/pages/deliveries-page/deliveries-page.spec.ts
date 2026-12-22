@@ -32,6 +32,8 @@ function order(stopNumber: number, status: DeliveryOrderStatus): DeliveryOrderRD
     scheduledDate: '2026-11-08',
     stopNumber,
     amount: 8500,
+    discountAmount: 0,
+    promotionId: null,
     note: null,
     failureReason: null,
     failureNote: null,

@@ -26,6 +26,7 @@ import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
 import { Tone } from '../../../../shared/models/tone';
 import { CommissionStatus } from '../../data-access/commission-models';
 import { daysLeftInMonth, monthKey, monthRange } from '../../data-access/commission-months';
+import { businessDate } from '../../../../shared/models/iso-day';
 import { CommissionService } from '../../data-access/commission-service';
 import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
@@ -87,7 +88,7 @@ export class CommissionsPage {
   protected readonly isExporting = signal(false);
   private readonly chosenMonth = signal<string | null>(null);
   protected readonly selectedMonth = computed(
-    () => this.chosenMonth() ?? this.month() ?? monthKey(new Date(), 0),
+    () => this.chosenMonth() ?? this.month() ?? monthKey(businessDate(), 0),
   );
   /** L'administrateur doit désigner une vendeuse ; pour une vendeuse, le serveur ignore ce paramètre. */
   protected readonly needsSeller = computed(() => this.isAdministrator && !this.sellerId());
@@ -122,7 +123,7 @@ export class CommissionsPage {
   protected readonly loadedLines = computed(() => loadedValue(this.lines));
 
   protected readonly months = computed(() => {
-    const today = new Date();
+    const today = businessDate();
     const values = Array.from({ length: MONTH_COUNT }, (_, index) => monthKey(today, -index));
     const chosen = this.selectedMonth();
     return (values.includes(chosen) ? values : [chosen, ...values]).map((value) => ({
@@ -147,7 +148,7 @@ export class CommissionsPage {
   protected readonly ringPercent = computed(() => Math.min(100, this.percent() ?? 0));
   protected readonly remaining = computed(() => {
     const data = this.loadedFollowUp();
-    const days = daysLeftInMonth(this.selectedMonth(), new Date());
+    const days = daysLeftInMonth(this.selectedMonth(), businessDate());
     if (!data || data.monthlyTarget === null || days === 0) {
       return null;
     }

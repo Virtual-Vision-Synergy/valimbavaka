@@ -25,6 +25,7 @@ import { RangeDonut } from '../../components/range-donut/range-donut';
 import { RevenueTrendChart } from '../../components/revenue-trend-chart/revenue-trend-chart';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
 import { localIsoDate } from '../../../sales/data-access/sales-mapping';
+import { businessDate } from '../../../../shared/models/iso-day';
 import { ReportGranularity, ReportQuery, ReportRDto } from '../../data-access/report-models';
 import { ReportService } from '../../data-access/report-service';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
@@ -47,7 +48,7 @@ interface ReportFilter {
 
 const initialFilter = (): ReportFilter => ({
   granularity: 'MONTH',
-  date: localIsoDate(new Date()),
+  date: localIsoDate(businessDate()),
   salesChannelId: '',
   rangeId: '',
 });
@@ -86,7 +87,7 @@ export class ReportsPage {
 
   protected readonly icons = { FileText, FileSpreadsheet };
   protected readonly periods = PERIODS;
-  protected readonly today = localIsoDate(new Date());
+  protected readonly today = localIsoDate(businessDate());
   protected readonly filter = signal<ReportFilter>(initialFilter());
   protected readonly isExporting = signal(false);
   protected readonly granularity = computed(() => this.filter().granularity);

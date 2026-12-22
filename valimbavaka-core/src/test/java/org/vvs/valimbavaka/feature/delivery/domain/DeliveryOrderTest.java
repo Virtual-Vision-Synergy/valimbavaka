@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -42,6 +43,51 @@ class DeliveryOrderTest {
         assertThat(sut.getLines()).hasSize(2);
         assertThat(sut.getLines().get(1).getAmount()).isEqualByComparingTo("333.00");
         assertThat(sut.getAmount()).isEqualByComparingTo("17333.00");
+    }
+
+    @Test
+    void create_promotionOnOneArticle_takesTheDiscountOffTheAmountAndKeepsItsShare() {
+        // Arrange
+        var covered = new DeliveryOrderLineCommand(UUID.randomUUID(), new BigDecimal("2"), new BigDecimal("30000.00"));
+        var promotionId = UUID.randomUUID();
+        var discount = new DeliveryDiscount(
+                promotionId, new BigDecimal("10000"), Map.of(covered.articleId(), new BigDecimal("10000")));
+
+        // Act
+        var sut = DeliveryOrder.create("LIV-0001", 1, command(discount, covered, line()));
+
+        // Assert
+        assertThat(sut.getAmount()).isEqualByComparingTo("58500.00");
+        assertThat(sut.getDiscountAmount()).isEqualByComparingTo("10000.00");
+        assertThat(sut.getPromotionId()).isEqualTo(promotionId);
+        assertThat(sut.getDiscount().shares())
+                .containsExactly(Map.entry(covered.articleId(), new BigDecimal("10000.00")));
+    }
+
+    @Test
+    void create_discountAboveThePrice_isCappedSoTheAmountIsZero() {
+        // Arrange
+        var line = line();
+        var discount = new DeliveryDiscount(
+                UUID.randomUUID(), new BigDecimal("9000"), Map.of(line.articleId(), new BigDecimal("9000")));
+
+        // Act
+        var sut = DeliveryOrder.create("LIV-0001", 1, command(discount, line));
+
+        // Assert
+        assertThat(sut.getDiscountAmount()).isEqualByComparingTo("8500.00");
+        assertThat(sut.getAmount()).isEqualByComparingTo("0.00");
+    }
+
+    @Test
+    void create_noPromotion_hasNoDiscount() {
+        // Act
+        var sut = DeliveryOrder.create("LIV-0001", 1, command(line()));
+
+        // Assert
+        assertThat(sut.getDiscountAmount()).isEqualByComparingTo("0.00");
+        assertThat(sut.getPromotionId()).isNull();
+        assertThat(sut.getDiscount()).isEqualTo(DeliveryDiscount.NONE);
     }
 
     @Test
@@ -254,5 +300,10 @@ class DeliveryOrderTest {
     private static DeliveryOrderCommand command(DeliveryOrderLineCommand... lines) {
         var customer = new DeliveryCustomer("Rakoto Be", "034 12 345 67", "Lot II J 45, rue Pasteur", "Ivandry");
         return new DeliveryOrderCommand(customer, DRIVER_ID, DAY, null, List.of(lines));
+    }
+
+    private static DeliveryOrderCommand command(DeliveryDiscount discount, DeliveryOrderLineCommand... lines) {
+        var customer = new DeliveryCustomer("Rakoto Be", "034 12 345 67", "Lot II J 45, rue Pasteur", null);
+        return new DeliveryOrderCommand(customer, DRIVER_ID, DAY, null, List.of(lines), discount);
     }
 }

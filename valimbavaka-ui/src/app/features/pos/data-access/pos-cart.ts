@@ -16,12 +16,13 @@ export interface CartLine {
 
 /**
  * Ligne valorisée : total de la ligne (règle du serveur), montant de remise (arrondi à l'ariary) et taux
- * (promotion en pourcentage seulement, 0 sinon).
+ * (promotion en pourcentage seulement, 0 sinon). `offered` : unités offertes (`BUY_X`), et non un montant retiré.
  */
 export interface PricedLine extends CartLine {
   readonly gross: number;
   readonly rate: number;
   readonly discount: number;
+  readonly offered: boolean;
 }
 
 /** Code promo saisi et la promotion que le serveur lui associe. */
@@ -83,7 +84,8 @@ export class PosCart {
     const rate = promotion?.kind === 'PERCENT' ? promotion.value : 0;
     return this.grossLines().map((line, index) => {
       const discount = lineDiscounts[index] ?? 0;
-      return { ...line, rate: discount > 0 ? rate : 0, discount };
+      const offered = discount > 0 && promotion?.kind === 'BUY_X';
+      return { ...line, rate: discount > 0 ? rate : 0, discount, offered };
     });
   });
   readonly quantities = computed(

@@ -2,7 +2,9 @@ package org.vvs.valimbavaka.feature.sale.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -147,6 +149,20 @@ class SaleLedgerTest {
 
         // Assert
         verify(promotionService).recordUsage(promotionId);
+    }
+
+    @Test
+    void postAgreed_saleWithPromotion_countsTheUseWithoutCheckingTheLimit() {
+        // Arrange
+        var promotionId = UUID.randomUUID();
+        var sale = saleWithPromotion(promotionId);
+
+        // Act
+        sut.postAgreed(sale, "Livraison");
+
+        // Assert
+        verify(promotionService).recordAgreedUsage(promotionId);
+        verify(promotionService, never()).recordUsage(any());
     }
 
     @Test

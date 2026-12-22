@@ -16,6 +16,11 @@
       <strong class="num">{{ d.amount | ariary }}</strong>
       {{ (d.prepaid ? 'deliveries.detail.prepaid' : 'deliveries.detail.toCollect') | translate }}
     </p>
+    @if (d.discount > 0) {
+      <p class="muted num">
+        {{ 'deliveries.detail.discount' | translate: { amount: (d.discount | ariary) } }}
+      </p>
+    }
     <p class="muted num">
       {{ 'deliveries.detail.round' | translate: { date: d.scheduledDate, stop: d.stop ?? '—' } }}
     </p>

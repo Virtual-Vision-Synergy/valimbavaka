@@ -19,7 +19,8 @@ import org.vvs.valimbavaka.feature.sale.domain.SaleDiscount;
 /**
  * Discount of a sale decided by the server (PRO-02, VTE-04): the best automatic promotion of the channel on the lines
  * sold at the catalogue price, or the promo code typed by the customer if it gives at least as much. A line with an
- * agreed price (an order delivered, LIV-03) is already negotiated: it is left out.
+ * agreed price is already negotiated: it is left out. A discount agreed beforehand (an order delivered, LIV-03) is
+ * applied as is.
  */
 @Component
 class SaleDiscounts {
@@ -34,6 +35,10 @@ class SaleDiscounts {
 
     /** {@link SaleDiscount#NONE} when no promotion reaches the catalogue-priced lines of the sale. */
     SaleDiscount of(SaleCommand command, List<PricedSaleLine> lines) {
+        var agreed = command.agreedDiscount();
+        if (agreed != null) {
+            return agreed;
+        }
         var catalogued = new HashSet<UUID>();
         for (var line : command.lines()) {
             if (line.unitPrice() == null) {

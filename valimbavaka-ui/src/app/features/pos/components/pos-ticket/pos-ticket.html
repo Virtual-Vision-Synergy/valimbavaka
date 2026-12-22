@@ -82,7 +82,7 @@
             @if (line.discount) {
               <span class="line-discount num">
                 {{
-                  (line.rate ? 'pos.ticket.lineDiscount' : 'pos.ticket.lineDiscountFree')
+                  discountKey(line)
                     | translate: { rate: line.rate, amount: (line.discount | ariary: 'plain') }
                 }}
               </span>

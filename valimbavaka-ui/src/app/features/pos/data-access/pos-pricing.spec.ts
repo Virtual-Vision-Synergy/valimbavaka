@@ -1,5 +1,12 @@
 import { PosPromotionKind, PosPromotionRDto, SaleChannel } from './pos-models';
-import { PromotionLine, bestPromotion, changeDue, lineTotal, ticketTotals } from './pos-pricing';
+import {
+  PromotionLine,
+  bestDiscount,
+  bestPromotion,
+  changeDue,
+  lineTotal,
+  ticketTotals,
+} from './pos-pricing';
 
 const SAVON = 'savon';
 const HUILE = 'huile';
@@ -179,6 +186,15 @@ describe('pos-pricing', () => {
   it('ajoute la remise du ticket aux remises de ligne dans les totaux', () => {
     const totals = ticketTotals([{ gross: 17000, discount: 0 }], 5000);
     expect(totals).toEqual({ subtotal: 17000, discount: 5000, total: 12000 });
+  });
+
+  it('donne la plus grande remise sans cumul, ou 0 sans promotion (commande à livrer)', () => {
+    const lines = [line(SAVON, 8500, 2)];
+    const promotions = [promotion('ITEM_AMOUNT', 1000), promotion('AMOUNT', 1500)];
+
+    expect(bestDiscount(promotions, lines)).toBe(2000);
+    expect(bestDiscount([], lines)).toBe(0);
+    expect(bestDiscount(promotions, [])).toBe(0);
   });
 
   it('renvoie des totaux nuls pour un ticket vide', () => {

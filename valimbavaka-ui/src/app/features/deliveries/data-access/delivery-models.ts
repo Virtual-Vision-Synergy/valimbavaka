@@ -61,6 +61,8 @@ export interface DeliveryRDto {
   readonly channel: SaleChannel | null;
   readonly articleCount: number;
   readonly amount: number;
+  /** Remise de la promotion, déjà retirée de `amount` (0 sans promotion). */
+  readonly discount: number;
   /** Payée d'avance (MVola) : rien à encaisser à la porte. */
   readonly prepaid: boolean;
   readonly status: DeliveryOrderStatus;
@@ -120,7 +122,10 @@ export interface DeliveryOrderRDto {
   readonly driverId: string;
   readonly scheduledDate: string;
   readonly stopNumber: number;
+  /** Montant à encaisser, remise de la promotion déduite. */
   readonly amount: number;
+  readonly discountAmount: number;
+  readonly promotionId: string | null;
   readonly note: string | null;
   /** Motif, commentaire du livreur et retour de stock (`RET-…`) d'une commande en échec (LIV-04). */
   readonly failureReason: FailureReason | null;

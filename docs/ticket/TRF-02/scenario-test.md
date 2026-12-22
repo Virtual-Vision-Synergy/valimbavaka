@@ -42,7 +42,7 @@ TRF-02 n'ajoute **aucun endpoint** : il s'appuie sur `POST /api/v1/days` (JR-01)
 
 | Cas | Exemple | Résultat attendu | Test | Statut |
 |---|---|---|---|---|
-| Ouverture sans jeton / mauvais rôle | `POST /api/v1/days` sans `Authorization` ; jeton vendeuse | 401 `UNAUTHENTICATED` ; 403 `FORBIDDEN`, aucun bon | `BusinessDayIT.openDay_withoutToken_returns401`, `BusinessDayIT.openDay_withSellerRole_returns403` (JR-01) | ⏭ hors périmètre (JR-01) |
+| Ouverture sans jeton / mauvais rôle | `POST /api/v1/days` sans `Authorization` ; jeton livreur | 401 `UNAUTHENTICATED` ; 403 `FORBIDDEN`, aucun bon | `BusinessDayIT.openDay_withoutToken_returns401`, `BusinessDayIT.openDay_withDeliveryDriverRole_returns403` (JR-01) | ⏭ hors périmètre (JR-01) |
 | Historique sans `transfers.read` | `GET /api/v1/transfers` avec un jeton vendeuse / livreur | 403 `FORBIDDEN` | `TransferHistoryIT.getTransfers_withSellerRole_returns403`, `getTransfers_withDeliveryDriverRole_returns403` (TRF-01) | ⏭ hors périmètre (TRF-01) |
 | Écran sans `transfers.read` | ouverture affichée à un utilisateur sans `transfers.read` | aucune lecture de l'historique, ni pastille ni lien (le serveur refuserait de toute façon) | `day-open-page.spec.ts` « sans accès à l’historique, ne relit pas les bons et ne propose pas le lien » | ✅ auto |
 | Mass assignment | `status`, `id`, `businessDate` glissés dans le corps de l'ouverture | ignorés ; les bons restent `VALIDATED` | `BusinessDayIT.openDay_massAssignmentOfIdDateAndStatus_isIgnored` (JR-01) | ⏭ hors périmètre (JR-01) |

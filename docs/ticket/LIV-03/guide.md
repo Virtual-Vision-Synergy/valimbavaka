@@ -51,6 +51,9 @@ Migration `2026_11_08-66-changelog.sql` : colonne `delivery_orders.sale_id` (FK 
   (`uq_delivery_orders_sale`). Les rapports (RPT-*, DSH-*) comptent la vente, pas la commande, pour éviter les doublons.
 - La vente est créditée à l'auteur de la commande **seulement s'il est vendeuse active** (`DeliverySale.java:52`) ;
   commande saisie par l'administrateur ou sans auteur → vente sans vendeuse, donc sans commission (COM-02).
+- La remise est aussi celle de la commande (LIV-01) : `DeliverySale` la passe à la vente (`SaleCommand.agreedDiscount`),
+  qui l'applique telle quelle. L'usage de la promotion est compté à ce moment, même si son plafond est déjà atteint
+  (`PromotionService.recordAgreedUsage`) : le livreur n'est jamais bloqué chez le client.
 - Prix et quantités sont ceux de la commande, même si le prix de l'article a changé ou s'il a été désactivé depuis.
 - Le stock sort de l'emplacement **Livraison** (mouvement `SALE`, VTE-01) : les articles doivent y avoir été
   transférés (TRF-02) ; sinon 409 et rien ne change.

@@ -172,9 +172,14 @@
       >
         {{ 'deliveries.form.addLine' | translate }}
       </button>
+      @if (estimate().discount > 0) {
+        <p class="estimate muted" data-testid="discount">
+          {{ 'deliveries.form.discount' | translate: { amount: (estimate().discount | ariary) } }}
+        </p>
+      }
       <p class="estimate">
         {{ 'deliveries.form.estimate' | translate }}
-        <strong class="num" data-testid="estimate">{{ estimate() | ariary }}</strong>
+        <strong class="num" data-testid="estimate">{{ estimate().total | ariary }}</strong>
       </p>
     </fieldset>
 

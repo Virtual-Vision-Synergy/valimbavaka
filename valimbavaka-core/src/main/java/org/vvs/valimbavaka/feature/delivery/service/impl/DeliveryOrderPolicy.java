@@ -25,7 +25,7 @@ import org.vvs.valimbavaka.feature.user.service.UserService;
 /**
  * Rules of an order to deliver checked before anything is written: an active driver, a day that is not past (in
  * Antananarivo), each article once, known, active and finished, whole quantities for the articles counted by the
- * piece; the unit price is read from the article.
+ * piece; the unit price is read from the article and the promotion of the day gives the discount (PRO-02).
  */
 @Component
 class DeliveryOrderPolicy {
@@ -34,11 +34,14 @@ class DeliveryOrderPolicy {
 
     private final UserService userService;
     private final ArticleService articleService;
+    private final DeliveryDiscounts discounts;
     private final Clock clock;
 
-    DeliveryOrderPolicy(UserService userService, ArticleService articleService, Clock clock) {
+    DeliveryOrderPolicy(
+            UserService userService, ArticleService articleService, DeliveryDiscounts discounts, Clock clock) {
         this.userService = userService;
         this.articleService = articleService;
+        this.discounts = discounts;
         this.clock = clock;
     }
 
@@ -54,8 +57,14 @@ class DeliveryOrderPolicy {
                 request.customerPhone().strip(),
                 request.address().strip(),
                 blankToNull(request.district()));
+        var lines = price(request);
         return new DeliveryOrderCommand(
-                customer, request.driverId(), request.scheduledDate(), blankToNull(request.note()), price(request));
+                customer,
+                request.driverId(),
+                request.scheduledDate(),
+                blankToNull(request.note()),
+                lines,
+                discounts.of(lines));
     }
 
     private List<DeliveryOrderLineCommand> price(DeliveryOrderWDto request) {

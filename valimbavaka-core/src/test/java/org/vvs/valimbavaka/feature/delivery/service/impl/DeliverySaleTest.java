@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,12 +26,14 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryCustomer;
+import org.vvs.valimbavaka.feature.delivery.domain.DeliveryDiscount;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrder;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderCommand;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderLineCommand;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.feature.sale.domain.PaymentMethod;
 import org.vvs.valimbavaka.feature.sale.domain.SaleCommand;
+import org.vvs.valimbavaka.feature.sale.domain.SaleDiscount;
 import org.vvs.valimbavaka.feature.sale.domain.SaleLineCommand;
 import org.vvs.valimbavaka.feature.sale.service.SaleService;
 import org.vvs.valimbavaka.feature.user.service.UserService;
@@ -78,6 +81,26 @@ class DeliverySaleTest {
                 .containsExactly(
                         new SaleLineCommand(SOAP_ID, new BigDecimal("2"), new BigDecimal("8500.00")),
                         new SaleLineCommand(OIL_ID, new BigDecimal("0.5"), new BigDecimal("12000.00")));
+        assertThat(command.getValue().agreedDiscount()).isEqualTo(SaleDiscount.NONE);
+    }
+
+    @Test
+    void record_orderWithAPromotion_passesItsAgreedDiscountToTheSale() {
+        // Arrange
+        when(referentialService.findSalesChannelId("DELIVERY")).thenReturn(Optional.of(CHANNEL_ID));
+        when(userService.isActiveSeller(SELLER_ID)).thenReturn(true);
+        var promotionId = UUID.randomUUID();
+        var shares = Map.of(SOAP_ID, new BigDecimal("5000.00"));
+
+        // Act
+        sut.record(order(SELLER_ID, new DeliveryDiscount(promotionId, new BigDecimal("5000.00"), shares)));
+
+        // Assert
+        var command = ArgumentCaptor.forClass(SaleCommand.class);
+        verify(saleService).record(command.capture());
+        assertThat(command.getValue().agreedDiscount())
+                .isEqualTo(new SaleDiscount(promotionId, new BigDecimal("5000.00"), shares));
+        assertThat(command.getValue().promoCode()).isNull();
     }
 
     @Test
@@ -137,11 +160,16 @@ class DeliverySaleTest {
     }
 
     private static DeliveryOrder order(@Nullable UUID author) {
+        return order(author, DeliveryDiscount.NONE);
+    }
+
+    private static DeliveryOrder order(@Nullable UUID author, DeliveryDiscount discount) {
         var customer = new DeliveryCustomer("Rakoto Be", "034 12 345 67", "Lot II J 45, rue Pasteur", null);
         var lines = List.of(
                 new DeliveryOrderLineCommand(SOAP_ID, new BigDecimal("2"), new BigDecimal("8500.00")),
                 new DeliveryOrderLineCommand(OIL_ID, new BigDecimal("0.5"), new BigDecimal("12000.00")));
-        var command = new DeliveryOrderCommand(customer, UUID.randomUUID(), LocalDate.of(2026, 11, 9), null, lines);
+        var day = LocalDate.of(2026, 11, 9);
+        var command = new DeliveryOrderCommand(customer, UUID.randomUUID(), day, null, lines, discount);
         var order = DeliveryOrder.create("LIV-0042", 1, command);
         ReflectionTestUtils.setField(order, "createdBy", author);
         return order;

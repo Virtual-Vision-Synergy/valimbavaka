@@ -32,7 +32,7 @@ Aucun nouvel endpoint ; deux réponses de VTE-01 s'enrichissent.
 - `data-access/pos-cart.ts` : `start(articles, promotions, openTicket, received)` reçoit **la liste** des promotions ; le signal `applied` (l.56) dépend du canal du ticket, `priced` donne la remise de chaque ligne et le taux (pourcentage seulement), `appliedPromotion` alimente le bandeau.
 - `data-access/pos-mapping.ts` : `toPosPromotions` (l.69) traduit les identifiants de canal du serveur en canaux du poste (`SHOP`, `FACEBOOK`, `PHONE`) ; `PosContextRDto.promotion` devient `promotions`.
 - `data-access/pos-models.ts` : `PosPromotionRDto` (`id`, `name`, `kind`, `value`, `articleIds`, `channels`, sans `code`), `SalePromotionRDto`, `SaleFormRDto.promotions`, `SaleRDto.promotionId`.
-- `components/pos-ticket` : la ligne remisée affiche « −15 % · −3 825 » pour un pourcentage, « Offert · −8 500 » sinon (`pos.ticket.lineDiscountFree`, fr et mg) ; le bandeau n'affiche plus de pastille de code.
+- `components/pos-ticket` : la ligne remisée affiche « −15 % · −3 825 » pour un pourcentage, « Offert · −8 500 » pour des unités offertes (`pos.ticket.lineDiscountFree`, fr et mg) et le montant seul pour une remise par article (depuis le 22/12/2026) ; le bandeau n'affiche plus de pastille de code.
 
 ### Données
 
@@ -50,7 +50,7 @@ Reprises du guide PRO-01 (hypothèses fixées par PRO-01, appliquées ici) :
   - `ITEM_AMOUNT` (22/12/2026) : `value` retiré sur chaque unité entière de chaque ligne visée, plafonné à la ligne ;
   - `BUY_X` : par ligne visée, `floor(quantité / value)` unités offertes au prix unitaire (3 achetés = 1 offert, soit `value` = 3 → « 3 pour 2 »).
 - **Pas de cumul** : la plus avantageuse pour le client ; un code promo (VTE-04) devra la remplacer s'il donne plus.
-- **Prix convenu** : une ligne à prix imposé (commande livrée, LIV-03) ne participe pas au panier ; une vente de livraison garde `discount_amount` à 0.
+- **Prix convenu** : une ligne à prix imposé (commande livrée, LIV-03) ne participe pas au panier de la vente. Depuis le 22/12/2026, la remise d'une livraison est décidée à la commande et reprise telle quelle par la vente : voir le [guide LIV-01](../LIV-01/guide.md).
 - **Le serveur fait foi** : le front et le serveur doivent donner les mêmes montants sur les mêmes exemples (voir `PromotionPricingTest` et `pos-pricing.spec.ts`, mêmes valeurs). Si la règle change, la changer des deux côtés.
 - **Compteur** : PRO-02 n'incrémente pas `usage_count`. PRO-03 peut compter les ventes `VALIDATED` portant `promotion_id` (index prêt) ou incrémenter à l'enregistrement ; il doit aussi décider du sort du compteur à l'annulation d'une vente.
 
@@ -92,7 +92,7 @@ cart.start(ctx.articles, ctx.promotions, ctx.openTicket, ctx.openTicketReceived)
 - **Jour de la promotion** : le jour calendaire d'Antananarivo à l'enregistrement (`PromotionServiceImpl.today()`), pas la `businessDate` de la journée ouverte ; une journée restée ouverte après minuit prend les promotions du jour calendaire.
 - **Poste hors connexion** : la remise affichée vient du formulaire chargé à l'ouverture. Une vente rejouée plus tard est recalculée avec les promotions du jour du rejeu ; le toast d'écart (VTE-02) ne s'affiche pas pour une vente en file (pas de réponse immédiate).
 - **Compteur et plafond** : `usage_count` n'est pas incrémenté (PRO-03) ; tant qu'il ne l'est pas, le plafond ne se déclenche jamais en pratique. Une annulation de vente n'a pas d'effet sur le compteur (décision à prendre par PRO-03).
-- **Hypothèses non validées par le PO** : `BUY_X` = `floor(quantité / N)` unités offertes ; remise de ligne arrondie à l'ariary ligne par ligne ; `AMOUNT` appliqué une fois au panier sur les lignes visées ; les lignes à prix convenu sont exclues ; une vente du canal livraison (`DELIVERY`) n'a que des prix convenus, donc pas de remise.
+- **Hypothèses non validées par le PO** : `BUY_X` = `floor(quantité / N)` unités offertes ; remise de ligne arrondie à l'ariary ligne par ligne ; `AMOUNT` appliqué une fois au panier sur les lignes visées ; les lignes à prix convenu sont exclues ; une vente du canal livraison (`DELIVERY`) reprend la remise de sa commande.
 - **Poste** : les canaux du poste sont `SHOP`, `FACEBOOK`, `PHONE` ; une promotion limitée à `DELIVERY` n'est jamais appliquée à l'écran. `PosPromotionRDto.code` a disparu : le bandeau n'affiche plus de pastille. La fixture `pos-fixtures.ts` garde « Octobre rose » pour les tests.
 - **Tests d'intégration partagés** : la base de test est commune ; `SaleIT`, `SaleQueryIT` et `SalePromotionIT` terminent d'abord les promotions automatiques existantes (`StockApiTestSupport.endAutomaticPromotions`). Tout nouveau test qui enregistre une vente au comptoir doit faire de même.
 - **Limites connues** : une promotion éligible mais sans effet (BUY_X avec une seule unité) n'est pas affichée dans le bandeau ; aucune explication « pourquoi pas de remise » n'est donnée à la caissière.

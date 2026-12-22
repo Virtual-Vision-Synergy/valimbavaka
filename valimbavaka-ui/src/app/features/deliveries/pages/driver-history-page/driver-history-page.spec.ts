@@ -36,6 +36,8 @@ function order(
     scheduledDate: '2026-11-11',
     stopNumber,
     amount: 8500,
+    discountAmount: 0,
+    promotionId: null,
     note: null,
     failureReason: status === 'FAILED' ? 'ABSENT' : null,
     failureNote: null,

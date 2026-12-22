@@ -69,6 +69,7 @@ export class TopBar {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
+      timeZone: 'Indian/Antananarivo',
     }).format(new Date()),
   );
 

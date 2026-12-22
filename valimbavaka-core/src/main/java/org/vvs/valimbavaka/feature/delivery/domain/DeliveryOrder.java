@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.delivery.domain;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -8,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -69,6 +71,13 @@ public class DeliveryOrder extends BaseEntity {
     @Column(name = "amount", nullable = false, updatable = false, precision = 14, scale = 2)
     private BigDecimal amount;
 
+    /** Discount of the promotion agreed when the order was entered (PRO-02), already taken off {@link #amount}. */
+    @Column(name = "discount_amount", nullable = false, updatable = false, precision = 14, scale = 2)
+    private BigDecimal discountAmount;
+
+    @Column(name = "promotion_id", updatable = false)
+    private @Nullable UUID promotionId;
+
     /** Status before the last transition (delivered or failed): the status that the undo of LIV-05 restores. */
     @Enumerated(EnumType.STRING)
     @Column(name = "previous_status", length = 20)
@@ -97,7 +106,7 @@ public class DeliveryOrder extends BaseEntity {
 
     /**
      * New order, {@link DeliveryStatus#TO_PREPARE}, appended to the round of its driver at {@code stopNumber}; the
-     * amount to collect is the sum of the line amounts.
+     * amount to collect is the sum of the line amounts minus the discount, capped at that sum.
      */
     public static DeliveryOrder create(String number, int stopNumber, DeliveryOrderCommand command) {
         var order = new DeliveryOrder();
@@ -111,9 +120,22 @@ public class DeliveryOrder extends BaseEntity {
         order.scheduledDate = command.scheduledDate();
         order.stopNumber = stopNumber;
         order.note = command.note();
-        command.lines().forEach(line -> order.lines.add(DeliveryOrderLine.of(line)));
-        order.amount = order.lines.stream().map(DeliveryOrderLine::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        var discount = command.discount();
+        command.lines().forEach(line -> order.lines.add(DeliveryOrderLine.of(line, discount)));
+        var subtotal = order.lines.stream().map(DeliveryOrderLine::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        order.discountAmount =
+                discount.amount().setScale(2, RoundingMode.HALF_UP).min(subtotal);
+        order.promotionId = order.discountAmount.signum() > 0 ? discount.promotionId() : null;
+        order.amount = subtotal.subtract(order.discountAmount);
         return order;
+    }
+
+    /** The discount agreed when the order was entered; the sale takes it as is, the promotion is not read again. */
+    public DeliveryDiscount getDiscount() {
+        var shares = lines.stream()
+                .filter(line -> line.getDiscountShare().signum() > 0)
+                .collect(Collectors.toMap(DeliveryOrderLine::getArticleId, DeliveryOrderLine::getDiscountShare));
+        return new DeliveryDiscount(promotionId, discountAmount, shares);
     }
 
     /**

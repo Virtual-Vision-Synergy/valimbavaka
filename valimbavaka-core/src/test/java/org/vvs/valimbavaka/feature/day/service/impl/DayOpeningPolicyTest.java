@@ -23,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.ConflictException;
+import org.vvs.valimbavaka.core.exception.ForbiddenException;
 import org.vvs.valimbavaka.feature.article.domain.ArticleType;
 import org.vvs.valimbavaka.feature.article.domain.ArticleUnit;
 import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
@@ -55,12 +56,15 @@ class DayOpeningPolicyTest {
     @Mock
     private ArticleService articleService;
 
+    @Mock
+    private DispatchScope scope;
+
     private DayOpeningPolicy sut;
 
     @BeforeEach
     void setUp() {
         var clock = Clock.fixed(Instant.parse("2026-11-08T21:30:00Z"), ZoneOffset.UTC);
-        sut = new DayOpeningPolicy(dayRepository, referentialService, stockService, articleService, clock);
+        sut = new DayOpeningPolicy(dayRepository, referentialService, stockService, articleService, scope, clock);
     }
 
     @Test
@@ -151,6 +155,36 @@ class DayOpeningPolicyTest {
         assertThatThrownBy(() -> sut.check(TODAY, request))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage("Stock insuffisant à l'entrepôt pour Savon noir : 13 demandé(s), 12 disponible(s).");
+    }
+
+    @Test
+    void check_storeOnlyUserSendsElsewhere_throwsForbidden() {
+        // Arrange
+        stubLocations();
+        when(scope.storeOnly()).thenReturn(true);
+        when(referentialService.requireActiveStockLocationId("STORE")).thenReturn(STORE);
+        var request = request(line(SOAP, STORE, "2"), line(SOAP, DELIVERY, "1"));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.check(TODAY, request))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessage("Vous pouvez envoyer le stock du matin vers la boutique seulement.");
+        verifyNoInteractions(stockService);
+    }
+
+    @Test
+    void check_storeOnlyUserFillsTheStore_returnsThePlan() {
+        // Arrange
+        stubLocations();
+        when(scope.storeOnly()).thenReturn(true);
+        when(referentialService.requireActiveStockLocationId("STORE")).thenReturn(STORE);
+        when(stockService.getQuantities(any(), any())).thenReturn(Map.of(SOAP, new BigDecimal("20")));
+
+        // Act
+        var plan = sut.check(TODAY, request(line(SOAP, STORE, "2")));
+
+        // Assert
+        assertThat(plan.byDestination()).containsOnlyKeys(STORE);
     }
 
     private void stubLocations() {

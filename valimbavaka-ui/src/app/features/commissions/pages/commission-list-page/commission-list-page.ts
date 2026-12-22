@@ -30,6 +30,7 @@ import {
   SellerCommissionRDto,
 } from '../../data-access/commission-models';
 import { monthKey, monthRange } from '../../data-access/commission-months';
+import { businessDate } from '../../../../shared/models/iso-day';
 import { CommissionService } from '../../data-access/commission-service';
 import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
@@ -82,7 +83,7 @@ export class CommissionListPage {
   /** Page courante en base 1, comme le contrat de l'API. */
   protected readonly page = signal(1);
   protected readonly totalCount = signal(0);
-  protected readonly month = signal(monthKey(new Date(), 0));
+  protected readonly month = signal(monthKey(businessDate(), 0));
   protected readonly canValidate = inject(AuthStore).hasPermission('commissions.validate');
   protected readonly canRecalculate = inject(AuthStore).hasPermission('commissions.recalculate');
   protected readonly isRecalculationPending = signal(false);
@@ -100,7 +101,7 @@ export class CommissionListPage {
     this.commissions().some((commission) => commission.costMissing),
   );
   protected readonly months = computed(() => {
-    const today = new Date();
+    const today = businessDate();
     return Array.from({ length: MONTH_COUNT }, (_, index) => {
       const value = monthKey(today, -index);
       return { value, label: this.monthLabel(value) };

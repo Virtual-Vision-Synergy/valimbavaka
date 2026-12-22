@@ -112,6 +112,24 @@ Endpoints : `POST /api/v1/deliveries`, `GET /api/v1/deliveries`, `GET /api/v1/de
 |---|---|---|---|---|
 | Demi-pièce | 1,5 savon | 422 nommant l'article | `DeliveryOrderPolicyTest.check_halfAPiece_throwsBusinessExceptionNamingTheArticle` | ✅ auto |
 
+## Promotions sur les commandes à livrer (22/12/2026)
+
+| Cas | Exemple | Résultat attendu | Test auto | Statut |
+|---|---|---|---|---|
+| Remise par article | 2 savons à 8 500 Ar, −1 000 Ar par article sur Livraison | montant 15 000 Ar, remise 2 000 Ar | `DeliveryPromotionIT.createOrder_itemAmountPromotionOnDelivery_takesItOffEachUnit` | ☐ à lancer en CI |
+| Promotion d'un autre canal | promotion Boutique seulement | montant 17 000 Ar, remise 0 | `DeliveryPromotionIT.createOrder_promotionOfTheStoreOnly_givesNoDiscount` | ☐ à lancer en CI |
+| Calcul par la règle de la caisse | canal Livraison, gamme de l'article transmise | remise et parts reprises | `DeliveryDiscountsTest.of_promotionOfTheDeliveryChannel_keepsItsDiscountAndShares` | ☐ à lancer en CI |
+| Canal Livraison absent | aucun canal de code `DELIVERY` | aucune remise, commande acceptée | `DeliveryDiscountsTest.of_deliveryChannelMissing_givesNoDiscount` | ☐ à lancer en CI |
+| Remise calculée sur les lignes au prix de la fiche | 2 articles à 30 000 Ar | remise de la promotion dans la commande | `DeliveryOrderPolicyTest.check_promotionOfTheDay_agreesItsDiscountOnThePricedLines` | ☐ à lancer en CI |
+| Part par ligne | 10 000 Ar sur un article sur deux | montant 58 500 Ar, part gardée sur la ligne | `DeliveryOrderTest.create_promotionOnOneArticle_takesTheDiscountOffTheAmountAndKeepsItsShare` | ☐ à lancer en CI |
+| Remise au-dessus du prix | 9 000 Ar sur 8 500 Ar | remise 8 500 Ar, montant 0 | `DeliveryOrderTest.create_discountAboveThePrice_isCappedSoTheAmountIsZero` | ☐ à lancer en CI |
+| Sans promotion | commande simple | remise 0, pas de promotion | `DeliveryOrderTest.create_noPromotion_hasNoDiscount` | ☐ à lancer en CI |
+| Estimation du formulaire | 2 savons, −1 000 Ar par article | 15 000 Ar, remise 2 000 Ar affichée | `delivery-order-page.spec.ts` « déduit de l’estimation la promotion du canal Livraison, une fois par pièce » | ☐ à lancer en CI |
+| Article hors promotion | promotion sur un autre article | 17 000 Ar, aucune ligne de remise | `delivery-order-page.spec.ts` « n’affiche aucune remise quand la promotion n’atteint pas l’article choisi » | ☐ à lancer en CI |
+| Promotions du canal | promotions Livraison et Boutique | seule celle de Livraison est gardée | `delivery-service.spec.ts` « ne garde que les promotions ouvertes au canal Livraison (GET /api/v1/sales/form) » | ☐ à lancer en CI |
+| Meilleure remise | deux promotions, puis aucune, puis aucune ligne | la plus grande, sans cumul ; 0 ; 0 | `pos-pricing.spec.ts` « donne la plus grande remise sans cumul, ou 0 sans promotion (commande à livrer) » | ☐ à lancer en CI |
+| Parcours réel | commande de 2 ampoules, promo −5 000 Ar | l'estimation, le détail et la tournée du livreur montrent le même montant net | — | 🧪 |
+
 ## Résultat de l'exécution
 
 - Date : 2026-11-08, CI GitHub Actions sur `feature/LIV-01-creation-commande-a-livrer` (commit `fd2846a`) : workflows « CI » (backend `mvn verify` avec Testcontainers, frontend `ng test`) et « Convention VVS » (Spotless, Checkstyle, Prettier, ESLint, commits et migrations, gitleaks), tous deux verts.
@@ -121,3 +139,5 @@ Endpoints : `POST /api/v1/deliveries`, `GET /api/v1/deliveries`, `GET /api/v1/de
 - Anomalies ouvertes : aucune.
 - Étapes 🧪 restantes : 6.
 - Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+- Promotions du 22/12/2026 : tests écrits, à lancer en CI ; une étape 🧪 de plus.

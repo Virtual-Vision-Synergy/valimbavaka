@@ -52,6 +52,7 @@ export const MORNING_HISTORY_SIZE = 20;
  * Répartition du matin (JR-01 à JR-03) : on sort le stock de l'entrepôt vers chaque point de vente
  * en un seul écran, au clavier (Entrée descend d'une ligne), sans jamais dépasser l'entrepôt.
  * La validation ouvre la journée : le serveur crée un bon de transfert validé par destination.
+ * Le serveur donne les destinations permises : toutes pour l'administrateur, la boutique seule pour une vendeuse.
  * TRF-02 : la carte de fin relit ces bons dans l'historique des transferts (statut « Validé ») et y mène.
  */
 @Component({
@@ -71,6 +72,7 @@ export const MORNING_HISTORY_SIZE = 20;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DayOpenPage {
+  private readonly authStore = inject(AuthStore);
   private readonly dayService = inject(DayService);
   private readonly transferService = inject(TransferService);
   private readonly toast = inject(ToastService);
@@ -78,9 +80,16 @@ export class DayOpenPage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly icons = { CircleCheck, RotateCcw, TriangleAlert, Undo2 };
-  protected readonly destinations = DISPATCH_DESTINATIONS;
   protected readonly opening = rxResource({ stream: () => this.dayService.opening() });
   protected readonly loadedOpening = computed(() => loadedValue(this.opening));
+  /** Colonnes de la grille : les destinations renvoyées par le serveur pour ce compte. */
+  protected readonly destinations = computed(() => {
+    const ids = this.loadedOpening()?.destinationIds ?? {};
+    return DISPATCH_DESTINATIONS.filter((destination) => ids[destination]);
+  });
+  protected readonly storeOnly = computed(
+    () => this.destinations().length === 1 && this.destinations()[0] === 'SHOP',
+  );
   protected readonly quantities = linkedSignal<QuantityMap>(() =>
     Object.fromEntries(
       (this.loadedOpening()?.lines ?? []).map((line) => [line.articleId, line.proposed]),
@@ -90,7 +99,9 @@ export class DayOpenPage {
     () => this.loadedOpening()?.vouchers ?? null,
   );
   /** L'historique des transferts est réservé à `transfers.read` : sans ce droit, ni statut ni lien. */
-  protected readonly canReadTransfers = inject(AuthStore).hasPermission('transfers.read');
+  protected readonly canReadTransfers = this.authStore.hasPermission('transfers.read');
+  /** Le suivi en direct (cockpit) est réservé à l'administrateur. */
+  protected readonly canSeeCockpit = this.authStore.hasPermission('reports.read');
   protected readonly tones = TRANSFER_STATUS_TONES;
   /** Bons du matin tels que l'historique (TRF-01) les montre, relus dès que la journée est ouverte. */
   protected readonly morningTransfers = rxResource({
@@ -122,7 +133,7 @@ export class DayOpenPage {
   );
   protected readonly conflicts = computed(() => this.rows().filter((row) => row.level === 'error'));
   protected readonly summary = computed(() =>
-    DISPATCH_DESTINATIONS.map((destination) => ({
+    this.destinations().map((destination) => ({
       destination,
       units: this.rows().reduce((sum, row) => sum + row.quantities[destination], 0),
       lines: this.rows().filter((row) => row.quantities[destination] > 0).length,
@@ -131,6 +142,8 @@ export class DayOpenPage {
   protected readonly voucherCount = computed(
     () => this.summary().filter((destination) => destination.units > 0).length,
   );
+  /** Entrepôt vide : tout le stock est déjà en place, la journée s'ouvre sans transfert du matin. */
+  protected readonly nothingToSend = computed(() => this.loadedOpening()?.lines.length === 0);
   protected readonly steps = computed<readonly StepItem[]>(() => {
     const done = this.vouchers() !== null;
     return [
@@ -221,7 +234,9 @@ export class DayOpenPage {
     }
     const vouchers = toVouchers(result.body, opening.destinationIds);
     this.vouchers.set(vouchers);
-    this.toast.show('day.open.validated', { count: vouchers.length });
+    this.toast.show(vouchers.length ? 'day.open.validated' : 'day.open.validatedEmpty', {
+      count: vouchers.length,
+    });
   }
 
   private focusCell(index: number, destination: DispatchDestination): void {

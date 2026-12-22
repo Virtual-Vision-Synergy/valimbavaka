@@ -8,7 +8,7 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 
 | Élément | Valeur |
 |---|---|
-| Rôle(s) utilisé(s) | `ADMIN` (permission `days.open`, posée par JR-01) ; `SELLER` pour le refus |
+| Rôle(s) utilisé(s) | `ADMIN` (permission `days.open`, posée par JR-01) ; `DELIVERY_DRIVER` pour le refus |
 | Données de départ | Entrepôt : Savon noir (ART-0031) 20 pièces, Huile de coco (ART-0087) 8 ; une journée ouverte le vendredi 06/11/2026 avec TRF-0093 (Boutique : savon 12) et TRF-0094 (Livraison : savon 5) |
 | Tickets à avoir déployés avant | JR-01 (journée, grille, transferts du matin), TRF-03 (transferts) |
 
@@ -31,7 +31,7 @@ Aucun nouvel endpoint : les quantités de la veille passent par `GET /api/v1/day
 | Cas | Résultat attendu | Test auto | OK |
 |---|---|---|---|
 | Appel sans jeton | 401 `UNAUTHENTICATED` | `BusinessDayIT.openDay_withoutToken_returns401` (JR-01, même contrôleur) | ✅ auto |
-| Appel avec un mauvais rôle (`SELLER`) | 403 `FORBIDDEN` | `BusinessDayIT.getOpening_withSellerRole_returns403` (JR-01) | ✅ auto |
+| Appel avec un mauvais rôle (`DELIVERY_DRIVER`) | 403 `FORBIDDEN` | `BusinessDayIT.getOpening_withDeliveryDriverRole_returns403` (JR-01) | ☐ à lancer en CI |
 | Quantités de la veille supérieures au stock de l'entrepôt du jour | l'écran les applique, signale la ligne en erreur et bloque la validation ; le serveur refuserait de toute façon (409, JR-01) | `day-open-page.spec.ts` « n'envoie rien quand on demande plus que le stock de l'entrepôt » (JR-01) ; `BusinessDayIT.openDay_totalAboveWarehouseStock_returns409AndWritesNothing` | ✅ auto |
 
 ## Cas limites et hors ligne
