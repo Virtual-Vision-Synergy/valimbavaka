@@ -84,6 +84,35 @@ class PromotionPricingTest {
     }
 
     @ParameterizedTest
+    @CsvSource({"5000, 2, 10000", "5000, 1, 5000", "5000, 2.5, 10000", "5000, 0.5, 0", "9000, 2, 17000", "0.5, 3, 2"})
+    void discountOf_itemAmount_isTakenOffEachWholeUnitAndCappedAtTheLine(
+            String value, String quantity, String expected) {
+        // Arrange : units at 8 500
+        var sut = promotion(PromotionKind.ITEM_AMOUNT, value, PromotionScope.ALL, Set.of());
+
+        // Act
+        var discount = PromotionPricing.discountOf(sut, List.of(line(SOAP, null, "8500", quantity)));
+
+        // Assert
+        assertThat(discount).isEqualByComparingTo(expected);
+    }
+
+    @Test
+    void sharesOf_itemAmountOnSeveralLines_givesEachTargetedArticleItsOwnDiscount() {
+        // Arrange : 2 soaps targeted, 1 oil left out
+        var sut = promotion(PromotionKind.ITEM_AMOUNT, "5000", PromotionScope.ARTICLES, Set.of(SOAP));
+        var basket = List.of(line(SOAP, null, "60000", "2"), line(OIL, null, "35000", "1"));
+
+        // Act
+        var shares = PromotionPricing.sharesOf(sut, basket);
+
+        // Assert
+        assertThat(shares).containsOnlyKeys(SOAP);
+        assertThat(shares.get(SOAP)).isEqualByComparingTo("10000");
+        assertThat(PromotionPricing.discountOf(sut, basket)).isEqualByComparingTo("10000");
+    }
+
+    @ParameterizedTest
     @CsvSource({"2, 0", "3, 8500", "5, 8500", "6, 17000", "7, 17000", "3.5, 8500", "2.999, 0"})
     void discountOf_buyThree_givesOneFreeUnitPerWholeGroupOfThree(String quantity, String expected) {
         // Arrange

@@ -19,10 +19,10 @@ export interface PosArticleRDto {
 }
 
 /**
- * Règle de remise d'une promotion (PRO-01) : `PERCENT` (value %), `AMOUNT` (value Ar), `BUY_X` (une unité
- * offerte par groupe de `value` achetées).
+ * Règle de remise d'une promotion (PRO-01) : `PERCENT` (value %), `AMOUNT` (value Ar, une fois par ticket),
+ * `ITEM_AMOUNT` (value Ar par unité), `BUY_X` (une unité offerte par groupe de `value` achetées).
  */
-export type PosPromotionKind = 'PERCENT' | 'AMOUNT' | 'BUY_X';
+export type PosPromotionKind = 'PERCENT' | 'AMOUNT' | 'ITEM_AMOUNT' | 'BUY_X';
 
 /** Promotion automatique du jour, appliquée aux articles ciblés sur les canaux listés (PRO-02). */
 export interface PosPromotionRDto {

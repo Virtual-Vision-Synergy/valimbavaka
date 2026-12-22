@@ -20,6 +20,7 @@ const DRAFT: PromotionDraft = {
   value: 15,
   code: 'ROSE15',
   scope: 'range-botanika',
+  articleIds: [],
   startsOn: '2026-11-09',
   endsOn: '2026-12-09',
   channels: ['SHOP', 'PHONE'],
@@ -43,6 +44,16 @@ describe('toPromotionWDto', () => {
     expect(body.scope).toBe('ALL');
     expect(body.targetIds).toEqual([]);
     expect(body.code).toBeNull();
+  });
+
+  it('cible les articles choisis', () => {
+    const body = toPromotionWDto(
+      { ...DRAFT, scope: 'ARTICLES', articleIds: ['article-1', 'article-2'] },
+      REFS,
+    );
+
+    expect(body.scope).toBe('ARTICLES');
+    expect(body.targetIds).toEqual(['article-1', 'article-2']);
   });
 
   it("n'envoie pas de cible inconnue quand la gamme manque au référentiel (le serveur répond 422)", () => {

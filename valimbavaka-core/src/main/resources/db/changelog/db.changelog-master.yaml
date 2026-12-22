@@ -119,3 +119,5 @@ databaseChangeLog:
       file: db/changelog/changes/2026_12_21-41-changelog.sql
   - include:
       file: db/changelog/changes/2026_12_21-50-changelog.sql
+  - include:
+      file: db/changelog/changes/2026_12_22-10-changelog.sql

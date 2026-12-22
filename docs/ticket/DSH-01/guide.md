@@ -103,3 +103,4 @@ protected readonly revenueTrend = rxResource({
 - **Retirés de la maquette** (aucune source) : l'objectif journalier de CA (jauge et pourcentage sous le CA), « Encaissé à la livraison » et « tournées actives » sous les livraisons.
 - **Coût d'une lecture** : 2 lectures de CA (jour, veille), 1 lecture par canal, 1 comptage de livraisons et la réconciliation de clôture (3 lectures du registre de stock). Pas de relecture automatique à intervalle : l'écran se charge à l'ouverture (JR-03 relit déjà toutes les 15 s sur `/day/live`).
 - **Qodana** : `DashboardServiceImpl` a un constructeur package-private qui ne prend que des interfaces publiques.
+- **Traductions et cache** : `/i18n/*.json` n'a pas de hash dans son nom. nginx le sert en `no-cache` et l'URL porte `APP_VERSION` (`valimbavaka-ui/src/app/app.config.ts`) : aligner `APP_VERSION` sur le tag à chaque release (`deploy/README.md`).

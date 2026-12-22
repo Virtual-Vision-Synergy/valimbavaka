@@ -40,6 +40,17 @@ export class PromotionDetail {
   private readonly loaded = computed(() =>
     this.promotion.hasValue() ? this.promotion.value() : undefined,
   );
+  private readonly targetedArticles = rxResource({
+    params: () => {
+      const promotion = this.loaded();
+      return promotion?.scope === 'ARTICLES' ? promotion.targetIds : undefined;
+    },
+    stream: ({ params }) => this.promotionService.articleNames(params),
+  });
+  /** Vide tant que les noms ne sont pas lus, ou s'ils n'ont pas pu l'être : le nombre reste affiché. */
+  protected readonly articleNames = computed(() =>
+    this.targetedArticles.hasValue() ? this.targetedArticles.value() : [],
+  );
   protected readonly badge = computed(() => {
     const promotion = this.loaded();
     return promotion ? discountLabel(promotion.kind, promotion.value) : '';

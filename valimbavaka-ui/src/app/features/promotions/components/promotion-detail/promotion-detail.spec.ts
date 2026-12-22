@@ -13,7 +13,10 @@ describe('PromotionDetail', () => {
   let fixture: ComponentFixture<PromotionDetail>;
   let element: HTMLElement;
 
-  const open = async (sheet: PromotionRDto | null): Promise<void> => {
+  const open = async (
+    sheet: PromotionRDto | null,
+    articles: readonly { id: string; name: string }[] = [],
+  ): Promise<void> => {
     await TestBed.configureTestingModule({
       imports: [PromotionDetail],
       providers: [
@@ -36,6 +39,13 @@ describe('PromotionDetail', () => {
         { code: 'NOT_FOUND', detail: 'Promotion introuvable' },
         { status: 404, statusText: 'Not Found' },
       );
+    }
+    if (articles.length) {
+      await Promise.resolve();
+      fixture.detectChanges();
+      httpMock
+        .expectOne((req) => req.url === '/api/v1/articles')
+        .flush({ items: articles, page: 1, pageSize: 100, totalCount: 3, totalPages: 1 });
     }
     await fixture.whenStable();
     fixture.detectChanges();
@@ -73,6 +83,19 @@ describe('PromotionDetail', () => {
     expect(text).toContain('Tout le catalogue');
     expect(text).toContain('illimité');
     expect(text).toContain('Programmée');
+  });
+
+  it('nomme les articles ciblés', async () => {
+    await open(buildPromotion({ scope: 'ARTICLES', targetIds: ['a1', 'a3'] }), [
+      { id: 'a1', name: 'Solika 50 ml' },
+      { id: 'a2', name: 'Tonic Zezika 120 ml' },
+      { id: 'a3', name: 'Shampoo Botanika 200 ml' },
+    ]);
+
+    const text = element.textContent ?? '';
+    expect(text).toContain('2 article(s) choisi(s)');
+    expect(text).toContain('Solika 50 ml, Shampoo Botanika 200 ml');
+    expect(text).not.toContain('Tonic Zezika');
   });
 
   it('propose de réessayer quand la promotion est introuvable', async () => {

@@ -97,12 +97,22 @@ Critère : « Les 4 indicateurs clés sont affichés sur un seul écran. » (chi
 | Journée verrouillée avec un écart motivé | `status` `CLOSED`, écart +1 | « +1 », « constaté à la clôture », sans « À justifier » | `dashboard-kpis.spec.ts` « ne demande plus de justifier un écart une fois la journée verrouillée » | ☐ à lancer en CI |
 | Stock déplacé après le verrouillage | clôture sans écart, puis transfert de 2 vers la Boutique | l'écart reste 0 (figé au verrouillage) | `DashboardServiceImplTest.getDashboard_closedDay_keepsTheGapsFrozenByTheLockWithoutReadingTheCurrentStock`, `DayClosingServiceImplTest.getFrozenGaps_countsOfTheDay_returnsOnlyTheGapsWithoutReadingTheStock` | ☐ à lancer en CI |
 
+## Correctif du 22/12/2026 : clés i18n affichées après une mise à jour
+
+Constaté au lancement (v1.0.1) : `dashboard.hero.notOpened`, `menu.item.salonCatalog`, `pos.ticket.sellerLabel`… affichés bruts. Les clés existent dans `fr.json` et `mg.json` ; le navigateur gardait le fichier de la v1.0.0, servi sans `Cache-Control`.
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| En-tête de cache | `GET /i18n/fr.json` sur nginx | `Cache-Control: no-cache` et en-têtes de sécurité ; 304 avec le même `ETag` ; 404 pour `/i18n/xx.json` | — (vérifié avec `curl` sur `nginx:1.29-alpine` et `valimbavaka-ui/nginx.conf`) | 🧪 |
+| Nouvelle URL à chaque release | `APP_VERSION` = `v1.0.1` | l'application lit `/i18n/fr.json?v=v1.0.1` (`valimbavaka-ui/src/app/app.config.ts`) | — | 🧪 |
+| Mise à jour d'un poste | poste resté sur la version précédente, puis simple rechargement | tableau de bord, menu et caisse sans clé brute, sans vider le cache | — | 🧪 |
+
 ## Résultat de l'exécution
 
 - Date : 11/11/2026.
 - Environnement : CI GitHub sur la branche `feature/DSH-01-cockpit-journalier` : `ci.yml` vert (backend 987 tests, 0 échec, dont `DashboardServiceImplTest` 7 et `DashboardIT` 7 sur Testcontainers PostgreSQL ; frontend Vitest 882 tests sur 139 fichiers), `conventions.yml` vert (Spotless, Checkstyle, Prettier, ESLint), Qodana for JVM vert avec 0 annotation. Rien n'a été lancé en local.
 - Anomalies ouvertes : aucune. Le test `DashboardIT` des livraisons passe une commande « en tournée » et non « livrée » : une commande livrée exige une vente liée (contrainte `ck_delivery_orders_delivered_has_sale`), le compteur « livrées » est donc couvert côté service par `DashboardServiceImplTest.getDashboard_openDay_composesTheFourIndicators`.
-- Recette manuelle : 0 étape 🧪 restante, voir « Recette du 22/12/2026 ».
+- Recette manuelle : 0 étape 🧪 restante, voir « Recette du 22/12/2026 » ; 3 à passer pour le correctif i18n du 22/12/2026.
 - Évolution du 21/12/2026 : tests écrits, non exécutés en local (règle n°3), exécutés en CI le 21/12/2026 : tout est vert (PR #256).
 
 ## Recette du 22/12/2026

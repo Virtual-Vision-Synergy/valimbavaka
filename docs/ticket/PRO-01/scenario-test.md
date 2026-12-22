@@ -94,6 +94,44 @@ Classes de test :
 | Choix du périmètre | 7 produits, dont 3 Zezika | « Tout le catalogue (7 articles) », « Gamme Zezika (3 articles) » | `promotion-list-page.spec.ts` « propose les gammes du référentiel… », `promotion-request.spec.ts` › `toScopes` | ✅ auto |
 | Canaux | Boutique et Téléphone cochés | les deux identifiants sont envoyés | `promotion-request.spec.ts` « cible la gamme choisie et traduit les canaux… » | ✅ auto |
 
+## Correctif du 22/12/2026 : erreurs à l'envoi du formulaire
+
+Constaté au lancement (v1.0.1) : l'envoi échouait parfois. Le formulaire laissait partir des saisies que le serveur refuse (422), bloquait d'autres saisies sans message, et un double clic envoyait deux créations (409 avec un code, doublon sans code). La liste « S'applique à » affichait `promotions.scope.range` : même cause que le [correctif i18n de DSH-01](../DSH-01/scenario-test.md).
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Double envoi | « Programmer » deux fois de suite | un seul `POST`, bouton désactivé pendant l'envoi | `promotion-list-page.spec.ts` « n’envoie qu’une création quand on valide deux fois de suite » | ☐ à lancer en CI |
+| Valeur refusée | Pourcentage 0 et 120 ; Montant 0 et 15.555 ; X achetés 1 et 2.5 | message sous la valeur, aucun `POST` | `promotion-list-page.spec.ts` « explique et n’envoie pas la valeur refusée : … » | ☐ à lancer en CI |
+| Nom, période, limite | nom `"   "`, du 01/01/2020 au 31/01/2020, limite 1.5 | un message par champ, aucun `POST` | `promotion-list-page.spec.ts` « explique et n’envoie pas un nom vide, une fin passée ou une limite décimale » | ☐ à lancer en CI |
+| Refus du serveur | 422 avec messages par champ | le toast donne ces messages, pas le message général | — | 🧪 |
+| Choix du périmètre | poste déjà ouvert sur la v1.0.1, puis mis à jour | « Tout le catalogue », « Gamme Botanika »…, sélection possible | — | 🧪 |
+
+## Ajout du 22/12/2026 : promotion sur des articles précis
+
+Le serveur acceptait déjà le périmètre `ARTICLES` (`PromotionRulesTest.check_activeFinishedArticle_passes`) ; l'écran le propose maintenant.
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Choix proposé | gammes du référentiel | « Articles précis » après les gammes | `promotion-list-page.spec.ts` « propose les gammes du référentiel… » | ☐ à lancer en CI |
+| Création | « Articles précis », Tonic Zezika 120 ml coché | produits finis actifs seulement ; `scope` `ARTICLES`, `targetIds` = [article] | `promotion-list-page.spec.ts` « crée une promotion sur les articles cochés, et en exige au moins un » ; `promotion-request.spec.ts` « cible les articles choisis » | ☐ à lancer en CI |
+| Aucun article | rien de coché | « Choisissez au moins un article. », aucun `POST` | même test de `promotion-list-page.spec.ts` | ☐ à lancer en CI |
+| Fiche | 2 articles ciblés | nombre et noms des articles | `promotion-detail.spec.ts` « nomme les articles ciblés » | ☐ à lancer en CI |
+| Recherche | cocher Solika, chercher « shampoo », Entrée | Solika reste choisi, le formulaire n'est pas envoyé | — | 🧪 |
+| Caisse | 15 % sur Solika 50 ml ; panier Solika + Tonic | seule la ligne Solika est remisée | — | 🧪 |
+
+## Ajout du 22/12/2026 : montant par commande ou par article
+
+`AMOUNT` retire le montant une fois par commande ; `ITEM_AMOUNT` le retire sur chaque unité des articles visés. Migration : `2026_12_22-10-changelog.sql`.
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Par article, serveur | 5 000 Ar ; articles à 8 500 : 1, 2, 2.5 et 0.5 unités | 5 000, 10 000, 10 000, 0 (unités entières) | `PromotionPricingTest.discountOf_itemAmount_isTakenOffEachWholeUnitAndCappedAtTheLine` | ☐ à lancer en CI |
+| Borne et arrondi | 9 000 Ar sur 2 × 8 500 ; 0.5 Ar sur 3 | 17 000 (net jamais négatif) ; 2 | même test | ☐ à lancer en CI |
+| Part par ligne | 2 savons visés à 60 000, 1 huile non visée | 10 000 sur le savon, rien sur l'huile | `PromotionPricingTest.sharesOf_itemAmountOnSeveralLines_givesEachTargetedArticleItsOwnDiscount` | ☐ à lancer en CI |
+| Par article, caisse | mêmes exemples | mêmes montants que le serveur | `pos-pricing.spec.ts` « retire un montant sur chaque unité entière des articles visés, borné à la ligne (ITEM_AMOUNT) » | ☐ à lancer en CI |
+| Formulaire | Montant 5 000, « Par commande » puis « Par article » | `kind` `AMOUNT` puis `ITEM_AMOUNT` | `promotion-list-page.spec.ts` « envoie un montant retiré « … » avec le type … » | ☐ à lancer en CI |
+| Vente réelle | 5 000 Ar par article, 2 Ampoules à 60 000 | remise 10 000, à payer 110 000, même total sur la facture | — | 🧪 |
+
 ## Résultat de l'exécution
 
 - Date : 07/11/2026, CI GitHub sur `feature/PRO-01-creation-promotion` (commit 965dc7f) : tous les contrôles verts (Spotless, Checkstyle, Spring Boot, Angular, Prettier/ESLint, gitleaks, CodeQL, Qodana).
@@ -105,7 +143,7 @@ Classes de test :
   1. (faible) `ArticleService.getArticlesByIds` sans test d'intégration propre — à ajouter dans `ArticleRepositoryIT` ou lors de PRO-02.
   2. (faible) Bornes `value` ≤ 0 et 101 cibles vérifiées par lecture de `PromotionWDto` seulement.
   3. (faible) Concurrence sur le code : couverte par l'index unique, pas par un test.
-- Étapes 🧪 restantes : 0, voir « Recette du 22/12/2026 ».
+- Étapes 🧪 restantes : 0, voir « Recette du 22/12/2026 » ; 5 à passer pour le correctif et les ajouts du 22/12/2026 (tests écrits, à lancer en CI).
 - Ajouts du 21/12/2026 : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).
 
 ## Recette du 22/12/2026

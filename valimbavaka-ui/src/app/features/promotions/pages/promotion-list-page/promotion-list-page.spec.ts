@@ -78,7 +78,11 @@ describe('PromotionListPage', () => {
     const options = Array.from(element.querySelectorAll('#promo-scope option')).map((option) =>
       option.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(options).toEqual(['Tout le catalogue (7 articles)', 'Gamme Zezika (3 articles)']);
+    expect(options).toEqual([
+      'Tout le catalogue (7 articles)',
+      'Gamme Zezika (3 articles)',
+      'Articles précis',
+    ]);
   });
 
   it('affiche les promotions renvoyées par le serveur avec leur statut', async () => {
@@ -125,6 +129,141 @@ describe('PromotionListPage', () => {
     expect(
       element.querySelectorAll('vvs-promotion-card button.open')[1]?.getAttribute('aria-pressed'),
     ).toBe('true');
+  });
+
+  const fill = (id: string, value: string): void => {
+    const input = element.querySelector<HTMLInputElement>(`#${id}`) as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  };
+
+  const submitForm = (): void => {
+    element.querySelector('form')?.dispatchEvent(new Event('submit'));
+  };
+
+  const chooseKind = (label: string): void => {
+    Array.from(element.querySelectorAll<HTMLElement>('vvs-segmented-control label'))
+      .find((option) => option.textContent?.trim() === label)
+      ?.querySelector('input')
+      ?.click();
+  };
+
+  it('n’envoie qu’une création quand on valide deux fois de suite', async () => {
+    nextList().flush(pageOf([]));
+    await settle();
+    fill('promo-name', 'Noël');
+
+    submitForm();
+    submitForm();
+    await refresh();
+
+    const request = httpMock.expectOne({ method: 'POST', url: PROMOTIONS_URL });
+    expect(element.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
+    request.flush(buildPromotion({ name: 'Noël' }));
+    await refresh();
+    nextList().flush(pageOf([ACTIVE]));
+    await settle();
+    expect(element.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(false);
+  });
+
+  it.each([
+    ['Pourcentage', '0', 'Un pourcentage entre'],
+    ['Pourcentage', '120', 'Un pourcentage entre'],
+    ['Montant', '0', 'Un montant supérieur à 0'],
+    ['Montant', '15.555', 'Un montant supérieur à 0'],
+    ['X achetés', '1', 'Un nombre entier d'],
+    ['X achetés', '2.5', 'Un nombre entier d'],
+  ])('explique et n’envoie pas la valeur refusée : %s %s', async (kind, value, message) => {
+    nextList().flush(pageOf([]));
+    await settle();
+    fill('promo-name', 'Noël');
+    chooseKind(kind);
+    fill('promo-value', value);
+
+    submitForm();
+    await settle();
+
+    httpMock.expectNone({ method: 'POST', url: PROMOTIONS_URL });
+    expect(element.querySelector('#promo-value-error')?.textContent).toContain(message);
+  });
+
+  it('crée une promotion sur les articles cochés, et en exige au moins un', async () => {
+    nextList().flush(pageOf([]));
+    await settle();
+    fill('promo-name', 'Noël');
+    const scope = element.querySelector<HTMLSelectElement>('#promo-scope') as HTMLSelectElement;
+    scope.value = 'ARTICLES';
+    scope.dispatchEvent(new Event('change'));
+    await refresh();
+    const search = httpMock.expectOne((req) => req.url === '/api/v1/articles');
+    expect(search.request.params.get('type')).toBe('FINISHED');
+    expect(search.request.params.get('active')).toBe('true');
+    search.flush({
+      ...pageOf([]),
+      items: [
+        { id: 'a1', name: 'Solika 50 ml' },
+        { id: 'a2', name: 'Tonic Zezika 120 ml' },
+      ],
+      totalCount: 2,
+    });
+    await settle();
+
+    submitForm();
+    await settle();
+    httpMock.expectNone({ method: 'POST', url: PROMOTIONS_URL });
+    expect(element.querySelector('#promo-articles-error')).not.toBeNull();
+
+    element.querySelectorAll<HTMLInputElement>('.results input')[1]?.click();
+    await settle();
+    submitForm();
+    await refresh();
+
+    const request = httpMock.expectOne({ method: 'POST', url: PROMOTIONS_URL });
+    expect(request.request.body).toMatchObject({ scope: 'ARTICLES', targetIds: ['a2'] });
+    request.flush(buildPromotion({ name: 'Noël' }));
+    await refresh();
+    nextList().flush(pageOf([ACTIVE]));
+    await settle();
+  });
+
+  it.each([
+    ['Par commande', 'AMOUNT'],
+    ['Par article', 'ITEM_AMOUNT'],
+  ])('envoie un montant retiré « %s » avec le type %s', async (basis, kind) => {
+    nextList().flush(pageOf([]));
+    await settle();
+    fill('promo-name', 'Noël');
+    chooseKind('Montant');
+    await settle();
+    chooseKind(basis);
+    fill('promo-value', '5000');
+
+    submitForm();
+    await refresh();
+
+    const request = httpMock.expectOne({ method: 'POST', url: PROMOTIONS_URL });
+    expect(request.request.body).toMatchObject({ kind, value: 5000 });
+    request.flush(buildPromotion({ name: 'Noël' }));
+    await refresh();
+    nextList().flush(pageOf([ACTIVE]));
+    await settle();
+  });
+
+  it('explique et n’envoie pas un nom vide, une fin passée ou une limite décimale', async () => {
+    nextList().flush(pageOf([]));
+    await settle();
+    fill('promo-name', '   ');
+    fill('promo-start', '2020-01-01');
+    fill('promo-end', '2020-01-31');
+    fill('promo-limit', '1.5');
+
+    submitForm();
+    await settle();
+
+    httpMock.expectNone({ method: 'POST', url: PROMOTIONS_URL });
+    expect(element.querySelector('#promo-name-error')).not.toBeNull();
+    expect(element.querySelector('#promo-period-error')?.textContent).toContain('déjà terminée');
+    expect(element.querySelector('#promo-limit-error')).not.toBeNull();
   });
 
   it('affiche l’état vide quand aucune promotion ne correspond', async () => {

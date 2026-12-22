@@ -14,6 +14,7 @@ import java.util.function.Function;
  * <ul>
  *   <li>{@code PERCENT}: value % of each eligible line;</li>
  *   <li>{@code AMOUNT}: value ariary taken once off the total of the eligible lines;</li>
+ *   <li>{@code ITEM_AMOUNT}: value ariary off each whole unit of each eligible line;</li>
  *   <li>{@code BUY_X}: for each eligible line, {@code floor(quantity / value)} units are free.</li>
  * </ul>
  * The till (front) applies the same rule on the same examples; the server decides.
@@ -47,6 +48,7 @@ public final class PromotionPricing {
                     switch (promotion.getKind()) {
                         case PERCENT -> percentOff(line, value);
                         case AMOUNT -> line.total();
+                        case ITEM_AMOUNT -> itemsOff(line, value);
                         case BUY_X -> freeUnits(line, value);
                     };
             if (share.signum() > 0) {
@@ -61,6 +63,7 @@ public final class PromotionPricing {
         return switch (promotion.getKind()) {
             case PERCENT -> sum(eligible, line -> percentOff(line, value));
             case AMOUNT -> amountOff(eligible, value);
+            case ITEM_AMOUNT -> sum(eligible, line -> itemsOff(line, value));
             case BUY_X -> sum(eligible, line -> freeUnits(line, value));
         };
     }
@@ -76,6 +79,11 @@ public final class PromotionPricing {
     private static BigDecimal percentOff(PromotionBasketLine line, BigDecimal rate) {
         var total = line.total();
         return total.multiply(rate).divide(HUNDRED, 0, RoundingMode.HALF_UP).min(total);
+    }
+
+    private static BigDecimal itemsOff(PromotionBasketLine line, BigDecimal amount) {
+        var units = line.quantity().setScale(0, RoundingMode.DOWN);
+        return units.multiply(amount).setScale(0, RoundingMode.HALF_UP).min(line.total());
     }
 
     private static BigDecimal freeUnits(PromotionBasketLine line, BigDecimal bought) {

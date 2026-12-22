@@ -1,0 +1,73 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+.count,
+.hint {
+  color: var(--gris-moyen);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.chosen,
+.results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chosen button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--secondary-strong);
+  border-radius: var(--radius-lg);
+  background: var(--secondary-xlight);
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.results {
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+.results li {
+  padding: 0 var(--space-3);
+}
+.results li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+.results .hint {
+  padding: var(--space-3);
+}
+.results label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  cursor: pointer;
+}
+.results input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--secondary-strong);
+}

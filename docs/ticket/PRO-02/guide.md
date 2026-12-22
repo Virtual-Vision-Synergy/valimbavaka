@@ -47,6 +47,7 @@ Reprises du guide PRO-01 (hypothèses fixées par PRO-01, appliquées ici) :
 - **Calcul** (par `PromotionPricing`, arrondi à l'ariary HALF_UP, jamais au-delà de ce dont la remise est retirée) :
   - `PERCENT` : `total de ligne × value / 100`, ligne par ligne, plafonné au total de la ligne ;
   - `AMOUNT` : `value` retiré **une fois** du total des lignes visées, plafonné à ce total ;
+  - `ITEM_AMOUNT` (22/12/2026) : `value` retiré sur chaque unité entière de chaque ligne visée, plafonné à la ligne ;
   - `BUY_X` : par ligne visée, `floor(quantité / value)` unités offertes au prix unitaire (3 achetés = 1 offert, soit `value` = 3 → « 3 pour 2 »).
 - **Pas de cumul** : la plus avantageuse pour le client ; un code promo (VTE-04) devra la remplacer s'il donne plus.
 - **Prix convenu** : une ligne à prix imposé (commande livrée, LIV-03) ne participe pas au panier ; une vente de livraison garde `discount_amount` à 0.

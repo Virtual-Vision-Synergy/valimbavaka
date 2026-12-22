@@ -20,6 +20,7 @@ const DRAFT: PromotionDraft = {
   value: 20,
   code: null,
   scope: 'range-zezika',
+  articleIds: [],
   startsOn: '2026-11-09',
   endsOn: '2026-11-30',
   channels: ['FACEBOOK'],

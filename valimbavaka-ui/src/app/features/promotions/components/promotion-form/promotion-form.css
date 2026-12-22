@@ -80,3 +80,8 @@
   border-top: 1px solid var(--border-subtle);
   background: var(--gris-fond);
 }
+.hint {
+  margin: 0;
+  color: var(--gris-moyen);
+  font-size: var(--text-sm);
+}
