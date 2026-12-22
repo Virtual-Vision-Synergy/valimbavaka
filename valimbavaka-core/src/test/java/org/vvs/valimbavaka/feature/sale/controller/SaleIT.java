@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -86,6 +87,55 @@ class SaleIT extends StockApiTestSupport {
 
         // Assert
         assertThat(balance(soap, "STORE")).isEqualByComparingTo("7");
+    }
+
+    @Test
+    void createSale_paidWithTwoMethods_storesTheAmountOfEachAndPrintsThemOnTheInvoice() throws Exception {
+        // Arrange : 3 × 8 500 = 25 500 Ar, dont 10 000 en MVola
+        var soap = createArticle(uniqueName());
+        move(soap, "STORE", StockMovementType.RECEIPT, "10");
+        var body = shared("{\"paymentMethod\":\"MVOLA\",\"amount\":10000}", line(soap, "3"));
+
+        // Act
+        var id = createdId(createSale(sellerToken, body)
+                .andExpect(jsonPath("$.paymentMethod").value("CASH"))
+                .andExpect(jsonPath("$.payments.length()").value(2))
+                .andExpect(jsonPath("$.payments[0].paymentMethod").value("CASH"))
+                .andExpect(jsonPath("$.payments[0].amount").value(15500.0))
+                .andExpect(jsonPath("$.payments[1].paymentMethod").value("MVOLA"))
+                .andExpect(jsonPath("$.payments[1].amount").value(10000.0)));
+
+        // Assert
+        mockMvc.perform(get("/api/v1/invoices/sales/" + id).header(HttpHeaders.AUTHORIZATION, bearer(sellerToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.payments[0].amount").value(15500.0))
+                .andExpect(jsonPath("$.payments[1].paymentMethod").value("MVOLA"))
+                .andExpect(jsonPath("$.payments[1].amount").value(10000.0));
+    }
+
+    @Test
+    void createSale_otherPaymentsInvalid_returns422AndTakesNoStock() throws Exception {
+        // Arrange
+        var soap = createArticle(uniqueName());
+        move(soap, "STORE", StockMovementType.RECEIPT, "10");
+        var part = "{\"paymentMethod\":\"%s\",\"amount\":%s}";
+
+        // Act : tout le net, un montant nul, le mode principal répété, la livraison, un mode absent
+        for (var other : List.of(
+                part.formatted("MVOLA", "25500"),
+                part.formatted("MVOLA", "0"),
+                part.formatted("CASH", "10"),
+                part.formatted("ON_DELIVERY", "10"),
+                "{\"amount\":10}")) {
+            assertValidationFailed(shared(other, line(soap, "3")));
+        }
+
+        // Assert
+        assertThat(balance(soap, "STORE")).isEqualByComparingTo("10");
+    }
+
+    private String shared(String otherPayments, String lines) {
+        return storeSale("CASH", lines).replace("\"lines\"", "\"otherPayments\":[" + otherPayments + "],\"lines\"");
     }
 
     @Test
@@ -225,6 +275,7 @@ class SaleIT extends StockApiTestSupport {
         // LIV-03: a delivered order references its sale
         jdbcTemplate.update(
                 "update delivery_orders set status = 'CANCELLED', sale_id = null where sale_id is not null");
+        jdbcTemplate.update("delete from sale_payments");
         jdbcTemplate.update("delete from sale_lines");
         jdbcTemplate.update("delete from sales");
         jdbcTemplate.update("delete from business_day_transfers");

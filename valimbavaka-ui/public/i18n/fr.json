@@ -506,10 +506,18 @@
         "ORANGE_MONEY": "Orange Money",
         "CARD": "Carte"
       },
+      "split": {
+        "title": "Paiement en plusieurs modes",
+        "open": "Payer en plusieurs modes",
+        "hint": "Saisissez les parts payées autrement : le reste est calculé.",
+        "rest": "Reste en {{method}}",
+        "close": "Un seul mode"
+      },
       "received": "Reçu",
       "exact": "Montant exact ({{amount}})",
       "blocked": {
         "SELLER": "Choisissez la vendeuse pour encaisser.",
+        "SPLIT_TOO_HIGH": "Les parts saisies dépassent le net à payer.",
         "NO_CASH": "Saisissez le montant reçu en espèces, ou touchez « Montant exact ».",
         "MISSING_CASH": "Montant reçu insuffisant : il manque {{amount}}."
       },
@@ -688,6 +696,7 @@
       "subtotal": "Sous-total",
       "discount": "Remise {{label}}",
       "grandTotal": "Total",
+      "paidWith": "Réglé en {{method}}",
       "print": "Imprimer",
       "pdf": "PDF",
       "send": "Envoyer",
@@ -1858,11 +1867,19 @@
   "commissionList": {
     "title": "Commissions calculées",
     "subtitle": "Calculées automatiquement à chaque vente ou prestation : base × taux le plus précis (service salon, sinon canal, sinon vendeuse).",
-    "sellers": { "title": "Commissions par vendeuse" },
+    "sellers": {
+      "title": "Commissions par vendeuse"
+    },
     "detail": "Détail des commissions",
     "commissionCount": "{{count}} commission(s)",
-    "sellerStatus": { "TO_VALIDATE": "À valider", "VALIDATED": "Validée" },
-    "follow": { "button": "Suivi", "action": "Suivi du mois de {{name}}" },
+    "sellerStatus": {
+      "TO_VALIDATE": "À valider",
+      "VALIDATED": "Validée"
+    },
+    "follow": {
+      "button": "Suivi",
+      "action": "Suivi du mois de {{name}}"
+    },
     "recalculate": {
       "button": "Recalculer",
       "confirmTitle": "Recalculer les commissions ?",

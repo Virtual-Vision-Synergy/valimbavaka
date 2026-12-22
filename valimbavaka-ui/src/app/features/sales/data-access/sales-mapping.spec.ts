@@ -18,6 +18,7 @@ const SALE: SaleSummaryRDto = {
   sellerId: 'miora',
   sellerName: 'Miora Rakoto',
   paymentMethod: 'MVOLA',
+  payments: [{ paymentMethod: 'MVOLA', amount: 29000 }],
   status: 'VALIDATED',
   subtotal: 29000,
   discountAmount: 0,
@@ -40,6 +41,7 @@ const INVOICE: InvoiceRDto = {
   sellerId: 'miora',
   sellerName: 'Miora Rakoto',
   paymentMethod: 'ORANGE_MONEY',
+  payments: [{ paymentMethod: 'ORANGE_MONEY', amount: 27500 }],
   issuerName: 'By Valimbavaka Cosmetics',
   issuerNif: '4001234567',
   subtotal: 29000,
@@ -77,7 +79,7 @@ describe('sales mapping', () => {
         channelLabel: 'Boutique',
         sellerName: 'Miora Rakoto',
         articles: 'Savon coco ×2 · Huile de ricin ×1',
-        payment: 'MVOLA',
+        payments: SALE.payments,
         discount: 1500,
         total: 27500,
         status: 'VALIDATED',
@@ -96,10 +98,11 @@ describe('sales mapping', () => {
   it.each(['CASH', 'MVOLA', 'ORANGE_MONEY', 'CARD', 'ON_DELIVERY'] as const)(
     'reporte le mode de règlement %s de la vente sur la ligne du tableau et sur la facture (VTE-05)',
     (paymentMethod) => {
-      const sale = { ...SALE, paymentMethod };
+      const payments = [{ paymentMethod, amount: SALE.total }];
+      const sale = { ...SALE, paymentMethod, payments };
 
-      expect(toSaleRow(sale).payment).toBe(paymentMethod);
-      expect(toInvoicePreview(sale).payment).toBe(paymentMethod);
+      expect(toSaleRow(sale).payments).toEqual(payments);
+      expect(toInvoicePreview(sale).payments).toEqual(payments);
     },
   );
 
@@ -135,7 +138,7 @@ describe('sales mapping', () => {
         saleNumber: 'VTE-0042',
         channelLabel: 'Boutique',
         sellerName: 'Miora Rakoto',
-        payment: 'ORANGE_MONEY',
+        payments: INVOICE.payments,
         issuerName: 'By Valimbavaka Cosmetics',
         issuerNif: '4001234567',
         subtotal: 29000,

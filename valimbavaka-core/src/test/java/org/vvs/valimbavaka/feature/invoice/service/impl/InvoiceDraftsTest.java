@@ -33,6 +33,7 @@ import org.vvs.valimbavaka.feature.referential.dto.SalesChannelRDto;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.feature.sale.domain.PaymentMethod;
 import org.vvs.valimbavaka.feature.sale.dto.SaleLineRDto;
+import org.vvs.valimbavaka.feature.sale.dto.SalePaymentRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
 import org.vvs.valimbavaka.feature.user.domain.RoleName;
 import org.vvs.valimbavaka.feature.user.dto.RoleRDto;
@@ -109,6 +110,7 @@ class InvoiceDraftsTest {
                 UUID.randomUUID(),
                 null,
                 PaymentMethod.ON_DELIVERY,
+                List.of(new SalePaymentRDto(PaymentMethod.ON_DELIVERY, BigDecimal.TEN)),
                 OperationStatus.VALIDATED,
                 new BigDecimal("8500.00"),
                 new BigDecimal("0.00"),
@@ -159,6 +161,7 @@ class InvoiceDraftsTest {
                 UUID.randomUUID(),
                 sellerId,
                 PaymentMethod.MVOLA,
+                List.of(new SalePaymentRDto(PaymentMethod.MVOLA, BigDecimal.TEN)),
                 OperationStatus.VALIDATED,
                 total,
                 new BigDecimal("0.00"),

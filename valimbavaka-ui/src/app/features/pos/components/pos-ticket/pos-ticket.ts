@@ -21,6 +21,7 @@ import { PosCart, PricedLine } from '../../data-access/pos-cart';
 import { PaymentMethod, PosSeller, SaleChannel, SaleRDto } from '../../data-access/pos-models';
 import { KeypadKey, PosKeypad } from '../pos-keypad/pos-keypad';
 import { PosLastSale } from '../pos-last-sale/pos-last-sale';
+import { PosSplit } from '../pos-split/pos-split';
 
 const CHANNELS: readonly SegmentOption<SaleChannel>[] = [
   { value: 'SHOP', labelKey: 'pos.ticket.channel.SHOP' },
@@ -38,12 +39,12 @@ const PAYMENTS: readonly { value: PaymentMethod; icon: typeof Banknote }[] = [
 /** Montant maximal saisissable au pavé (garde-fou contre une frappe en rafale). */
 const MAX_RECEIVED = 99_999_999;
 
-type BlockedReason = 'SELLER' | 'NO_CASH' | 'MISSING_CASH';
+type BlockedReason = 'SELLER' | 'SPLIT_TOO_HIGH' | 'NO_CASH' | 'MISSING_CASH';
 
 /** Ticket en cours (VTE-03 à VTE-06) : lignes, canal, remises, paiement et encaissement. */
 @Component({
   selector: 'vvs-pos-ticket',
-  imports: [TranslatePipe, AriaryPipe, Icon, SegmentedControl, PosKeypad, PosLastSale],
+  imports: [TranslatePipe, AriaryPipe, Icon, SegmentedControl, PosKeypad, PosLastSale, PosSplit],
   templateUrl: './pos-ticket.html',
   styleUrl: './pos-ticket.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,8 +73,8 @@ export class PosTicket {
   protected readonly expectedNumber = computed(
     () => `VTE-${String(this.ticketNumber()).padStart(4, '0')}`,
   );
-  /** Net à payer arrondi à l'ariary supérieur : le montant reçu se saisit sans décimale. */
-  protected readonly exactAmount = computed(() => Math.ceil(this.cart.total()));
+  /** Part en espèces arrondie à l'ariary supérieur : le montant reçu se saisit sans décimale. */
+  protected readonly exactAmount = computed(() => Math.ceil(this.cart.cashDue()));
   /** Ce qui empêche d'encaisser un ticket non vide, affiché à côté du bouton. */
   protected readonly blocked = computed<BlockedReason | null>(() => {
     if (this.cart.isEmpty() || this.cart.canCheckout()) {
@@ -81,6 +82,9 @@ export class PosTicket {
     }
     if (this.cart.seller() === null) {
       return 'SELLER';
+    }
+    if (this.cart.splitTooHigh()) {
+      return 'SPLIT_TOO_HIGH';
     }
     return this.cart.received() === 0 ? 'NO_CASH' : 'MISSING_CASH';
   });

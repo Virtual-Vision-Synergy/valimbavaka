@@ -149,7 +149,7 @@ Aucune étape restante.
 | Vendeuse | elle verrouille la journée oubliée | 200, journée `CLOSED` | `DayClosingForgottenDayIT.lock_sellerOnTheForgottenDay_closesItAndTheChecklistStopsNamingIt` | ☐ à lancer en CI |
 | Livreur | verrouiller, compter, lire | 403 | `DayClosingLockIT.lock_deliveryDriver_return403AndTheDayStaysOpen`, `DayClosingCountIT.saveCounts_deliveryDriver_return403`, `DayClosingCashIT.cashAndChecklist_deliveryDriver_return403` | ☐ à lancer en CI |
 
-## Complément du 22/12/2026 (v1.1.1) : export de la clôture et choix du jour
+## Complément du 22/12/2026 (v1.2.0) : export de la clôture et choix du jour
 
 | Cas | Exemple | Résultat attendu | Test | Statut |
 |---|---|---|---|---|

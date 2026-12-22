@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { AuthStore } from '../../../../core/auth/auth-store';
+import { PaymentLabel } from '../payment-label/payment-label';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ListState } from '../../../../shared/components/list-state/list-state';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
@@ -35,7 +36,7 @@ const COMMISSION_TONES: Readonly<Record<CommissionStatus, Tone>> = {
  */
 @Component({
   selector: 'vvs-sale-detail-panel',
-  imports: [DecimalPipe, TranslatePipe, AriaryPipe, ListState, StatusBadge],
+  imports: [PaymentLabel, DecimalPipe, TranslatePipe, AriaryPipe, ListState, StatusBadge],
   templateUrl: './sale-detail-panel.html',
   styleUrl: './sale-detail-panel.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

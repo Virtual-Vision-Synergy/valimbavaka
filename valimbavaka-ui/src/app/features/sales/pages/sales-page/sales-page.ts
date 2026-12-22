@@ -10,6 +10,7 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { ChartColumn, Download, Plus, Receipt } from 'lucide';
+import { PaymentLabel } from '../../components/payment-label/payment-label';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
@@ -51,6 +52,7 @@ const STATUS_TONES: Readonly<Record<SaleStatus, Tone>> = {
 @Component({
   selector: 'vvs-sales-page',
   imports: [
+    PaymentLabel,
     RouterLink,
     TranslatePipe,
     AriaryPipe,

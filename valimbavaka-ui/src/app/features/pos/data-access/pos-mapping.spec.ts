@@ -1,6 +1,12 @@
 import { CurrentUserRDto } from '../../../core/auth/auth-models';
 import { ProductRangeRDto } from '../../referential/data-access/referential-models';
-import { toPosContext, toPosPromotion, toSaleWDto, withPromoCode } from './pos-mapping';
+import {
+  toPosContext,
+  toPosPromotion,
+  toSaleWDto,
+  withOtherPayments,
+  withPromoCode,
+} from './pos-mapping';
 import { PosArticleRDto, SaleFormRDto } from './pos-models';
 
 const RANGES: ProductRangeRDto[] = [{ id: 'range-botanika', code: 'BOTANIKA', label: 'Botanika' }];
@@ -171,5 +177,13 @@ describe('toPosPromotion', () => {
       articleIds: ['soap'],
       channels: ['SHOP'],
     });
+  });
+
+  it("n'envoie les autres règlements que si le paiement est partagé (VTE-05)", () => {
+    const body = toSaleWDto('canal', 'miora', 'CASH', []);
+    const others = [{ paymentMethod: 'MVOLA' as const, amount: 30000 }];
+
+    expect(withOtherPayments(body, [])).toBe(body);
+    expect(withOtherPayments(body, others)).toEqual({ ...body, otherPayments: others });
   });
 });

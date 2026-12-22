@@ -1,5 +1,5 @@
 import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { PaymentMethod, SALE_CHANNELS, SaleChannel } from '../models/commerce';
+import { COUNTER_PAYMENTS, PaymentMethod, SALE_CHANNELS, SaleChannel } from '../models/commerce';
 import { newUuid } from '../utils/uuid';
 
 /** Ligne d'un ticket en attente ; le libellé ne sert qu'à nommer l'article, aucun prix n'est figé. */
@@ -30,7 +30,6 @@ const STORAGE_KEY = 'vvs-held-tickets';
 const STORAGE_VERSION = 1;
 
 /** Règlements possibles à la caisse (« à la livraison » est réservé au livreur). */
-const COUNTER_PAYMENTS: readonly PaymentMethod[] = ['CASH', 'MVOLA', 'ORANGE_MONEY', 'CARD'];
 
 /**
  * Tickets en attente du poste : alimenté par la caisse, compté par la clôture du jour. Ils sont gardés dans le

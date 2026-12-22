@@ -1,4 +1,4 @@
-import { PaymentMethod } from '../../../shared/models/commerce';
+import { PaymentMethod, SalePaymentRDto } from '../../../shared/models/commerce';
 import {
   CommissionRateSource,
   CommissionStatus,
@@ -32,6 +32,7 @@ export interface SaleSummaryRDto {
   readonly sellerId: string | null;
   readonly sellerName: string | null;
   readonly paymentMethod: PaymentMethod;
+  readonly payments: readonly SalePaymentRDto[];
   readonly status: SaleStatus;
   readonly subtotal: number;
   readonly discountAmount: number;
@@ -87,7 +88,7 @@ export interface SaleRowRDto {
   readonly channelLabel: string | null;
   readonly sellerName: string | null;
   readonly articles: string;
-  readonly payment: PaymentMethod;
+  readonly payments: readonly SalePaymentRDto[];
   readonly discount: number;
   readonly total: number;
   readonly status: SaleStatus;
@@ -122,6 +123,7 @@ export interface InvoiceRDto {
   readonly sellerId: string | null;
   readonly sellerName: string | null;
   readonly paymentMethod: PaymentMethod;
+  readonly payments: readonly SalePaymentRDto[];
   readonly issuerName: string;
   readonly issuerNif: string | null;
   readonly subtotal: number;
@@ -148,7 +150,7 @@ export interface InvoiceView {
   readonly saleNumber: string;
   readonly channelLabel: string | null;
   readonly sellerName: string | null;
-  readonly payment: PaymentMethod;
+  readonly payments: readonly SalePaymentRDto[];
   readonly issuerName: string;
   readonly issuerNif: string | null;
   readonly lines: readonly InvoiceLineView[];
@@ -217,6 +219,7 @@ export interface SaleDetailRDto {
   readonly sellerId: string | null;
   readonly sellerName: string | null;
   readonly paymentMethod: PaymentMethod;
+  readonly payments: readonly SalePaymentRDto[];
   readonly status: SaleStatus;
   readonly subtotal: number;
   readonly discountAmount: number;

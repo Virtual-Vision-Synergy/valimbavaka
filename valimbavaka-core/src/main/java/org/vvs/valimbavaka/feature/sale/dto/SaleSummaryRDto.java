@@ -26,6 +26,7 @@ public record SaleSummaryRDto(
         @Nullable UUID sellerId,
         @Nullable String sellerName,
         PaymentMethod paymentMethod,
+        List<SalePaymentRDto> payments,
         OperationStatus status,
         BigDecimal subtotal,
         BigDecimal discountAmount,

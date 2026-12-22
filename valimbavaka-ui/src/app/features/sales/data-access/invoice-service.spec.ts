@@ -16,6 +16,7 @@ const INVOICE: InvoiceRDto = {
   sellerId: 'miora',
   sellerName: 'Miora Rakoto',
   paymentMethod: 'MVOLA',
+  payments: [{ paymentMethod: 'MVOLA', amount: 17000 }],
   issuerName: 'By Valimbavaka Cosmetics',
   issuerNif: null,
   subtotal: 17000,

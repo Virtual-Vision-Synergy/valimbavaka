@@ -111,7 +111,7 @@
                   <td class="c-channel">{{ row.channelLabel ?? '—' }}</td>
                   <td class="c-seller">{{ row.sellerName ?? ('sales.noSeller' | translate) }}</td>
                   <td class="c-articles" [attr.title]="row.articles">{{ row.articles }}</td>
-                  <td class="c-payment">{{ 'sales.payment.' + row.payment | translate }}</td>
+                  <td class="c-payment"><vvs-payment-label [payments]="row.payments" /></td>
                   <td class="cell-num c-promo">
                     @if (row.discount) {
                       −{{ row.discount | ariary }}

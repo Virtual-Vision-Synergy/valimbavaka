@@ -28,7 +28,7 @@
       </div>
       <div>
         <dt>{{ 'sales.col.payment' | translate }}</dt>
-        <dd>{{ 'sales.payment.' + sale.paymentMethod | translate }}</dd>
+        <dd><vvs-payment-label [payments]="sale.payments" detailed /></dd>
       </div>
       <div>
         <dt>{{ 'sales.col.invoice' | translate }}</dt>

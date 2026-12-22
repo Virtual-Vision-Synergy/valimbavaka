@@ -194,7 +194,9 @@
     }
   </fieldset>
 
-  @if (cart.payment() === 'CASH') {
+  <vvs-pos-split />
+
+  @if (cart.payment() === 'CASH' || cart.cashDue() > 0) {
     <div class="cash">
       <div class="field">
         <label for="pos-received">{{ 'pos.ticket.received' | translate }}</label>

@@ -1,6 +1,11 @@
 package org.vvs.valimbavaka.feature.invoice.mapper;
 
+import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.Arrays;
+import java.util.Locale;
+import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 import org.mapstruct.InjectionStrategy;
@@ -23,11 +28,28 @@ import org.vvs.valimbavaka.shared.operation.OperationStatus;
         injectionStrategy = InjectionStrategy.CONSTRUCTOR)
 public interface SalesBookMapper {
 
-    @Mapping(target = "paymentMethod", source = "paymentMethod", qualifiedByName = "paymentLabel")
+    @Mapping(target = "paymentMethod", source = "entry", qualifiedByName = "paymentsLabel")
     SalesBookRowRDto toRDto(SalesBookEntry entry);
 
+    /** E.g. {@code Espèces}, or {@code Espèces 50 000 + MVola 30 000} for a shared payment (VTE-05). */
+    @Named("paymentsLabel")
+    default String paymentsLabel(SalesBookEntry entry) {
+        var detail = entry.getPaymentDetail();
+        if (detail == null) {
+            return paymentLabel(entry.getPaymentMethod());
+        }
+        // One instance per call: DecimalFormat is not thread-safe
+        var symbols = new DecimalFormatSymbols(Locale.ROOT);
+        symbols.setGroupingSeparator(' ');
+        symbols.setDecimalSeparator(',');
+        var format = new DecimalFormat("#,##0.##", symbols);
+        return Arrays.stream(detail.split(","))
+                .map(part -> part.split(":"))
+                .map(part -> paymentLabel(part[0]) + " " + format.format(new BigDecimal(part[1])))
+                .collect(Collectors.joining(" + "));
+    }
+
     /** The label of the payment method printed for the accounting; an unknown code is kept as it is. */
-    @Named("paymentLabel")
     default String paymentLabel(String code) {
         return Arrays.stream(PaymentMethod.values())
                 .filter(method -> method.name().equals(code))

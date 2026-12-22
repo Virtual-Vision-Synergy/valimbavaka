@@ -169,3 +169,8 @@ export function ticketTotals(lines: readonly LineAmounts[], ticketDiscount = 0):
 export function changeDue(received: number, total: number): number {
   return fromCents(toCents(received) - toCents(total));
 }
+
+/** Ce qui reste d'un total une fois les parts retirées, au centime près. */
+export function remainder(total: number, parts: readonly number[]): number {
+  return fromCents(parts.reduce((rest, part) => rest - toCents(part), toCents(total)));
+}

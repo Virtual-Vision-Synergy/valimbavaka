@@ -17,6 +17,8 @@ import org.jspecify.annotations.Nullable;
  *     it and decides the discount
  * @param agreedDiscount discount agreed beforehand by another feature (an order delivered, LIV-03), applied as is;
  *     {@code null} at the counter, where the server decides it from the promotions of the day
+ * @param otherPayments amounts paid with other methods (VTE-05), empty if {@code paymentMethod} pays everything;
+ *     otherwise it takes the rest of the total
  */
 public record SaleCommand(
         UUID salesChannelId,
@@ -24,12 +26,13 @@ public record SaleCommand(
         PaymentMethod paymentMethod,
         List<SaleLineCommand> lines,
         @Nullable String promoCode,
-        @Nullable SaleDiscount agreedDiscount) {
+        @Nullable SaleDiscount agreedDiscount,
+        List<SalePayment> otherPayments) {
 
     /** A sale without promo code (another feature, or a customer who gave none). */
     public SaleCommand(
             UUID salesChannelId, @Nullable UUID sellerId, PaymentMethod paymentMethod, List<SaleLineCommand> lines) {
-        this(salesChannelId, sellerId, paymentMethod, lines, null, null);
+        this(salesChannelId, sellerId, paymentMethod, lines, null, null, List.of());
     }
 
     /** A sale of the counter, with the promo code typed by the customer if any. */
@@ -39,7 +42,7 @@ public record SaleCommand(
             PaymentMethod paymentMethod,
             List<SaleLineCommand> lines,
             @Nullable String promoCode) {
-        this(salesChannelId, sellerId, paymentMethod, lines, promoCode, null);
+        this(salesChannelId, sellerId, paymentMethod, lines, promoCode, null, List.of());
     }
 
     /** A sale whose discount was agreed beforehand (an order delivered, LIV-03). */
@@ -49,6 +52,6 @@ public record SaleCommand(
             PaymentMethod paymentMethod,
             List<SaleLineCommand> lines,
             SaleDiscount agreedDiscount) {
-        this(salesChannelId, sellerId, paymentMethod, lines, null, agreedDiscount);
+        this(salesChannelId, sellerId, paymentMethod, lines, null, agreedDiscount, List.of());
     }
 }

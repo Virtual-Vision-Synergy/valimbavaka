@@ -31,6 +31,7 @@ import org.vvs.valimbavaka.feature.sale.domain.PaymentMethod;
 import org.vvs.valimbavaka.feature.sale.domain.PricedSaleLine;
 import org.vvs.valimbavaka.feature.sale.domain.Sale;
 import org.vvs.valimbavaka.feature.sale.domain.SaleHeader;
+import org.vvs.valimbavaka.feature.sale.domain.SalePayment;
 import org.vvs.valimbavaka.feature.sale.repository.SaleRepository;
 import org.vvs.valimbavaka.feature.stock.controller.StockApiTestSupport;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
@@ -78,6 +79,8 @@ class DayClosingCashIT extends StockApiTestSupport {
         jdbcTemplate.update("delete from day_closing_counts");
         jdbcTemplate.update("delete from day_closing_cash");
         jdbcTemplate.update("delete from sale_lines where sale_id in (select id from sales where number like 'T-%')");
+        jdbcTemplate.update(
+                "delete from sale_payments where sale_id in (select id from sales where number like 'T-%')");
         jdbcTemplate.update("delete from sales where number like 'T-%'");
     }
 
@@ -124,6 +127,25 @@ class DayClosingCashIT extends StockApiTestSupport {
         assertThat(added(before, after, "otherMethods")).isEqualByComparingTo("7000");
         assertThat(after.get("counted")).isNull();
         assertThat(after.get("gap")).isNull();
+    }
+
+    @Test
+    void getCash_saleSharedBetweenTwoMethods_countsEachPartOnItsOwnSide() throws Exception {
+        // Arrange
+        var before = cashOf("STORE");
+
+        // Act
+        sell(
+                "STORE",
+                PaymentMethod.CASH,
+                TODAY,
+                "80000",
+                new SalePayment(PaymentMethod.MVOLA, new BigDecimal("30000")));
+        var after = cashOf("STORE");
+
+        // Assert
+        assertThat(added(before, after, "expected")).isEqualByComparingTo("50000");
+        assertThat(added(before, after, "otherMethods")).isEqualByComparingTo("30000");
     }
 
     @Test
@@ -333,12 +355,13 @@ class DayClosingCashIT extends StockApiTestSupport {
     }
 
     /** A sale written directly, without stock movement, on the given day. */
-    private UUID sell(String code, PaymentMethod method, LocalDate day, String total) throws Exception {
+    private UUID sell(String code, PaymentMethod method, LocalDate day, String total, SalePayment... others)
+            throws Exception {
         var articleId = createArticle(uniqueName());
         var dayId =
                 jdbcTemplate.queryForObject("select id from business_days where business_date = ?", UUID.class, TODAY);
         var channelId = jdbcTemplate.queryForObject("select id from sales_channels where code = 'STORE'", UUID.class);
-        var header = new SaleHeader(dayId, day, channelId, location(code), null, method);
+        var header = new SaleHeader(dayId, day, channelId, location(code), null, method, List.of(others));
         var line = new PricedSaleLine(articleId, BigDecimal.ONE, new BigDecimal(total), null);
         var number = "T-" + UUID.randomUUID().toString().substring(0, 13);
         return transactionTemplate

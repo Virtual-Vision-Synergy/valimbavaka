@@ -84,6 +84,7 @@ public class SaleDetailServiceImpl implements SaleDetailService {
                 sellerId,
                 sellerId == null ? null : sellerName(sellerId),
                 sale.paymentMethod(),
+                sale.payments(),
                 sale.status(),
                 sale.subtotal(),
                 sale.discountAmount(),

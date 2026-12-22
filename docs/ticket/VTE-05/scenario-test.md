@@ -62,3 +62,17 @@ Le choix du mode et son enregistrement avec la vente sont **déjà livrés** par
 - Date : 2026-11-11
 - Environnement : CI GitHub Actions sur la branche (Backend Spring Boot et Frontend Angular verts, Convention VVS verte, Qodana for JVM sans annotation) ; Testcontainers PostgreSQL (backend), Vitest (frontend)
 - Anomalies ouvertes : aucune connue
+
+## Complément du 22/12/2026 (v1.2.0) : paiement en plusieurs modes
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Deux modes | 25 500 Ar, dont 10 000 en MVola | espèces 15 500, MVola 10 000, sur la vente et la facture | `SaleIT.createSale_paidWithTwoMethods_storesTheAmountOfEachAndPrintsThemOnTheInvoice` | ☐ à lancer en CI |
+| Parts refusées | tout le net, 0, mode répété, à la livraison, mode absent | 422, stock inchangé | `SaleIT.createSale_otherPaymentsInvalid_returns422AndTakesNoStock` | ☐ à lancer en CI |
+| Calcul du reste | 80 000 Ar : 30 000 et 10 000,50 ; bornes 80 000 et 80 000,01 | reste 39 999,50 ; refus aux bornes | `SalePaymentsTest` | ☐ à lancer en CI |
+| Caisse de clôture | 80 000 Ar, dont 30 000 en MVola | attendu +50 000, autres modes +30 000 | `DayClosingCashIT.getCash_saleSharedBetweenTwoMethods_countsEachPartOnItsOwnSide` | ☐ à lancer en CI |
+| PDF de la facture | 15 500 + 10 000 | « Réglé en Espèces », « Réglé en MVola » | `InvoiceDocumentServiceImplTest.renderPdf_sharedPayment_printsTheAmountOfEachMethod` | ☐ à lancer en CI |
+| Livre des ventes | vente partagée puis avoir | détail positif, puis négatif | `SalesBookIT.getSalesBook_sharedPaymentThenCreditNote_detailsEachMethodWithItsSign` | ☐ à lancer en CI |
+| Poste | net 12 500, MVola 5 000, reçu 10 000 | reste 7 500, rendu 2 500 | `pos-cart.spec.ts` « paiement en plusieurs modes (VTE-05) » | ☐ à lancer en CI |
+| Poste, saisie | MVola 3 000 puis 9 000 pour 8 500 | reste affiché, puis encaissement bloqué | `pos-ticket.spec.ts` « partage le paiement » | ☐ à lancer en CI |
+| Reçu imprimé | un mode, puis deux | aucune ligne, puis une par mode | `invoice-document.spec.ts` | ☐ à lancer en CI |

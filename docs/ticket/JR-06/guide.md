@@ -137,7 +137,7 @@ this.dayService.lock(); // Observable<SubmitResult<DayClosing>> : body.status ==
 - **Base de test partagée** : `DayClosingLockIT` clôture la journée du jour ; elle la remet à `OPEN` et supprime les lignes de comptage après chaque test. Toute nouvelle classe qui clôture la journée doit faire de même.
 - La recette manuelle 🧪 reste à passer (six étapes, voir le scénario).
 
-## Complément du 22/12/2026 (v1.1.1) : export de la clôture et choix du jour
+## Complément du 22/12/2026 (v1.2.0) : export de la clôture et choix du jour
 
 | Méthode | URL | Permission | Sortie | Erreurs |
 |---|---|---|---|---|

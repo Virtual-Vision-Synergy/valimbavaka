@@ -1,6 +1,6 @@
 import { ProductRange } from '../../../shared/models/tone';
 
-import { PaymentMethod, SaleChannel } from '../../../shared/models/commerce';
+import { PaymentMethod, SalePaymentRDto, SaleChannel } from '../../../shared/models/commerce';
 
 export type { PaymentMethod, SaleChannel } from '../../../shared/models/commerce';
 
@@ -125,6 +125,8 @@ export interface SaleWDto {
   readonly lines: readonly SaleLineWDto[];
   /** Code promo saisi (VTE-04) : une demande, le serveur le vérifie et calcule la remise. Absent sans code. */
   readonly promoCode?: string;
+  /** Parts payées avec d'autres modes (VTE-05) : `paymentMethod` prend le reste. Absent avec un seul mode. */
+  readonly otherPayments?: readonly SalePaymentRDto[];
 }
 
 export type SaleStatus = 'VALIDATED' | 'CANCELLED' | 'REVERSED';
@@ -147,6 +149,7 @@ export interface SaleRDto {
   /** `null` : vente d'un autre module sans vendeuse créditée (LIV-03, commande saisie par l'administrateur). */
   readonly sellerId: string | null;
   readonly paymentMethod: PaymentMethod;
+  readonly payments: readonly SalePaymentRDto[];
   readonly status: SaleStatus;
   readonly subtotal: number;
   readonly discountAmount: number;

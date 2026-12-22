@@ -103,7 +103,7 @@ class SaleServiceImplTest {
         when(saleRepository.nextNumber()).thenReturn(42L);
         when(saleRepository.save(any(Sale.class))).then(returnsFirstArg());
         var lines = List.of(new SaleLineWDto(SOAP, new BigDecimal("2")));
-        var request = new SaleWDto(CHANNEL, SELLER, PaymentMethod.CARD, lines, null);
+        var request = new SaleWDto(CHANNEL, SELLER, PaymentMethod.CARD, lines, null, null);
 
         // Act
         sut.createSale(request);
@@ -139,7 +139,7 @@ class SaleServiceImplTest {
         var lines = List.of(new SaleLineWDto(SOAP, BigDecimal.ONE));
 
         // Act
-        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null));
+        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null));
 
         // Assert
         var sales = ArgumentCaptor.forClass(Sale.class);
@@ -160,8 +160,8 @@ class SaleServiceImplTest {
         var lines = List.of(new SaleLineWDto(SOAP, new BigDecimal("2")));
 
         // Act
-        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, " octo20 "));
-        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, "   "));
+        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, " octo20 ", null));
+        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, "   ", null));
 
         // Assert
         var commands = ArgumentCaptor.forClass(SaleCommand.class);
@@ -183,7 +183,7 @@ class SaleServiceImplTest {
         var lines = List.of(new SaleLineWDto(SOAP, new BigDecimal("2")));
 
         // Act
-        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null));
+        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null));
 
         // Assert
         var sales = ArgumentCaptor.forClass(Sale.class);

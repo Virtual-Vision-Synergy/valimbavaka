@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -47,7 +48,9 @@ class InvoicePdfLayout {
         var issuedAt = DATE_TIME.format(invoice.issuedAt().atZone(zone));
         var businessDate = DATE.format(invoice.businessDate());
         lines.add("Émise le %s · journée du %s · vente %s".formatted(issuedAt, businessDate, invoice.saleNumber()));
-        var payment = PAYMENT_LABELS.getOrDefault(invoice.paymentMethod(), invoice.paymentMethod());
+        var payment = invoice.payments().stream()
+                .map(part -> paymentLabel(part.paymentMethod()))
+                .collect(Collectors.joining(" + "));
         var seller = orDash(invoice.sellerName());
         var channel = orDash(invoice.salesChannelLabel());
         lines.add("Vendeuse : %s · canal : %s · règlement : %s".formatted(seller, channel, payment));
@@ -65,7 +68,16 @@ class InvoicePdfLayout {
             lines.add("Remise : -" + amount(invoice.discountAmount()));
         }
         lines.add("Total à payer : " + amount(invoice.total()));
+        if (invoice.payments().size() > 1) {
+            invoice.payments()
+                    .forEach(part -> lines.add(
+                            "Réglé en %s : %s".formatted(paymentLabel(part.paymentMethod()), amount(part.amount()))));
+        }
         return lines;
+    }
+
+    private static String paymentLabel(String method) {
+        return PAYMENT_LABELS.getOrDefault(method, method);
     }
 
     private static String orDash(@Nullable String value) {

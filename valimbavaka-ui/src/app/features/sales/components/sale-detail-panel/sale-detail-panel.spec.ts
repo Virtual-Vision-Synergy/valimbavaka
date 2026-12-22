@@ -15,6 +15,7 @@ const DETAIL: SaleDetailRDto = {
   sellerId: 'miora',
   sellerName: 'Miora Rakoto',
   paymentMethod: 'MVOLA',
+  payments: [{ paymentMethod: 'MVOLA', amount: 22950 }],
   status: 'VALIDATED',
   subtotal: 25500,
   discountAmount: 2550,

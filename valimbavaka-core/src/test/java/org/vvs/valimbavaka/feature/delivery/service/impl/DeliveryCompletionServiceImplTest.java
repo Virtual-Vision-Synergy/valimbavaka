@@ -199,6 +199,7 @@ class DeliveryCompletionServiceImplTest {
                 UUID.randomUUID(),
                 null,
                 PaymentMethod.ON_DELIVERY,
+                List.of(),
                 OperationStatus.VALIDATED,
                 total,
                 BigDecimal.ZERO,
