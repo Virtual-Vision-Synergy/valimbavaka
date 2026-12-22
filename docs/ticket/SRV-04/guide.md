@@ -12,7 +12,7 @@ La colonne « Salon » de la clôture (JR-04) additionne déjà les mouvements `
 
 | Méthode | URL | Permission (`@HasPermission`) | Entrée | Sortie | Erreurs |
 |---|---|---|---|---|---|
-| GET | `/api/v1/days/closing/salon` | `days.close` (ADMIN) | aucune | 200 `ClosingSalonRDto` | 401, 403, 409 (journée du jour non ouverte) |
+| GET | `/api/v1/days/closing/salon` | `days.close` (ADMIN, SELLER) | aucune | 200 `ClosingSalonRDto` | 401, 403, 409 (journée du jour non ouverte) |
 
 - `ClosingSalonRDto` : `businessDate`, `servicesCount` (prestations du jour), `totalConsumed` (somme des produits des prestations), `totalInClosing` (somme de la colonne « Salon » de la clôture), `matches`, `lines`.
 - `ClosingSalonLineRDto` : `articleId`, `reference`, `name`, `consumed`, `inClosing`, `gap` (= `inClosing − consumed`), quantités positives, lignes triées par nom puis référence.

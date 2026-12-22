@@ -39,6 +39,23 @@ public interface SaleQueryRepository extends Repository<Sale, UUID> {
     @Query("select distinct s from Sale s left join fetch s.lines where s.id in :ids")
     List<Sale> findWithLinesByIdIn(Collection<UUID> ids);
 
+    /** Quantity and net amount per article of the sales of a day, cancelled ones left out; {@code null} = all. */
+    @Query("""
+            select new org.vvs.valimbavaka.feature.sale.repository.SoldArticleTotal(
+                l.articleId, sum(l.quantity), sum(l.netTotal))
+            from Sale s join s.lines l
+            where s.businessDate = :businessDate
+              and s.status <> org.vvs.valimbavaka.shared.operation.OperationStatus.CANCELLED
+              and (:salesChannelId is null or s.salesChannelId = :salesChannelId)
+              and (:sellerId is null or s.sellerId = :sellerId)
+            group by l.articleId
+            """)
+    List<SoldArticleTotal> soldArticles(LocalDate businessDate, @Nullable UUID salesChannelId, @Nullable UUID sellerId);
+
+    /** Sellers credited with a sale of the day, whatever its status. */
+    @Query("select distinct s.sellerId from Sale s where s.businessDate = :businessDate and s.sellerId is not null")
+    List<UUID> sellerIds(LocalDate businessDate);
+
     /**
      * Net turnover and number of sales per channel over the business days {@code [from, to]}: the sales of these days,
      * minus those reversed within the period, whatever their own day; a credit note takes no sale off the count.

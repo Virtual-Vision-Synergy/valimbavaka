@@ -23,15 +23,18 @@ import { Tone } from '../../../../shared/models/tone';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { InvoicePanel } from '../../components/invoice-panel/invoice-panel';
 import { SaleDetailPanel } from '../../components/sale-detail-panel/sale-detail-panel';
+import { SoldArticles } from '../../components/sold-articles/sold-articles';
 import { SalesBookExport } from '../../components/sales-book-export/sales-book-export';
 import { localIsoDate, toSaleRow } from '../../data-access/sales-mapping';
 import { businessDate } from '../../../../shared/models/iso-day';
-import { SaleStatus } from '../../data-access/sales-models';
+import { SaleDayQuery, SaleDaySummaryRDto, SaleStatus } from '../../data-access/sales-models';
 import { SalesService } from '../../data-access/sales-service';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
 
 const PAGE_SIZE = 10;
 const ALL_CHANNELS = 'ALL';
+const ALL_SELLERS = 'ALL';
+const MINE = 'ME';
 
 /** Tonalité du badge d'une vente annulée ou contre-passée (une vente validée n'en affiche pas). */
 const STATUS_TONES: Readonly<Record<SaleStatus, Tone>> = {
@@ -41,9 +44,9 @@ const STATUS_TONES: Readonly<Record<SaleStatus, Tone>> = {
 };
 
 /**
- * Ventes du jour (VTE-07) : liste paginée par le serveur, filtrée par jour et par canal, puis détail (VTE-09) et
- * facture de la vente sélectionnée. Une vendeuse ne voit que ses ventes (filtre imposé par le serveur),
- * l'administrateur toutes.
+ * Ventes du jour (VTE-07) : articles vendus, puis liste paginée par le serveur, filtrées par jour, canal et vendeuse
+ * (« Moi » pour une vendeuse), puis détail (VTE-09) et facture de la vente sélectionnée. Tout le monde voit toutes
+ * les ventes.
  */
 @Component({
   selector: 'vvs-sales-page',
@@ -60,6 +63,7 @@ const STATUS_TONES: Readonly<Record<SaleStatus, Tone>> = {
     InvoicePanel,
     SaleDetailPanel,
     SalesBookExport,
+    SoldArticles,
   ],
   templateUrl: './sales-page.html',
   styleUrl: './sales-page.css',
@@ -83,8 +87,10 @@ export class SalesPage {
   protected readonly pageSize = PAGE_SIZE;
   protected readonly date = signal(localIsoDate(businessDate()));
   protected readonly channel = signal(ALL_CHANNELS);
+  /** Toutes, moi, ou l'identifiant d'une vendeuse du jour affiché. */
+  protected readonly seller = signal(ALL_SELLERS);
   protected readonly page = linkedSignal({
-    source: () => [this.date(), this.channel()],
+    source: () => [this.date(), this.channel(), this.seller()],
     computation: () => 1,
   });
 
@@ -100,15 +106,34 @@ export class SalesPage {
     })),
   ]);
 
+  private readonly filters = computed<SaleDayQuery>(() => ({
+    date: this.date() || undefined,
+    salesChannelId: this.channel() === ALL_CHANNELS ? undefined : this.channel(),
+    sellerId: this.sellerId(),
+  }));
   protected readonly sales = rxResource({
-    params: () => ({
-      page: this.page(),
-      size: PAGE_SIZE,
-      date: this.date() || undefined,
-      salesChannelId: this.channel() === ALL_CHANNELS ? undefined : this.channel(),
-    }),
+    params: () => ({ page: this.page(), size: PAGE_SIZE, ...this.filters() }),
     stream: ({ params }) => this.salesService.list(params),
   });
+  protected readonly summary = rxResource({
+    params: () => this.filters(),
+    stream: ({ params }) => this.salesService.daySummary(params),
+  });
+  /** Gardé pendant une relecture : la liste des vendeuses ne disparaît pas quand on change de filtre. */
+  protected readonly loadedSummary = linkedSignal<
+    SaleDaySummaryRDto | undefined,
+    SaleDaySummaryRDto | undefined
+  >({
+    source: () => loadedValue(this.summary),
+    computation: (current, previous) => current ?? previous?.value,
+  });
+  protected readonly isSeller = this.auth.currentUser()?.role === 'SELLER';
+  /** Les autres vendeuses ayant vendu ce jour-là ; « Moi » a son propre choix. */
+  protected readonly otherSellers = computed(() =>
+    (this.loadedSummary()?.sellers ?? []).filter(
+      (seller) => !this.isSeller || seller.id !== this.auth.currentUser()?.id,
+    ),
+  );
   protected readonly loadedSales = computed(() => loadedValue(this.sales));
   protected readonly rows = computed(() => (this.loadedSales()?.items ?? []).map(toSaleRow));
   protected readonly selected = linkedSignal(() => this.sale() ?? null);
@@ -118,6 +143,27 @@ export class SalesPage {
 
   protected onDateChange(event: Event): void {
     this.date.set((event.target as HTMLInputElement).value);
+    // Une vendeuse choisie n'a pas forcément vendu l'autre jour : on repart de toutes les ventes.
+    if (this.seller() !== MINE) {
+      this.seller.set(ALL_SELLERS);
+    }
+  }
+
+  protected onSellerChange(event: Event): void {
+    this.seller.set((event.target as HTMLSelectElement).value);
+  }
+
+  /** Après un avoir : la vente, les articles vendus et leurs totaux ont changé. */
+  protected onCredited(): void {
+    this.sales.reload();
+    this.summary.reload();
+  }
+
+  private sellerId(): string | undefined {
+    if (this.seller() === MINE) {
+      return this.auth.currentUser()?.id;
+    }
+    return this.seller() === ALL_SELLERS ? undefined : this.seller();
   }
 
   protected select(number: string): void {

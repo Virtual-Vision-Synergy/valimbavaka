@@ -12,7 +12,7 @@ Statut : ✅ écrit le 12/11/2026 — tests verts en CI le 12/11/2026 (voir « R
 
 | Méthode | URL | Permission (`@HasPermission`) | Entrée | Sortie (`XxxRDto`) | Erreurs |
 |---|---|---|---|---|---|
-| POST | `/api/v1/days/closing/lock` | `days.close` (administrateur) | aucune (ni corps ni paramètre : le statut ne vient jamais du client) | 200 `DayClosingRDto` (la réconciliation de la journée clôturée, `status` `CLOSED`) | 401, 403, 409 (journée non ouverte, déjà clôturée, ou clôturée par une requête simultanée), 422 (ligne non comptée, écart sans motif) |
+| POST | `/api/v1/days/closing/lock` | `days.close` (administrateur, vendeuse) | aucune (ni corps ni paramètre : le statut ne vient jamais du client) | 200 `DayClosingRDto` (la réconciliation de la journée clôturée, `status` `CLOSED`) | 401, 403, 409 (journée non ouverte, déjà clôturée, ou clôturée par une requête simultanée), 422 (ligne non comptée, écart sans motif) |
 
 - Contrôleur : `feature/dayclosing/controller/DayClosingController.java` (méthode `lock`, même classe que JR-04 et JR-05, un seul appel de service).
 - `GET /api/v1/days/closing` et `PUT /api/v1/days/closing/counts` : inchangés ; le second répond 409 « déjà clôturée » une fois la journée close.
@@ -21,9 +21,9 @@ Statut : ✅ écrit le 12/11/2026 — tests verts en CI le 12/11/2026 (voir « R
 
 | Port | Méthode | Rôle |
 |---|---|---|
-| `feature.dayclosing.service.DayClosingLockService` | `DayClosingRDto lock()` | Verrouillage complet, tout ou rien (`DayClosingLockServiceImpl.lock`). |
-| `feature.day.service.BusinessDayService` | `BusinessDayRDto lockOpenDay()` | **Nouveau** : journée du jour lue sous verrou en écriture jusqu'à la fin de la transaction ; 409 si non ouverte ou déjà clôturée. |
-| idem | `BusinessDayRDto closeDay()` | **Nouveau** : passe la journée du jour à `CLOSED` (sous verrou) ; 409 comme ci-dessus. Ne vérifie ni ne journalise rien : c'est le travail de l'appelant. |
+| `feature.dayclosing.service.DayClosingLockService` | `DayClosingRDto lock(@Nullable LocalDate date)` | Verrouillage complet, tout ou rien (`DayClosingLockServiceImpl.lock`). |
+| `feature.day.service.BusinessDayService` | `BusinessDayRDto lockOpenDay(@Nullable LocalDate date)` | **Nouveau** : journée du jour lue sous verrou en écriture jusqu'à la fin de la transaction ; 409 si non ouverte ou déjà clôturée. |
+| idem | `BusinessDayRDto closeDay(@Nullable LocalDate date)` | **Nouveau** : passe la journée du jour à `CLOSED` (sous verrou) ; 409 comme ci-dessus. Ne vérifie ni ne journalise rien : c'est le travail de l'appelant. |
 | idem | `BusinessDayRDto requireOpenDay()` | Inchangé (409) ; le message distingue maintenant « n'est pas ouverte » de « est déjà clôturée ». |
 | `feature.day.domain.BusinessDay` | `close()` | Statut `CLOSED` (`IllegalStateException` si la journée n'est pas ouverte). |
 | `feature.day.repository.BusinessDayRepository` | `findByBusinessDateForUpdate(LocalDate)` | Lecture avec `PESSIMISTIC_WRITE`. |
@@ -64,7 +64,7 @@ Vérifié dans le code existant, rien n'a été recodé :
 - **Journée close** : `DayClosingService.getClosing()` et `GET /api/v1/days/live` restent lisibles ; `status` vaut `CLOSED`.
 - **Pas de réouverture** : non demandée par le ticket, non livrée. Corriger une journée close passe par une contre-opération du lendemain (texte de l'écran).
 - **Lendemain** : l'ouverture (JR-01 / JR-02) ne dépend pas du statut de la veille ; la reprise des quantités lit les transferts du matin de la dernière journée ouverte avant aujourd'hui, close ou non.
-- **Droit** : `days.close` (administrateur seul).
+- **Droit** : `days.close` (administrateur et, depuis la v1.1.0, vendeuse ; migration `2026_12_22-40-changelog.sql`).
 
 ## Complément du 21/12/2026 : caisse et liste de contrôle réelles
 
@@ -82,8 +82,16 @@ Vérifié dans le code existant, rien n'a été recodé :
 - **Table** `day_closing_cash` (migration `2026_12_21-40`) : une ligne par journée et emplacement ; `counted_amount` vaut `NULL` si rien n'était attendu ni compté. Une journée clôturée avant cette version n'a pas de ligne : montants `null`, « — » à l'écran.
 - **Écran** : champ « compté » vide tant que rien n'est enregistré ; « Enregistrer le comptage » envoie le stock puis la caisse et nomme la partie refusée (`ClosingCashState`, `DayClosePage.saveCounts`). La route n'a plus `underConstruction`, `day-fixtures.ts` est supprimé.
 - **Liste de contrôle** : livraisons du jour livrées, en échec ou annulées sur le total prévu ; shootings au retour prévu dépassé (lien `/services?view=shooting`) ; tickets en attente **sur ce poste** (`HeldTicketStore.count`). Ce sont des avertissements : ils ne bloquent pas.
-- **Limites** : une vente validée pendant la transaction du verrouillage échappe à l'attendu figé (même fenêtre que le stock) ; le total des prestations n'est pas figé.
+- **Limite** : le total des prestations n'est pas figé.
 - **Tests** : une classe qui enregistre une caisse doit supprimer ses lignes de `day_closing_cash` (clé étrangère vers `business_days`).
+
+## Complément du 22/12/2026 (v1.1.0) : journée oubliée et course vente / verrouillage
+
+- **Journée oubliée** : passé minuit, une journée restée ouverte ne pouvait plus être clôturée. Les routes `/closing`, `/closing/salon`, `/closing/counts`, `/closing/cash`, `/closing/checklist` et `/closing/lock` acceptent maintenant `?date=AAAA-MM-JJ` ; sans date, c'est aujourd'hui (rien ne change pour les appels existants). Date jamais ouverte ou future : 409 ; date illisible : 400.
+- **Signalement** : `ClosingChecklistRDto.forgottenDate` porte la plus ancienne journée passée encore ouverte (`BusinessDayService.findForgottenDate`), `null` sinon. L'écran affiche un avis avec le bouton « Clôturer cette journée » (`components/closing-day-notice`, `DayClosePage.showDay`), y compris quand la journée d'aujourd'hui n'est pas ouverte.
+- **Règles inchangées** : l'ouverture n'est pas bloquée par une veille non clôturée ; une journée close ne se rouvre pas. Le théorique et la caisse d'une journée oubliée ne contiennent que ses propres mouvements : il faut compter ce qu'il restait ce soir-là.
+- **Course vente / verrouillage** : `requireOpenDay()` lit la journée sous verrou partagé (`BusinessDayRepository.findByBusinessDateForShare`). Les ventes ne s'attendent pas entre elles ; le verrouillage attend la fin des ventes en cours, et une vente arrivée pendant le verrouillage attend puis reçoit 409. `requireOpenDay()` s'appelle donc dans une transaction d'écriture.
+- **Reste vrai** : un écart de comptage est consigné mais ne corrige pas le stock ; sans inventaire, le même écart revient le lendemain.
 
 ## Fichiers concernés
 
@@ -123,7 +131,7 @@ this.dayService.lock(); // Observable<SubmitResult<DayClosing>> : body.status ==
 - **Hypothèse (comptage à enregistrer avant)** : l'écran envoie le verrouillage seulement quand le comptage affiché est celui enregistré (`unsaved` à 0) ; il ne l'enregistre pas à la place de l'administrateur.
 - **Hypothèse (pas de réouverture)** : aucune route ne rouvre une journée close ; non demandé.
 - **Trous non comblés** : seules les écritures qui passent par `requireOpenDay()` sont refusées après le verrouillage (vente, annulation, avoir, annulation de livraison, livraison réussie, comptage). Les écritures non rattachées à une journée ne le sont pas : sortie shooting et son retour (SHO), prestation salon (SRV-02), transfert (TRF), réception, production, inventaire. Les refuser toucherait à des gestes physiques (un retour de shooting ne se refuse pas) et à plusieurs tickets ; à décider avec le PO (un garde « jamais sur une journée close » dans la sortie shooting et la prestation salon serait peu coûteux).
-- **Course vente / verrouillage** : une vente validée entre la relecture et le passage à `CLOSED` n'est pas dans le comptage figé ; la fenêtre est celle d'une transaction. Le verrou de la journée n'est pas pris par la vente (elle lit sans verrou).
+- **Course vente / verrouillage** : fermée le 22/12/2026, voir le complément ci-dessus.
 - **Caisse et liste de contrôle** : réelles depuis le 21/12/2026, voir le complément ci-dessus. Consommation salon dans la clôture : SRV-04.
 - **Traduction malgache** : les trois textes ajoutés en `mg.json` sont à faire relire.
 - **Base de test partagée** : `DayClosingLockIT` clôture la journée du jour ; elle la remet à `OPEN` et supprime les lignes de comptage après chaque test. Toute nouvelle classe qui clôture la journée doit faire de même.

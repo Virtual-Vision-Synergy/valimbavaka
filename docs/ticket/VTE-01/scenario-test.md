@@ -85,8 +85,7 @@ Classes : `SaleIT` (`valimbavaka-core/src/test/java/org/vvs/valimbavaka/feature/
 
 | Cas | Exemple | Résultat attendu | Test auto | Statut |
 |---|---|---|---|---|
-| Vente d'une collègue par son identifiant | vente créditée à Lova, `GET /api/v1/sales/{id}` avec le jeton de Miora | 404 `NOT_FOUND` ; l'administrateur la lit (200) | `SaleQueryIT.getSaleById_sellerAskingForAColleaguesSale_returns404` | ☐ à lancer en CI |
-| Vendeuse désactivée, jeton encore valide | Miora désactivée après sa connexion, vente de Lova | liste vide, 404 sur la vente et son détail | `SaleQueryIT.getSales_sellerDeactivatedSinceHerLogin_stillReadsNothingOfAColleague`, `UserServiceImplTest.isSeller_sellerRoleWhateverTheActivity_returnsTrue` | ☐ à lancer en CI |
+| Vente d'une collègue par son identifiant (v1.1.0) | vente créditée à Lova, `GET /api/v1/sales/{id}` avec le jeton de Miora | 200 | `SaleQueryIT.getSaleById_sellerAskingForAColleaguesSale_returnsIt` | ☐ à lancer en CI |
 
 ## Résultat de l'exécution
 

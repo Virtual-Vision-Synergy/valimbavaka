@@ -98,53 +98,55 @@
       </table>
     </div>
 
-    <section class="commission" aria-labelledby="sale-commission-title">
-      <h3 id="sale-commission-title">{{ 'sales.detail.commission.title' | translate }}</h3>
-      @if (sale.commission; as commission) {
-        <dl class="facts">
-          <div>
-            <dt>{{ 'sales.detail.commission.rule' | translate }}</dt>
-            <dd>
-              {{ 'commissionList.rateSource.' + commission.rateSource | translate }}
-              @if (commission.ruleName) {
-                <span class="muted">· {{ commission.ruleName }}</span>
-              }
-            </dd>
-          </div>
-          <div>
-            <dt>{{ 'sales.detail.commission.base' | translate }}</dt>
-            <dd>
-              {{ 'commissionList.base.' + commission.base | translate }} :
-              {{ commission.baseAmount | ariary }}
-            </dd>
-          </div>
-          <div>
-            <dt>{{ 'sales.detail.commission.rate' | translate }}</dt>
-            <dd class="num">{{ commission.rate | decimal }} %</dd>
-          </div>
-          <div>
-            <dt>{{ 'sales.detail.commission.amount' | translate }}</dt>
-            <dd class="amount">{{ commission.amount | ariary }}</dd>
-          </div>
-          <div>
-            <dt>{{ 'sales.detail.commission.status' | translate }}</dt>
-            <dd>
-              <vvs-status-badge
-                [tone]="commissionTones[commission.status]"
-                [label]="'sales.detail.commission.statuses.' + commission.status | translate"
-              />
-            </dd>
-          </div>
-        </dl>
-        @if (commission.costMissing) {
-          <p class="alert alert-warning cost-missing">
-            {{ 'sales.detail.commission.costMissing' | translate }}
-          </p>
+    @if (showCommission()) {
+      <section class="commission" aria-labelledby="sale-commission-title">
+        <h3 id="sale-commission-title">{{ 'sales.detail.commission.title' | translate }}</h3>
+        @if (sale.commission; as commission) {
+          <dl class="facts">
+            <div>
+              <dt>{{ 'sales.detail.commission.rule' | translate }}</dt>
+              <dd>
+                {{ 'commissionList.rateSource.' + commission.rateSource | translate }}
+                @if (commission.ruleName) {
+                  <span class="muted">· {{ commission.ruleName }}</span>
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'sales.detail.commission.base' | translate }}</dt>
+              <dd>
+                {{ 'commissionList.base.' + commission.base | translate }} :
+                {{ commission.baseAmount | ariary }}
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'sales.detail.commission.rate' | translate }}</dt>
+              <dd class="num">{{ commission.rate | decimal }} %</dd>
+            </div>
+            <div>
+              <dt>{{ 'sales.detail.commission.amount' | translate }}</dt>
+              <dd class="amount">{{ commission.amount | ariary }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'sales.detail.commission.status' | translate }}</dt>
+              <dd>
+                <vvs-status-badge
+                  [tone]="commissionTones[commission.status]"
+                  [label]="'sales.detail.commission.statuses.' + commission.status | translate"
+                />
+              </dd>
+            </div>
+          </dl>
+          @if (commission.costMissing) {
+            <p class="alert alert-warning cost-missing">
+              {{ 'sales.detail.commission.costMissing' | translate }}
+            </p>
+          }
+        } @else {
+          <p class="note">{{ 'sales.detail.commission.none' | translate }}</p>
         }
-      } @else {
-        <p class="note">{{ 'sales.detail.commission.none' | translate }}</p>
-      }
-    </section>
+      </section>
+    }
   } @else {
     <vvs-list-state kind="loading" [rows]="4" />
   }

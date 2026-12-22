@@ -8,7 +8,12 @@ import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
 import { CreditNoteService } from '../../data-access/credit-note-service';
 import { InvoiceService } from '../../data-access/invoice-service';
-import { InvoiceRDto, SaleDetailRDto, SaleSummaryRDto } from '../../data-access/sales-models';
+import {
+  InvoiceRDto,
+  SaleDaySummaryRDto,
+  SaleDetailRDto,
+  SaleSummaryRDto,
+} from '../../data-access/sales-models';
 import { SalesService } from '../../data-access/sales-service';
 import { SALES_ROUTES } from '../../sales.routes';
 import { SalesPage } from './sales-page';
@@ -69,12 +74,43 @@ const INVOICE: InvoiceRDto = {
   ],
 };
 
+const SUMMARY: SaleDaySummaryRDto = {
+  businessDate: '2026-12-20',
+  quantity: 5,
+  amount: 42500,
+  articles: [
+    {
+      articleId: 'savon',
+      articleCode: 'ART-0001',
+      articleName: 'Savon coco',
+      quantity: 5,
+      amount: 42500,
+    },
+  ],
+  sellers: [
+    { id: 'miora', name: 'Miora Rakoto' },
+    { id: buildUser('SELLER').id, name: 'Moi Même' },
+  ],
+};
+
 /** Ventes du jour (VTE-07) : tableau en pleine largeur, puis détail et facture de la vente choisie. */
 describe('SalesPage', () => {
   let fixture: ComponentFixture<SalesPage>;
   let element: HTMLElement;
+  const list = vi.fn();
+  const daySummary = vi.fn();
 
   async function render(...sales: SaleSummaryRDto[]): Promise<void> {
+    await renderAs('ADMIN', ...sales);
+  }
+
+  async function renderAs(role: 'ADMIN' | 'SELLER', ...sales: SaleSummaryRDto[]): Promise<void> {
+    list
+      .mockReset()
+      .mockReturnValue(
+        of({ items: sales, page: 1, pageSize: 10, totalCount: sales.length, totalPages: 1 }),
+      );
+    daySummary.mockReset().mockReturnValue(of(SUMMARY));
     await TestBed.configureTestingModule({
       imports: [SalesPage],
       providers: [
@@ -86,14 +122,14 @@ describe('SalesPage', () => {
         {
           provide: SalesService,
           useValue: {
-            list: () =>
-              of({ items: sales, page: 1, pageSize: 10, totalCount: sales.length, totalPages: 1 }),
+            list,
+            daySummary,
             detail: () => of(DETAIL),
           },
         },
       ],
     }).compileComponents();
-    TestBed.inject(AuthStore).signIn('jeton', buildUser('ADMIN'));
+    TestBed.inject(AuthStore).signIn('jeton', buildUser(role));
     fixture = TestBed.createComponent(SalesPage);
     element = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
@@ -131,6 +167,48 @@ describe('SalesPage', () => {
     await render({ ...SALE, status: 'CANCELLED' });
     expect(cell()).toContain('Annulée');
     expect(cell()).not.toContain('Avoir émis');
+  });
+
+  const sellerSelect = (): HTMLSelectElement | null =>
+    element.querySelector<HTMLSelectElement>('#sales-seller');
+
+  const chooseSeller = async (value: string): Promise<void> => {
+    const select = sellerSelect();
+    if (select) {
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+    }
+    await fixture.whenStable();
+  };
+
+  it('montre les articles vendus du jour, avec quantité et montant', async () => {
+    await render(SALE);
+
+    const sold = element.querySelector('vvs-sold-articles')?.textContent;
+    expect(sold).toContain('Savon coco');
+    expect(sold).toContain('5');
+  });
+
+  it('laisse une vendeuse voir toutes les ventes, puis les siennes ou celles d’une collègue', async () => {
+    await renderAs('SELLER', SALE);
+    const me = buildUser('SELLER').id;
+
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ sellerId: undefined }));
+    const values = Array.from(sellerSelect()?.options ?? []).map((option) => option.value);
+    expect(values).toEqual(['ALL', 'ME', 'miora']);
+
+    await chooseSeller('ME');
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ sellerId: me }));
+
+    await chooseSeller('miora');
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ sellerId: 'miora' }));
+    expect(daySummary).toHaveBeenLastCalledWith(expect.objectContaining({ sellerId: 'miora' }));
+  });
+
+  it("ne propose pas « Moi » à l'administrateur, qui ne vend pas", async () => {
+    await render(SALE);
+
+    expect(sellerSelect()?.textContent).not.toMatch(/^\s*Moi\s*$/m);
   });
 
   it("n'annonce plus l'écran « en construction »", () => {

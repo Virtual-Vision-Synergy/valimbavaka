@@ -44,6 +44,20 @@ describe('SalesService', () => {
     request.flush(EMPTY_PAGE);
   });
 
+  it('lit les articles vendus un jour donné, avec les filtres renseignés seulement', () => {
+    service.daySummary({ date: '2026-12-22', sellerId: 'miora' }).subscribe();
+
+    const request = httpMock.expectOne((req) => req.url === `${SALES_URL}/day-summary`);
+    expect(request.request.params.toString()).toBe('date=2026-12-22&sellerId=miora');
+    request.flush({
+      businessDate: '2026-12-22',
+      quantity: 0,
+      amount: 0,
+      articles: [],
+      sellers: [],
+    });
+  });
+
   it("lit le détail d'une vente par son identifiant", () => {
     service.detail('vente-42').subscribe();
 

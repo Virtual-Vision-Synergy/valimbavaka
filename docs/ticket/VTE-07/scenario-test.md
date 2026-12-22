@@ -20,7 +20,7 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 | 1b | idem (noms) | Page de 2 ventes de la même vendeuse, 2 articles | Lignes dans l'ordre de la page (`VTE-0042` puis `VTE-0041`), canal « Boutique », vendeuse « Miora Rakoto », « Savon coco » et « Huile de ricin » ; vendeuse et articles lus **une seule fois** par page | `SaleSummaryAssemblerTest.toRDtos_twoSalesOfOneSeller_keepsThePageOrderAndReadsEachNameOnce` | ✅ auto |
 | 1c | idem (écran) | Ligne affichée au tableau | Référence `VTE-0042`, heure `HH:MM`, canal, vendeuse, articles « Savon coco ×2 · Huile de ricin ×1 », règlement « MVola », promo « −1 500 Ar » (sinon « — »), total | `sales-mapping.spec.ts` « construit la ligne du tableau : référence, canal, vendeuse, articles, règlement, promo et total », « résume les articles de la vente avec leur quantité » | ✅ auto |
 | 1d | idem (accès facture) | Bouton « Voir » de la colonne Facture (`aria-label` « Afficher la facture de VTE-0042 ») | Panneau facture : aperçu construit depuis la vente (statut « En attente », numéro « À émettre », lignes, sous-total, remise, total) ; une vente contre-passée montre « Avoir » | `sales-mapping.spec.ts` « prépare l'aperçu de facture non émise depuis la vente », « montre l'avoir d'une vente contre-passée » | ✅ auto |
-| 1e | « mes ventes » (user story vendeuse) | Lova (collègue) a une vente ; Miora appelle `GET /api/v1/sales?sellerId=<Lova>` | 200, 0 vente : le serveur impose l'id de la vendeuse connectée | `SaleQueryIT.getSales_seller_neverSeesTheSalesOfAColleagueEvenWhenAskingForThem`, `SaleQueryServiceImplTest.getSales_activeSeller_readsOnlyTheSalesCreditedToHer` | ✅ auto |
+| 1e | Ventes de toutes (v1.1.0) | Lova (collègue) a une vente ; Miora appelle `GET /api/v1/sales?sellerId=<Lova>` | 200, la vente de Lova | `SaleQueryIT.getSales_seller_readsTheSalesOfAColleague` | ☐ à lancer en CI |
 | 1f | Filtres (administrateur) | Miora : 1 vente Boutique + 1 vente Facebook ; l'admin filtre `sellerId`, puis `sellerId` + `salesChannelId` Facebook | 2 ventes, puis 1 (Facebook, MVola) | `SaleQueryIT.getSales_administrator_filtersOnTheSellerAndTheChannel`, `SaleQueryServiceImplTest.getSales_administrator_keepsTheRequestedDayChannelAndSeller` | ✅ auto |
 | 1g | Filtres (écran) | Jour `2026-11-08`, canal Facebook | `GET /api/v1/sales?page=2&size=10&date=2026-11-08&salesChannelId=…` ; jour vide et « Tous les canaux » ne sont pas envoyés | `sales-service.spec.ts` « lit une page des ventes d'un jour et d'un canal », « n'envoie ni jour ni canal vides : le serveur prend aujourd'hui et tous les canaux » | ✅ auto |
 
@@ -30,7 +30,7 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 |---|---|---|---|---|
 | Appel sans jeton | `GET /api/v1/sales` sans `Authorization` | 401 `UNAUTHENTICATED` | `SaleQueryIT.getSales_withoutToken_returns401` | ✅ auto |
 | Mauvais rôle | jeton livreur | 403 `FORBIDDEN` | `SaleQueryIT.getSales_deliveryDriver_returns403` | ✅ auto |
-| Vendeuse qui demande les ventes d'une collègue | `?sellerId=<Lova>` avec le jeton de Miora | filtre remplacé par son propre id (0 vente), pas de fuite | `SaleQueryIT.getSales_seller_neverSeesTheSalesOfAColleagueEvenWhenAskingForThem` | ✅ auto |
+| Vendeuse qui demande les ventes d'une collègue | `?sellerId=<Lova>` avec le jeton de Miora | 200, les ventes de Lova (v1.1.0) | `SaleQueryIT.getSales_seller_readsTheSalesOfAColleague` | ☐ à lancer en CI |
 | Pagination invalide | `size=101` | 422 `VALIDATION_FAILED` | `SaleQueryIT.getSales_sizeBounds_accepts100AndRejects101` | ✅ auto |
 | Date mal formée | `date=08-11-2026` | 400 `MALFORMED_REQUEST` | `SaleQueryIT.getSales_malformedDate_returns400` | ✅ auto |
 | Mass assignment | — | sans objet : lecture seule (aucun corps) | — | ⏭ sans objet |
@@ -63,7 +63,7 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 
 | # | Parcours | Attendu | OK |
 |---|---|---|---|
-| R1 | Vendeuse connectée, journée ouverte : 2 ventes au poste, puis `/sales` | Ses 2 ventes, la plus récente en haut, avec articles, règlement, promo « — » et total ; les ventes des collègues n'apparaissent pas | 🧪 |
+| R1 | Vendeuse connectée, journée ouverte : 2 ventes au poste, puis `/sales` | Toutes les ventes du jour, la plus récente en haut ; « Moi » ne garde que ses 2 ventes ; « Articles vendus » suit le filtre (v1.1.0) | 🧪 |
 | R2 | Administrateur : `/sales`, pastille « Facebook », puis changer le jour | Seules les ventes Facebook ; retour en page 1 à chaque changement de filtre | 🧪 |
 | R3 | Cliquer « Voir » sur une ligne, puis « Imprimer » | Panneau facture (aperçu « À émettre ») et impression de l'aperçu ; lien `?sale=VTE-nnnn` partageable vers une vente de la page | 🧪 |
 | R4 | Couper le réseau puis ouvrir `/sales` | État d'erreur et bouton « Réessayer » | 🧪 |
@@ -75,3 +75,16 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 - Tests VTE-07 : 19 backend (`SaleQueryIT` 10, `SaleQueryServiceImplTest` 6, `SaleSummaryAssemblerTest` 3) et 9 frontend (`sales-mapping.spec.ts` 7, `sales-service.spec.ts` 2), exécutés en CI, tous verts
 - Anomalies ouvertes : aucune connue
 - Étapes 🧪 restantes : 6
+
+## Complément du 22/12/2026 (v1.1.0) : filtre par vendeuse et articles vendus
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Vente d'une collègue par son id | `GET /sales/{id}` par Miora, vente de Lova | 200 | `SaleQueryIT.getSaleById_sellerAskingForAColleaguesSale_returnsIt` | ☐ à lancer en CI |
+| Articles vendus | Lova : 2 en Boutique + 3 sur Facebook, filtre Lova | 1 article, quantité 5, 42 500 Ar ; Miora et Lova dans `sellers` | `SaleQueryIT.getDaySummary_seller_readsTheArticlesSoldByAColleagueWithTheSellersOfTheDay` | ☐ à lancer en CI |
+| Vente annulée | 1 validée + 2 annulées | quantité 1 | `SaleQueryIT.getDaySummary_cancelledSale_doesNotCount` | ☐ à lancer en CI |
+| Droits | sans jeton, puis livreur | 401, puis 403 | `SaleQueryIT.getDaySummary_withoutTokenOrAsDeliveryDriver_returns401Then403` | ☐ à lancer en CI |
+| Ordre et totaux | savon 2, huile 5 | huile d'abord, total 7 | `SaleDaySummaryServiceImplTest.getSummary_twoArticles_putsTheMostSoldFirstAndAddsThemUp` | ☐ à lancer en CI |
+| Jour sans vente | 01/12/2026 | listes vides, totaux à 0 | `SaleDaySummaryServiceImplTest.getSummary_nothingSold_isEmptyWithZeroTotals` | ☐ à lancer en CI |
+| Filtre à l'écran | Toutes → Moi → Miora | `sellerId` absent, le sien, celui de Miora | `sales-page.spec.ts` « laisse une vendeuse voir toutes les ventes, puis les siennes ou celles d’une collègue » | ☐ à lancer en CI |
+| Bloc à l'écran | 5 savons | nom et quantité affichés | `sales-page.spec.ts` « montre les articles vendus du jour, avec quantité et montant » | ☐ à lancer en CI |

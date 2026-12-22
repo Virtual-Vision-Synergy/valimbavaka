@@ -10,7 +10,6 @@ import org.springframework.data.domain.AuditorAware;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import org.vvs.valimbavaka.core.exception.NotFoundException;
 import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionSourceType;
@@ -74,7 +73,6 @@ public class SaleDetailServiceImpl implements SaleDetailService {
     @Override
     public SaleDetailRDto getDetail(UUID saleId) {
         var sale = saleService.getSaleById(saleId);
-        requireReadable(sale);
         var sellerId = sale.sellerId();
         return new SaleDetailRDto(
                 sale.id(),
@@ -93,15 +91,13 @@ public class SaleDetailServiceImpl implements SaleDetailService {
                 promotion(sale.promotionId()),
                 lines(sale.lines()),
                 invoice(sale.id()),
-                commission(sale.id()));
+                isCommissionReadable(sale) ? commission(sale.id()) : null);
     }
 
-    /** An active seller only reads the sales credited to her; the others answer 404, never 403 (no existence leak). */
-    private void requireReadable(SaleRDto sale) {
-        var own = auditorAware.getCurrentAuditor().filter(userService::isSeller);
-        if (own.isPresent() && !own.get().equals(sale.sellerId())) {
-            throw new NotFoundException("Vente introuvable : " + sale.id());
-        }
+    /** A seller reads every sale, but only the commissions she earns herself. */
+    private boolean isCommissionReadable(SaleRDto sale) {
+        var seller = auditorAware.getCurrentAuditor().filter(userService::isSeller);
+        return seller.isEmpty() || seller.get().equals(sale.sellerId());
     }
 
     /** Active channels only: a channel deactivated since the sale has no label. */

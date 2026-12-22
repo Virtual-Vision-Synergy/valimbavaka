@@ -1,0 +1,41 @@
+<details class="card sold" open>
+  <summary>
+    <h2>{{ 'sales.sold.title' | translate }}</h2>
+    <span class="total">
+      {{ 'sales.sold.total' | translate: { quantity: (summary().quantity | decimal) } }}
+      <strong class="num">{{ summary().amount | ariary }}</strong>
+    </span>
+  </summary>
+  @if (summary().articles.length) {
+    <div class="scroller">
+      <table class="table">
+        <caption class="sr-only">
+          {{
+            'sales.sold.title' | translate
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'sales.sold.article' | translate }}</th>
+            <th scope="col" class="cell-num">{{ 'sales.sold.quantity' | translate }}</th>
+            <th scope="col" class="cell-num">{{ 'sales.sold.amount' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (article of summary().articles; track article.articleId) {
+            <tr>
+              <th scope="row">
+                {{ article.articleName ?? '—' }}
+                <span class="mono code">{{ article.articleCode }}</span>
+              </th>
+              <td class="cell-num quantity">{{ article.quantity | decimal }}</td>
+              <td class="cell-num">{{ article.amount | ariary }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="empty">{{ 'sales.sold.empty' | translate }}</p>
+  }
+</details>

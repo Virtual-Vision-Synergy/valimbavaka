@@ -126,3 +126,25 @@ Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée
 | Portable de 1 280 et 1 366 px | anomalie trouvée puis corrigée : « Écart » et « Motif » étaient hors de l’écran | ✅ recette |
 
 Aucune étape restante.
+
+## Complément du 22/12/2026 (v1.1.0) : journée oubliée et course vente / verrouillage
+
+| Cas | Exemple | Attendu | Test | Statut |
+|---|---|---|---|---|
+| J1 · Journée oubliée | journée du 21 restée ouverte, on est le 22 | signalée par la liste de contrôle, comptée puis clôturée avec sa date ; 2ᵉ verrouillage 409 | `DayClosingForgottenDayIT.lock_forgottenDayWithItsDate_closesItAndTheChecklistStopsNamingIt` | ☐ |
+| J2 · Date jamais ouverte | `?date=2020-01-02` | 409, le message nomme le 02/01/2020 | `DayClosingForgottenDayIT.closing_dateNeverOpened_returns409NamingThatDate` | ☐ |
+| J3 · Date illisible | `?date=hier` | 400 | `DayClosingForgottenDayIT.closing_dateThatIsNotADate_returns400` | ☐ |
+| J4 · Vente en cours | verrouillage demandé pendant une vente | il attend la fin de la vente | `DayClosingForgottenDayIT.lock_saleBeingRecorded_waitsForItsEnd` | ☐ |
+| J5 · Service journée | veille ouverte, aujourd'hui aussi | seule la veille est clôturée ; date oubliée ou `null` | `BusinessDayServiceImplTest.closeDay_forgottenDay_closesThatDayAndNotToday`, `findForgottenDate_dayLeftOpen_returnsItsDate`, `findForgottenDate_everyPastDayClosed_returnsNull` | ☐ |
+| J6 · Liste de contrôle datée | 3 livraisons livrées le 20 | 3 sur 3, journée oubliée nommée | `DayClosingChecklistServiceImplTest.getChecklist_forgottenDay_countsTheDeliveriesOfThatDayAndNamesIt` | ☐ |
+| J7 · Appels du front | date transmise aux six appels | `?date=` sur chaque URL | `day-service-closing-date.spec.ts` | ☐ |
+| J8 · Écran | aucune journée oubliée ; oubliée alors qu'aujourd'hui n'est pas ouvert ; clôture ; retour à aujourd'hui | avis absent ; avis avec la date ; verrouillage daté ; relecture d'aujourd'hui | `day-close-forgotten.spec.ts` (4 tests) | ☐ |
+
+**Résultat de l'exécution** : tests automatiques à lancer en CI. Essai manuel du 22/12/2026 sur le vrai serveur et une base jetable : journée du 21 clôturée le 22 depuis Chrome ; 15 verrouillages lancés en même temps que 3 ventes chacun, aucune vente hors du comptage figé (15 sur 15 avant la correction).
+
+## Complément du 22/12/2026 (v1.1.0) : clôture par une vendeuse
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Vendeuse | elle verrouille la journée oubliée | 200, journée `CLOSED` | `DayClosingForgottenDayIT.lock_sellerOnTheForgottenDay_closesItAndTheChecklistStopsNamingIt` | ☐ à lancer en CI |
+| Livreur | verrouiller, compter, lire | 403 | `DayClosingLockIT.lock_deliveryDriver_return403AndTheDayStaysOpen`, `DayClosingCountIT.saveCounts_deliveryDriver_return403`, `DayClosingCashIT.cashAndChecklist_deliveryDriver_return403` | ☐ à lancer en CI |

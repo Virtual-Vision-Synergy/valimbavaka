@@ -8,10 +8,10 @@ import org.vvs.valimbavaka.feature.saledetail.dto.SaleDetailRDto;
 public interface SaleDetailService {
 
     /**
-     * Detail of a sale. An active seller only reads the sales credited to her, and so her own commission: any other
-     * sale answers 404 as if it did not exist; the administrator reads every sale.
+     * Detail of a sale. Every seller reads the sales of her colleagues, without their commission ({@code null}): she
+     * only sees the commissions she earns herself; the administrator reads everything.
      *
-     * @throws org.vvs.valimbavaka.core.exception.NotFoundException if the sale is unknown or belongs to another seller
+     * @throws org.vvs.valimbavaka.core.exception.NotFoundException if the sale is unknown
      */
     SaleDetailRDto getDetail(UUID saleId);
 }

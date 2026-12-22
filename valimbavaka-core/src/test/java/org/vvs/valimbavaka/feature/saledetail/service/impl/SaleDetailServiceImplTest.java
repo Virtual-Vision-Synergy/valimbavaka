@@ -210,27 +210,25 @@ class SaleDetailServiceImplTest {
     }
 
     @Test
-    void getDetail_sellerOnAColleaguesSale_throwsNotFoundWithoutReadingTheOtherBlocks() {
+    void getDetail_sellerOnAColleaguesSale_returnsItWithoutTheCommissionOfTheColleague() {
         // Arrange
         var colleague = UUID.randomUUID();
+        var seller = mock(UserRDto.class);
+        when(seller.firstName()).thenReturn("Lova");
+        when(seller.lastName()).thenReturn("Rabe");
+        when(userService.getUserById(colleague)).thenReturn(seller);
         when(saleService.getSaleById(SALE_ID)).thenReturn(sale(colleague, null));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(SELLER_ID));
         when(userService.isSeller(SELLER_ID)).thenReturn(true);
+        stubNames(false);
 
-        // Act + Assert
-        assertThatThrownBy(() -> sut.getDetail(SALE_ID)).isInstanceOf(NotFoundException.class);
-        verifyNoInteractions(invoiceService, commissionService, commissionRuleService, promotionService);
-    }
+        // Act
+        var detail = sut.getDetail(SALE_ID);
 
-    @Test
-    void getDetail_sellerOnASaleCreditedToNobody_throwsNotFound() {
-        // Arrange
-        when(saleService.getSaleById(SALE_ID)).thenReturn(sale(null, null));
-        when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(SELLER_ID));
-        when(userService.isSeller(SELLER_ID)).thenReturn(true);
-
-        // Act + Assert
-        assertThatThrownBy(() -> sut.getDetail(SALE_ID)).isInstanceOf(NotFoundException.class);
+        // Assert
+        assertThat(detail.sellerName()).isEqualTo("Lova Rabe");
+        assertThat(detail.commission()).isNull();
+        verifyNoInteractions(commissionService, commissionRuleService);
     }
 
     @Test

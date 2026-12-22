@@ -12,7 +12,7 @@ Statut : ✅ écrit le 11/11/2026 — tests verts en CI le 11/11/2026 (voir « R
 
 | Méthode | URL | Permission (`@HasPermission`) | Entrée | Sortie (`XxxRDto`) | Erreurs |
 |---|---|---|---|---|---|
-| GET | `/api/v1/days/closing` | `days.close` (administrateur) | aucune (ni corps ni paramètre ; `date` est ignoré) | 200 `DayClosingRDto` | 401, 403 (vendeuse, livreur), 409 (journée du jour non ouverte) |
+| GET | `/api/v1/days/closing` | `days.close` (administrateur, vendeuse) | aucune (ni corps ni paramètre ; `date` est ignoré) | 200 `DayClosingRDto` | 401, 403 (livreur), 409 (journée du jour non ouverte) |
 
 - `DayClosingRDto` : `businessDate` (jour d'Antananarivo), `status` (`OPEN`, `CLOSED`), `locations` (`ClosingLocationRDto`, toujours dans l'ordre Boutique, Livraison, Salon).
 - `ClosingLocationRDto` : `locationId`, `code` (`STORE`, `DELIVERY`, `TRADE_SHOW`), `label`, `lines` (triées par nom sans tenir compte de la casse, puis par code).
@@ -63,7 +63,7 @@ Classement d'un mouvement dans une composante (`ClosingTally.add`, `ClosingTally
 - **Entrepôt non réconcilié** : c'est la source des transferts du matin. Les emplacements sont ceux de codes `STORE`, `DELIVERY`, `TRADE_SHOW` ; un emplacement désactivé disparaît du résultat.
 - **Une ligne par article actif ou non** ayant un report ou un mouvement du jour ; les articles sans activité n'ont pas de ligne (une ligne dont tout est à zéro est omise).
 - **SRV-04** (consommation salon dans la clôture) : la consommation d'une prestation écrit déjà un mouvement `TRADE_SHOW` négatif sur l'emplacement du salon ; elle est donc déjà dans la colonne « Salon ». SRV-04 n'a qu'à présenter ou rapprocher les produits par prestation.
-- **Droit** : `days.close` (administrateur seul).
+- **Droit** : `days.close` (administrateur et, depuis la v1.1.0, vendeuse ; migration `2026_12_22-40-changelog.sql`).
 
 ## Fichiers concernés
 

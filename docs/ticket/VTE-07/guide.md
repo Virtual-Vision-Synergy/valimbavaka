@@ -4,7 +4,7 @@ Statut : ✅ écrit le 2026-11-08 · Ticket : [#68](https://github.com/Virtual-V
 
 ## En bref
 
-`GET /api/v1/sales` liste, page par page, les ventes d'un **jour ouvré** (aujourd'hui à Madagascar par défaut), avec pour chacune la référence, l'heure, le canal, la vendeuse, les articles, le règlement, la promo (`discountAmount`) et le total. Une **vendeuse ne lit que les ventes qui lui sont créditées** (le serveur impose son id) ; l'administrateur lit tout et filtre par vendeuse et par canal. L'écran `/sales` est branché sur l'API (filtres jour et canal, pagination serveur) et donne accès à la facture de chaque vente (aperçu construit depuis la vente en attendant FAC-01). Côté Java, `SaleQueryService` est le port de lecture de la feature `sale`, séparé de `SaleService` (écriture, VTE-01).
+`GET /api/v1/sales` liste, page par page, les ventes d'un **jour ouvré** (aujourd'hui à Madagascar par défaut), avec pour chacune la référence, l'heure, le canal, la vendeuse, les articles, le règlement, la promo (`discountAmount`) et le total. Depuis la v1.1.0, **toutes les vendeuses lisent toutes les ventes** ; l'administrateur lit tout et filtre par vendeuse et par canal. L'écran `/sales` est branché sur l'API (filtres jour et canal, pagination serveur) et donne accès à la facture de chaque vente (aperçu construit depuis la vente en attendant FAC-01). Côté Java, `SaleQueryService` est le port de lecture de la feature `sale`, séparé de `SaleService` (écriture, VTE-01).
 
 ## Contrat exposé
 
@@ -15,7 +15,7 @@ Statut : ✅ écrit le 2026-11-08 · Ticket : [#68](https://github.com/Virtual-V
 | GET | `/api/v1/sales?date=&salesChannelId=&sellerId=&page=&size=&sortBy=&sortDirection=` | `sales.read` (admin, vendeuse) | paramètres d'URL (aucun corps) | 200 `PageResponse<SaleSummaryRDto>` | 400 (`date` mal formée), 401, 403 (livreur), 422 (`size` > 100, `page` < 1) |
 
 - `date` : `yyyy-MM-dd`, jour ouvré de la vente (`sales.business_date`) ; absent = aujourd'hui en `Indian/Antananarivo`.
-- `salesChannelId`, `sellerId` : facultatifs (absent = tous). **Pour une vendeuse active connectée, `sellerId` est remplacé par son propre id** (`SaleQueryServiceImpl.java:70`, même règle que le livreur, `DeliveryOrderServiceImpl.ownDriverId`).
+- `salesChannelId`, `sellerId` : facultatifs (absent = tous).
 - Tri en liste blanche : `createdAt` (défaut, décroissant), `number`, `total` ; tout autre champ retombe sur `createdAt` décroissant. `search` n'est pas appliqué.
 - Tous les statuts sont listés (`VALIDATED`, `CANCELLED`, `REVERSED`) : rien n'est caché.
 - `SaleSummaryRDto` (`feature/sale/dto/SaleSummaryRDto.java`) : `id`, `number`, `businessDate`, `createdAt` (heure de la vente), `salesChannelId`, `salesChannelLabel` (`null` si le canal a été désactivé depuis), `sellerId` et `sellerName` (« Miora Rakoto » ; `null` pour une vente créditée à personne, port LIV-03), `paymentMethod`, `status`, `subtotal`, `discountAmount`, `total`, `lines` (`SaleSummaryLineRDto` : `articleId`, `articleName` (`null` si la fiche est introuvable), `quantity`, `lineTotal`). Le prix unitaire et le coût d'achat ne sont pas exposés ici (le détail reste `GET /api/v1/sales/{id}`, VTE-01).
@@ -47,7 +47,7 @@ Statut : ✅ écrit le 2026-11-08 · Ticket : [#68](https://github.com/Virtual-V
 ## Règles métier à respecter par les autres tickets
 
 - **Jour** = `sales.business_date` (jour de la journée ouverte), jamais la date UTC de `created_at`.
-- **Mes ventes** : une vendeuse active ne lit que `seller_id = elle` (ventes **créditées**, pas celles qu'elle a saisies pour une collègue) ; l'administrateur lit tout. Pour un autre écran vendeuse (VTE-09, COM-03), réutiliser `SaleQueryService` ou la même règle `auditorAware.getCurrentAuditor().filter(userService::isActiveSeller)`.
+- **Toutes les ventes** (v1.1.0) : administrateur et vendeuses lisent tout ; « Moi » est un simple filtre `sellerId`. Seule la **commission** d'une collègue reste cachée (VTE-09).
 - **Vente sans vendeuse** (port LIV-03) : listée avec `sellerName` `null` (écran « Sans vendeuse »), jamais perdue.
 - **Statuts** : les ventes annulées / contre-passées restent listées ; les totaux de CA (VTE-08, RPT-*, DSH-*) doivent, eux, ne compter que `VALIDATED`.
 
@@ -90,10 +90,22 @@ this.salesService.list({ page: 1, size: 10, date: '2026-11-08', salesChannelId }
 
 ## Points d'attention
 
-- **Hypothèse (mes ventes)** : « mes ventes » = ventes **créditées** à la vendeuse (`seller_id`), pas celles qu'elle a saisies pour une collègue (`created_by`). Règle prise sur le modèle des livraisons (le livreur ne voit que ses commandes, `DeliveryOrderServiceImpl.ownDriverId`) ; à faire valider par le PO.
+- **« Mes ventes »** : règle d'origine abandonnée le 22/12/2026 à la demande de la boutique ; voir le complément ci-dessous.
 - **Hypothèse (accès facture)** : FAC-01 n'existe pas encore ; « Voir » ouvre un **aperçu** construit depuis la vente (numéro « À émettre », statut « En attente », émetteur « By Valimbavaka Cosmetics », NIF à compléter). FAC-01 remplacera `toInvoicePreview` par la lecture de la facture émise. PDF, envoi, régénération et avoir restent des actions de démonstration.
 - **Hypothèse (filtres)** : la description n'en impose aucun ; jour et canal à l'écran, vendeuse seulement par l'API (administrateur). Le sous-titre affiche le nombre de ventes du filtre, pas le CA du jour (agrégat : VTE-08).
 - **Promo** : `discountAmount` vaut toujours 0 tant que PRO-02 / VTE-04 ne l'alimentent pas ; l'écran affiche « — ». Le libellé de la promotion n'existe pas encore en base.
 - **Hors périmètre** : totaux par canal (VTE-08 ; les cartes `channel-summary` ne sont plus affichées), détail avec règle de commission (VTE-09), livre des ventes (bouton de démonstration).
 - `?sale=VTE-nnnn` n'ouvre la facture que si la vente est dans la page affichée.
 - **PR empilée** sur `feature/VTE-01-enregistrement-vente-multicanal` : à merger après elle.
+
+## Complément du 22/12/2026 (v1.1.0) : ventes de toutes, filtre et articles vendus
+
+| Méthode | URL | Permission | Sortie | Erreurs |
+|---|---|---|---|---|
+| GET | `/api/v1/sales/day-summary?date=&salesChannelId=&sellerId=` | `sales.read` | 200 `SaleDaySummaryRDto` | 400, 401, 403 (livreur) |
+
+- `SaleDaySummaryServiceImpl` : quantité et montant par article (remise déduite), le plus vendu d'abord, ventes annulées
+  exclues ; `sellers` donne toutes les vendeuses du jour, quels que soient les filtres (choix de la liste).
+- Écran `/sales` : liste « Vendeuse » (Toutes, Moi, une vendeuse du jour) et bloc repliable « Articles vendus »
+  (`components/sold-articles`), avec les mêmes filtres que le tableau. Changer de jour revient à « Toutes », sauf « Moi ».
+- Droits : voir et réimprimer pour toutes ; annuler (avoir) reste à l'administrateur.

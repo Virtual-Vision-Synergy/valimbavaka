@@ -526,6 +526,12 @@
       "sellerLabel": "Vendeuse",
       "sellerPlaceholder": "Choisir la vendeuse"
     },
+    "lastSale": {
+      "title": "Vente {{number}} enregistrée",
+      "open": "Ouvrir la vente",
+      "print": "Imprimer",
+      "printFailed": "Reçu indisponible pour l'instant : réessayez."
+    },
     "shortcuts": {
       "label": "Raccourcis clavier",
       "search": "rechercher",
@@ -715,7 +721,18 @@
     },
     "noSeller": "Sans vendeuse",
     "filters": {
-      "date": "Jour"
+      "date": "Jour",
+      "seller": "Vendeuse",
+      "allSellers": "Toutes",
+      "me": "Moi"
+    },
+    "sold": {
+      "title": "Articles vendus",
+      "total": "{{quantity}} vendus ·",
+      "article": "Article",
+      "quantity": "Quantité",
+      "amount": "Montant",
+      "empty": "Rien de vendu ce jour-là avec ces filtres."
     },
     "saleStatus": {
       "VALIDATED": "Validée",
@@ -1285,6 +1302,12 @@
       "reconciliation": "Réconciliation · {{location}}",
       "formula": "Théorique = Report + Transféré + Retour − Vendu − Livré − Salon − Shooting",
       "notOpened": "La journée du jour n'est pas ouverte : ouvrez-la (répartition du matin) avant de la clôturer.",
+      "forgotten": {
+        "notice": "La journée du {{date}} n'a pas été clôturée.",
+        "shown": "Vous êtes sur la journée du {{date}}. Comptez ce qu'il restait ce soir-là, sans les mouvements des jours suivants.",
+        "close": "Clôturer cette journée",
+        "back": "Revenir à aujourd'hui"
+      },
       "chooseReason": "Choisir un motif…",
       "ok": "OK",
       "noGap": "Aucun écart dans cet emplacement.",

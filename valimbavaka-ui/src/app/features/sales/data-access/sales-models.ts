@@ -49,6 +49,36 @@ export interface SalesQuery extends PageQuery {
   readonly sellerId?: string;
 }
 
+/** Filtres du récapitulatif d'un jour : les mêmes que la liste, sans la page. */
+export type SaleDayQuery = Pick<SalesQuery, 'date' | 'salesChannelId' | 'sellerId'>;
+
+/** Article vendu dans la journée : quantité et montant remise déduite. */
+export interface SoldArticleRDto {
+  readonly articleId: string;
+  readonly articleCode: string | null;
+  readonly articleName: string | null;
+  readonly quantity: number;
+  readonly amount: number;
+}
+
+/** Vendeuse créditée d'au moins une vente ce jour-là : choix du filtre. */
+export interface SaleDaySellerRDto {
+  readonly id: string;
+  readonly name: string;
+}
+
+/**
+ * Réponse de `GET /api/v1/sales/day-summary` : articles vendus selon les filtres, le plus vendu d'abord, ventes
+ * annulées exclues ; `sellers` liste toutes les vendeuses du jour, quels que soient les filtres.
+ */
+export interface SaleDaySummaryRDto {
+  readonly businessDate: string;
+  readonly quantity: number;
+  readonly amount: number;
+  readonly articles: readonly SoldArticleRDto[];
+  readonly sellers: readonly SaleDaySellerRDto[];
+}
+
 /** Ligne affichée dans le tableau des ventes du jour. */
 export interface SaleRowRDto {
   readonly id: string;

@@ -38,9 +38,9 @@ public class SaleDetailController {
     @Operation(
             summary = "Detail of a sale",
             description = "Lines with article names, promotion, invoice and commission rule applied. A seller only "
-                    + "reads her own sales.")
+                    + "reads her own commissions.")
     @ApiResponse(responseCode = "200", description = "Detail of the sale")
-    @ApiResponse(responseCode = "404", description = "Unknown sale, or sale of another seller (NOT_FOUND)")
+    @ApiResponse(responseCode = "404", description = "Unknown sale (NOT_FOUND)")
     @HasPermission("sales.read")
     public SaleDetailRDto getDetail(@PathVariable UUID saleId) {
         return saleDetailService.getDetail(saleId);

@@ -74,7 +74,7 @@ class SaleQueryIT extends StockApiTestSupport {
         var saleId = createSale(sellerToken, "STORE", seller.getId(), "CASH", "2");
 
         // Act + Assert
-        list(sellerToken, "")
+        list(sellerToken, "?sellerId=" + seller.getId())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalCount").value(1))
                 .andExpect(jsonPath("$.page").value(1))
@@ -96,46 +96,29 @@ class SaleQueryIT extends StockApiTestSupport {
     }
 
     @Test
-    void getSales_seller_neverSeesTheSalesOfAColleagueEvenWhenAskingForThem() throws Exception {
+    void getSales_seller_readsTheSalesOfAColleague() throws Exception {
         // Arrange
         var colleague = createSeller("Lova", "Rabe");
-        createSale(adminToken(), "STORE", colleague.getId(), "CASH", "1");
+        var saleId = createSale(adminToken(), "STORE", colleague.getId(), "CASH", "1");
 
         // Act + Assert
         list(sellerToken, "?sellerId=" + colleague.getId())
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalCount").value(0))
-                .andExpect(jsonPath("$.items").isEmpty());
+                .andExpect(jsonPath("$.totalCount").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(saleId.toString()))
+                .andExpect(jsonPath("$.items[0].sellerName").value("Lova Rabe"));
     }
 
     @Test
-    void getSaleById_sellerAskingForAColleaguesSale_returns404() throws Exception {
+    void getSaleById_sellerAskingForAColleaguesSale_returnsIt() throws Exception {
         // Arrange
         var colleague = createSeller("Lova", "Rabe");
         var saleId = createSale(adminToken(), "STORE", colleague.getId(), "CASH", "1");
 
         // Act + Assert
         list(sellerToken, "/" + saleId)
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
-        list(adminToken(), "/" + saleId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(saleId.toString()));
-    }
-
-    @Test
-    void getSales_sellerDeactivatedSinceHerLogin_stillReadsNothingOfAColleague() throws Exception {
-        // Arrange
-        var colleague = createSeller("Lova", "Rabe");
-        var saleId = createSale(adminToken(), "STORE", colleague.getId(), "CASH", "1");
-        jdbcTemplate.update("update users set is_active = false where id = ?", seller.getId());
-
-        // Act + Assert
-        list(sellerToken, "")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalCount").value(0));
-        list(sellerToken, "/" + saleId).andExpect(status().isNotFound());
-        list(sellerToken, "/" + saleId + "/detail").andExpect(status().isNotFound());
     }
 
     @Test
@@ -165,13 +148,13 @@ class SaleQueryIT extends StockApiTestSupport {
         createSale(sellerToken, "STORE", seller.getId(), "CARD", "2");
 
         // Act + Assert
-        list(sellerToken, "?sortBy=total&sortDirection=ASC")
+        list(sellerToken, "?sellerId=" + seller.getId() + "&sortBy=total&sortDirection=ASC")
                 .andExpect(jsonPath("$.items[0].id").value(small.toString()))
                 .andExpect(jsonPath("$.items[2].id").value(big.toString()));
-        list(sellerToken, "")
+        list(sellerToken, "?sellerId=" + seller.getId())
                 .andExpect(jsonPath("$.items[0].paymentMethod").value("CARD"))
                 .andExpect(jsonPath("$.items[2].id").value(small.toString()));
-        list(sellerToken, "?sortBy=unitCost")
+        list(sellerToken, "?sellerId=" + seller.getId() + "&sortBy=unitCost")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].paymentMethod").value("CARD"));
     }
@@ -183,7 +166,7 @@ class SaleQueryIT extends StockApiTestSupport {
         createSale(sellerToken, "STORE", seller.getId(), "CASH", "1");
 
         // Act + Assert
-        list(sellerToken, "?page=2&size=1")
+        list(sellerToken, "?sellerId=" + seller.getId() + "&page=2&size=1")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.page").value(2))
                 .andExpect(jsonPath("$.pageSize").value(1))
@@ -231,6 +214,49 @@ class SaleQueryIT extends StockApiTestSupport {
         list(tokenOf(RoleName.DELIVERY_DRIVER), "")
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    void getDaySummary_seller_readsTheArticlesSoldByAColleagueWithTheSellersOfTheDay() throws Exception {
+        // Arrange
+        var colleague = createSeller("Lova", "Rabe");
+        createSale(sellerToken, "STORE", seller.getId(), "CASH", "1");
+        createSale(adminToken(), "STORE", colleague.getId(), "CASH", "2");
+        createSale(adminToken(), "FACEBOOK", colleague.getId(), "MVOLA", "3");
+
+        // Act + Assert
+        var filter = "/day-summary?sellerId=" + colleague.getId();
+        list(sellerToken, filter)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.articles.length()").value(1))
+                .andExpect(jsonPath("$.articles[0].articleName").value(soapName))
+                .andExpect(jsonPath("$.quantity").value(5.0))
+                .andExpect(jsonPath("$.amount").value(42500.0))
+                .andExpect(jsonPath("$.sellers[?(@.id == '%s')]".formatted(seller.getId()))
+                        .isNotEmpty())
+                .andExpect(jsonPath("$.sellers[?(@.id == '%s')]".formatted(colleague.getId()))
+                        .isNotEmpty());
+        list(sellerToken, filter + "&salesChannelId=" + channel("FACEBOOK"))
+                .andExpect(jsonPath("$.quantity").value(3.0));
+    }
+
+    @Test
+    void getDaySummary_cancelledSale_doesNotCount() throws Exception {
+        // Arrange
+        createSale(sellerToken, "STORE", seller.getId(), "CASH", "1");
+        var cancelled = createSale(sellerToken, "STORE", seller.getId(), "CASH", "2");
+        jdbcTemplate.update("update sales set status = 'CANCELLED' where id = ?", cancelled);
+
+        // Act + Assert
+        list(sellerToken, "/day-summary?sellerId=" + seller.getId())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantity").value(1.0));
+    }
+
+    @Test
+    void getDaySummary_withoutTokenOrAsDeliveryDriver_returns401Then403() throws Exception {
+        mockMvc.perform(get(SALES + "/day-summary")).andExpect(status().isUnauthorized());
+        list(tokenOf(RoleName.DELIVERY_DRIVER), "/day-summary").andExpect(status().isForbidden());
     }
 
     private ResultActions list(String token, String parameters) throws Exception {
