@@ -63,7 +63,7 @@ class StockSecurityIT extends StockApiTestSupport {
                 .andExpect(jsonPath("$.cost").value(3000));
         mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, bearer(tokenOf(RoleName.SELLER))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.price").value(8500))
+                .andExpect(jsonPath("$.threshold").value(40))
                 .andExpect(jsonPath("$.cost").isEmpty());
     }
 
