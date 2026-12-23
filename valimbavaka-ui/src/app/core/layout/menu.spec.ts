@@ -1,5 +1,5 @@
 import { ROLE_PERMISSIONS } from '../auth/auth-testing';
-import { visibleSections } from './menu';
+import { hasSubEntry, visibleSections } from './menu';
 
 const labelsFor = (role: string): string[] =>
   visibleSections((permission) => ROLE_PERMISSIONS[role].includes(permission)).flatMap((section) =>
@@ -56,5 +56,11 @@ describe('visibleSections', () => {
     );
 
     expect(titles).toEqual(['menu.section.commerce']);
+  });
+
+  it('should light an entry on its exact page only when another entry sits below it', () => {
+    expect(hasSubEntry('/commissions')).toBe(true);
+    expect(hasSubEntry('/services')).toBe(true);
+    expect(hasSubEntry('/stocks')).toBe(false);
   });
 });

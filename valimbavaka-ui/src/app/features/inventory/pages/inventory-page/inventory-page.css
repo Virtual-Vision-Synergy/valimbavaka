@@ -92,7 +92,8 @@
   outline: 2px solid var(--secondary-strong);
 }
 .scan-input {
-  width: 220px;
+  width: 280px;
+  max-width: 100%;
   border: 0;
   background: transparent;
   color: var(--gris-anthracite);

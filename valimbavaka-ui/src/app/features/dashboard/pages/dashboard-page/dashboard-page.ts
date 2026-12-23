@@ -81,6 +81,7 @@ export class DashboardPage {
   );
   /** Les indicateurs du jour sont ceux de l'administrateur : le serveur refuse les autres rôles (403). */
   protected readonly canSeeCockpit = computed(() => this.authStore.hasPermission('reports.read'));
+  protected readonly firstName = computed(() => this.authStore.currentUser()?.firstName ?? '');
   protected readonly dashboard = rxResource({
     params: () => (this.canSeeCockpit() ? true : undefined),
     stream: () => this.dashboardService.get(),

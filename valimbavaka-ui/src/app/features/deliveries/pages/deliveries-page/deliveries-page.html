@@ -3,6 +3,14 @@
     [heading]="'deliveries.title' | translate"
     [subtitle]="loadedBoard() ? ('deliveries.subtitle' | translate: summary()) : ''"
   >
+    @if (canCreate) {
+      <a class="btn btn-primary" routerLink="new">
+        <svg [vvsIcon]="icons.Plus" [size]="18"></svg>
+        {{ 'deliveries.newOrder' | translate }}
+      </a>
+    }
+  </vvs-page-header>
+  <div class="filters">
     <label class="day-field">
       <span>{{ 'deliveries.dayLabel' | translate }}</span>
       <input
@@ -22,13 +30,7 @@
       [options]="statusOptions()"
       [(value)]="status"
     />
-    @if (canCreate) {
-      <a class="btn btn-primary" routerLink="new">
-        <svg [vvsIcon]="icons.Plus" [size]="18"></svg>
-        {{ 'deliveries.newOrder' | translate }}
-      </a>
-    }
-  </vvs-page-header>
+  </div>
 
   @if (board.error()) {
     <div class="card"><vvs-list-state kind="error" (retry)="board.reload()" /></div>

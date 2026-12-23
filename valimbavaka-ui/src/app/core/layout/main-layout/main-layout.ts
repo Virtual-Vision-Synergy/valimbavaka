@@ -8,7 +8,14 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  IsActiveMatchOptions,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { LogOut, X } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { filter } from 'rxjs';
@@ -17,13 +24,21 @@ import { APP_VERSION } from '../../app-version';
 import { AuthService } from '../../auth/auth-service';
 import { AuthStore } from '../../auth/auth-store';
 import { LanguageSwitcher } from '../../i18n/language-switcher';
-import { visibleSections } from '../menu';
+import { hasSubEntry, visibleSections } from '../menu';
 import { TopBar } from '../top-bar/top-bar';
 import { UiPreferencesService } from '../ui-preferences-service';
 import { Icon } from '../../../shared/components/icon/icon';
 
 /** Largeur sous laquelle le menu devient un tiroir (même seuil que la feuille de style). */
 const DRAWER_QUERY = '(max-width: 1023px)';
+
+const ANY_CHILD: IsActiveMatchOptions = {
+  paths: 'subset',
+  queryParams: 'ignored',
+  matrixParams: 'ignored',
+  fragment: 'ignored',
+};
+const EXACT_PATH: IsActiveMatchOptions = { ...ANY_CHILD, paths: 'exact' };
 
 /** Coquille applicative : le menu n'affiche que les modules autorisés par le rôle du compte (AUTH-01). */
 @Component({
@@ -52,6 +67,9 @@ const DRAWER_QUERY = '(max-width: 1023px)';
 export class MainLayout {
   protected readonly icons = { LogOut, X };
   protected readonly version = APP_VERSION;
+  /** « Commissions » ne s'allume pas sur « Commissions calculées », qui a sa propre entrée. */
+  protected readonly activeOptions = (route: string): IsActiveMatchOptions =>
+    hasSubEntry(route) ? EXACT_PATH : ANY_CHILD;
   private readonly authStore = inject(AuthStore);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);

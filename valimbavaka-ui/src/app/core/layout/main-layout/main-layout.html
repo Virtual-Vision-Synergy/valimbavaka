@@ -30,6 +30,7 @@
                 class="nav-link"
                 [routerLink]="item.route"
                 routerLinkActive="active"
+                [routerLinkActiveOptions]="activeOptions(item.route)"
                 ariaCurrentWhenActive="page"
                 [attr.title]="collapsed() ? (item.labelKey | translate) : null"
               >

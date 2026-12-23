@@ -109,6 +109,7 @@ describe('DashboardPage — journée et mois', () => {
     const hero = text(element.querySelector('vvs-dashboard-hero'));
     expect(hero).toContain('Journée ouverte à 07:42 par Hanta Rabe');
     expect(hero).toContain('67 %');
+    expect(hero).toMatch(/Bonjour|Bon après-midi|Bonsoir/);
     const steps = text(element.querySelector('vvs-stepper'));
     expect(steps).toContain('Ouverte à 07:42');
     expect(steps).toContain('9 / 14 livrées');
