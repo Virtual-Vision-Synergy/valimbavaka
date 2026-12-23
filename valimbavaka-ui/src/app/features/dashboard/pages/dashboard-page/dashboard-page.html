@@ -1,17 +1,9 @@
 <div class="page">
-  <vvs-page-header
-    [heading]="'dashboard.title' | translate"
-    [subtitle]="'dashboard.subtitle' | translate"
-  >
-    <a *vvsHasPermission="'days.close'" class="btn btn-primary" routerLink="/day/close">
-      <svg [vvsIcon]="icons.Lock"></svg>
-      {{ 'dashboard.hero.prepareClosing' | translate }}
-    </a>
-  </vvs-page-header>
+  <vvs-page-header [heading]="'dashboard.title' | translate" />
 
   @if (!canSeeCockpit()) {
     <section class="panel">
-      <vvs-dashboard-hero [date]="date()" [firstName]="firstName()" />
+      <vvs-dashboard-hero [date]="date()" />
       @if (!canSeeCommission() && !canSeeStockAlerts()) {
         <p class="card restricted" role="note">{{ 'dashboard.restricted' | translate }}</p>
       }
@@ -54,7 +46,6 @@
           <vvs-dashboard-hero
             [cockpit]="true"
             [date]="date()"
-            [firstName]="firstName()"
             [overview]="overviewValue()"
             [failed]="overviewFailed()"
             (retry)="overview.reload()"

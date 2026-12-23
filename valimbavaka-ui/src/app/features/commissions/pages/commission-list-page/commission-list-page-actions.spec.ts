@@ -131,9 +131,9 @@ describe('CommissionListPage : recalcul et export', () => {
     await fixture.whenStable();
 
     const notice = element.querySelector('[role="status"].alert-success')?.textContent ?? '';
-    expect(notice).toContain('3 commission(s) mise(s) à jour');
-    expect(notice).toContain('1 inchangée(s)');
-    expect(notice).toContain('2 validée(s) laissée(s) telle(s) quelle(s)');
+    expect(notice).toContain('3 commissions mises à jour');
+    expect(notice).toContain('1 inchangée');
+    expect(notice).toContain('2 validées laissées telles quelles');
   });
 
   it('should send nothing when the recalculation is cancelled', async () => {

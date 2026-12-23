@@ -20,9 +20,7 @@
             @if (a.range) {
               <vvs-range-tag [range]="a.range" />
             }
-            <span class="badge badge-dot badge-muted">{{
-              'article.type.' + a.type | translate
-            }}</span>
+            <span class="badge badge-muted">{{ 'article.type.' + a.type | translate }}</span>
             <vvs-status-badge
               [tone]="tones[a.status]"
               [label]="'articles.status.' + a.status | translate"
@@ -64,15 +62,17 @@
           <dt>{{ 'articles.detail.price' | translate }}</dt>
           <dd class="num">{{ a.price !== null ? (a.price | ariary) : '—' }}</dd>
         </div>
-        <div>
-          <dt>{{ 'articles.detail.cost' | translate }}</dt>
-          <dd class="num">{{ a.cost !== null ? (a.cost | ariary) : '—' }}</dd>
-          @if (a.margin !== null) {
-            <dd class="sub positive">
-              {{ 'articles.detail.margin' | translate: { rate: a.margin } }}
-            </dd>
-          }
-        </div>
+        @if (canSeeCost) {
+          <div>
+            <dt>{{ 'articles.detail.cost' | translate }}</dt>
+            <dd class="num">{{ a.cost !== null ? (a.cost | ariary) : '—' }}</dd>
+            @if (a.margin !== null) {
+              <dd class="sub positive">
+                {{ 'articles.detail.margin' | translate: { rate: a.margin } }}
+              </dd>
+            }
+          </div>
+        }
         <div>
           <dt>{{ 'articles.detail.totalStock' | translate }}</dt>
           <dd class="num">{{ a.total }} {{ unit }}</dd>
@@ -80,10 +80,12 @@
             {{ 'articles.detail.threshold' | translate: { count: a.threshold, unit: unit } }}
           </dd>
         </div>
-        <div>
-          <dt>{{ 'articles.detail.valueAtCost' | translate }}</dt>
-          <dd class="num">{{ a.value !== null ? (a.value | ariary) : '—' }}</dd>
-        </div>
+        @if (canSeeCost) {
+          <div>
+            <dt>{{ 'articles.detail.valueAtCost' | translate }}</dt>
+            <dd class="num">{{ a.value !== null ? (a.value | ariary) : '—' }}</dd>
+          </div>
+        }
       </dl>
     </section>
 

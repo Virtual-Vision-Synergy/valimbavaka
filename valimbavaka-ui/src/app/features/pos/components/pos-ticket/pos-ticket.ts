@@ -88,6 +88,10 @@ export class PosTicket {
   );
   /** Part en espèces arrondie à l'ariary supérieur : le montant reçu se saisit sans décimale. */
   protected readonly exactAmount = computed(() => Math.ceil(this.cart.cashDue()));
+  /** Une partie au moins est payée en espèces : montant reçu et rendu sont demandés. */
+  protected readonly cashNeeded = computed(
+    () => this.cart.payment() === 'CASH' || this.cart.cashDue() > 0,
+  );
   /** Ce qui empêche d'encaisser un ticket non vide, affiché à côté du bouton. */
   protected readonly blocked = computed<BlockedReason | null>(() => {
     if (this.cart.isEmpty() || this.cart.canCheckout()) {

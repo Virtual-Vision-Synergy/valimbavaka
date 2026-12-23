@@ -1,3 +1,9 @@
+/* La caisse tient dans l'écran : moins de marge qu'ailleurs, ticket à la hauteur de la fenêtre. */
+.page {
+  --pos-top: 80px;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
 .pos {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
@@ -12,12 +18,26 @@
 }
 .aside {
   position: sticky;
-  top: calc(var(--header-height) + var(--space-4));
+  top: calc(var(--header-height) + var(--space-3));
+  max-height: calc(100dvh - var(--header-height) - var(--pos-top) - var(--space-3));
+}
+@media (min-width: 1101px) {
+  .aside {
+    display: flex;
+  }
+  .aside ::ng-deep .ticket {
+    flex: 1;
+    min-width: 0;
+  }
+  .aside ::ng-deep .ticket .body {
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
 }
 .held {
   min-width: 22px;
   padding: 0 6px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
   background: var(--primary-xlight);
   color: var(--primary-strong);
   font-size: var(--text-xs);
@@ -48,6 +68,18 @@ kbd {
   }
   .aside {
     position: static;
+    max-height: none;
+  }
+}
+@media (max-width: 1023px) {
+  .page {
+    padding-bottom: 160px;
+  }
+}
+/* Fenêtre très basse : la page défile plutôt que d'écraser les articles du ticket. */
+@media (max-height: 640px) {
+  .aside {
+    max-height: none;
   }
 }
 /* Pas de clavier physique au doigt : la légende des raccourcis n'apporte rien. */

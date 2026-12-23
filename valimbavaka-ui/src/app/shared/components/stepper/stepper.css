@@ -27,9 +27,9 @@
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 2px dashed var(--border-control);
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border-control);
   border-radius: 50%;
   color: var(--gris-moyen);
   font-weight: 600;
@@ -37,14 +37,12 @@
 }
 [data-state='done'] .marker {
   border: 0;
-  background: var(--secondary);
+  background: var(--secondary-strong);
   color: #fff;
 }
 [data-state='current'] .marker {
-  border: 2px solid var(--primary);
-  background: var(--primary-xlight);
+  border: 2px solid var(--primary-strong);
   color: var(--primary-strong);
-  box-shadow: 0 0 0 4px var(--primary-xlight);
 }
 .text {
   display: flex;

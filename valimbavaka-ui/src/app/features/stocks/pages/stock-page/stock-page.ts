@@ -80,6 +80,8 @@ export class StockPage {
 
   protected readonly icons = { ArrowLeftRight, Download, FilePlus, FileText, Truck, Undo2 };
   /** Retour de stock (TRF-03) : administrateur seulement (VTE-10). */
+  /** Valeur au coût d'achat : administrateur seulement ; le serveur n'envoie pas le coût aux autres rôles. */
+  protected readonly canSeeCost = this.authStore.hasPermission('stocks.value');
   protected readonly canRecordReturn = this.authStore.hasPermission('transfers.return');
   /** Transfert (TRF-03) : la vendeuse n'a pas l'écran Transferts, elle le saisit depuis les stocks. */
   protected readonly canTransfer =
@@ -90,10 +92,9 @@ export class StockPage {
   protected readonly locations = STOCK_LOCATIONS;
   protected readonly stock = rxResource({ stream: () => this.stockService.list() });
   protected readonly loadedStock = computed(() => loadedValue(this.stock));
-  /** Valorisation de tout le stock par emplacement (STK-03) : administrateur seulement, sinon calcul local. */
+  /** Valorisation de tout le stock par emplacement (STK-03) : administrateur seulement. */
   protected readonly valuation = rxResource({
-    stream: () =>
-      this.authStore.hasPermission('stocks.value') ? this.stockService.valuation() : of(null),
+    stream: () => (this.canSeeCost ? this.stockService.valuation() : of(null)),
   });
   protected readonly totals = computed(() =>
     this.valuation.hasValue() ? this.valuation.value() : null,

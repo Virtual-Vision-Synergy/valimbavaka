@@ -104,20 +104,22 @@
             [value]="data.sales.revenue | ariary: 'plain'"
             unit="Ar"
             [trend]="trend(data.comparison.variation.revenue)"
-          />
-          <p class="vs">
-            {{ 'reports.vs' | translate: { value: (data.comparison.sales.revenue | ariary) } }}
-          </p>
+          >
+            <p class="vs">
+              {{ 'reports.vs' | translate: { value: (data.comparison.sales.revenue | ariary) } }}
+            </p>
+          </vvs-kpi-card>
         </li>
         <li>
           <vvs-kpi-card
             [label]="'reports.kpi.sales' | translate"
             [value]="data.sales.salesCount.toString()"
             [trend]="trend(data.comparison.variation.salesCount)"
-          />
-          <p class="vs">
-            {{ 'reports.vs' | translate: { value: data.comparison.sales.salesCount } }}
-          </p>
+          >
+            <p class="vs">
+              {{ 'reports.vs' | translate: { value: data.comparison.sales.salesCount } }}
+            </p>
+          </vvs-kpi-card>
         </li>
         <li>
           <vvs-kpi-card
@@ -125,12 +127,13 @@
             [value]="data.sales.averageBasket | ariary: 'plain'"
             unit="Ar"
             [trend]="trend(data.comparison.variation.averageBasket)"
-          />
-          <p class="vs">
-            {{
-              'reports.vs' | translate: { value: (data.comparison.sales.averageBasket | ariary) }
-            }}
-          </p>
+          >
+            <p class="vs">
+              {{
+                'reports.vs' | translate: { value: (data.comparison.sales.averageBasket | ariary) }
+              }}
+            </p>
+          </vvs-kpi-card>
         </li>
       </ul>
     } @else if (summary.error()) {

@@ -13,6 +13,8 @@ import org.vvs.valimbavaka.feature.referential.dto.StockLocationRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockExportRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockLocationQuantityRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockRDto;
+import org.vvs.valimbavaka.security.CurrentPermissions;
+import org.vvs.valimbavaka.security.json.PurchaseCost;
 
 /** Builds the stock view of an article from its sheet, the active locations and its balances per location. */
 @Component
@@ -43,9 +45,9 @@ public class StockMapper {
                 quantities);
     }
 
-    /** Line of the stock report; the value is rounded to the hundredth, {@code null} without purchase cost. */
+    /** Line of the stock report; the value is rounded to the hundredth, {@code null} without purchase cost or for a seller. */
     public StockExportRDto toExportRDto(StockRDto stock) {
-        var cost = stock.cost();
+        var cost = CurrentPermissions.has(PurchaseCost.READ_COST) ? stock.cost() : null;
         return new StockExportRDto(
                 stock.code(),
                 stock.name(),

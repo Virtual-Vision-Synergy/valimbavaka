@@ -46,9 +46,7 @@
   background: var(--gris-fond);
   color: var(--gris-moyen);
   font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 .dispatch-table thead tr:first-child th {
   border-bottom: 0;
@@ -138,9 +136,7 @@ tr[data-level='error'] .qty {
   gap: var(--space-2);
   color: var(--gris-moyen);
   font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 .destinations {
   display: flex;

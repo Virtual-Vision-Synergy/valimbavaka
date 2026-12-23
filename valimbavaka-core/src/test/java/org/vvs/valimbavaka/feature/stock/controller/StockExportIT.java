@@ -15,6 +15,7 @@ import java.util.UUID;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -61,6 +62,28 @@ class StockExportIT extends StockApiTestSupport {
             assertThat(row.getCell(4).getNumericCellValue()).isEqualTo(2);
             assertThat(row.getCell(7).getNumericCellValue()).isEqualTo(12);
             assertThat(row.getCell(9).getNumericCellValue()).isEqualTo(36_000);
+        }
+    }
+
+    @Test
+    void exportStocks_xlsxBySeller_hasTheQuantitiesButNoValue() throws Exception {
+        // Arrange
+        var name = uniqueName();
+        move(createArticle(name, "3000"), "WAREHOUSE", StockMovementType.RECEIPT, "10");
+        var request = get(EXPORT).param("search", name);
+
+        // Act
+        var bytes = mockMvc.perform(authorized(request, tokenOf(RoleName.SELLER)))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsByteArray();
+
+        // Assert
+        try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
+            var row = workbook.getSheet("Stock").getRow(1);
+            assertThat(row.getCell(7).getNumericCellValue()).isEqualTo(10);
+            assertThat(new DataFormatter().formatCellValue(row.getCell(9))).isEmpty();
         }
     }
 

@@ -39,7 +39,7 @@
   background: var(--primary-xlight, #fff1e8);
   color: var(--primary-strong);
   font-size: var(--text-lg);
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 .discount[data-status='SCHEDULED'] {

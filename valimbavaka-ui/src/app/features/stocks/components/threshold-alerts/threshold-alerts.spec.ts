@@ -110,7 +110,7 @@ describe('ThresholdAlerts', () => {
     );
 
     expect(rows().map((row) => row.match(/ART-\d+/)?.[0])).toEqual(['ART-0002', 'ART-0001']);
-    expect(element.querySelector('h2')?.textContent).toContain('140 article(s)');
+    expect(element.querySelector('h2')?.textContent).toContain('140 articles');
     expect(element.querySelector('.subtitle')?.textContent).toContain('Les 2 plus urgents');
   });
 });

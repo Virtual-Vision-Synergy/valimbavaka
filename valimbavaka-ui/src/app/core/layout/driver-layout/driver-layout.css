@@ -21,14 +21,7 @@
   grid-template-columns: repeat(3, 1fr);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   border-top: 1px solid var(--border-subtle);
-  background: color-mix(in srgb, var(--blanc) 88%, transparent);
-  backdrop-filter: blur(14px) saturate(1.4);
-  box-shadow: 0 -6px 24px rgb(0 0 0 / 6%);
-}
-@supports not (backdrop-filter: blur(1px)) {
-  .tabbar {
-    background: var(--blanc);
-  }
+  background: var(--blanc);
 }
 .tab {
   display: flex;
@@ -44,9 +37,6 @@
 }
 .tab.active {
   color: var(--secondary-strong);
-}
-.tab.active svg {
-  filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--secondary) 45%, transparent));
 }
 .tab:focus-visible {
   outline: 2px solid var(--focus-ring, var(--secondary-strong));

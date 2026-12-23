@@ -97,7 +97,7 @@ describe('StockPage - exports', () => {
 
   const button = (label: string): HTMLButtonElement | undefined =>
     Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find(
-      (item) => item.textContent?.trim() === label,
+      (item) => (item.getAttribute('aria-label') ?? item.textContent?.trim()) === label,
     );
 
   const openAsAdmin = async (alerts: unknown[]): Promise<void> => {

@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 import org.vvs.valimbavaka.feature.inventory.domain.InventoryReason;
+import org.vvs.valimbavaka.security.json.PurchaseCost;
 
 /**
  * Line of an inventory session. {@code theoreticalQuantity} is the quantity frozen at the count, or the current
@@ -17,7 +18,7 @@ public record InventoryLineRDto(
         String articleCode,
         String articleName,
         @Nullable String barcode,
-        @Nullable BigDecimal unitCost,
+        @PurchaseCost @Nullable BigDecimal unitCost,
         BigDecimal theoreticalQuantity,
         @Nullable BigDecimal countedQuantity,
         @Nullable BigDecimal gap,

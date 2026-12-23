@@ -37,9 +37,6 @@
             </p>
           }
           <p class="muted">{{ 'inventory.salesBlocked' | translate }}</p>
-          <a class="btn btn-ghost" routerLink="/inventory/new">{{
-            'inventory.open.link' | translate
-          }}</a>
         </div>
         <div class="progress">
           <p>
@@ -61,9 +58,15 @@
           </div>
         </div>
         <div class="close">
+          <a class="btn btn-ghost" routerLink="/inventory/new">{{
+            'inventory.open.link' | translate
+          }}</a>
           @if (!closedAt()) {
+            <button class="btn btn-ghost cancel-session" type="button" (click)="openCancel()">
+              {{ 'inventory.cancel.open' | translate }}
+            </button>
             <button
-              class="btn btn-primary btn-lg"
+              class="btn btn-primary"
               type="button"
               [disabled]="!state.canClose()"
               aria-describedby="close-hint"
@@ -75,9 +78,6 @@
             <p id="close-hint" class="hint">
               {{ (state.canClose() ? 'inventory.closeReady' : 'inventory.closeHint') | translate }}
             </p>
-            <button class="btn btn-ghost cancel-session" type="button" (click)="openCancel()">
-              {{ 'inventory.cancel.open' | translate }}
-            </button>
           } @else {
             <p class="done" role="status">
               {{ 'inventory.closedAt' | translate: { time: closedAt() } }}
@@ -217,21 +217,27 @@
                   {{ signedGap(state.totals().units) }}
                 </dd>
               </div>
-              <div>
-                <dt>{{ 'inventory.gapValue' | translate }}</dt>
-                <dd
-                  class="num"
-                  [attr.data-sign]="
-                    state.totals().value < 0 ? 'minus' : state.totals().value > 0 ? 'plus' : 'zero'
-                  "
-                >
-                  {{ state.totals().value > 0 ? '+' : state.totals().value < 0 ? '−' : ''
-                  }}{{
-                    (state.totals().value < 0 ? -state.totals().value : state.totals().value)
-                      | ariary
-                  }}
-                </dd>
-              </div>
+              @if (canSeeCost) {
+                <div>
+                  <dt>{{ 'inventory.gapValue' | translate }}</dt>
+                  <dd
+                    class="num"
+                    [attr.data-sign]="
+                      state.totals().value < 0
+                        ? 'minus'
+                        : state.totals().value > 0
+                          ? 'plus'
+                          : 'zero'
+                    "
+                  >
+                    {{ state.totals().value > 0 ? '+' : state.totals().value < 0 ? '−' : ''
+                    }}{{
+                      (state.totals().value < 0 ? -state.totals().value : state.totals().value)
+                        | ariary
+                    }}
+                  </dd>
+                </div>
+              }
               <div>
                 <dt>{{ 'inventory.gapArticles' | translate }}</dt>
                 <dd class="num plain">{{ state.gapRows().length }}</dd>

@@ -2,7 +2,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ArrowRight, Eye, EyeOff, Moon, Sun, WifiOff } from 'lucide';
+import { Eye, EyeOff, Moon, Sun } from 'lucide';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { APP_VERSION } from '../../../../core/app-version';
@@ -30,13 +30,12 @@ export class LoginPage {
   private readonly preferences = inject(UiPreferencesService);
 
   protected readonly version = APP_VERSION;
-  protected readonly icons = { ArrowRight, Eye, EyeOff, Moon, Sun, WifiOff };
+  protected readonly icons = { Eye, EyeOff, Moon, Sun };
   protected readonly isSubmitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly passwordVisible = signal(false);
   protected readonly capsLock = signal(false);
   protected readonly theme = this.preferences.theme;
-  protected readonly roles = ['admin', 'seller', 'driver'] as const;
   /** Arrivée depuis une session expirée : les saisies en attente sont conservées jusqu'à la reconnexion (SYS-11). */
   protected readonly sessionExpired =
     inject(ActivatedRoute).snapshot.queryParamMap.get('session') ===

@@ -7,7 +7,6 @@
   gap: var(--space-5);
   border-radius: var(--radius-xl);
   outline-offset: 4px;
-  animation: fade-in 220ms var(--ease-standard);
 }
 .restricted {
   padding: var(--space-5) var(--space-6);
@@ -18,10 +17,4 @@
 .kpi-skeleton {
   height: 168px;
   border-radius: var(--radius-xl);
-}
-@keyframes fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
 }

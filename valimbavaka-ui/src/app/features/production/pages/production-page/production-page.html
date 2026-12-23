@@ -41,7 +41,9 @@
         [label]="'production.kpi.rebuy' | translate"
         [value]="'' + data.kpis.materialsToRebuy"
       >
-        <p class="note warn">{{ 'production.kpi.rebuyNote' | translate }}</p>
+        @if (data.kpis.materialsToRebuy > 0) {
+          <p class="note warn">{{ 'production.kpi.rebuyNote' | translate }}</p>
+        }
       </vvs-kpi-card>
     </div>
 
@@ -126,7 +128,9 @@
                     <th scope="col" class="cell-num">
                       {{ 'production.col.available' | translate }}
                     </th>
-                    <th scope="col" class="cell-num">{{ 'production.col.cost' | translate }}</th>
+                    @if (canSeeCost) {
+                      <th scope="col" class="cell-num">{{ 'production.col.cost' | translate }}</th>
+                    }
                     <th scope="col">
                       <span class="sr-only">{{ 'production.col.remove' | translate }}</span>
                     </th>
@@ -159,7 +163,9 @@
                       <td class="cell-num num" [class.bad]="row.short">
                         {{ numberFormat().format(row.material.available) }} {{ row.material.unit }}
                       </td>
-                      <td class="cell-num num">{{ row.cost | ariary }}</td>
+                      @if (canSeeCost) {
+                        <td class="cell-num num">{{ row.cost | ariary }}</td>
+                      }
                       <td class="cell-remove">
                         <button
                           class="btn btn-icon btn-ghost"
@@ -206,24 +212,28 @@
           </p>
         }
 
-        <dl class="costs">
-          <div>
-            <dt>{{ 'production.cost.materials' | translate }}</dt>
-            <dd class="num">{{ costs().materials | ariary }}</dd>
-          </div>
-          <div>
-            <dt>{{ 'production.cost.perUnit' | translate }}</dt>
-            <dd class="num">{{ costs().perUnit | ariary }}</dd>
-          </div>
-          <div>
-            <dt>{{ 'production.cost.price' | translate }}</dt>
-            <dd class="num">{{ product() ? (product()!.price | ariary) : '—' }}</dd>
-          </div>
-          <div>
-            <dt>{{ 'production.cost.margin' | translate }}</dt>
-            <dd class="num margin">{{ costs().margin === null ? '—' : costs().margin + ' %' }}</dd>
-          </div>
-        </dl>
+        @if (canSeeCost) {
+          <dl class="costs">
+            <div>
+              <dt>{{ 'production.cost.materials' | translate }}</dt>
+              <dd class="num">{{ costs().materials | ariary }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'production.cost.perUnit' | translate }}</dt>
+              <dd class="num">{{ costs().perUnit | ariary }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'production.cost.price' | translate }}</dt>
+              <dd class="num">{{ product() ? (product()!.price | ariary) : '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'production.cost.margin' | translate }}</dt>
+              <dd class="num margin">
+                {{ costs().margin === null ? '—' : costs().margin + ' %' }}
+              </dd>
+            </div>
+          </dl>
+        }
 
         <footer class="lot-foot">
           <button

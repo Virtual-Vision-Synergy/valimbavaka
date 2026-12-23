@@ -84,6 +84,13 @@ describe('ArticleDetailPage', () => {
     expect(editLink(element)?.getAttribute('href')).toBe(`/articles/${articleId}/edit`);
   });
 
+  it('should not show the purchase cost nor the stock value to a seller', async () => {
+    const element = await open('SELLER');
+    const labels = Array.from(element.querySelectorAll('.kpis dt')).map((dt) => dt.textContent);
+
+    expect(labels.join(' ')).not.toMatch(/coût/i);
+  });
+
   it('should hide the edit button without the update permission', async () => {
     const element = await open('SELLER');
 

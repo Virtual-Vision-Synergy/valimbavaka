@@ -110,7 +110,7 @@ describe('PosPage - reprise d’un ticket en attente', () => {
 
     const row = root().querySelector('vvs-pos-held-dialog .ticket')?.textContent ?? '';
     expect(row).toContain('Hanta Rabe');
-    expect(row).toContain('3 article(s)');
+    expect(row).toContain('3 articles');
     expect(row).toMatch(/29\s500 Ar/);
     expect(root().querySelector('.held')?.textContent?.trim()).toBe('1');
   });

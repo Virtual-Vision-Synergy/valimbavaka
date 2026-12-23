@@ -4,11 +4,18 @@
   gap: 8px;
   font-size: 14px;
 }
+.lang-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
 select {
   min-height: 32px;
   padding: 4px 8px;
   border: 1px solid currentColor;
-  border-radius: 6px;
+  border-radius: var(--radius-lg);
   background: transparent;
   color: inherit;
   font: inherit;

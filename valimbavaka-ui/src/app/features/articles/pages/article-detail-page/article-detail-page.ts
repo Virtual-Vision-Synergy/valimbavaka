@@ -4,6 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ChevronLeft, Pencil, Plus } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AuthStore } from '../../../../core/auth/auth-store';
 import { HasPermissionDirective } from '../../../../core/auth/has-permission-directive';
 import { ArticleThumb } from '../../../../shared/components/article-thumb/article-thumb';
 import { Icon } from '../../../../shared/components/icon/icon';
@@ -40,6 +41,8 @@ import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 })
 export class ArticleDetailPage {
   private readonly articleService = inject(ArticleService);
+  /** Coût d'achat et valeur : le serveur ne les envoie pas à une vendeuse. */
+  protected readonly canSeeCost = inject(AuthStore).hasPermission('stocks.value');
 
   /** Paramètre de route `:id` (UUID de l'article). */
   readonly id = input.required<string>();

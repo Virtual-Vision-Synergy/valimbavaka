@@ -8,73 +8,18 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--space-8, 32px);
   padding: var(--space-10, 48px) clamp(24px, 5vw, 80px);
-  overflow: hidden;
-  background: var(--gradient-nav);
+  background: var(--nav-bg);
   color: #fff;
-}
-.brand::after {
-  content: '';
-  position: absolute;
-  right: -20%;
-  bottom: -35%;
-  width: 70%;
-  aspect-ratio: 1;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 50%;
-  box-shadow: 0 0 0 80px rgba(255, 255, 255, 0.03);
-  pointer-events: none;
 }
 .logo {
   height: auto;
   max-width: 208px;
 }
-.eyebrow {
-  margin-bottom: var(--space-3);
-  color: rgba(255, 255, 255, 0.85);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
 .headline {
-  max-width: 14em;
-  margin-bottom: var(--space-4);
-  font-size: clamp(30px, 3.4vw, 48px);
-  color: #fff;
-  font-weight: 800;
-  line-height: 1.12;
-}
-.lead {
-  max-width: 30em;
-  margin-bottom: var(--space-6);
-  color: rgba(255, 255, 255, 0.92);
+  max-width: 24em;
+  color: var(--nav-muted);
   font-size: var(--text-lg);
-  line-height: 1.55;
-}
-.roles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.roles li {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-full, 999px);
-  background: rgba(255, 255, 255, 0.14);
-  font-weight: 600;
-}
-.offline {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: rgba(255, 255, 255, 0.92);
-  font-size: var(--text-sm);
 }
 .panel {
   position: relative;
@@ -89,6 +34,20 @@
   justify-content: flex-end;
   gap: var(--space-3);
 }
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--gris-anthracite);
+  cursor: pointer;
+}
+.icon-btn:hover {
+  background: var(--fond-dark);
+}
 .form {
   display: flex;
   flex: 1;
@@ -96,18 +55,14 @@
   justify-content: center;
   gap: var(--space-4);
   width: 100%;
-  max-width: 420px;
+  max-width: 380px;
   margin: 0 auto;
   padding-bottom: var(--space-10, 48px);
 }
 h1 {
   margin: 0;
-  font-size: 32px;
-  font-weight: 800;
-}
-.subtitle {
-  margin-bottom: var(--space-3);
-  color: var(--gris-moyen);
+  font-size: 28px;
+  font-weight: 700;
 }
 .password {
   position: relative;
@@ -139,7 +94,7 @@ h1 {
   font-size: var(--text-sm);
 }
 .submit {
-  min-height: 52px;
+  min-height: 44px;
   gap: var(--space-2);
   font-size: var(--text-md);
 }
@@ -161,14 +116,8 @@ h1 {
     gap: var(--space-5);
     padding: var(--space-6);
   }
-  .pitch .lead,
-  .pitch .roles,
-  .offline {
-    display: none;
-  }
   .headline {
-    margin-bottom: 0;
-    font-size: 24px;
+    display: none;
   }
   .form {
     padding-bottom: var(--space-6);

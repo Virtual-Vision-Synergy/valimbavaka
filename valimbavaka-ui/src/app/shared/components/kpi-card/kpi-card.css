@@ -7,13 +7,6 @@
   gap: var(--space-3);
   height: 100%;
   padding: var(--space-5) var(--space-6);
-  transition:
-    box-shadow var(--transition-base),
-    transform var(--transition-base);
-}
-.kpi:hover {
-  box-shadow: var(--shadow-md);
-  transform: translateY(-1px);
 }
 .top {
   display: flex;
@@ -24,10 +17,8 @@
 }
 .label {
   color: var(--gris-moyen);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 .value {
   display: flex;

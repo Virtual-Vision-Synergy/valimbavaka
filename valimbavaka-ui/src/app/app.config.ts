@@ -12,7 +12,7 @@ import {
   withComponentInputBinding,
   withNavigationErrorHandler,
 } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideTranslateParser, provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { firstValueFrom } from 'rxjs';
 import { routes } from './app.routes';
@@ -21,6 +21,7 @@ import { authInterceptor } from './core/http/auth-interceptor';
 import { errorInterceptor } from './core/http/error-interceptor';
 import { sessionInterceptor } from './core/http/session-interceptor';
 import { LanguageService } from './core/i18n/language-service';
+import { PluralTranslateParser } from './core/i18n/plural-translate-parser';
 import { TranslatedTitleStrategy } from './core/i18n/translated-title-strategy';
 import { UiPreferencesService } from './core/layout/ui-preferences-service';
 import { OutboxService } from './core/offline/outbox-service';
@@ -38,6 +39,7 @@ export const appConfig: ApplicationConfig = {
     { provide: TitleStrategy, useExisting: TranslatedTitleStrategy },
     provideTranslateService({
       fallbackLang: 'fr',
+      parser: provideTranslateParser(PluralTranslateParser),
       // La version dans l'URL évite de relire les traductions d'une release précédente, gardées par le navigateur.
       loader: provideTranslateHttpLoader({
         prefix: '/i18n/',

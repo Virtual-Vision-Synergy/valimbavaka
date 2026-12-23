@@ -160,7 +160,7 @@ describe('DashboardPage — journée et mois', () => {
     expect(text(miora)).toContain('50 %');
     expect(text(miora)).toContain('325 000 Ar / 650 000 Ar');
     expect(fara.querySelector('[role="progressbar"]')).toBeNull();
-    expect(text(fara)).toContain('15 vente(s)');
+    expect(text(fara)).toContain('15 ventes');
   });
 
   it('garde les indicateurs et l’activité quand l’état de la journée échoue, puis le relit', async () => {

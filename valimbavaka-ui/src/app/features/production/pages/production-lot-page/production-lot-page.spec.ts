@@ -114,7 +114,7 @@ describe('ProductionLotPage', () => {
     expect(text(element.querySelectorAll('tbody tr')[1])).toContain('—');
     expect(cost(element, 'Coût de revient / u.')).toBe('—');
     expect(cost(element, 'Marge sur prix de vente')).toBe('—');
-    expect(text(element.querySelector('.uncosted'))).toContain("1 entrant(s) sans coût d'achat");
+    expect(text(element.querySelector('.uncosted'))).toContain("1 entrant sans coût d'achat");
   });
 
   it('propose de réessayer si le lot ne se charge pas', async () => {

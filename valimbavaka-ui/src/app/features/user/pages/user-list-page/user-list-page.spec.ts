@@ -70,8 +70,8 @@ describe('UserListPage', () => {
     await fixture.whenStable();
 
     const rows = element.querySelectorAll('tbody tr');
-    expect(rows[0].textContent).toContain('ACTIF');
-    expect(rows[1].textContent).toContain('DÉSACTIVÉ');
+    expect(rows[0].textContent).toContain('Actif');
+    expect(rows[1].textContent).toContain('Désactivé');
   });
 
   it('should offer no way to delete an account, only to deactivate it', async () => {
@@ -98,7 +98,7 @@ describe('UserListPage', () => {
     httpMock.expectOne(isListRequest).flush(pageOf([user({ active: false })]));
     await fixture.whenStable();
 
-    expect(element.querySelector('tbody tr')?.textContent).toContain('DÉSACTIVÉ');
+    expect(element.querySelector('tbody tr')?.textContent).toContain('Désactivé');
   });
 
   it('should not call the API when the confirmation is declined', async () => {

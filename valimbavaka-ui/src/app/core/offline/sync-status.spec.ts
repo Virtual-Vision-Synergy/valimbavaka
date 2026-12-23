@@ -60,7 +60,7 @@ describe('SyncStatus', () => {
 
     const element = await render();
 
-    expect(element.textContent).toContain('3 saisie(s) en attente');
-    expect(element.textContent).toContain('1 saisie(s) refusée(s)');
+    expect(element.textContent).toContain('3 saisies en attente');
+    expect(element.textContent).toContain('1 saisie refusée');
   });
 });

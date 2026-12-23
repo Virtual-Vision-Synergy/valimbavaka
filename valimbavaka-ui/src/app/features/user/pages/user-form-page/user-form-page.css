@@ -12,7 +12,7 @@
 }
 .back {
   font-size: 13px;
-  color: var(--secondary-dark);
+  color: var(--secondary-strong);
   text-decoration: none;
 }
 .back:hover {

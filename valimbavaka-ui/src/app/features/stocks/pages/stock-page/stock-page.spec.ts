@@ -131,7 +131,7 @@ describe('StockPage', () => {
     const row = Array.from(element.querySelectorAll('vvs-threshold-alerts tbody td'))
       .map((cell) => cell.textContent?.trim())
       .join(' | ');
-    expect(element.querySelector('vvs-threshold-alerts h2')?.textContent).toContain('1 article(s)');
+    expect(element.querySelector('vvs-threshold-alerts h2')?.textContent).toContain('1 article');
     expect(row).toContain('Savon noir 100 g');
     expect(row).toContain('12,5 | 40 | 27,5 | 30');
   });
@@ -180,6 +180,15 @@ describe('StockPage', () => {
     expect(element.querySelector('tbody vvs-stock-gauge')?.getAttribute('aria-hidden')).toBe(
       'true',
     );
+  });
+
+  it('ne montre ni valeur ni coût à une vendeuse, mais garde les quantités', async () => {
+    await open('SELLER');
+    await settle();
+
+    expect(card('Entrepôt')).toContain('10');
+    expect(element.textContent).not.toContain('Valeur');
+    expect(element.querySelector('.c-value')).toBeNull();
   });
 
   it('ne demande pas la valorisation pour une vendeuse (permission stocks.value)', async () => {

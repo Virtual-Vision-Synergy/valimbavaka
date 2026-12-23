@@ -149,7 +149,9 @@ export class DayOpenPage {
     return [
       {
         labelKey: 'day.open.step.carryOver',
-        captionKey: 'day.open.step.carryOverHint',
+        captionKey: this.loadedOpening()?.previousDay
+          ? 'day.open.step.carryOverHint'
+          : 'day.open.step.carryOverNone',
         params: { day: this.weekday(this.loadedOpening()?.previousDay) },
         state: 'done',
       },

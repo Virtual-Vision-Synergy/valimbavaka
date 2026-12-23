@@ -49,9 +49,7 @@
 .end-label {
   color: var(--gris-moyen);
   font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 .to .end-label {
   color: var(--secondary-strong);

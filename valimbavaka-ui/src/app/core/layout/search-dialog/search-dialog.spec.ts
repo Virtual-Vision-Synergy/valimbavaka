@@ -130,7 +130,7 @@ describe('SearchDialog', () => {
 
     expect(options()).toEqual(['Savon noir 100 g']);
     expect(element.querySelector('[role="option"] mark')?.textContent).toBe('Savon');
-    expect(status()).toBe('1 résultat(s)');
+    expect(status()).toBe('1 résultat');
   });
 
   it('should not call the server below two characters', async () => {

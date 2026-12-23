@@ -97,7 +97,7 @@ describe('DayLivePage', () => {
 
     expect(text()).toContain('Journée ouverte');
     expect(text()).toContain('17 000 Ar');
-    expect(text()).toContain('2 vente(s) validée(s)');
+    expect(text()).toContain('2 ventes validées');
     expect(text()).toContain('2 / 4');
     expect(text()).toContain('35 000 Ar');
     expect(text()).toContain('Boutique');
@@ -124,7 +124,7 @@ describe('DayLivePage', () => {
     answer(view({ sales: { revenue: 26000, count: 3, channels: [] } }));
 
     expect(text()).toContain('26 000 Ar');
-    expect(text()).toContain('3 vente(s) validée(s)');
+    expect(text()).toContain('3 ventes validées');
   });
 
   it('should keep the last view and warn when a refresh fails, then recover', async () => {

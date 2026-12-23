@@ -69,6 +69,8 @@ export class ProductionPage {
   private readonly language = inject(LanguageService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly authStore = inject(AuthStore);
+  /** Coût d'achat et valeur : le serveur ne les envoie pas à une vendeuse. */
+  protected readonly canSeeCost = this.authStore.hasPermission('stocks.value');
 
   protected readonly icons = { Plus, TriangleAlert, X };
   protected readonly lotTones = LOT_STATUS_TONES;

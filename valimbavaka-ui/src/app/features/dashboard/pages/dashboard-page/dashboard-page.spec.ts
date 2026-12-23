@@ -181,7 +181,7 @@ describe('DashboardPage', () => {
     expect(element.querySelectorAll('vvs-dashboard-kpis vvs-kpi-card')).toHaveLength(4);
     expect(element.querySelector('vvs-dashboard-kpis')?.textContent).toContain('9 / 14');
     expect(element.querySelector('vvs-dashboard-hero')?.textContent).toContain('11 novembre 2026');
-    expect(element.querySelector('vvs-stepper')?.textContent).toContain('47 vente(s)');
+    expect(element.querySelector('vvs-stepper')?.textContent).toContain('47 ventes');
   });
 
   it('propose de réessayer quand l’agrégat du cockpit échoue', async () => {
@@ -331,9 +331,9 @@ describe('DashboardPage', () => {
       (tip.textContent ?? '').replace(/[\u202f\u00a0]/g, ' '),
     );
     expect(tips[6]).toContain('1 284 000');
-    expect(tips[6]).toContain('47 vente(s)');
+    expect(tips[6]).toContain('47 ventes');
     expect(tips[3]).toContain('0 Ar');
-    expect(tips[3]).toContain('0 vente(s)');
+    expect(tips[3]).toContain('0 vente');
   });
 
   it('garde les indicateurs quand le graphique du CA échoue, puis le relit au réessai', async () => {

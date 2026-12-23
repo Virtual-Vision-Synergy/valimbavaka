@@ -77,7 +77,7 @@ describe('RestockDraft', () => {
       'Baume karité | 10 u.',
     ]);
     expect(text('.hint')).toEqual(["Livraison prévue le 15 nov. si la commande part aujourd'hui."]);
-    expect(text('.subtitle')[0]).toContain('3 article(s) sous le seuil');
+    expect(text('.subtitle')[0]).toContain('3 articles sous le seuil');
   });
 
   it('émet la validation et la bloque pendant la génération', async () => {

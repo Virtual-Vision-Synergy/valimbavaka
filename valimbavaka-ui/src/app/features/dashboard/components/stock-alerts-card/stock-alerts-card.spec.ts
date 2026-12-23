@@ -104,7 +104,7 @@ describe('StockAlertsCard', () => {
     ]);
     expect(element.querySelector('tbody tr')?.textContent).toContain('Rupture');
     expect(element.querySelector('.card-subtitle')?.textContent?.trim()).toBe(
-      '7 article(s) sous le seuil minimum',
+      '7 articles sous le seuil minimum',
     );
   });
 
@@ -120,7 +120,7 @@ describe('StockAlertsCard', () => {
     expect(element.querySelector('table')).toBeNull();
     expect(element.textContent).toContain('Aucun article sous son seuil');
     expect(element.querySelector('.card-subtitle')?.textContent?.trim()).toBe(
-      '0 article(s) sous le seuil minimum',
+      '0 article sous le seuil minimum',
     );
   });
 

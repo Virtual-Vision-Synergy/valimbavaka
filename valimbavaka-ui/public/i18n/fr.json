@@ -17,17 +17,7 @@
       "emailInvalid": "Une adresse email valide est obligatoire.",
       "passwordRequired": "Le mot de passe est obligatoire.",
       "invalidCredentials": "Identifiants invalides",
-      "eyebrow": "Back-office Valimbavaka",
-      "headline": "La boutique, l'atelier et les tournées, au même endroit.",
-      "lead": "Stocks par emplacement, caisse multicanal, production et clôture du soir : chaque opération est tracée au journal.",
-      "rolesLabel": "Rôles disponibles",
-      "roles": {
-        "admin": "Administrateur",
-        "seller": "Vendeuse",
-        "driver": "Livreur"
-      },
-      "offline": "Fonctionne hors ligne : les saisies sont synchronisées au retour du réseau.",
-      "subtitle": "Le menu s'adapte à votre rôle après connexion.",
+      "headline": "Caisse, stock, ventes et livraisons",
       "show": "Afficher le mot de passe",
       "hide": "Masquer le mot de passe",
       "capsLock": "Verrouillage des majuscules activé.",
@@ -87,14 +77,11 @@
     "logout": "Déconnexion",
     "skipToContent": "Aller au contenu",
     "sidebar": "Barre latérale",
-    "home": "Valimbavaka — accueil",
+    "home": "Accueil Valimbavaka",
     "expandMenu": "Déplier le menu",
     "collapseMenu": "Replier le menu",
-    "openMenu": "Ouvrir le menu",
     "journal": "Journal",
     "closeMenu": "Fermer le menu",
-    "online": "En ligne",
-    "createAccount": "Créer un compte",
     "breadcrumb": "Fil d'Ariane",
     "lightTheme": "Passer au thème clair",
     "darkTheme": "Passer au thème sombre"
@@ -209,8 +196,8 @@
   },
   "user": {
     "status": {
-      "active": "ACTIF",
-      "inactive": "DÉSACTIVÉ",
+      "active": "Actif",
+      "inactive": "Désactivé",
       "activate": "Activer",
       "deactivate": "Désactiver",
       "confirmActivate": "Activer l'utilisateur {{name}} ?",
@@ -251,7 +238,7 @@
   },
   "common": {
     "underConstruction": "En construction",
-    "underConstructionHint": "Données de démonstration — module backend à venir",
+    "underConstructionHint": "Données de démonstration",
     "close": "Fermer",
     "escKey": "Échap",
     "seeAll": "Tout voir",
@@ -324,7 +311,6 @@
   },
   "dashboard": {
     "title": "Tableau de bord",
-    "subtitle": "L'essentiel de la journée",
     "restricted": "Les indicateurs du jour sont réservés à l'administrateur.",
     "tab": {
       "label": "Vues du tableau de bord",
@@ -332,10 +318,7 @@
       "analysis": "Analyse détaillée"
     },
     "hero": {
-      "morning": "Bonjour {{name}} !",
-      "afternoon": "Bon après-midi {{name}} !",
-      "evening": "Bonsoir {{name}} !",
-      "lead": "Journée ouverte à {{time}} par {{name}} — voici l'essentiel de votre activité.",
+      "lead": "Journée ouverte à {{time}} par {{name}}.",
       "monthlyGoal": "Objectif mensuel",
       "goalText": "{{done}} réalisés sur {{target}}",
       "quickActions": "Actions rapides",
@@ -343,7 +326,7 @@
       "newArticle": "Nouvel article",
       "prepareClosing": "Préparer la clôture",
       "updatedAt": "Mis à jour à {{time}}",
-      "leadAnonymous": "Journée ouverte à {{time}} — voici l'essentiel de votre activité.",
+      "leadAnonymous": "Journée ouverte à {{time}}.",
       "notOpened": "La journée n'est pas encore ouverte.",
       "closed": "Journée clôturée à {{time}}.",
       "loading": "Lecture de la journée…",
@@ -382,7 +365,7 @@
       "tickets": "tickets",
       "averageBasket": "Panier moyen {{amount}}",
       "deliveries": "Livraisons",
-      "failures": "{{count}} échecs",
+      "failures": "{{count}} échec(s)",
       "deliveriesDetail": "{{inProgress}} en tournée · {{toPrepare}} à préparer",
       "deliveriesCancelled": "{{count}} annulée(s), hors total",
       "stockGap": "Écart de stock",
@@ -432,7 +415,7 @@
     "top": {
       "title": "Meilleurs articles du mois",
       "subtitle": "Classés par chiffre d'affaires, avoirs déduits",
-      "units": "{{count}} vendus",
+      "units": "{{count}} vendu(s)",
       "emptyTitle": "Aucun article vendu ce mois",
       "emptyMessage": "Le classement apparaîtra dès la première vente du mois."
     },
@@ -474,7 +457,7 @@
         "SOLIKA": "Solika"
       },
       "out": "Rupture",
-      "remaining": "{{count}} restants",
+      "remaining": "{{count}} restant(s)",
       "inCart": "dans le ticket",
       "emptyTitle": "Aucun article trouvé",
       "emptyMessage": "Essayez un autre nom, une référence ou une autre catégorie."
@@ -530,7 +513,7 @@
       "blocked": {
         "SELLER": "Choisissez la vendeuse pour encaisser.",
         "SPLIT_TOO_HIGH": "Les parts saisies dépassent le net à payer.",
-        "NO_CASH": "Saisissez le montant reçu en espèces, ou touchez « Montant exact ».",
+        "NO_CASH": "Saisissez le montant reçu en espèces, ou touchez « Montant exact ».",
         "MISSING_CASH": "Montant reçu insuffisant : il manque {{amount}}."
       },
       "change": "Rendu",
@@ -657,7 +640,7 @@
       "retired": "Canal désactivé"
     },
     "title": "Ventes du jour",
-    "subtitle": "{{count}} ventes",
+    "subtitle": "{{count}} vente(s)",
     "book": "Livre des ventes",
     "bookExport": {
       "title": "Export du livre des ventes",
@@ -688,7 +671,7 @@
       "SHOP": "Boutique",
       "FACEBOOK": "Facebook",
       "PHONE": "Téléphone",
-      "count": "{{count}} ventes"
+      "count": "{{count}} vente(s)"
     },
     "payment": {
       "CASH": "Espèces",
@@ -756,7 +739,7 @@
     },
     "sold": {
       "title": "Articles vendus",
-      "total": "{{quantity}} vendus ·",
+      "total": "{{quantity}} vendu(s) ·",
       "article": "Article",
       "quantity": "Quantité",
       "amount": "Montant",
@@ -780,12 +763,12 @@
       "ALL": "Tous"
     },
     "title": "Stocks",
-    "subtitle": "Calculé à partir des mouvements du journal — jamais modifié à la main.",
+    "subtitle": "Quantités par emplacement, calculées à partir des mouvements.",
     "reception": "Réception fournisseur",
     "exportPdf": "État du stock (PDF)",
     "exportXlsx": "État du stock (Excel)",
     "locationFilter": "Filtrer par emplacement",
-    "alerts": "{{count}} rupture(s) dans cet emplacement",
+    "alerts": "{{count}} rupture(s)",
     "units": "unités",
     "value": "Valeur {{amount}} Ar",
     "unvalued": "dont {{count}} sans coût d'achat",
@@ -876,11 +859,13 @@
       "keep": "Garder la réception",
       "done": "Réception {{number}} annulée : le stock est à jour",
       "failed": "Annulation de la réception {{number}} refusée : {{reason}}"
-    }
+    },
+    "exportPdfShort": "PDF",
+    "exportXlsxShort": "Excel"
   },
   "articles": {
     "title": "Articles",
-    "subtitle": "{{total}} articles.",
+    "subtitle": "{{total}} article(s).",
     "active": "Actif",
     "inactive": "Inactif",
     "import": "Importer",
@@ -900,7 +885,7 @@
         "INVALID": "Invalide"
       },
       "overwriteHint": "Les lignes en conflit n'ont rien modifié. Vous pouvez remplacer les articles existants par ces lignes.",
-      "overwrite": "Écraser les {{count}} article(s) en conflit",
+      "overwrite": "Écraser {{count}} article(s) en conflit",
       "failed": "Import impossible : {{reason}}"
     },
     "export": "Exporter",
@@ -988,7 +973,7 @@
       "reference": "Référence",
       "referenceHint": "Attribuée automatiquement.",
       "barcode": "Code-barres",
-      "barcodeLength": "Un code EAN-13 comporte 13 chiffres ({{count}} saisis).",
+      "barcodeLength": "Un code EAN-13 comporte 13 chiffres ({{count}} saisi(s)).",
       "barcodeChecksum": "Clé de contrôle invalide : vérifiez le dernier chiffre.",
       "usage": "Type & usage",
       "usageHint": "Détermine où l'article apparaît : caisse, production, ou les deux.",
@@ -998,7 +983,7 @@
       "salonUsable": "Utilisable au salon",
       "salonUsableHint": "Peut être consommé lors d'une prestation.",
       "priceStock": "Prix & stock",
-      "priceStockHint": "Le seuil minimum déclenche une alerte sur le cockpit.",
+      "priceStockHint": "Le seuil minimum déclenche une alerte sur le tableau de bord.",
       "price": "Prix de vente",
       "priceError": "Indiquez un prix de vente de 0 Ar ou plus.",
       "unit": "Unité",
@@ -1087,7 +1072,7 @@
   },
   "deliveries": {
     "title": "Livraisons",
-    "subtitle": "{{count}} commandes · {{rounds}} tournées · {{collected}} encaissés sur {{total}}",
+    "subtitle": "{{count}} commande(s) · {{rounds}} tournée(s) · {{collected}} encaissés sur {{total}}",
     "roundFilter": "Filtrer par tournée",
     "allRounds": "Toutes les tournées",
     "statusFilter": "Filtrer par statut",
@@ -1165,7 +1150,7 @@
       "delivered": "Livrée",
       "deliveredPaid": "Livré et encaissé",
       "finished": "Tournée terminée",
-      "finishedHint": "Bravo ! {{amount}} encaissés. Rapportez la caisse à la boutique.",
+      "finishedHint": "{{amount}} encaissés. Rapportez la caisse à la boutique.",
       "noStops": "Aucun arrêt aujourd'hui",
       "noStopsHint": "Aucune commande ne vous est confiée pour ce jour. Les nouvelles commandes apparaîtront ici.",
       "later": "Ensuite",
@@ -1223,7 +1208,7 @@
   "day": {
     "live": {
       "title": "Suivi de la journée",
-      "subtitle": "Ventes, tournée et prestations d'aujourd'hui, mis à jour automatiquement.",
+      "subtitle": "Ventes, tournée et prestations d'aujourd'hui.",
       "refresh": "Actualiser",
       "updatedAt": "Mis à jour à {{time}}",
       "stale": "La dernière actualisation a échoué : les chiffres affichés peuvent être en retard.",
@@ -1300,45 +1285,46 @@
     },
     "open": {
       "title": "Répartition du matin",
-      "subtitle": "{{date}} · sortez le stock de l'entrepôt vers chaque point de vente, en un seul écran.",
+      "subtitle": "{{date}} · quantités à sortir de l'entrepôt pour chaque point de vente.",
       "subtitleStore": "{{date}} · sortez le stock de l'entrepôt vers la boutique.",
       "stepsLabel": "Étapes de l'ouverture",
       "step": {
         "carryOver": "Reprise de la veille",
         "carryOverHint": "Restes de {{day}} intégrés",
+        "carryOverNone": "Aucun reste à reprendre",
         "dispatch": "Répartir",
         "dispatchHint": "Quantités proposées, modifiables",
         "validate": "Valider",
         "validateHint": "Génère un bon par destination"
       },
       "gridLabel": "Quantités à sortir par article et par destination",
-      "articles": "{{count}} articles",
+      "articles": "{{count}} article(s)",
       "basis": "proposition basée sur les ventes moyennes du {{day}}",
       "useYesterday": "Reprendre les quantités d'hier",
       "reset": "Tout remettre à zéro",
       "keyboardHelp": "Saisissez les quantités ; Entrée passe à la ligne suivante dans la même colonne.",
       "carryOver": "veille : +{{quantity}} {{destination}}",
       "summary": "Récapitulatif",
-      "lines": "{{count}} lignes",
-      "rounds": "{{count}} tournées",
+      "lines": "{{count}} ligne(s)",
+      "rounds": "{{count}} tournée(s)",
       "units": "{{count}} u.",
       "conflict": "{{name}} : {{asked}} demandés pour {{available}} en entrepôt. Corrigez la ligne pour valider.",
-      "validate": "Valider et générer {{count}} bons",
+      "validate": "Valider et générer {{count}} bon(s)",
       "validateEmpty": "Ouvrir la journée sans transfert",
       "validateHint": "Les stocks de destination sont mis à jour immédiatement.",
       "validateEmptyHint": "L'entrepôt est vide : le stock déjà en place ne bouge pas.",
       "after": "Après validation",
       "afterText": "Le suivi en temps réel de la journée (ventes, livraisons, prestations par emplacement) s'affiche sur le",
-      "cockpit": "cockpit",
-      "validated": "{{count}} bons de transfert générés",
+      "cockpit": "suivi du jour",
+      "validated": "{{count}} bon(s) de transfert généré(s)",
       "validatedEmpty": "Journée ouverte sans transfert",
-      "doneTitle": "Journée ouverte · {{count}} bons générés",
+      "doneTitle": "Journée ouverte · {{count}} bon(s) généré(s)",
       "doneTitleEmpty": "Journée ouverte · aucun transfert",
-      "doneHint": "Le stock est sorti de l'entrepôt. Bonne journée de vente !",
-      "doneHintEmpty": "Aucun article n'est sorti de l'entrepôt. Bonne journée de vente !",
-      "voucherLines": "{{lines}} lignes · {{units}} u.",
+      "doneHint": "Le stock est sorti de l'entrepôt.",
+      "doneHintEmpty": "Aucun article n'est sorti de l'entrepôt.",
+      "voucherLines": "{{lines}} ligne(s) · {{units}} u.",
       "goPos": "Aller à la caisse",
-      "goDashboard": "Voir le cockpit",
+      "goDashboard": "Voir le tableau de bord",
       "goTransfers": "Voir les transferts du matin"
     },
     "close": {
@@ -1362,13 +1348,13 @@
       "chooseReason": "Choisir un motif…",
       "ok": "OK",
       "noGap": "Aucun écart dans cet emplacement.",
-      "footer": "{{count}} articles · {{clean}} sans écart",
+      "footer": "{{count}} article(s) · {{clean}} sans écart",
       "onlyGaps": "Afficher uniquement les écarts",
       "showAll": "Afficher tous les articles",
       "count": {
         "title": "Comptage du soir",
         "save": "Enregistrer le comptage",
-        "saved": "Comptage enregistré ({{count}} lignes)",
+        "saved": "Comptage enregistré ({{count}} ligne(s))",
         "missing": "{{count}} écart sans motif : choisissez un motif pour enregistrer.",
         "missingCash": "Espèces à compter : {{locations}}.",
         "missingFloat": "Indiquez le fond laissé en caisse : {{locations}} (0 si vous prenez tout).",
@@ -1436,7 +1422,7 @@
   },
   "suppliers": {
     "title": "Fournisseurs",
-    "subtitle": "{{count}} fournisseurs.",
+    "subtitle": "{{count}} fournisseur(s).",
     "new": "Nouveau fournisseur",
     "listLabel": "Liste des fournisseurs",
     "search": "Rechercher un fournisseur",
@@ -1462,7 +1448,7 @@
     "email": "E-mail",
     "address": "Adresse",
     "leadTime": "Délai de réapprovisionnement",
-    "leadTimeValue": "{{days}} jours",
+    "leadTimeValue": "{{days}} jour(s)",
     "articlesHint": "Coût d'achat enregistré sur la fiche de chaque article."
   },
   "production": {
@@ -1499,7 +1485,7 @@
     },
     "shortage": "Stock insuffisant :",
     "shortageText": "{{name}} ({{asked}} demandés, {{available}} en entrepôt). Réduisez la quantité ou réceptionnez la commande en attente.",
-    "reduceTo": "Passer à {{count}} unités",
+    "reduceTo": "Passer à {{count}} unité(s)",
     "cost": {
       "materials": "Coût matières",
       "perUnit": "Coût de revient / u.",
@@ -1623,7 +1609,7 @@
     "openedBy": "Session {{number}} ouverte le {{date}} à {{time}} par {{who}}",
     "salesBlocked": "Articles à compter bloqués en caisse ici jusqu'à la clôture ou l'annulation de la session.",
     "progress": "Progression",
-    "counted": "{{done}} / {{total}} articles comptés",
+    "counted": "{{done}} / {{total}} article(s) compté(s)",
     "close": "Clôturer la session",
     "closeHint": "Disponible quand tout est compté et chaque écart expliqué.",
     "closeReady": "Tout est compté : vous pouvez clôturer.",
@@ -1686,7 +1672,7 @@
       }
     },
     "confirmTitle": "Clôturer la session ?",
-    "confirmText": "Le stock théorique sera aligné sur le comptage ({{count}} articles avec écart). Cette action ne peut pas être annulée.",
+    "confirmText": "Le stock théorique sera aligné sur le comptage ({{count}} article(s) avec écart). Cette action ne peut pas être annulée.",
     "scope": {
       "ALL": "Tout l'emplacement",
       "RANGE": "Une gamme"
@@ -1777,7 +1763,7 @@
       "ALL": "Tout le catalogue",
       "articles": "Articles précis",
       "range": "Gamme {{label}}",
-      "count": "({{count}} articles)"
+      "count": "({{count}} article(s))"
     },
     "articles": {
       "label": "Articles en promotion *",
@@ -1828,7 +1814,7 @@
     "ofGoal": "de l'objectif",
     "estimated": "Commission estimée",
     "salesGoal": "sur {{sales}} Ar de ventes · objectif {{goal}} Ar",
-    "remaining": "Encore {{left}} Ar en {{days}} jours, soit ≈ {{perDay}} / jour.",
+    "remaining": "Encore {{left}} Ar en {{days}} jour(s), soit ≈ {{perDay}} / jour.",
     "validated": "Validée",
     "toValidate": "À valider",
     "salesCount": "Ventes",
@@ -1897,8 +1883,8 @@
       "edit": "Modifier"
     },
     "status": {
-      "active": "ACTIVE",
-      "inactive": "INACTIVE",
+      "active": "Active",
+      "inactive": "Inactive",
       "activate": "Activer",
       "deactivate": "Désactiver"
     },
@@ -2028,8 +2014,8 @@
       "edit": "Modifier"
     },
     "status": {
-      "active": "ACTIF",
-      "inactive": "INACTIF",
+      "active": "Actif",
+      "inactive": "Inactif",
       "activate": "Activer",
       "deactivate": "Désactiver"
     },
@@ -2189,7 +2175,7 @@
     },
     "top": {
       "title": "Produits les plus vendus",
-      "caption": "Les {{count}} articles les plus vendus, classés par chiffre d'affaires",
+      "caption": "Articles les plus vendus ({{count}}), classés par chiffre d'affaires",
       "rank": "Rang",
       "article": "Article",
       "quantity": "Quantité",
@@ -2271,8 +2257,8 @@
       "FOREIGN": "Étranger"
     },
     "status": {
-      "active": "ACTIF",
-      "inactive": "DÉSACTIVÉ",
+      "active": "Actif",
+      "inactive": "Désactivé",
       "activate": "Activer",
       "deactivate": "Désactiver"
     },
