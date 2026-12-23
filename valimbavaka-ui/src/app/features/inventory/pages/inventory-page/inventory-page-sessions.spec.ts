@@ -93,6 +93,12 @@ describe('InventoryPage · sessions en cours', () => {
     await settle();
   };
 
+  // jsdom n'a pas HTMLDialogElement.close : bouchon retiré après chaque test (prototype partagé).
+  beforeEach(() => {
+    HTMLDialogElement.prototype.close = vi.fn();
+  });
+  afterEach(() => Reflect.deleteProperty(HTMLDialogElement.prototype, 'close'));
+
   it('annule la session après confirmation, puis invite à en ouvrir une', async () => {
     await load([STORE]);
     const show = vi.spyOn(TestBed.inject(ToastService), 'show');
