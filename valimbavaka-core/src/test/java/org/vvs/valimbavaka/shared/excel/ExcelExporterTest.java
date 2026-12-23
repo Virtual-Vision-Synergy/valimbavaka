@@ -75,7 +75,7 @@ class ExcelExporterTest {
 
         // Assert
         assertThat(texts(sheet.getRow(1)))
-                .containsExactly("RASOA", "Épicerie", "ACTIVE", "1,234.50", "19/10/2026", "19/10/2026 10:30", "TRUE");
+                .containsExactly("RASOA", "Épicerie", "ACTIVE", "1,234.50", "19/10/2026", "19/10/2026 10:30", "Oui");
     }
 
     @Test
@@ -87,7 +87,7 @@ class ExcelExporterTest {
         XSSFSheet sheet = export(RecordRow.class, Stream.of(item));
 
         // Assert
-        assertThat(texts(sheet.getRow(1))).containsExactly("RASOA", "", "", "", "", "", "FALSE");
+        assertThat(texts(sheet.getRow(1))).containsExactly("RASOA", "", "", "", "", "", "Non");
     }
 
     @Test
@@ -169,6 +169,49 @@ class ExcelExporterTest {
         }
     }
 
+    @Test
+    void export_columnWithTotal_addsTheSumUnderTheRowsOutsideTheFilter() throws IOException {
+        // Arrange
+        var data = Stream.of(
+                new TotalRow("a", new BigDecimal("1000.50"), true),
+                new TotalRow("b", null, true),
+                new TotalRow("c", new BigDecimal("999"), false),
+                new TotalRow("d", new BigDecimal("-200"), true));
+
+        // Act
+        XSSFSheet sheet = export(TotalRow.class, data);
+
+        // Assert: the row that does not count stays in the file, out of the sum
+        assertThat(texts(sheet.getRow(5))).containsExactly("Total", "800.50", "");
+        assertThat(sheet.getCTWorksheet().getAutoFilter().getRef()).isEqualTo("A1:C5");
+    }
+
+    @Test
+    void export_singleRow_hasNoTotalRow() throws IOException {
+        // Act
+        XSSFSheet sheet = export(TotalRow.class, Stream.of(new TotalRow("a", BigDecimal.TEN, true)));
+
+        // Assert
+        assertThat(sheet.getLastRowNum()).isEqualTo(1);
+    }
+
+    @Test
+    void export_sheet_isReadyToReadAndPrint() throws IOException {
+        // Act
+        XSSFSheet sheet = export(TotalRow.class, Stream.empty());
+
+        // Assert
+        assertThat(sheet.getPaneInformation().isFreezePane()).isTrue();
+        assertThat(sheet.getPrintSetup().getLandscape()).isTrue();
+        assertThat(sheet.getPrintSetup().getFitWidth()).isEqualTo((short) 1);
+        assertThat(sheet.getRow(0)
+                        .getCell(0)
+                        .getCellStyle()
+                        .getFillForegroundXSSFColor()
+                        .getARGBHex())
+                .isEqualTo("FF04665A");
+    }
+
     private <T> XSSFSheet export(Class<T> type, Stream<T> data) throws IOException {
         var out = new ByteArrayOutputStream();
         sut.export(type, "Feuille", data, out);
@@ -207,6 +250,14 @@ class ExcelExporterTest {
             @ExcelColumn(header = "Jour", order = 5) LocalDate day,
             @ExcelColumn(header = "Créé le", order = 6) Instant createdAt,
             @ExcelColumn(header = "Actif", order = 7) boolean active) {}
+
+    record TotalRow(
+            @ExcelColumn(header = "Nom", order = 1) String name,
+
+            @ExcelColumn(header = "Montant", order = 2, format = "#,##0.00", total = "counted ? amount : null")
+            BigDecimal amount,
+
+            @ExcelColumn(header = "Compté", order = 3) boolean counted) {}
 
     record BrokenRow(
             @ExcelColumn(header = "Erreur", expression = "missing")

@@ -335,7 +335,9 @@ class SalesBookIT extends StockApiTestSupport {
         try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
             var sheet = workbook.getSheet("Livre des ventes");
             assertThat(texts(sheet.getRow(0))).containsExactlyElementsOf(HEADERS);
-            assertThat(sheet.getLastRowNum()).isEqualTo(2);
+            // Two lines, then the total: the credit note cancels the invoice
+            assertThat(sheet.getLastRowNum()).isEqualTo(3);
+            assertThat(sheet.getRow(3).getCell(11).getNumericCellValue()).isZero();
             var invoiceRow = texts(sheet.getRow(1));
             assertThat(invoiceRow.subList(1, 3)).containsExactly("Facture", invoice);
             assertThat(invoiceRow.get(7)).isEqualTo("Espèces");

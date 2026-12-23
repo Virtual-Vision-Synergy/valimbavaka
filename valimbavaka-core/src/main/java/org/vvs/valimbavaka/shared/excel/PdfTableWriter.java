@@ -1,35 +1,42 @@
 package org.vvs.valimbavaka.shared.excel;
 
+import java.awt.Color;
 import java.io.Closeable;
 import java.io.IOException;
-import java.util.Arrays;
+import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Met en page un tableau sur des pages A4 paysage : titre et lignes d'information en tête, en-tête du tableau
- * répété sur chaque page, résumé après la dernière ligne, puis pied « Généré le … · Page x / n » sur chaque page.
- * Les colonnes prennent la largeur de leur plus long texte (plafonnée) ; si la page est trop étroite,
- * les plus larges rétrécissent d'abord. Un second tableau continue sous le premier.
+ * Met en page des tableaux sur des pages A4 paysage, aux couleurs de la marque : logo, titre et lignes d'information
+ * en tête, en-tête du tableau répété sur chaque page, lignes alternées, ligne « Total », résumé et pied de page. Le
+ * tableau occupe toute la largeur ; un texte trop long passe à la ligne. Un second tableau continue sous le premier.
  */
 final class PdfTableWriter implements Closeable {
 
     private static final PDRectangle PAGE = new PDRectangle(PDRectangle.A4.getHeight(), PDRectangle.A4.getWidth());
     private static final float MARGIN = 36;
+    private static final float WIDTH = PAGE.getWidth() - 2 * MARGIN;
     private static final float FOOTER_BASELINE = 20;
-    private static final float ROW_HEIGHT = 14;
-    private static final float TITLE_HEIGHT = 22;
-    private static final float TEXT_OFFSET = 4;
-    private static final float CELL_PADDING = 4;
-    private static final float MAX_COLUMN_WIDTH = 220;
-    private static final float HEADER_GREY = 0.9f;
-    private static final float LINE_GREY = 0.75f;
+    private static final float LINE_HEIGHT = 11;
+    private static final float DETAIL_HEIGHT = 14;
+    private static final float ROW_PADDING = 6;
+    private static final float ROW_HEIGHT = LINE_HEIGHT + ROW_PADDING;
+    private static final float TITLE_HEIGHT = 26;
+    private static final float SECTION_HEIGHT = 20;
+    private static final float DESCENT = 3;
+    private static final float LOGO_HEIGHT = 58;
     private static final float LINE_WIDTH = 0.5f;
+    private static final float ACCENT_WIDTH = 1.5f;
+    private static final int MAX_LINES = 3;
+    private static final String LOGO = "/export/logo.png";
     private static final String EMPTY_TABLE = "Aucune ligne à exporter.";
 
     private final PDDocument document;
@@ -38,41 +45,32 @@ final class PdfTableWriter implements Closeable {
     private float y;
 
     /** Un tableau mis en page : ses lignes et la largeur de chaque colonne. */
-    private record Table(PdfRows rows, float[] widths) {
+    private record Table(PdfRows rows, float[] widths) {}
 
-        float width() {
-            float total = 0;
-            for (float width : widths) {
-                total += width;
-            }
-            return total;
-        }
-    }
+    /** Aspect d'une ligne : police, couleur du texte et fond éventuel. */
+    private record RowLook(
+            PdfText.Style style, Color color, @Nullable Color background) {}
 
     PdfTableWriter(PDDocument document, PdfText text) {
         this.document = document;
         this.text = text;
     }
 
-    /** Sur une nouvelle page pour le premier tableau, sinon à la suite du précédent. */
+    /** Sur une nouvelle page, avec le logo, pour le premier tableau ; sinon à la suite du précédent. */
     void write(PdfExporter.Report<?> report, PdfRows rows) throws IOException {
-        Table table = new Table(rows, columnWidths(text, rows));
+        Table table = new Table(rows, PdfColumns.widths(text, rows, WIDTH));
         if (content == null) {
-            newPage();
+            writeHeading(report);
         } else {
-            y -= ROW_HEIGHT;
-            ensureSpace(TITLE_HEIGHT + 3 * ROW_HEIGHT);
+            y -= DETAIL_HEIGHT;
+            ensureSpace(SECTION_HEIGHT + report.details().size() * DETAIL_HEIGHT + 3 * ROW_HEIGHT);
+            writeLine(report.title(), text.section(), ExportPalette.BRAND, SECTION_HEIGHT);
+            writeDetails(report.details());
         }
-        writeLine(report.title(), text.title(), TITLE_HEIGHT);
-        for (String detail : report.details()) {
-            writeLine(detail, text.regular(), ROW_HEIGHT);
-        }
-        y -= ROW_HEIGHT / 2;
+        y -= ROW_PADDING;
         writeTable(table);
-        y -= ROW_HEIGHT / 2;
-        for (String line : report.summary()) {
-            writeLine(line, text.bold(), ROW_HEIGHT);
-        }
+        y -= ROW_PADDING;
+        writeSummary(report);
     }
 
     /** À appeler après le dernier tableau (ou une erreur) : la dernière page est encore ouverte. */
@@ -82,75 +80,157 @@ final class PdfTableWriter implements Closeable {
     }
 
     /** Second passage, une fois le nombre de pages connu. */
-    void writeFooters(String generatedAt) throws IOException {
+    void writeFooters(String title, String generatedAt) throws IOException {
         int total = document.getNumberOfPages();
         int number = 1;
         for (PDPage page : document.getPages()) {
             try (PDPageContentStream footer =
                     new PDPageContentStream(document, page, PDPageContentStream.AppendMode.APPEND, true)) {
                 String label = "Généré le " + generatedAt + " · Page " + number + " / " + total;
-                PdfText.show(footer, text.regular(), text.sanitize(label), new PdfText.At(MARGIN, FOOTER_BASELINE));
+                PdfText.Style style = text.regular();
+                footer.setNonStrokingColor(ExportPalette.MUTED);
+                PdfText.show(footer, style, text.sanitize(label), new PdfText.At(MARGIN, FOOTER_BASELINE));
+                String name = text.fit(style, text.sanitize(title), WIDTH / 2);
+                float x = MARGIN + WIDTH - text.width(style, name);
+                PdfText.show(footer, style, name, new PdfText.At(x, FOOTER_BASELINE));
             }
             number++;
+        }
+    }
+
+    private void writeHeading(PdfExporter.Report<?> report) throws IOException {
+        newPage();
+        float top = y;
+        drawLogo(content(), top);
+        writeLine(report.title(), text.title(), ExportPalette.BRAND, TITLE_HEIGHT);
+        writeDetails(report.details());
+        y = Math.min(y, top - LOGO_HEIGHT) - ROW_PADDING;
+        strokeLine(content(), ExportPalette.ACCENT, ACCENT_WIDTH);
+        y -= ROW_PADDING;
+    }
+
+    /** Le flux appartient à la page courante : il est fermé par {@link #closeContent()}, pas ici. */
+    private void drawLogo(PDPageContentStream stream, float top) throws IOException {
+        try (InputStream file = PdfTableWriter.class.getResourceAsStream(LOGO)) {
+            if (file == null) {
+                throw new IllegalStateException("Logo des exports introuvable : " + LOGO);
+            }
+            PDImageXObject logo = PDImageXObject.createFromByteArray(document, file.readAllBytes(), LOGO);
+            float width = LOGO_HEIGHT * logo.getWidth() / logo.getHeight();
+            stream.drawImage(logo, MARGIN + WIDTH - width, top - LOGO_HEIGHT, width, LOGO_HEIGHT);
+        }
+    }
+
+    private void writeDetails(List<String> details) throws IOException {
+        for (String detail : details) {
+            writeLine(detail, text.regular(), ExportPalette.MUTED, DETAIL_HEIGHT);
+        }
+    }
+
+    private void writeSummary(PdfExporter.Report<?> report) throws IOException {
+        for (String value : report.summary()) {
+            ensureSpace(DETAIL_HEIGHT);
+            String line = text.fit(text.bold(), text.sanitize(value), WIDTH);
+            float shift = report.summaryOnRight() ? WIDTH - PdfColumns.CELL_PADDING - text.width(text.bold(), line) : 0;
+            content().setNonStrokingColor(ExportPalette.TEXT);
+            PdfText.show(content(), text.bold(), line, new PdfText.At(MARGIN + shift, y - DETAIL_HEIGHT + DESCENT + 1));
+            y -= DETAIL_HEIGHT;
         }
     }
 
     private void writeTable(Table table) throws IOException {
         ensureSpace(2 * ROW_HEIGHT);
         writeHeaderRow(table);
-        if (table.rows().rows().isEmpty()) {
-            writeLine(EMPTY_TABLE, text.regular(), ROW_HEIGHT);
+        List<List<String>> rows = table.rows().rows();
+        if (rows.isEmpty()) {
+            writeLine(EMPTY_TABLE, text.regular(), ExportPalette.MUTED, ROW_HEIGHT);
         }
-        for (List<String> row : table.rows().rows()) {
-            if (y - ROW_HEIGHT < MARGIN) {
-                newPage();
-                writeHeaderRow(table);
-            }
-            writeCells(table, row, text.regular());
-            strokeRowSeparator(content(), table.width());
+        for (int i = 0; i < rows.size(); i++) {
+            Color background = i % 2 == 0 ? null : ExportPalette.STRIPE;
+            writeBodyRow(table, rows.get(i), new RowLook(text.regular(), ExportPalette.TEXT, background));
+            strokeLine(content(), ExportPalette.LINE, LINE_WIDTH);
+        }
+        @Nullable List<String> total = table.rows().total();
+        if (total != null) {
+            strokeLine(content(), ExportPalette.BRAND, ACCENT_WIDTH);
+            writeBodyRow(table, total, new RowLook(text.bold(), ExportPalette.BRAND, ExportPalette.TOTAL_BACKGROUND));
         }
     }
 
     private void writeHeaderRow(Table table) throws IOException {
-        fillHeaderBackground(content(), table.width());
-        writeCells(table, table.rows().headers(), text.bold());
+        List<List<String>> cells = wrap(table, table.rows().headers(), text.bold(), true);
+        writeCells(table, cells, new RowLook(text.bold(), ExportPalette.ON_BRAND, ExportPalette.BRAND));
     }
 
-    /** Le flux appartient à la page courante : il est fermé par {@link #closeContent()}, pas ici. */
-    private void fillHeaderBackground(PDPageContentStream stream, float tableWidth) throws IOException {
-        stream.setNonStrokingColor(HEADER_GREY, HEADER_GREY, HEADER_GREY);
-        stream.addRect(MARGIN, y - ROW_HEIGHT, tableWidth, ROW_HEIGHT);
-        stream.fill();
-        stream.setNonStrokingColor(0f, 0f, 0f);
-    }
-
-    private void writeCells(Table table, List<String> cells, PdfText.Style style) throws IOException {
-        float[] widths = table.widths();
-        float x = MARGIN;
-        float baseline = y - ROW_HEIGHT + TEXT_OFFSET;
-        for (int i = 0; i < cells.size(); i++) {
-            String cell = text.fit(style, cells.get(i), widths[i] - 2 * CELL_PADDING);
-            float offset =
-                    table.rows().rightAligned(i) ? widths[i] - CELL_PADDING - text.width(style, cell) : CELL_PADDING;
-            PdfText.show(content(), style, cell, new PdfText.At(x + offset, baseline));
-            x += widths[i];
+    private void writeBodyRow(Table table, List<String> row, RowLook look) throws IOException {
+        List<List<String>> cells = wrap(table, row, look.style(), false);
+        if (y - height(cells) < MARGIN) {
+            newPage();
+            writeHeaderRow(table);
         }
-        y -= ROW_HEIGHT;
+        writeCells(table, cells, look);
+    }
+
+    /** Un nombre ne passe jamais à la ligne : il serait coupé à l'espace des milliers. */
+    private List<List<String>> wrap(Table table, List<String> row, PdfText.Style style, boolean header)
+            throws IOException {
+        List<List<String>> cells = new ArrayList<>(row.size());
+        for (int i = 0; i < row.size(); i++) {
+            int maxLines = header || !table.rows().rightAligned(i) ? MAX_LINES : 1;
+            cells.add(text.wrap(style, row.get(i), table.widths()[i] - 2 * PdfColumns.CELL_PADDING, maxLines));
+        }
+        return cells;
+    }
+
+    private static float height(List<List<String>> cells) {
+        int lines = cells.stream().mapToInt(List::size).max().orElse(1);
+        return lines * LINE_HEIGHT + ROW_PADDING;
+    }
+
+    private void writeCells(Table table, List<List<String>> cells, RowLook look) throws IOException {
+        float height = height(cells);
+        fill(content(), look.background(), height);
+        float x = MARGIN;
+        for (int i = 0; i < cells.size(); i++) {
+            float width = table.widths()[i];
+            boolean right = table.rows().rightAligned(i);
+            float baseline = y - ROW_PADDING / 2 - LINE_HEIGHT + DESCENT;
+            for (String line : cells.get(i)) {
+                content().setNonStrokingColor(right && line.startsWith("-") ? ExportPalette.NEGATIVE : look.color());
+                float start = right
+                        ? x + width - PdfColumns.CELL_PADDING - text.width(look.style(), line)
+                        : x + PdfColumns.CELL_PADDING;
+                PdfText.show(content(), look.style(), line, new PdfText.At(start, baseline));
+                baseline -= LINE_HEIGHT;
+            }
+            x += width;
+        }
+        y -= height;
     }
 
     /** Le flux appartient à la page courante : il est fermé par {@link #closeContent()}, pas ici. */
-    private void strokeRowSeparator(PDPageContentStream stream, float tableWidth) throws IOException {
-        stream.setStrokingColor(LINE_GREY, LINE_GREY, LINE_GREY);
-        stream.setLineWidth(LINE_WIDTH);
+    private void fill(PDPageContentStream stream, @Nullable Color color, float height) throws IOException {
+        if (color != null) {
+            stream.setNonStrokingColor(color);
+            stream.addRect(MARGIN, y - height, WIDTH, height);
+            stream.fill();
+        }
+    }
+
+    /** Le flux appartient à la page courante : il est fermé par {@link #closeContent()}, pas ici. */
+    private void strokeLine(PDPageContentStream stream, Color color, float thickness) throws IOException {
+        stream.setStrokingColor(color);
+        stream.setLineWidth(thickness);
         stream.moveTo(MARGIN, y);
-        stream.lineTo(MARGIN + tableWidth, y);
+        stream.lineTo(MARGIN + WIDTH, y);
         stream.stroke();
     }
 
-    private void writeLine(String value, PdfText.Style style, float height) throws IOException {
+    private void writeLine(String value, PdfText.Style style, Color color, float height) throws IOException {
         ensureSpace(height);
-        String line = text.fit(style, text.sanitize(value), PAGE.getWidth() - 2 * MARGIN);
-        PdfText.show(content(), style, line, new PdfText.At(MARGIN, y - height + TEXT_OFFSET));
+        String line = text.fit(style, text.sanitize(value), WIDTH);
+        content().setNonStrokingColor(color);
+        PdfText.show(content(), style, line, new PdfText.At(MARGIN, y - height + DESCENT + 1));
         y -= height;
     }
 
@@ -179,49 +259,6 @@ final class PdfTableWriter implements Closeable {
         if (content != null) {
             content.close();
             content = null;
-        }
-    }
-
-    private static float[] columnWidths(PdfText text, PdfRows rows) throws IOException {
-        float[] widths = new float[rows.columnCount()];
-        List<String> headers = rows.headers();
-        for (int i = 0; i < widths.length; i++) {
-            widths[i] = text.width(text.bold(), headers.get(i));
-        }
-        for (List<String> row : rows.rows()) {
-            for (int i = 0; i < widths.length; i++) {
-                widths[i] = Math.max(widths[i], text.width(text.regular(), row.get(i)));
-            }
-        }
-        for (int i = 0; i < widths.length; i++) {
-            // Arrondi au-dessus : sinon l'imprécision des flottants tronque le texte qui donne sa largeur à la colonne.
-            widths[i] = Math.min((float) Math.ceil(widths[i]) + 2 * CELL_PADDING, MAX_COLUMN_WIDTH);
-        }
-        fitToPage(widths, PAGE.getWidth() - 2 * MARGIN);
-        return widths;
-    }
-
-    /**
-     * Trop large pour la page : seules les colonnes les plus larges rétrécissent, jusqu'à une même largeur. Un motif
-     * long est coupé avant un montant ou un numéro de facture, qui doivent rester lisibles en entier.
-     */
-    static void fitToPage(float[] widths, float available) {
-        float[] ascending = widths.clone();
-        Arrays.sort(ascending);
-        float remaining = available;
-        for (int i = 0; i < ascending.length; i++) {
-            float share = remaining / (ascending.length - i);
-            if (ascending[i] > share) {
-                capAt(widths, share);
-                return;
-            }
-            remaining -= ascending[i];
-        }
-    }
-
-    private static void capAt(float[] widths, float limit) {
-        for (int i = 0; i < widths.length; i++) {
-            widths[i] = Math.min(widths[i], limit);
         }
     }
 }

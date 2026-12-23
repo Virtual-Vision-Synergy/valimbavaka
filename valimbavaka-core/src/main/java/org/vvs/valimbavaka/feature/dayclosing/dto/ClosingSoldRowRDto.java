@@ -17,5 +17,5 @@ public record ClosingSoldRowRDto(
         @ExcelColumn(header = "Quantité", order = 3, width = 12)
         BigDecimal quantity,
 
-        @ExcelColumn(header = "Montant (Ar)", order = 4, format = "#,##0.00")
+        @ExcelColumn(header = "Montant (Ar)", order = 4, format = "#,##0.00", total = "amount")
         BigDecimal amount) {}

@@ -126,7 +126,8 @@ class CommissionExportIT extends StockApiTestSupport {
         try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
             Sheet sheet = workbook.getSheet("Relevé");
             assertThat(texts(sheet.getRow(0))).containsExactlyElementsOf(HEADERS);
-            assertThat(sheet.getLastRowNum()).isEqualTo(2);
+            assertThat(sheet.getLastRowNum()).isEqualTo(3);
+            assertThat(sheet.getRow(3).getCell(6).getNumericCellValue()).isEqualTo(850.0);
             var numbers = List.of(
                     texts(sheet.getRow(1)).get(1), texts(sheet.getRow(2)).get(1));
             assertThat(numbers).containsExactlyInAnyOrder(first, second);
@@ -268,7 +269,7 @@ class CommissionExportIT extends StockApiTestSupport {
         try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
             var sheet = workbook.getSheet("Commissions");
             var names = new ArrayList<String>();
-            for (int index = 1; index <= sheet.getLastRowNum(); index++) {
+            for (int index = 1; index < sheet.getLastRowNum(); index++) {
                 names.add(texts(sheet.getRow(index)).get(2));
             }
             assertThat(names).contains("Miora Rakoto", "Hanta Rakoto");
@@ -292,7 +293,7 @@ class CommissionExportIT extends StockApiTestSupport {
             var sheet = workbook.getSheet("Commissions");
             var statuses = new HashMap<String, String>();
             var sum = BigDecimal.ZERO;
-            for (int index = 1; index <= sheet.getLastRowNum(); index++) {
+            for (int index = 1; index < sheet.getLastRowNum(); index++) {
                 var row = sheet.getRow(index);
                 statuses.put(texts(row).get(1), texts(row).get(7));
                 sum = sum.add(BigDecimal.valueOf(row.getCell(6).getNumericCellValue()));

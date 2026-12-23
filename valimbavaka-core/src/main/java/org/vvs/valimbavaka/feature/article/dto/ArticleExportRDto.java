@@ -16,9 +16,10 @@ public record ArticleExportRDto(
         @ExcelColumn(header = "Code-barres", order = 3, width = 16) @Nullable
         String barcode,
 
-        @ExcelColumn(header = "Type", order = 4, width = 16) ArticleType type,
+        @ExcelColumn(header = "Type", order = 4, width = 16, expression = "type.label()")
+        ArticleType type,
 
-        @ExcelColumn(header = "Unité", order = 5, width = 12)
+        @ExcelColumn(header = "Unité", order = 5, width = 12, expression = "unit.label()")
         ArticleUnit unit,
 
         @ExcelColumn(header = "Prix de vente", order = 6, format = "#,##0.00") @Nullable

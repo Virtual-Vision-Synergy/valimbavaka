@@ -20,6 +20,12 @@ public @interface ExcelColumn {
     /** Format de cellule Excel, ex. {@code "#,##0.00"} ou {@code "dd/mm/yyyy"}. Vide = format par défaut du type. */
     String format() default "";
 
+    /**
+     * Montant ajouté à la ligne « Total » (expression SpEL, ex. {@code "amount"}). Vide = colonne non totalisée : ne
+     * totaliser ni des quantités d'unités différentes, ni un taux.
+     */
+    String total() default "";
+
     /** Largeur minimale, en caractères. */
     int width() default 20;
 }

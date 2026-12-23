@@ -39,7 +39,13 @@ public class PdfExporter {
      * Un document : titre, lignes d'information sous le titre (client, période, filtres…), tableau du type
      * {@code type} (colonnes {@code @ExcelColumn}), puis lignes de résumé après le tableau (totaux…).
      */
-    public record Report<T>(String title, List<String> details, Class<T> type, Stream<T> data, List<String> summary) {
+    public record Report<T>(
+            String title,
+            List<String> details,
+            Class<T> type,
+            Stream<T> data,
+            List<String> summary,
+            boolean summaryOnRight) {
 
         public Report {
             details = List.copyOf(details);
@@ -47,16 +53,21 @@ public class PdfExporter {
         }
 
         public Report<T> withDetails(List<String> lines) {
-            return new Report<>(title, lines, type, data, summary);
+            return new Report<>(title, lines, type, data, summary, summaryOnRight);
         }
 
         public Report<T> withSummary(List<String> lines) {
-            return new Report<>(title, details, type, data, lines);
+            return new Report<>(title, details, type, data, lines, false);
+        }
+
+        /** Résumé aligné à droite, sous la colonne des montants (totaux d'une facture). */
+        public Report<T> withTotals(List<String> lines) {
+            return new Report<>(title, details, type, data, lines, true);
         }
     }
 
     public static <T> Report<T> report(String title, Class<T> type, Stream<T> data) {
-        return new Report<>(title, List.of(), type, data, List.of());
+        return new Report<>(title, List.of(), type, data, List.of(), false);
     }
 
     public <T> void export(Class<T> type, String title, Stream<T> data, OutputStream out) throws IOException {
@@ -82,7 +93,9 @@ public class PdfExporter {
                     writer.write(reports[i], tables.get(i));
                 }
             }
-            writer.writeFooters(GENERATED_AT.format(LocalDateTime.ofInstant(clock.instant(), properties.timeZone())));
+            writer.writeFooters(
+                    reports[0].title(),
+                    GENERATED_AT.format(LocalDateTime.ofInstant(clock.instant(), properties.timeZone())));
             document.save(out);
         }
     }

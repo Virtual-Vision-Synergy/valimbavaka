@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
+import org.apache.commons.compress.archivers.zip.Zip64Mode;
 import org.apache.poi.ss.util.WorkbookUtil;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.springframework.stereotype.Component;
@@ -47,6 +48,8 @@ public class ExcelExporter {
         // close() supprime aussi les fichiers temporaires du streaming
         try (SXSSFWorkbook workbook = new SXSSFWorkbook(ROW_WINDOW)) {
             workbook.setCompressTempFiles(true);
+            // Le mode par défaut (Always) donne un fichier que LibreOffice et certains lecteurs refusent d'ouvrir
+            workbook.setZip64Mode(Zip64Mode.AsNeeded);
             ExcelCellWriter cellWriter = new ExcelCellWriter(workbook, properties);
             for (Sheet<?> sheet : sheets) {
                 writeSheet(workbook, cellWriter, sheet);
@@ -61,6 +64,6 @@ public class ExcelExporter {
                 workbook.createSheet(WorkbookUtil.createSafeSheetName(source.name())), columns, cellWriter, properties);
         writer.writeHeader();
         source.data().forEachOrdered(writer::writeRow);
-        writer.applyColumnWidths();
+        writer.finish();
     }
 }

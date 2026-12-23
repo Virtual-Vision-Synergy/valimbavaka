@@ -29,7 +29,9 @@ public class PdfHttpMessageConverter extends ExportHttpMessageConverter {
     @Override
     protected void writeFile(OutputStream out, Class<?> elementType, Stream<?> data, @Nullable ExcelExport annotation)
             throws IOException {
-        exporter.export(report(elementType, title(elementType, annotation), data), out);
+        exporter.export(
+                report(elementType, title(elementType, annotation), data).withDetails(ExportPeriod.ofCurrentRequest()),
+                out);
     }
 
     private static String title(Class<?> elementType, @Nullable ExcelExport annotation) {

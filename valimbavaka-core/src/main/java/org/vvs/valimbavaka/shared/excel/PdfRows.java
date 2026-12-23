@@ -9,7 +9,7 @@ import org.vvs.valimbavaka.shared.excel.exception.ExcelRowLimitExceededException
 
 /**
  * Lignes d'un tableau PDF, déjà mises en texte et nettoyées, dans la limite de {@code maxRows}. Une colonne
- * dont toutes les valeurs sont des nombres est alignée à droite.
+ * dont toutes les valeurs sont des nombres est alignée à droite ; une colonne vide reste à gauche.
  */
 final class PdfRows {
 
@@ -19,6 +19,8 @@ final class PdfRows {
     private final int maxRows;
     private final List<List<String>> rows = new ArrayList<>();
     private final boolean[] textual;
+    private final boolean[] numeric;
+    private final ColumnTotals totals;
 
     PdfRows(List<ExcelColumnDefinition> columns, PdfCellFormatter formatter, PdfText text, int maxRows) {
         this.columns = columns;
@@ -26,6 +28,8 @@ final class PdfRows {
         this.text = text;
         this.maxRows = maxRows;
         this.textual = new boolean[columns.size()];
+        this.numeric = new boolean[columns.size()];
+        this.totals = new ColumnTotals(columns);
     }
 
     /** Refuse la ligne au-delà du plafond : le document n'est pas encore écrit, le client reçoit un 422. */
@@ -37,12 +41,13 @@ final class PdfRows {
         for (int i = 0; i < columns.size(); i++) {
             ExcelColumnDefinition column = columns.get(i);
             @Nullable Object value = column.valueOf(item);
-            if (value != null && !(value instanceof Number)) {
-                textual[i] = true;
+            if (value != null) {
+                (value instanceof Number ? numeric : textual)[i] = true;
             }
             row.add(text.sanitize(formatter.format(value, column.format())));
         }
         rows.add(row);
+        totals.add(item);
     }
 
     List<String> headers() {
@@ -53,11 +58,25 @@ final class PdfRows {
         return rows;
     }
 
+    /** Ligne « Total » en texte, {@code null} si le tableau n'en a pas. */
+    @Nullable
+    List<String> total() {
+        if (!totals.isShown()) {
+            return null;
+        }
+        List<String> row = new ArrayList<>(columns.size());
+        for (int i = 0; i < columns.size(); i++) {
+            row.add(text.sanitize(
+                    formatter.format(totals.valueAt(i), columns.get(i).format())));
+        }
+        return row;
+    }
+
     int columnCount() {
         return columns.size();
     }
 
     boolean rightAligned(int column) {
-        return !textual[column];
+        return numeric[column] && !textual[column];
     }
 }

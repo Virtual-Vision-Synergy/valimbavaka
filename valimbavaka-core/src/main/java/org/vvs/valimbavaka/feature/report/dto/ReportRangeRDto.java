@@ -22,7 +22,7 @@ public record ReportRangeRDto(
         @ExcelColumn(header = "Gamme", order = 2, width = 30)
         String label,
 
-        @ExcelColumn(header = "CA (Ar)", order = 3, format = "#,##0.00", width = 18)
+        @ExcelColumn(header = "CA (Ar)", order = 3, format = "#,##0.00", width = 18, total = "revenue")
         BigDecimal revenue,
 
         @ExcelColumn(header = "Part (%)", order = 4, format = "0.0", width = 12)

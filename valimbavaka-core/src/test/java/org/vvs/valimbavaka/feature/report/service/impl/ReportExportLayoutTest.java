@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.vvs.valimbavaka.feature.report.domain.ReportGranularity;
 import org.vvs.valimbavaka.feature.report.dto.ReportComparisonRDto;
 import org.vvs.valimbavaka.feature.report.dto.ReportInfoRowRDto;
-import org.vvs.valimbavaka.feature.report.dto.ReportPdfRowRDto;
+import org.vvs.valimbavaka.feature.report.dto.ReportPdfPointRDto;
 import org.vvs.valimbavaka.feature.report.dto.ReportRDto;
 import org.vvs.valimbavaka.feature.report.dto.ReportRangeRDto;
 import org.vvs.valimbavaka.feature.report.dto.ReportRangesRDto;
@@ -96,55 +96,29 @@ class ReportExportLayoutTest {
     }
 
     @Test
-    void pdfRows_report_chainsTheCurveTheRangesAndTheRanking() {
+    void pdfTrend_month_listsTheDaysWithSalesOnly() {
+        // Arrange: nothing sold on 02/11
+        var report = report(ReportGranularity.MONTH, "2026-11-01", "2026-11-30");
+
         // Act
-        var rows = sut.pdfRows(report(ReportGranularity.MONTH, "2026-11-01", "2026-11-30"));
+        var rows = sut.pdfTrend(report);
 
         // Assert
-        assertThat(rows)
-                .extracting(ReportPdfRowRDto::section)
-                .containsExactly("CA par jour", "CA par jour", "CA par gamme", "Meilleures ventes");
-        assertThat(rows.get(0).label()).isEqualTo("01/11/2026");
-        assertThat(rows.get(2).label()).isEqualTo("Soins (SOINS)");
-        assertThat(rows.get(2).share()).isEqualByComparingTo("100.0");
-        assertThat(rows.get(3).label()).isEqualTo("Savon (A-01)");
-        assertThat(rows.get(3).quantity()).isEqualByComparingTo("3");
-        assertThat(rows.get(3).margin()).isNull();
+        assertThat(sut.trendTitle(report)).isEqualTo("CA par jour");
+        assertThat(rows).containsExactly(new ReportPdfPointRDto("01/11/2026", new BigDecimal("12500.50")));
     }
 
     @Test
-    void pdfRows_year_labelsTheCurveByMonth() {
-        // Act
-        var rows = sut.pdfRows(report(ReportGranularity.YEAR, "2026-01-01", "2026-12-31"));
-
-        // Assert
-        assertThat(rows.get(0).label()).isEqualTo("11/2026");
-        assertThat(rows.get(0).section()).isEqualTo("CA par mois");
-    }
-
-    @Test
-    void pdfRows_articlesWithoutRange_haveNoCodeInTheirLabel() {
+    void pdfTrend_year_labelsTheCurveByMonth() {
         // Arrange
-        var month = report(ReportGranularity.MONTH, "2026-11-01", "2026-11-30");
-        var none = new ReportRangeRDto(null, null, "Sans gamme", new BigDecimal("-500.00"), new BigDecimal("0.0"));
-        var report = new ReportRDto(
-                month.granularity(),
-                month.from(),
-                month.to(),
-                null,
-                null,
-                month.sales(),
-                month.comparison(),
-                List.of(),
-                new ReportRangesRDto(new BigDecimal("-500.00"), List.of(none)),
-                month.ranking());
+        var report = report(ReportGranularity.YEAR, "2026-01-01", "2026-12-31");
 
         // Act
-        var row = sut.pdfRows(report).getFirst();
+        var rows = sut.pdfTrend(report);
 
         // Assert
-        assertThat(row.label()).isEqualTo("Sans gamme");
-        assertThat(row.revenue()).isEqualByComparingTo("-500");
+        assertThat(sut.trendTitle(report)).isEqualTo("CA par mois");
+        assertThat(rows.getFirst().period()).isEqualTo("11/2026");
     }
 
     private static ReportRDto report(ReportGranularity granularity, String from, String to) {

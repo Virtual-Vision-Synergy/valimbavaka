@@ -36,5 +36,5 @@ public record StockExportRDto(
         @ExcelColumn(header = "Seuil minimum", order = 9, format = "#,##0.###", width = 14)
         BigDecimal threshold,
 
-        @ExcelColumn(header = "Valeur (Ar)", order = 10, format = "#,##0.00", width = 16) @Nullable
+        @ExcelColumn(header = "Valeur (Ar)", order = 10, format = "#,##0.00", width = 16, total = "value") @Nullable
         BigDecimal value) {}

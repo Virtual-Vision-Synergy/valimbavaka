@@ -38,10 +38,10 @@ public record CommissionRDto(
 
         @ExcelColumn(header = "Date", order = 1, width = 12) LocalDate businessDate,
 
-        @ExcelColumn(header = "CA (Ar)", order = 4, format = "#,##0.00", width = 16)
+        @ExcelColumn(header = "CA (Ar)", order = 4, format = "#,##0.00", width = 16, total = "revenue")
         BigDecimal revenue,
 
-        @ExcelColumn(header = "Base (Ar)", order = 5, format = "#,##0.00", width = 16)
+        @ExcelColumn(header = "Base (Ar)", order = 5, format = "#,##0.00", width = 16, total = "baseAmount")
         BigDecimal baseAmount,
 
         CommissionBase base,
@@ -52,7 +52,7 @@ public record CommissionRDto(
         CommissionRateSource rateSource,
         @Nullable UUID ruleId,
 
-        @ExcelColumn(header = "Commission (Ar)", order = 7, format = "#,##0.00", width = 18)
+        @ExcelColumn(header = "Commission (Ar)", order = 7, format = "#,##0.00", width = 18, total = "amount")
         BigDecimal amount,
 
         @ExcelColumn(header = "Statut", order = 8, width = 14, expression = "status.label()")

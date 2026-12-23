@@ -5,12 +5,13 @@ import static org.vvs.valimbavaka.shared.excel.ExcelExporter.sheet;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.List;
 
 import org.springframework.stereotype.Component;
 
 import org.vvs.valimbavaka.feature.report.dto.ReportIndicatorRowRDto;
 import org.vvs.valimbavaka.feature.report.dto.ReportInfoRowRDto;
-import org.vvs.valimbavaka.feature.report.dto.ReportPdfRowRDto;
+import org.vvs.valimbavaka.feature.report.dto.ReportPdfPointRDto;
 import org.vvs.valimbavaka.feature.report.dto.ReportRDto;
 import org.vvs.valimbavaka.feature.report.dto.ReportRangeRDto;
 import org.vvs.valimbavaka.feature.report.dto.ReportRankedArticleRDto;
@@ -50,10 +51,20 @@ class ReportFileWriter {
 
     byte[] pdf(ReportRDto report, ReportLabels labels) {
         var out = new ByteArrayOutputStream();
-        var document = PdfExporter.report(layout.title(report), ReportPdfRowRDto.class, layout.pdfRows(report).stream())
-                .withDetails(layout.pdfDetails(report, labels));
+        var ranking = report.ranking().items().stream();
+        var ranges = report.ranges().items().stream();
+        var trend = PdfExporter.report(
+                layout.trendTitle(report), ReportPdfPointRDto.class, layout.pdfTrend(report).stream());
         try {
-            pdfExporter.export(document, out);
+            pdfExporter.export(
+                    out,
+                    PdfExporter.report(
+                                    layout.title(report) + " · Meilleures ventes",
+                                    ReportRankedArticleRDto.class,
+                                    ranking)
+                            .withDetails(layout.pdfDetails(report, labels)),
+                    PdfExporter.report("CA par gamme", ReportRangeRDto.class, ranges),
+                    trend.withDetails(List.of("Seules les dates avec des ventes sont listées.")));
         } catch (IOException e) {
             throw new UncheckedIOException("PDF du rapport impossible", e);
         }

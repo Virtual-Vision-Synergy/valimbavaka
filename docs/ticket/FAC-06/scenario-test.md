@@ -75,6 +75,6 @@ Rejouée dans l’application (navigateur Chromium piloté, base neuve, journée
 |---|---|---|
 | Export Excel et PDF | libellés en français (canal, règlement, statut) | ✅ recette |
 | PDF d’une journée de 78 pièces, avoirs compris | 78 lignes, numéros et montants entiers, somme égale au calcul fait à part (1 301 666,61 Ar) ; même somme dans l’Excel | ✅ recette |
-| Colonnes trop larges pour la page | seules les plus larges rétrécissent : `PdfTableWriterTest` (2 tests) | ✅ CI |
+| Colonnes trop larges pour la page | seules les plus larges rétrécissent : `PdfColumnsTest` (`fitToPage`) | ✅ CI |
 
 Aucune étape restante.
