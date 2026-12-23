@@ -155,10 +155,10 @@ describe('SalesPage', () => {
   it('retire les dépenses internes des ventes du jour, y compris pour une vendeuse', async () => {
     await renderAs('SELLER', SALE);
 
-    const shown = element.querySelector('.day-net')?.textContent?.replace(/\s+/g, ' ');
-    expect(shown).toContain('Ventes du jour 42 500 Ar');
-    expect(shown).toContain('−12 500 Ar');
-    expect(shown).toContain('Net du jour 30 000 Ar');
+    const amounts = Array.from(element.querySelectorAll('.day-net dd')).map((dd) =>
+      dd.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(amounts).toEqual(['42 500 Ar', '−12 500 Ar', '30 000 Ar']);
   });
 
   it('ne retire pas les dépenses des ventes d’une seule vendeuse', async () => {
