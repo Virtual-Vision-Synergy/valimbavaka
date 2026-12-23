@@ -130,8 +130,10 @@ describe('PromotionDetail', () => {
         .flush(buildPromotion({ status: 'ENDED' })),
     );
     await vi.waitFor(() => expect(stopped).toHaveBeenCalled());
-    fixture.detectChanges();
-    httpMock.expectOne('/api/v1/promotions/promo-1').flush(buildPromotion({ status: 'ENDED' }));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      httpMock.expectOne('/api/v1/promotions/promo-1').flush(buildPromotion({ status: 'ENDED' }));
+    });
     await fixture.whenStable();
     fixture.detectChanges();
 
