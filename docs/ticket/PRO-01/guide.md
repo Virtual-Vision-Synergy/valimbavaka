@@ -95,7 +95,7 @@ this.promotionService.create(draft, refs).subscribe((result) => result.queued ||
 
 - **Formulaire** : tout le catalogue, **une** gamme ou des articles précis (depuis le 22/12/2026) ; ni plusieurs gammes ni description, alors que l'API les accepte.
 - **Canaux** : l'interface connaît `SHOP` / `FACEBOOK` / `PHONE`, le référentiel `BOUTIQUE` / `FACEBOOK` / `TELEPHONE` / `LIVRAISON` ; la correspondance est dans `CHANNEL_CODES` (`promotion-request.ts`). `LIVRAISON` n'est pas proposé à l'écran.
-- **Pas de modification ni d'annulation** de promotion dans PRO-01 (aucun endpoint `PUT`/`PATCH`) ; pas de suppression (JNL-02). À prévoir par PRO-04 si besoin (désactivation).
+- **Pas de modification ni de suppression** d'une promotion (JNL-02). Une erreur se corrige en l'arrêtant (v1.3.2, ci-dessous), puis en créant la bonne.
 - **Plafond atteint** : le statut ne tient pas compte de `usageLimit` ; un statut « épuisée » éventuel relève de PRO-03.
 - **Hypothèses non validées par le PO** (voir PR) : code unique sur toutes les promotions (même terminées), `BUY_X` = « N achetés, 1 offert », `AMOUNT` appliqué une fois au panier, pas de cumul, fin ≥ aujourd'hui.
 
@@ -118,3 +118,10 @@ this.promotionService.create(draft, refs).subscribe((result) => result.queued ||
 - **Articles précis** : `PromotionArticlePicker` (`components/promotion-article-picker/`), 1 à 100 produits finis actifs cherchés par
   `GET /api/v1/articles`. La fiche nomme les articles parmi les 100 premiers produits finis ; au-delà, elle garde le nombre.
 - **Jour ouvré** : `businessToday()` (`shared/models/iso-day.ts`) donne la date à Madagascar même si le fuseau du poste est faux.
+
+## Mise à jour du 23/12/2026 (v1.3.2) : arrêter une promotion
+
+- `POST /api/v1/promotions/{id}/stop` (`promotions.create`, administrateur) : la promotion active ou programmée devient `ENDED` tout de suite (`promotions.stopped_at`), quelle que soit sa période. 404 si inconnue, 409 si déjà terminée. Tracé au journal.
+- Statut : `Promotion.statusOn(jour)` (et non plus `PromotionPeriod.statusOn` seul) ; les requêtes de `PromotionRepository` appliquent la même règle.
+- Les ventes passées gardent leur remise. Une promotion arrêtée ne reprend pas, et son code promo reste réservé : choisir un autre code pour la nouvelle.
+- Écran : fiche de la promotion, bouton « Arrêter la promotion » avec confirmation.

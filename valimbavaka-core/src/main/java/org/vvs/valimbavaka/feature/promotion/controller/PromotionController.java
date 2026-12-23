@@ -76,4 +76,14 @@ public class PromotionController {
         return ResponseEntity.created(URI.create("/api/v1/promotions/" + created.id()))
                 .body(created);
     }
+
+    @PostMapping("/{id}/stop")
+    @Operation(summary = "Ends a scheduled or active promotion at once")
+    @ApiResponse(responseCode = "200", description = "Promotion stopped")
+    @ApiResponse(responseCode = "404", description = "Promotion not found (NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Promotion already ended (CONFLICT)")
+    @HasPermission("promotions.create")
+    public PromotionRDto stopPromotion(@PathVariable UUID id) {
+        return promotionService.stopPromotion(id);
+    }
 }

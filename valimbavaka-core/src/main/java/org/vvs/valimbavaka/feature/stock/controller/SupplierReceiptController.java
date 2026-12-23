@@ -62,7 +62,7 @@ public class SupplierReceiptController {
     @Operation(summary = "Paged list of the supplier receipts with their lines, newest first")
     @ApiResponse(responseCode = "200", description = "Page of receipts")
     @ApiResponse(responseCode = "422", description = "Invalid paging (VALIDATION_FAILED)")
-    @HasPermission("stocks.receive")
+    @HasPermission("stocks.cost")
     public PageResponse<SupplierReceiptRDto> getReceipts(@Valid PageQuery query) {
         return supplierReceiptService.getReceipts(query);
     }
@@ -71,7 +71,7 @@ public class SupplierReceiptController {
     @Operation(summary = "Supplier receipt with its lines")
     @ApiResponse(responseCode = "200", description = "Receipt")
     @ApiResponse(responseCode = "404", description = "Receipt not found (NOT_FOUND)")
-    @HasPermission("stocks.receive")
+    @HasPermission("stocks.cost")
     public SupplierReceiptRDto getReceiptById(@PathVariable UUID id) {
         return supplierReceiptService.getReceiptById(id);
     }

@@ -174,4 +174,8 @@
       </button>
     </footer>
   </form>
+
+  @if (otherUserId(); as userId) {
+    <vvs-password-reset [userId]="userId" />
+  }
 </section>

@@ -22,7 +22,10 @@
       </p>
     }
     <p class="muted num">
-      {{ 'deliveries.detail.round' | translate: { date: d.scheduledDate, stop: d.stop ?? '—' } }}
+      {{
+        'deliveries.detail.round'
+          | translate: { date: (d.scheduledDate | shortDate), stop: d.stop ?? '—' }
+      }}
     </p>
     @if (d.status === 'FAILED' && d.failureReason) {
       <p class="failure">{{ 'deliveries.reason.' + d.failureReason | translate }}</p>

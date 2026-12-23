@@ -33,6 +33,11 @@ export class UserService {
     return this.outbox.submit<UserRDto>('PUT', `${this.baseUrl}/${id}`, body);
   }
 
+  /** Mot de passe provisoire : appel direct, jamais gardé dans la file hors ligne. */
+  resetPassword(id: string, password: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/${id}/password-reset`, { password });
+  }
+
   setActive(id: string, active: boolean): Observable<SubmitResult<UserRDto>> {
     const body: UserStatusWDto = { active };
     return this.outbox.submit<UserRDto>('PATCH', `${this.baseUrl}/${id}/status`, body);

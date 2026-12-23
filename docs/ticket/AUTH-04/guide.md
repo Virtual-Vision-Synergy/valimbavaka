@@ -78,3 +78,9 @@ this.userService.setActive(user.id, false).subscribe({
 - Aucun compte ne se supprime (plus de `DELETE /api/v1/users/{id}`).
 - Critère 2 du ticket (utilisateurs désactivés absents des listes de sélection opérationnelles) : aucune liste de ce type n'existe encore ; `GET /api/v1/users` renvoie tous les comptes, actifs ou non, ce qui est voulu pour l'écran d'administration.
 - Le jeton d'accès émis avant la désactivation reste utilisable jusqu'à son expiration.
+
+## Mise à jour du 23/12/2026 (v1.3.2) : mot de passe oublié
+
+- `POST /api/v1/users/{id}/password-reset` (`users.update`, administrateur) avec `PasswordResetWDto` `{ password }` (15 à 128 caractères) : 204. Le mot de passe est provisoire (changement imposé à la connexion), le verrouillage est levé et les sessions du compte sont fermées (`UserPasswordService`). 404 si inconnu, 422 pour son propre compte.
+- Écran : fiche d'un utilisateur, bloc « Mot de passe oublié » (`PasswordReset`). Appel direct, jamais dans la file hors ligne.
+- Un administrateur seul qui oublie son mot de passe reste bloqué : prévoir un second compte administrateur.

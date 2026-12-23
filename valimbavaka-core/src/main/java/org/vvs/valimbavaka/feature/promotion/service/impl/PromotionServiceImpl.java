@@ -45,6 +45,7 @@ public class PromotionServiceImpl implements PromotionService {
     private static final String CODE_ALREADY_USED = "Ce code promo est déjà utilisé par une autre promotion.";
     private static final String LIMIT_REACHED =
             "Cette promotion a atteint son plafond d'utilisation : la vente doit être recalculée.";
+    private static final String ALREADY_ENDED = "Cette promotion est déjà terminée.";
     private static final String CODE_UNKNOWN = "Ce code promo n'existe pas.";
     private static final String CODE_NOT_STARTED = "Ce code promo n'est pas encore valable.";
     private static final String CODE_ENDED = "Ce code promo est expiré.";
@@ -79,16 +80,12 @@ public class PromotionServiceImpl implements PromotionService {
         var statusFilter = status == null ? PromotionRepository.ANY_STATUS : status.name();
         return PageResponse.from(promotionRepository
                 .search(query.searchTerm(), statusFilter, today, pageable)
-                .map(promotion ->
-                        promotionMapper.toRDto(promotion, promotion.getPeriod().statusOn(today))));
+                .map(promotion -> promotionMapper.toRDto(promotion, promotion.statusOn(today))));
     }
 
     @Override
     public PromotionRDto getPromotionById(UUID promotionId) {
-        var promotion = promotionRepository
-                .findById(promotionId)
-                .orElseThrow(() -> new NotFoundException("Promotion introuvable : " + promotionId));
-        return toRDto(promotion);
+        return toRDto(findPromotion(promotionId));
     }
 
     @Override
@@ -161,6 +158,20 @@ public class PromotionServiceImpl implements PromotionService {
 
     @Override
     @Transactional
+    public PromotionRDto stopPromotion(UUID promotionId) {
+        var promotion = findPromotion(promotionId);
+        if (promotion.statusOn(today()) == PromotionStatus.ENDED) {
+            throw new ConflictException(ALREADY_ENDED);
+        }
+        promotion.stop(clock.instant());
+        journalService.record(
+                JournalAction.UPDATE, RESOURCE_TYPE, promotionId, "Arrêt de la promotion " + promotion.getName());
+        log.info("Promotion {} arrêtée", promotionId);
+        return toRDto(promotion);
+    }
+
+    @Override
+    @Transactional
     public void recordUsage(UUID promotionId) {
         if (promotionRepository.incrementUsage(promotionId) > 0) {
             return;
@@ -188,7 +199,7 @@ public class PromotionServiceImpl implements PromotionService {
         var promotion = promotionRepository
                 .findByCode(code.strip().toUpperCase(Locale.ROOT))
                 .orElseThrow(() -> new NotFoundException(CODE_UNKNOWN));
-        var status = promotion.getPeriod().statusOn(today());
+        var status = promotion.statusOn(today());
         if (status == PromotionStatus.SCHEDULED) {
             throw new BusinessException(CODE_NOT_STARTED);
         }
@@ -205,8 +216,14 @@ public class PromotionServiceImpl implements PromotionService {
         return promotion;
     }
 
+    private Promotion findPromotion(UUID promotionId) {
+        return promotionRepository
+                .findById(promotionId)
+                .orElseThrow(() -> new NotFoundException("Promotion introuvable : " + promotionId));
+    }
+
     private PromotionRDto toRDto(Promotion promotion) {
-        return promotionMapper.toRDto(promotion, promotion.getPeriod().statusOn(today()));
+        return promotionMapper.toRDto(promotion, promotion.statusOn(today()));
     }
 
     private LocalDate today() {

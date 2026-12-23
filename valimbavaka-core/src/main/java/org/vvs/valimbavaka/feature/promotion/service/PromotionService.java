@@ -66,6 +66,12 @@ public interface PromotionService {
     PromotionRDto createPromotion(PromotionWDto request);
 
     /**
+     * Ends a scheduled or active promotion at once: no sale carries it any more, past sales keep their discount. Its
+     * code stays reserved. 404 if unknown, 409 if it has already ended.
+     */
+    PromotionRDto stopPromotion(UUID promotionId);
+
+    /**
      * Counts one use of the promotion for a sale that carries it (PRO-03), in the caller's transaction. The check of
      * the usage limit and the increment are one atomic statement: two simultaneous sales cannot go past the limit.
      * Throws {@code ConflictException} (409) if the limit was reached in the meantime, {@code NotFoundException} if

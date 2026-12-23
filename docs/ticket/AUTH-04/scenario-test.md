@@ -53,6 +53,16 @@ Légende de la colonne « Statut » : ✅ auto = test automatique vert · ✅ ba
 | Désactivations simultanées des deux derniers admins | A1 et A2 se désactivent mutuellement au même instant | une seule réussit | `UserRepository.findActiveByRoleNameForUpdate` verrouille les administrateurs actifs (`PESSIMISTIC_WRITE`) le temps de la transaction | 🔍 code (corrigé le 2026-10-23) |
 | Désactivation hors ligne | file hors ligne | rejouée avec la même `Idempotency-Key`, une seule ligne de journal | voir SYS-02 (`IdempotencyIT`) | ✅ auto |
 
+## Mot de passe oublié (v1.3.2)
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Réinitialisation | compte verrouillé après 5 échecs | nouveau mot de passe accepté, changement imposé, verrouillage levé, sessions fermées, journal sans le mot de passe | `UserPasswordServiceImplTest.resetPassword_lockedAccount_unlocksForcesChangeAndClosesSessions`, `UserStatusIT.resetPassword_byAdmin_replacesPasswordAndForcesTheChange`, `password-reset.spec.ts` « enregistre le mot de passe provisoire et vide le champ » | ☐ |
+| Trop court | « court » | 422, message | `UserStatusIT.resetPassword_byAdmin_replacesPasswordAndForcesTheChange`, `password-reset.spec.ts` « refuse un mot de passe trop court sans appeler le serveur » | ☐ |
+| Propre compte, compte inconnu | — | 422, 404 | `UserPasswordServiceImplTest.resetPassword_ownAccount_throwsBusinessException`, `UserPasswordServiceImplTest.resetPassword_unknownUser_throwsNotFound` | ☐ |
+| Sans jeton, livreur | — | 401, 403 | `UserStatusIT.resetPassword_byAdmin_replacesPasswordAndForcesTheChange` | ☐ |
+| Refus du serveur | — | message affiché | `password-reset.spec.ts` « affiche le refus du serveur » | ☐ |
+
 ## Tests existants
 
 - Backend : `feature/user/controller/UserStatusIT.java`, `feature/user/service/impl/UserServiceImplTest.java`, `security/service/impl/AuthServiceImplTest.java`

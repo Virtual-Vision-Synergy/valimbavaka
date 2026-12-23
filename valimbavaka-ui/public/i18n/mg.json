@@ -239,6 +239,14 @@
     "confirm": {
       "activateTitle": "Hampandehanana ve ity kaonty ity ?",
       "deactivateTitle": "Hajanona ve ity kaonty ity ?"
+    },
+    "passwordReset": {
+      "title": "Teny miafina hadino",
+      "hint": "Omeo teny miafina vonjimaika ity olona ity. Tsy maintsy misafidy hafa izy rehefa miditra, ary ho tapaka ny fitaovany efa tafiditra.",
+      "label": "Teny miafina vonjimaika",
+      "tooShort": "Litera {{min}} farafahakeliny.",
+      "submit": "Hanolo ny teny miafina",
+      "done": "Voatahiry ny teny miafina vonjimaika : omeo an'ilay olona"
     }
   },
   "common": {
@@ -843,6 +851,20 @@
       "note": "Fanamarihana",
       "submit": "Hanamarina ny fandraisana",
       "saved": "Voatahiry ny fandraisana {{number}} : vaovao ny tahiry."
+    },
+    "receipts": {
+      "title": "Fandraisana farany",
+      "empty": "Mbola tsy misy fandraisana.",
+      "loadFailed": "Tsy azo novakina ny fandraisana farany.",
+      "reverse": "Hanafoana ny fandraisana",
+      "reverseOf": "Hanafoana ny fandraisana {{number}}",
+      "reversed": "Nofoanana",
+      "hint": "Mivoaka ny tahiry ny isa noraisina. Mbola hita ny fandraisana, voamarika hoe « Nofoanana ».",
+      "reason": "Antony hanafoanana",
+      "reasonRequired": "Lazao ny antony.",
+      "keep": "Hitazona ny fandraisana",
+      "done": "Nofoanana ny fandraisana {{number}} : manara-potoana ny tahiry",
+      "failed": "Tsy nekena ny fanafoanana ny fandraisana {{number}} : {{reason}}"
     }
   },
   "articles": {
@@ -1773,6 +1795,13 @@
       "scopeArticles": "Entana {{count}} voafidy",
       "unknownTargets": "Tsy hita ao amin'ny firaketana ireo karazany",
       "backToForm": "Hidio ny antontany"
+    },
+    "stop": {
+      "open": "Hampijanona ny promotion",
+      "confirm": "Mijanona avy hatrany izy ary tsy azo averina. Mitazona ny fihenam-bidiny ny varotra efa natao, ary tsy azo ampiasaina intsony ny kaodiny.",
+      "keep": "Hitazona ny promotion",
+      "done": "Najanona ny promotion {{name}}",
+      "failed": "Tsy nekena ny fampijanonana : {{reason}}"
     }
   },
   "commissions": {

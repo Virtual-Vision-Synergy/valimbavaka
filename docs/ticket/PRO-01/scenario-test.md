@@ -132,6 +132,15 @@ Le serveur acceptait déjà le périmètre `ARTICLES` (`PromotionRulesTest.check
 | Formulaire | Montant 5 000, « Par commande » puis « Par article » | `kind` `AMOUNT` puis `ITEM_AMOUNT` | `promotion-list-page.spec.ts` « envoie un montant retiré « … » avec le type … » | ☐ à lancer en CI |
 | Vente réelle | 5 000 Ar par article, 2 Ampoules à 60 000 | remise 10 000, à payer 110 000, même total sur la facture | — | 🧪 |
 
+## Ajout du 23/12/2026 (v1.3.2) : arrêter une promotion
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Arrêt par l'administrateur | −50 % saisi au lieu de −5 % | `ENDED` aussitôt, absente des promotions actives, journal | `PromotionServiceImplTest.stopPromotion_active_endsItAtOnceAndTracesJournal`, `PromotionSecurityIT.stopPromotion_byAdmin_leavesTheActiveListAndCannotStopTwice` | ☐ |
+| Déjà terminée | second arrêt | 409 | `PromotionServiceImplTest.stopPromotion_alreadyStopped_throwsConflict` | ☐ |
+| Sans jeton, vendeuse | — | 401, 403 ; bouton absent | `PromotionSecurityIT.stopPromotion_byAdmin_leavesTheActiveListAndCannotStopTwice`, `promotion-detail.spec.ts` « ne propose pas l’arrêt à la vendeuse » | ☐ |
+| Écran | arrêt confirmé | message, fiche et liste relues | `promotion-detail.spec.ts` « arrête la promotion après confirmation, puis relit la fiche » | ☐ |
+
 ## Résultat de l'exécution
 
 - Date : 07/11/2026, CI GitHub sur `feature/PRO-01-creation-promotion` (commit 965dc7f) : tous les contrôles verts (Spotless, Checkstyle, Spring Boot, Angular, Prettier/ESLint, gitleaks, CodeQL, Qodana).

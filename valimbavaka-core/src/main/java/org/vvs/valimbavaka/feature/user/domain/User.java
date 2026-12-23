@@ -106,6 +106,13 @@ public class User extends BaseEntity {
         this.passwordChangeRequired = false;
     }
 
+    /** Mot de passe provisoire donné par un administrateur : à changer à la connexion, verrouillage levé. */
+    public void resetPassword(String temporaryPasswordHash) {
+        this.passwordHash = Objects.requireNonNull(temporaryPasswordHash);
+        this.passwordChangeRequired = true;
+        registerSuccessfulLogin();
+    }
+
     public void activate() {
         this.active = true;
     }

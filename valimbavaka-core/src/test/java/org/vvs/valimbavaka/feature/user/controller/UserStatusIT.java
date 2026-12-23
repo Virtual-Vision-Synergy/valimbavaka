@@ -106,6 +106,38 @@ class UserStatusIT {
     }
 
     @Test
+    void resetPassword_byAdmin_replacesPasswordAndForcesTheChange() throws Exception {
+        // Arrange
+        var token = accessToken(ADMIN_EMAIL, ADMIN_PASSWORD);
+        var email = createDriver();
+        var driverToken = accessToken(email, PASSWORD);
+        var url = "/api/v1/users/" + idOf(email) + "/password-reset";
+        var body = "{\"password\":\"provisoire-tres-long\"}";
+
+        // Act + Assert
+        mockMvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post(url)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(driverToken)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(url)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"court\"}")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isUnprocessableContent());
+        mockMvc.perform(post(url)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isNoContent());
+        accessToken(email, "provisoire-tres-long");
+        assertThat(userRepository.findById(idOf(email)).orElseThrow().isPasswordChangeRequired())
+                .isTrue();
+    }
+
+    @Test
     void setActive_ownAccount_returns422() throws Exception {
         // Arrange
         var token = accessToken(ADMIN_EMAIL, ADMIN_PASSWORD);

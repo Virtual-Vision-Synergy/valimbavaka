@@ -1,8 +1,12 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
+import { AuthStore } from '../../../../core/auth/auth-store';
+import { buildUser } from '../../../../core/auth/auth-testing';
 import { errorInterceptor } from '../../../../core/http/error-interceptor';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
+import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { PromotionRDto } from '../../data-access/promotion-models';
 import { PROMOTION_REFS, buildPromotion } from '../../data-access/promotion-testing';
 import { PromotionDetail } from './promotion-detail';
@@ -16,6 +20,7 @@ describe('PromotionDetail', () => {
   const open = async (
     sheet: PromotionRDto | null,
     articles: readonly { id: string; name: string }[] = [],
+    role: 'ADMIN' | 'SELLER' = 'SELLER',
   ): Promise<void> => {
     await TestBed.configureTestingModule({
       imports: [PromotionDetail],
@@ -25,6 +30,7 @@ describe('PromotionDetail', () => {
         provideTestTranslations(),
       ],
     }).compileComponents();
+    TestBed.inject(AuthStore).signIn('jeton', buildUser(role));
     httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PromotionDetail);
     fixture.componentRef.setInput('promotionId', 'promo-1');
@@ -103,5 +109,39 @@ describe('PromotionDetail', () => {
 
     expect(element.querySelector('h2')).toBeNull();
     expect(element.querySelector('vvs-list-state')).not.toBeNull();
+  });
+
+  const button = (text: string): HTMLButtonElement | undefined =>
+    [...element.querySelectorAll('button')].find((item) => item.textContent?.includes(text));
+
+  it('arrête la promotion après confirmation, puis relit la fiche', async () => {
+    await open(buildPromotion(), [], 'ADMIN');
+    const show = vi.spyOn(TestBed.inject(ToastService), 'show');
+    const stopped = vi.fn();
+    fixture.componentInstance.stopped.subscribe(stopped);
+
+    button('Arrêter la promotion')?.click();
+    fixture.detectChanges();
+    httpMock.expectNone('/api/v1/promotions/promo-1/stop');
+    element.querySelector<HTMLButtonElement>('.btn-danger')?.click();
+    await vi.waitFor(() =>
+      httpMock
+        .expectOne('/api/v1/promotions/promo-1/stop')
+        .flush(buildPromotion({ status: 'ENDED' })),
+    );
+    await vi.waitFor(() => expect(stopped).toHaveBeenCalled());
+    fixture.detectChanges();
+    httpMock.expectOne('/api/v1/promotions/promo-1').flush(buildPromotion({ status: 'ENDED' }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(show).toHaveBeenCalledWith('promotions.stop.done', { name: 'Fête des mères' });
+    expect(button('Arrêter la promotion')).toBeUndefined();
+  });
+
+  it('ne propose pas l’arrêt à la vendeuse', async () => {
+    await open(buildPromotion());
+
+    expect(button('Arrêter la promotion')).toBeUndefined();
   });
 });

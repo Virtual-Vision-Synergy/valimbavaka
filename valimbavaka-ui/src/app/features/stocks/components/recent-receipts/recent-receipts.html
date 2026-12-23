@@ -1,0 +1,66 @@
+<section class="card receipts" aria-labelledby="receipts-title">
+  <h2 id="receipts-title">{{ 'stocks.receipts.title' | translate }}</h2>
+  @if (receipts.error()) {
+    <p class="muted" role="alert">{{ 'stocks.receipts.loadFailed' | translate }}</p>
+  } @else if (receipts.hasValue() && !items().length) {
+    <p class="muted">{{ 'stocks.receipts.empty' | translate }}</p>
+  }
+  <ul>
+    @for (receipt of items(); track receipt.id) {
+      <li>
+        <div class="line">
+          <div class="what">
+            <strong class="mono">{{ receipt.number }}</strong>
+            <span class="muted">
+              {{ receipt.createdAt.slice(0, 10) | shortDate }} · {{ receipt.supplierName }} ·
+              <span class="num">{{ receipt.totalCost | ariary }}</span>
+            </span>
+            <span>{{ summary(receipt) }}</span>
+          </div>
+          @if (receipt.status === 'REVERSED') {
+            <span class="muted">{{ 'stocks.receipts.reversed' | translate }}</span>
+          } @else if (selectedId() !== receipt.id) {
+            <button
+              class="btn btn-ghost"
+              type="button"
+              [attr.aria-label]="
+                'stocks.receipts.reverseOf' | translate: { number: receipt.number }
+              "
+              (click)="select(receipt.id)"
+            >
+              {{ 'stocks.receipts.reverse' | translate }}
+            </button>
+          }
+        </div>
+        @if (selectedId() === receipt.id) {
+          <form class="reverse" [formGroup]="form" (ngSubmit)="reverse(receipt)">
+            <p>{{ 'stocks.receipts.hint' | translate }}</p>
+            <div class="field">
+              <label for="reverse-reason">{{ 'stocks.receipts.reason' | translate }} *</label>
+              <input
+                id="reverse-reason"
+                class="input"
+                [maxlength]="maxReason"
+                formControlName="reason"
+                aria-describedby="reverse-reason-error"
+              />
+              @if (reason.touched && reason.invalid) {
+                <span id="reverse-reason-error" class="field-error" aria-live="polite">{{
+                  'stocks.receipts.reasonRequired' | translate
+                }}</span>
+              }
+            </div>
+            <div class="actions">
+              <button class="btn btn-secondary" type="button" (click)="select(null)">
+                {{ 'stocks.receipts.keep' | translate }}
+              </button>
+              <button class="btn btn-danger" type="submit" [disabled]="saving()">
+                {{ 'stocks.receipts.reverse' | translate }}
+              </button>
+            </div>
+          </form>
+        }
+      </li>
+    }
+  </ul>
+</section>

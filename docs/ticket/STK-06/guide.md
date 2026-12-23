@@ -149,8 +149,7 @@ inject(StockService).recordReceipt({ supplierId, locationId: null, restockOrderI
   `SupplierReceiptServiceImpl.reverse` l'utilise ; les autres features ne doivent pas s'en servir pour sortir du stock.
 - **Le coût de la réception ne met pas à jour le coût de l'article** (`articles.cost`) ni ne calcule de coût moyen :
   à décider avec la valorisation (STK-03).
-- **Pas d'écran de liste ni de bouton de contre-passation** : l'API existe (`GET /receipts`, `POST /{id}/reverse`),
-  l'écran se limite à la saisie. À ajouter si la recette le demande.
+- **Écran d'annulation** : voir le complément v1.3.2.
 - L'écran ne propose que les 100 articles actifs triés par nom (`StockService.quantities()`) et les 100 bons les plus
   récents encore `PENDING` : au-delà, passer par l'API.
 - Tests automatiques verts en CI le 08/11/2026 ; la recette manuelle reste à passer (voir le scénario).
@@ -176,3 +175,8 @@ inject(StockService).recordReceipt({ supplierId, locationId: null, restockOrderI
   toujours `stocks.restock`.
 - **Écran** : la page Stocks de la vendeuse montre « Nouveau transfert » et « Réception fournisseur » ; la colonne du coût
   est absente de sa réception.
+
+## Complément du 23/12/2026 (v1.3.2) : annuler une réception à l'écran
+
+- `RecentReceipts`, sous le formulaire de `/stocks/receipt`, pour l'administrateur (`stocks.reverse`) : 10 dernières réceptions, « Annuler la réception » avec motif obligatoire. Refus (409) si la marchandise n'est plus dans l'emplacement.
+- `GET /stocks/receipts` et `GET /stocks/receipts/{id}` demandent désormais `stocks.cost` au lieu de `stocks.receive` : ces réponses portent les coûts d'achat.

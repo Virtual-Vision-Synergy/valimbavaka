@@ -1,0 +1,88 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { TranslatePipe } from '@ngx-translate/core';
+import { finalize } from 'rxjs';
+import { errorMessage } from '../../../../core/http/problem-detail';
+import { ToastService } from '../../../../shared/components/toast/toast-service';
+import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
+import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
+import { loadedValue } from '../../../../shared/utils/loaded-value';
+import { SupplierReceiptRDto } from '../../data-access/stock-models';
+import { StockService } from '../../data-access/stock-service';
+
+const RECENT_RECEIPTS = 10;
+const MAX_REASON_LENGTH = 500;
+
+/**
+ * Dernières réceptions fournisseur (STK-06), pour l'administrateur : une réception saisie par erreur s'annule avec un
+ * motif, le stock reçu ressort. Le serveur refuse si la marchandise n'est plus en stock à cet emplacement.
+ */
+@Component({
+  selector: 'vvs-recent-receipts',
+  imports: [ReactiveFormsModule, TranslatePipe, AriaryPipe, ShortDatePipe],
+  templateUrl: './recent-receipts.html',
+  styleUrl: './recent-receipts.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RecentReceipts {
+  private readonly stockService = inject(StockService);
+  private readonly toast = inject(ToastService);
+
+  protected readonly maxReason = MAX_REASON_LENGTH;
+  protected readonly receipts = rxResource({
+    stream: () => this.stockService.recentReceipts(RECENT_RECEIPTS),
+  });
+  protected readonly items = computed(() => loadedValue(this.receipts)?.items ?? []);
+  /** Réception dont l'annulation est en cours de saisie. */
+  protected readonly selectedId = signal<string | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly reason = new FormControl('', {
+    nonNullable: true,
+    validators: [
+      Validators.required,
+      Validators.pattern(/\S/),
+      Validators.maxLength(MAX_REASON_LENGTH),
+    ],
+  });
+
+  /** Groupe nécessaire à `ngSubmit` : sans lui, le navigateur recharge la page à l'envoi. */
+  protected readonly form = new FormGroup({ reason: this.reason });
+
+  protected summary(receipt: SupplierReceiptRDto): string {
+    return receipt.lines.map((line) => `${line.articleName} × ${line.quantity}`).join(', ');
+  }
+
+  protected select(id: string | null): void {
+    this.reason.reset();
+    this.selectedId.set(id);
+  }
+
+  protected reverse(receipt: SupplierReceiptRDto): void {
+    if (this.reason.invalid || this.saving()) {
+      this.reason.markAsTouched();
+      return;
+    }
+    this.saving.set(true);
+    this.stockService
+      .reverseReceipt(receipt.id, this.reason.value.trim())
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: (result) => {
+          this.select(null);
+          if (!result.body) {
+            this.toast.show('common.queuedSaved', {}, 'info');
+            return;
+          }
+          this.toast.show('stocks.receipts.done', { number: receipt.number });
+          this.receipts.reload();
+        },
+        error: (error: unknown) =>
+          this.toast.show(
+            'stocks.receipts.failed',
+            { number: receipt.number, reason: errorMessage(error) },
+            'danger',
+          ),
+      });
+  }
+}
