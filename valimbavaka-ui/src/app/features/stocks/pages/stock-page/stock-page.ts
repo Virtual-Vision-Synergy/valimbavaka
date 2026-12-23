@@ -79,7 +79,7 @@ export class StockPage {
   private readonly injector = inject(Injector);
 
   protected readonly icons = { ArrowLeftRight, Download, FilePlus, FileText, Truck, Undo2 };
-  /** Retour de stock (TRF-03) : administrateur et vendeuse. */
+  /** Retour de stock (TRF-03) : administrateur seulement (VTE-10). */
   protected readonly canRecordReturn = this.authStore.hasPermission('transfers.return');
   /** Transfert (TRF-03) : la vendeuse n'a pas l'écran Transferts, elle le saisit depuis les stocks. */
   protected readonly canTransfer =

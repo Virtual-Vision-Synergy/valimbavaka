@@ -36,7 +36,7 @@ class TransferDetailIT extends StockApiTestSupport {
     private TransferService transferService;
 
     @Test
-    void getTransfer_returnBySeller_showsEveryArticleAndQuantityInTheEnteredOrder() throws Exception {
+    void getTransfer_stockReturn_showsEveryArticleAndQuantityInTheEnteredOrder() throws Exception {
         // Arrange
         var first = createArticle(uniqueName());
         var second = createArticle(uniqueName());
@@ -56,7 +56,7 @@ class TransferDetailIT extends StockApiTestSupport {
                 .andExpect(jsonPath("$.note").value("Invendus du samedi"))
                 .andExpect(jsonPath("$.quantity").value(3.5))
                 .andExpect(jsonPath("$.createdAt").isNotEmpty())
-                .andExpect(jsonPath("$.createdByName").value("Tiana Ranaivoson"))
+                .andExpect(jsonPath("$.createdByName").value("Rasoa Rakoto"))
                 .andExpect(jsonPath("$.lines.length()").value(2))
                 .andExpect(jsonPath("$.lines[0].articleId").value(first.toString()))
                 .andExpect(jsonPath("$.lines[0].articleCode").value(code(first)))
