@@ -45,7 +45,12 @@ public record ExpenseRDto(
         @ExcelColumn(header = "Caisse", order = 7, width = 14) @Nullable
         String stockLocationLabel,
 
-        @ExcelColumn(header = "Montant (Ar)", order = 8, format = "#,##0.00", width = 16)
+        @ExcelColumn(
+                header = "Montant (Ar)",
+                order = 8,
+                format = "#,##0.00",
+                width = 16,
+                total = "status.name() == 'VALIDATED' ? amount : null")
         BigDecimal amount,
 
         @ExcelColumn(header = "Saisie par", order = 9, width = 22)

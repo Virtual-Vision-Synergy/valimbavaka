@@ -101,7 +101,8 @@ class ArticleExportIT extends ArticleApiTestSupport {
             assertThat(sheet.getLastRowNum()).isEqualTo(1);
             var row = texts(sheet.getRow(1));
             assertThat(row.get(0)).startsWith("ART-");
-            assertThat(row.subList(1, 8)).containsExactly(name, "", "FINISHED", "PIECE", "8,500.00", "40.00", "TRUE");
+            assertThat(row.subList(1, 8))
+                    .containsExactly(name, "", "Produit fini", "pièce", "8,500.00", "40.00", "Oui");
             assertThat(sheet.getRow(1).getCell(5).getNumericCellValue()).isEqualTo(8500.0);
             assertThat(String.join("|", texts(sheet.getRow(0)))).doesNotContain("Coût");
         }
@@ -143,7 +144,7 @@ class ArticleExportIT extends ArticleApiTestSupport {
 
         // Assert
         try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
-            assertThat(texts(workbook.getSheet("Articles").getRow(1)).get(7)).isEqualTo("FALSE");
+            assertThat(texts(workbook.getSheet("Articles").getRow(1)).get(7)).isEqualTo("Non");
         }
     }
 

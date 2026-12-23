@@ -133,7 +133,7 @@ class ReportExportIT extends StockApiTestSupport {
             assertThat(range.getCell(2).getNumericCellValue()).isEqualTo(34000.0);
             assertThat(range.getCell(3).getNumericCellValue()).isPositive();
             int days = JsonPath.<List<Object>>read(json, "$.trend").size();
-            assertThat(workbook.getSheet("Évolution").getLastRowNum()).isEqualTo(days);
+            assertThat(workbook.getSheet("Évolution").getLastRowNum()).isEqualTo(days + 1); // Total
         }
     }
 
@@ -189,7 +189,7 @@ class ReportExportIT extends StockApiTestSupport {
         try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
             assertThat(workbook.getSheet("Classement").getLastRowNum()).isZero();
             assertThat(workbook.getSheet("Gammes").getLastRowNum()).isZero();
-            assertThat(workbook.getSheet("Évolution").getLastRowNum()).isEqualTo(12);
+            assertThat(workbook.getSheet("Évolution").getLastRowNum()).isEqualTo(13); // Total
             var summary = workbook.getSheet("Synthèse");
             assertThat(number(summary, 1, 1)).isZero();
             assertThat(string(summary, 1, 3)).isEmpty();

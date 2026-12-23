@@ -42,13 +42,13 @@ public record SalesBookRowRDto(
         @ExcelColumn(header = "Statut", order = 9, width = 14) @Nullable
         String status,
 
-        @ExcelColumn(header = "Sous-total (Ar)", order = 10, format = "#,##0.00", width = 16)
+        @ExcelColumn(header = "Sous-total (Ar)", order = 10, format = "#,##0.00", width = 16, total = "subtotal")
         BigDecimal subtotal,
 
-        @ExcelColumn(header = "Remise (Ar)", order = 11, format = "#,##0.00", width = 14)
+        @ExcelColumn(header = "Remise (Ar)", order = 11, format = "#,##0.00", width = 14, total = "discountAmount")
         BigDecimal discountAmount,
 
-        @ExcelColumn(header = "Total (Ar)", order = 12, format = "#,##0.00", width = 16)
+        @ExcelColumn(header = "Total (Ar)", order = 12, format = "#,##0.00", width = 16, total = "total")
         BigDecimal total,
 
         @ExcelColumn(header = "Motif de l'avoir", order = 13, width = 40) @Nullable

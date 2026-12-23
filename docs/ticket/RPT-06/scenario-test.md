@@ -50,8 +50,8 @@ Sans objet : corps de requête (routes GET, pas de mass assignment), 404 et 409 
 | Sans paramètre | Mois courant (heure de Madagascar), tous canaux, toutes gammes | `ReportExportIT.export_withoutParameters_isTheCurrentMonth` | ✅ auto |
 | Pas de filtre : pas de recherche de libellé | Aucune requête de libellé de canal ou de gamme | `ReportExportServiceImplTest.exportPdf_noFilter_doesNotLookUpAnyLabel` | ✅ auto |
 | Identifiant de canal inconnu | Le PDF imprime l'identifiant reçu ; le rapport est vide | `ReportExportServiceImplTest.exportPdf_unknownChannel_printsTheIdentifierReceived` | ✅ auto |
-| Année : courbe par mois | Libellés « 11/2026 » dans le PDF | `ReportExportLayoutTest.pdfRows_year_labelsTheCurveByMonth` | ✅ auto |
-| Marge inconnue | Cellule de marge vide (xlsx et PDF), jamais 0 | `ReportExportLayoutTest.pdfRows_report_chainsTheCurveTheRangesAndTheRanking` | ✅ auto |
+| Année : courbe par mois | Libellés « 11/2026 » dans le PDF | `ReportExportLayoutTest.pdfTrend_year_labelsTheCurveByMonth` | ☐ à lancer en CI |
+| Marge inconnue | Cellule de marge vide (xlsx et PDF), jamais 0 | vérifié à la main le 23/12/2026 (« Baume recette », sans coût) | ✅ main |
 | Hors ligne | Une lecture : pas de file d'écriture ; hors ligne, le téléchargement échoue et le toast `export.failed` s'affiche | _(pas de test dédié : comportement de `ExportService`, SYS-01)_ | — |
 
 ## Recette à faire par Njara après le merge
@@ -64,9 +64,9 @@ Sans objet : corps de requête (routes GET, pas de mass assignment), 404 et 409 
 
 | Règle | Cas | Résultat attendu | Test auto | OK |
 |---|---|---|---|---|
-| Blocs du PDF | Mois, puis année | « CA par jour » / « CA par mois », « CA par gamme », « Meilleures ventes » | `ReportExportLayoutTest.pdfRows_report_chainsTheCurveTheRangesAndTheRanking`, `pdfRows_year_labelsTheCurveByMonth` | ✅ auto |
+| Année : courbe par mois | Libellés « 11/2026 » dans le PDF | `ReportExportLayoutTest.pdfTrend_year_labelsTheCurveByMonth` | ☐ à lancer en CI |
 | Titre | Lignes d’information du PDF | Titre non répété | `ReportExportLayoutTest.pdfDetails_report_printsFiltersAndIndicatorsInFrench` | ✅ auto |
-| Sans gamme | Entrée sans code, montant négatif | « Sans gamme », sans parenthèses | `ReportExportLayoutTest.pdfRows_articlesWithoutRange_haveNoCodeInTheirLabel` | ✅ auto |
+| Sans gamme | Entrée sans code, montant négatif | « Sans gamme », colonne Code vide | relu dans `ReportRangeRDto` | 🔍 code |
 
 ## Résultat de l'exécution
 

@@ -34,7 +34,7 @@ public class InvoiceDocumentServiceImpl implements InvoiceDocumentService {
         var invoice = invoiceService.getInvoiceById(invoiceId);
         var report = PdfExporter.report(layout.title(invoice), InvoiceLineRDto.class, invoice.lines().stream())
                 .withDetails(layout.details(invoice))
-                .withSummary(layout.summary(invoice));
+                .withTotals(layout.summary(invoice));
         var out = new ByteArrayOutputStream();
         try {
             pdfExporter.export(report, out);

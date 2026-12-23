@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 import org.vvs.valimbavaka.feature.report.domain.ReportGranularity;
 import org.vvs.valimbavaka.feature.report.dto.ReportIndicatorRowRDto;
 import org.vvs.valimbavaka.feature.report.dto.ReportInfoRowRDto;
-import org.vvs.valimbavaka.feature.report.dto.ReportPdfRowRDto;
+import org.vvs.valimbavaka.feature.report.dto.ReportPdfPointRDto;
 import org.vvs.valimbavaka.feature.report.dto.ReportRDto;
 
 /**
@@ -91,30 +91,18 @@ class ReportExportLayout {
         return lines;
     }
 
-    /** The turnover curve, the ranges then the ranking, one table for the PDF. */
-    List<ReportPdfRowRDto> pdfRows(ReportRDto report) {
-        var rows = new ArrayList<ReportPdfRowRDto>();
-        var yearly = report.granularity() == ReportGranularity.YEAR;
-        for (var point : report.trend()) {
-            var label = yearly ? MONTH.format(point.date()) : DATE.format(point.date());
-            rows.add(new ReportPdfRowRDto(
-                    yearly ? "CA par mois" : "CA par jour", label, null, point.revenue(), null, null));
-        }
-        for (var range : report.ranges().items()) {
-            var label = range.code() == null ? range.label() : range.label() + " (" + range.code() + ")";
-            rows.add(new ReportPdfRowRDto("CA par gamme", label, null, range.revenue(), null, range.share()));
-        }
-        for (var article : report.ranking().items()) {
-            var label = article.name() + " (" + article.code() + ")";
-            rows.add(new ReportPdfRowRDto(
-                    "Meilleures ventes",
-                    label,
-                    article.quantity(),
-                    article.revenue(),
-                    article.margin(),
-                    article.share()));
-        }
-        return rows;
+    /** Title of the turnover table of the PDF. */
+    String trendTitle(ReportRDto report) {
+        return report.granularity() == ReportGranularity.YEAR ? "CA par mois" : "CA par jour";
+    }
+
+    /** The turnover curve for the PDF, without the days or months that sold nothing: they only lengthen the file. */
+    List<ReportPdfPointRDto> pdfTrend(ReportRDto report) {
+        var label = report.granularity() == ReportGranularity.YEAR ? MONTH : DATE;
+        return report.trend().stream()
+                .filter(point -> point.revenue().signum() != 0)
+                .map(point -> new ReportPdfPointRDto(label.format(point.date()), point.revenue()))
+                .toList();
     }
 
     private static String period(LocalDate from, LocalDate to) {

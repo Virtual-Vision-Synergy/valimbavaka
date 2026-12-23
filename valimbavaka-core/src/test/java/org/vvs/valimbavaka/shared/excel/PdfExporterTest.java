@@ -190,6 +190,33 @@ class PdfExporterTest {
         assertThat(out.size()).isZero();
     }
 
+    @Test
+    void export_columnWithTotal_writesTheTotalRowUnderTheTable() throws IOException {
+        // Arrange
+        var rows =
+                Stream.of(new TotalRow("Loyer", new BigDecimal("1500")), new TotalRow("Taxi", new BigDecimal("250.5")));
+
+        // Act
+        String page =
+                export(PdfExporter.report("Dépenses", TotalRow.class, rows)).getFirst();
+
+        // Assert
+        assertThat(page).containsSubsequence("Taxi", "Total", "1 750,50");
+    }
+
+    @Test
+    void export_longText_continuesOnTheNextLinesInsteadOfBeingCut() throws IOException {
+        // Arrange
+        var reason = "Transport des cartons depuis le port jusqu'à la boutique puis retour des palettes vides fin";
+
+        // Act
+        String page = export(PdfExporter.report("Dépenses", TotalRow.class, Stream.of(new TotalRow(reason, null))))
+                .getFirst();
+
+        // Assert
+        assertThat(page.replaceAll("\\s+", " ")).contains(reason);
+    }
+
     private List<String> export(PdfExporter.Report<?> report) throws IOException {
         var out = new ByteArrayOutputStream();
         sut.export(report, out);
@@ -229,6 +256,12 @@ class PdfExporterTest {
             this(label, amount, date, delivered, status, quantity, "note interne");
         }
     }
+
+    record TotalRow(
+            @ExcelColumn(header = "Motif", order = 1) String label,
+
+            @ExcelColumn(header = "Montant", order = 2, format = "#,##0.00", total = "amount")
+            BigDecimal amount) {}
 
     record EventRow(@ExcelColumn(header = "Quand") Instant at) {}
 }

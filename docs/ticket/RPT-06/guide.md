@@ -20,8 +20,8 @@ Noms de fichier : `rapport-journalier-AAAA-MM-JJ`, `rapport-mensuel-AAAA-MM`, `r
 ### Services et ports Java réutilisables
 
 - `ReportExportService` (`feature/report/service`) : `exportXlsx(granularity, date, salesChannelId, rangeId)` et `exportPdf(...)` renvoient un `ReportFile(filename, Resource)`. Implémentation : `ReportExportServiceImpl` ; elle lit le rapport par `ReportService.getReport`, retrouve les libellés du canal et de la gamme filtrés (`ReportSaleRepository.salesChannelLabel`, `productRangeLabel`) puis délègue l'écriture à `ReportFileWriter`.
-- Mise en page : `ReportExportLayout` (`service/impl`) fabrique le titre, le nom de fichier, les lignes d'information, les indicateurs et les lignes du PDF (`filename` ligne 46, `info` 51, `indicators` 61, `pdfDetails` 81, `pdfRows` 96) ; `ReportFileWriter` appelle `ExcelExporter.export(out, sheet(...)×5)` (ligne 35) et `PdfExporter.export(report(...).withDetails(...))` (ligne 51).
-- Colonnes : `@ExcelColumn` posé sur `ReportTrendPointRDto`, `ReportRangeRDto` et `ReportRankedArticleRDto` (les identifiants restent hors des fichiers) et sur trois DTO propres à l'export : `ReportInfoRowRDto`, `ReportIndicatorRowRDto`, `ReportPdfRowRDto`.
+- Mise en page : `ReportExportLayout` (`service/impl`) fabrique le titre, le nom de fichier, les lignes d'information, les indicateurs et les lignes du PDF (`filename` ligne 46, `info` 51, `indicators` 61, `pdfDetails` 81, `pdfTrend`) ; `ReportFileWriter` appelle `ExcelExporter.export(out, sheet(...)×5)` (ligne 35) et `PdfExporter.export(report(...).withDetails(...))` (ligne 51).
+- Colonnes : `@ExcelColumn` posé sur `ReportTrendPointRDto`, `ReportRangeRDto` et `ReportRankedArticleRDto` (les identifiants restent hors des fichiers) et sur trois DTO propres à l'export : `ReportInfoRowRDto`, `ReportIndicatorRowRDto`, `ReportPdfPointRDto`.
 - Aucun événement publié : les routes n'utilisent pas `@ExcelExport` (voir Points d'attention), donc pas de `ExcelExportedEvent`.
 
 ### Frontend
@@ -38,7 +38,7 @@ Noms de fichier : `rapport-journalier-AAAA-MM-JJ`, `rapport-mensuel-AAAA-MM`, `r
 
 ## Règles métier à respecter par les autres tickets
 
-- **Mêmes chiffres que l'écran** : tout nouveau bloc du rapport s'ajoute à `ReportRDto` (donc à l'écran), puis à `ReportFileWriter.xlsx` (un onglet) et à `ReportExportLayout.pdfRows` (des lignes) ; ne jamais calculer un chiffre dans l'export.
+- **Mêmes chiffres que l'écran** : tout nouveau bloc du rapport s'ajoute à `ReportRDto` (donc à l'écran), puis à `ReportFileWriter.xlsx` (un onglet) et à `ReportFileWriter.pdf` (un tableau) ; ne jamais calculer un chiffre dans l'export.
 - Seuls les champs annotés `@ExcelColumn` sortent dans l'onglet correspondant ; ne pas annoter ce qui ne doit pas sortir (un seul DTO sert au JSON et au fichier).
 - Une période qui n'a pas commencé donne 422 sans fichier partiel (le rapport est lu avant d'écrire).
 - Périodes : le jour, le mois ou l'année qui contient `date`, heure de Madagascar ; ventes `VALIDATED` seulement (règles de RPT-01).
@@ -50,7 +50,7 @@ Noms de fichier : `rapport-journalier-AAAA-MM-JJ`, `rapport-mensuel-AAAA-MM`, `r
 - `controller/ReportController.java` (deux routes ajoutées)
 - `service/ReportExportService.java`, `service/ReportFile.java`
 - `service/impl/ReportExportServiceImpl.java`, `ReportExportLayout.java`, `ReportFileWriter.java`, `ReportLabels.java`
-- `dto/ReportInfoRowRDto.java`, `ReportIndicatorRowRDto.java`, `ReportPdfRowRDto.java` (nouveaux) ; `ReportTrendPointRDto.java`, `ReportRangeRDto.java`, `ReportRankedArticleRDto.java` (colonnes annotées)
+- `dto/ReportInfoRowRDto.java`, `ReportIndicatorRowRDto.java`, `ReportPdfPointRDto.java` (nouveaux) ; `ReportTrendPointRDto.java`, `ReportRangeRDto.java`, `ReportRankedArticleRDto.java` (colonnes annotées)
 - `repository/ReportSaleRepository.java` (deux requêtes de libellé)
 
 **Frontend** (`valimbavaka-ui/src/app/features/reports/`)
@@ -86,7 +86,7 @@ this.reportService.export(toQuery(this.filter()), 'pdf').subscribe({ error: () =
 ## Points d'attention
 
 - **Pas de `@ExcelExport`** : l'annotation de SYS-01 exporte une liste tabulaire d'un seul type ; un rapport a plusieurs blocs. Les deux routes sont donc écrites à la main (`ResponseEntity<Resource>`, comme `GET /api/v1/invoices/{id}/pdf`), sans l'événement `ExcelExportedEvent` ni le plafond de 10 000 lignes (le classement est borné à 10 articles et la courbe à 31 points au plus).
-- **PDF à un seul tableau** : `PdfExporter` n'écrit qu'un tableau par document. L'évolution, les gammes et le classement s'enchaînent donc dans la même table (colonnes Bloc, Libellé, Quantité, CA, Marge, Part) ; les filtres et les trois indicateurs avec leur comparaison sont en lignes d'information sous le titre. Le xlsx, lui, garde un onglet par bloc, avec des cellules numériques. Hypothèse retenue : le plus simple qui contient tous les chiffres de l'écran.
+- **PDF en trois tableaux** (depuis v1.3.0) : meilleures ventes, CA par gamme, puis CA par jour (ou par mois) sans les dates à zéro (`ReportExportLayout.pdfTrend`). Avant : `PdfExporter` n'écrit qu'un tableau par document. L'évolution, les gammes et le classement s'enchaînent donc dans la même table (colonnes Bloc, Libellé, Quantité, CA, Marge, Part) ; les filtres et les trois indicateurs avec leur comparaison sont en lignes d'information sous le titre. Le xlsx, lui, garde un onglet par bloc, avec des cellules numériques. Hypothèse retenue : le plus simple qui contient tous les chiffres de l'écran.
 - **Bloc « Gammes » et filtre gamme** : la répartition par gamme ignore le filtre gamme (règle de RPT-04, identique à l'écran) ; l'onglet « Gammes » et les lignes « Gamme » du PDF listent donc toutes les gammes vendues, même quand le rapport est filtré sur une seule.
 - **Courbe annuelle** : le xlsx garde la date du premier jour du mois (`01/03/2026`), le PDF écrit `03/2026`.
 - **Polices du PDF** : Helvetica, Latin-1 : le français passe, pas les caractères hors Latin-1 (voir SYS-01).

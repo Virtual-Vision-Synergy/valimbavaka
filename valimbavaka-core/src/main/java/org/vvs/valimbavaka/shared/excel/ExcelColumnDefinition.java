@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.shared.excel;
 
 import java.lang.reflect.Field;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -19,7 +20,12 @@ import org.springframework.expression.spel.support.SimpleEvaluationContext;
 import org.vvs.valimbavaka.shared.excel.annotation.ExcelColumn;
 
 /** Colonne lue sur un champ {@link ExcelColumn} ; l'expression SpEL est analysée une seule fois par type. */
-record ExcelColumnDefinition(String header, int width, String format, Expression expression) {
+record ExcelColumnDefinition(
+        String header,
+        int width,
+        String format,
+        Expression expression,
+        @Nullable Expression total) {
 
     private static final ExpressionParser PARSER = new SpelExpressionParser();
 
@@ -48,6 +54,22 @@ record ExcelColumnDefinition(String header, int width, String format, Expression
 
     @Nullable
     Object valueOf(Object item) {
+        return evaluate(expression, item);
+    }
+
+    boolean hasTotal() {
+        return total != null;
+    }
+
+    /** Montant de l'élément dans la ligne « Total », {@code null} s'il est absent ou si la colonne n'a pas de total. */
+    @Nullable
+    BigDecimal amountOf(Object item) {
+        return total != null && evaluate(total, item) instanceof Number number
+                ? new BigDecimal(number.toString())
+                : null;
+    }
+
+    private static @Nullable Object evaluate(Expression expression, Object item) {
         try {
             return expression.getValue(CONTEXT, item);
         } catch (SpelEvaluationException e) {
@@ -62,6 +84,10 @@ record ExcelColumnDefinition(String header, int width, String format, Expression
         ExcelColumn column = field.getAnnotation(ExcelColumn.class);
         String expression = column.expression().isBlank() ? field.getName() : column.expression();
         return new ExcelColumnDefinition(
-                column.header(), column.width(), column.format(), PARSER.parseExpression(expression));
+                column.header(),
+                column.width(),
+                column.format(),
+                PARSER.parseExpression(expression),
+                column.total().isBlank() ? null : PARSER.parseExpression(column.total()));
     }
 }

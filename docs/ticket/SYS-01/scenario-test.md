@@ -92,6 +92,19 @@ Critère : « Chaque écran concerné propose un export PDF et/ou XLSX fonctionn
 | Ouverture du xlsx | Articles → « Exporter » (ART-08), ouvrir dans Excel / LibreOffice | accents, dates `dd/mm/yyyy`, largeurs correctes | 🧪 recette |
 | Ouverture du PDF | `GET /api/v1/articles/exportable/export/pdf` avec un jeton admin (aucun bouton PDF sur l'écran Articles pour l'instant), ouvrir et imprimer | A4 paysage lisible, en-tête répété, `Page x / n`, montants `2 500,00`, aucun coût d'achat | 🧪 recette |
 
+## Rendu des exports (v1.3.0)
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Ligne « Total » xlsx | 1 000,50 ; vide ; 999 non compté ; −200 | 800,50, hors du filtre | `ExcelExporterTest.export_columnWithTotal_addsTheSumUnderTheRowsOutsideTheFilter` | ☐ à lancer en CI |
+| Une seule ligne | 10 | pas de ligne « Total » | `ExcelExporterTest.export_singleRow_hasNoTotalRow` | ☐ à lancer en CI |
+| Mise en page xlsx | tableau vide | en-tête figé, paysage, une page de large | `ExcelExporterTest.export_sheet_isReadyToReadAndPrint` | ☐ à lancer en CI |
+| Ligne « Total » PDF | 1 500 et 250,5 | `1 750,50` | `PdfExporterTest.export_columnWithTotal_writesTheTotalRowUnderTheTable` | ☐ à lancer en CI |
+| Motif long | 90 caractères | passe à la ligne, texte entier | `PdfExporterTest.export_longText_continuesOnTheNextLinesInsteadOfBeingCut` | ☐ à lancer en CI |
+| Période sous le titre | du 01/12 au 23/12, un jour, un mois, illisible | texte français, ou rien | `ExportPeriodTest` (2 tests) | ☐ à lancer en CI |
+| Largeur | tableau étroit | remplit la page en proportion | `PdfColumnsTest.stretchToPage_narrowTable_fillsThePageInProportion` | ☐ à lancer en CI |
+| Ouverture dans LibreOffice | les 7 classeurs | s'ouvrent (refusés avant : mode zip64) | à la main, 23/12/2026 | ✅ main |
+
 ## Résultat de l'exécution
 
 - Date : 2026-11-08, CI GitHub (workflows « CI » et « Convention VVS ») sur `92905b4`, tous les jobs verts.
