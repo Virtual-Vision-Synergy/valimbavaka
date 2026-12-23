@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { AuthStore } from '../../../../core/auth/auth-store';
@@ -60,6 +61,7 @@ describe('ExpensesPage', () => {
     await TestBed.configureTestingModule({
       imports: [ExpensesPage],
       providers: [
+        provideRouter([]),
         provideTestTranslations(),
         { provide: ExpenseService, useValue: { list, summary } },
         { provide: ReferentialService, useValue: { listStockLocations: () => of([]) } },
