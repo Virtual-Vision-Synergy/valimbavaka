@@ -98,7 +98,7 @@ Compter les lignes encore à compter (INV-04, avant clôture) : `InventoryLine.g
 - **Hypothèse : quantités décimales** acceptées (3 décimales, comme `stock_movements.quantity`) pour les matières premières au kg/L ; aucune règle n'impose un entier pour les articles à la pièce.
 - **Hypothèse : comptage réservé à l'administrateur** (user story) via la nouvelle permission `inventory.update`, même si le responsable désigné à l'ouverture est une vendeuse.
 - **Concurrence** : pas de `version` dans `InventoryCountWDto` ; deux saisies simultanées sur la même ligne → la dernière gagne (verrou optimiste JPA seulement pendant la transaction).
-- **Mention « Ventes bloquées sur cet emplacement pendant le comptage »** de la maquette : toujours rien côté serveur ; le gel du théorique au comptage limite l'effet des ventes, mais une vente entre le comptage et la clôture sera traitée par INV-04 (ajustement sur le stock actuel).
+- **Mention « Ventes bloquées sur cet emplacement pendant le comptage »** de la maquette : appliquée par le serveur depuis la v1.3.0, voir [INV-04](../INV-04/guide.md).
 - **Sessions précédentes** : liste vide en attendant INV-05 (les données de démonstration ont été retirées).
 - Motifs (INV-03) et clôture (INV-04) toujours locaux / simulés : le bandeau « en construction » de la route reste affiché.
 - Traductions malgaches rédigées sans relecture native.

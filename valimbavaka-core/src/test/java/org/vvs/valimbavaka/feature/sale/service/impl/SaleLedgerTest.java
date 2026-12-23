@@ -1,9 +1,11 @@
 package org.vvs.valimbavaka.feature.sale.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -22,6 +24,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import org.vvs.valimbavaka.core.exception.ConflictException;
+import org.vvs.valimbavaka.feature.inventory.service.InventoryHoldService;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.promotion.service.PromotionService;
@@ -44,6 +48,9 @@ class SaleLedgerTest {
     private static final UUID OIL = UUID.randomUUID();
 
     @Mock
+    private InventoryHoldService inventoryHoldService;
+
+    @Mock
     private StockMovementService stockMovementService;
 
     @Mock
@@ -62,7 +69,7 @@ class SaleLedgerTest {
 
     @BeforeEach
     void setUp() {
-        sut = new SaleLedger(stockMovementService, journalService, promotionService, events);
+        sut = new SaleLedger(inventoryHoldService, stockMovementService, journalService, promotionService, events);
     }
 
     @Test
@@ -214,6 +221,32 @@ class SaleLedgerTest {
 
         // Assert
         verifyNoInteractions(promotionService);
+    }
+
+    @Test
+    void post_articleBeingCounted_refusesBeforeAnyMovement() {
+        // Arrange
+        var sale = saleWithPromotion(null);
+        doThrow(new ConflictException("Inventaire en cours"))
+                .when(inventoryHoldService)
+                .requireNotBeingCounted(STORE, List.of(SOAP));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.post(sale, "Boutique")).isInstanceOf(ConflictException.class);
+        verifyNoInteractions(stockMovementService, journalService, events);
+    }
+
+    @Test
+    void unpost_articleBeingCounted_refusesBeforeAnyMovement() {
+        // Arrange
+        var sale = saleWithPromotion(null);
+        doThrow(new ConflictException("Inventaire en cours"))
+                .when(inventoryHoldService)
+                .requireNotBeingCounted(STORE, List.of(SOAP));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.unpost(sale, "retour client")).isInstanceOf(ConflictException.class);
+        verifyNoInteractions(stockMovementService, journalService, events);
     }
 
     private static Sale saleWithPromotion(UUID promotionId) {
