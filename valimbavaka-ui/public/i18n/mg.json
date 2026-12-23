@@ -319,6 +319,9 @@
       "analysis": "Fandalinana amin'ny antsipiriany"
     },
     "hero": {
+      "morning": "Manao ahoana {{name}} !",
+      "afternoon": "Tolakandro mahafinaritra {{name}} !",
+      "evening": "Hariva mahafinaritra {{name}} !",
       "lead": "Nosokafan'i {{name}} tamin'ny {{time}} ny andro.",
       "monthlyGoal": "Tanjona isam-bolana",
       "goalText": "{{done}} vita amin'ny {{target}}",

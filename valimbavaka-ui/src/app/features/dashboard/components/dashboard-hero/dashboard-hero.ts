@@ -10,7 +10,7 @@ import { DashboardOverviewRDto } from '../../data-access/dashboard-models';
 import { clockTime } from '../../data-access/day-steps';
 
 /**
- * En-tête de l'accueil : date du jour et raccourcis autorisés par le rôle ; pour l'administrateur
+ * Bandeau d'accueil : salutation selon l'heure et raccourcis autorisés par le rôle ; pour l'administrateur
  * (`cockpit`), l'ouverture réelle de la journée et l'avancement du mois vers l'objectif des vendeuses.
  */
 @Component({
@@ -26,13 +26,24 @@ export class DashboardHero {
 
   /** Date du jour (`yyyy-MM-dd`). */
   readonly date = input.required<string>();
-  /** Faux pour un rôle sans `reports.read` : date et raccourcis seulement. */
+  readonly firstName = input.required<string>();
+  /** Faux pour un rôle sans `reports.read` : salutation et raccourcis seulement. */
   readonly cockpit = input(false);
   /** Absent tant que la lecture charge. */
   readonly overview = input<DashboardOverviewRDto>();
   readonly failed = input(false);
+  /** Heure courante (0-23), injectable pour les tests. */
+  readonly hour = input(new Date().getHours());
   readonly retry = output();
 
+  protected readonly greetingKey = computed(() => {
+    const hour = this.hour();
+    // Avant 5 h on est encore « le soir » pour une équipe qui clôture tard.
+    if (hour >= 5 && hour < 12) {
+      return 'dashboard.hero.morning';
+    }
+    return hour >= 5 && hour < 18 ? 'dashboard.hero.afternoon' : 'dashboard.hero.evening';
+  });
   protected readonly longDate = computed(() =>
     new Intl.DateTimeFormat(this.language.current(), {
       weekday: 'long',
@@ -57,7 +68,7 @@ export class DashboardHero {
   });
   protected readonly updatedAt = computed(() => {
     const overview = this.overview();
-    return overview ? clockTime(overview.generatedAt) : '';
+    return overview ? clockTime(overview.generatedAt) : undefined;
   });
   /** Avancement en % (peut dépasser 100) ; nul sans objectif. */
   protected readonly progress = computed(() => {

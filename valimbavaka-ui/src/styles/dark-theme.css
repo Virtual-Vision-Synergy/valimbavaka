@@ -70,6 +70,10 @@ html.dark {
   --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.5);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.6);
 
+  /* ── Bandeau d'accueil ── */
+  --gradient-hero: linear-gradient(115deg, #e0601a 0%, #f26716 50%, #f59a5b 100%);
+  --on-hero: #2b1406;
+
   /* ── Navigation ── */
   --nav-bg: #0d2f2b;
   --nav-hover: #153e39;

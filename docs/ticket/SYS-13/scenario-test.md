@@ -1,6 +1,6 @@
 # Scénario de test — SYS-13 · Interface plus sobre, caisse sans défilement et coûts d'achat réservés
 
-Statut : tests automatiques passés en CI, sauf le cas 5b (☐) · Vérifié à la main le 23/12/2026 · [description](description.md) · [guide](guide.md)
+Statut : tests automatiques passés en CI, sauf les cas 5b et 5e (☐) · Vérifié à la main le 23/12/2026 · [description](description.md) · [guide](guide.md)
 
 ## Pré-requis
 
@@ -43,6 +43,7 @@ Statut : tests automatiques passés en CI, sauf le cas 5b (☐) · Vérifié à 
 | 5 | Clôture | 1366 px puis 390 px | contrôle, comptage et verrouillage à gauche, caisse à droite ; une colonne sur téléphone | — (à la main) | — | ✅ main |
 | 5b | Entrée de menu allumée | Commissions calculées | une seule entrée allumée | `menu.spec.ts` | ☐ | ✅ main |
 | 5c | Livraisons | 1366 px, 390 px | « Nouvelle commande » dans l'en-tête, avant les filtres | — (à la main) | — | ✅ main |
+| 5e | Bandeau d'accueil | administrateur, vendeuse ; clair et sombre | orange de la marque, feuilles et salutation, comme avant SYS-13 | `dashboard-overview.spec.ts` | ☐ | ✅ main |
 | 5d | Boutons d'export | Rapports, Dépenses, Commissions | « Excel » et « PDF » | — (à la main) | — | ✅ main |
 
 ## Sécurité et erreurs
@@ -53,4 +54,4 @@ Statut : tests automatiques passés en CI, sauf le cas 5b (☐) · Vérifié à 
 ## Résultat de l'exécution
 
 - À la main le 23/12/2026, sur une base de démonstration : cas ✅ main ci-dessus.
-- CI du 23/12/2026 : 1 176 tests d'interface et 1 203 tests d'intégration verts. Le cas 5b est à lancer en CI.
+- CI du 23/12/2026 : 1 176 tests d'interface et 1 203 tests d'intégration verts. Les cas 5b et 5e sont à lancer en CI.

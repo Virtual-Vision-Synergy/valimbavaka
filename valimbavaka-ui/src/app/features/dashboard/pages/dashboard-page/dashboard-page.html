@@ -3,7 +3,7 @@
 
   @if (!canSeeCockpit()) {
     <section class="panel">
-      <vvs-dashboard-hero [date]="date()" />
+      <vvs-dashboard-hero [date]="date()" [firstName]="firstName()" />
       @if (!canSeeCommission() && !canSeeStockAlerts()) {
         <p class="card restricted" role="note">{{ 'dashboard.restricted' | translate }}</p>
       }
@@ -46,6 +46,7 @@
           <vvs-dashboard-hero
             [cockpit]="true"
             [date]="date()"
+            [firstName]="firstName()"
             [overview]="overviewValue()"
             [failed]="overviewFailed()"
             (retry)="overview.reload()"

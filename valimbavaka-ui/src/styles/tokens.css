@@ -117,6 +117,10 @@
   --shadow-md: 0 2px 8px rgba(44, 48, 53, 0.12);
   --shadow-lg: 0 8px 24px rgba(44, 48, 53, 0.18);
 
+  /* === Bandeau d'accueil : l'orange Valimbavaka (encre sombre dessus ≥ 5,9:1, le blanc échouerait) === */
+  --gradient-hero: linear-gradient(115deg, #f26716 0%, #f57a32 50%, #f9a86b 100%);
+  --on-hero: #2b1406;
+
   /* === Navigation : aplat, blanc dessus = 8,5:1 === */
   --nav-bg: #04574d;
   --nav-hover: #0a665b;

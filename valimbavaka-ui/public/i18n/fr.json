@@ -319,6 +319,9 @@
       "analysis": "Analyse détaillée"
     },
     "hero": {
+      "morning": "Bonjour {{name}} !",
+      "afternoon": "Bon après-midi {{name}} !",
+      "evening": "Bonsoir {{name}} !",
       "lead": "Journée ouverte à {{time}} par {{name}}.",
       "monthlyGoal": "Objectif mensuel",
       "goalText": "{{done}} réalisés sur {{target}}",
