@@ -267,6 +267,49 @@ class InventoryClosingServiceImplTest {
         verifyNoInteractions(lineRepository, stockMovementService, journalService);
     }
 
+    @Test
+    void cancelSession_inProgress_cancelsWithoutMovementAndTracesJournal() {
+        // Arrange
+        when(sessionRepository.findByIdForUpdate(SESSION_ID)).thenReturn(Optional.of(session));
+        givenClosedView(2);
+
+        // Act
+        sut.cancelSession(SESSION_ID);
+
+        // Assert
+        assertThat(session.getStatus()).isEqualTo(InventoryStatus.CANCELLED);
+        assertThat(session.getClosedAt()).isNull();
+        verify(sessionRepository).saveAndFlush(session);
+        verify(journalService)
+                .record(
+                        JournalAction.UPDATE,
+                        "INVENTORY_SESSION",
+                        SESSION_ID,
+                        "Annulation de la session d'inventaire INV-0012 · Boutique : stock inchangé");
+        verifyNoInteractions(lineRepository, stockService, stockMovementService);
+    }
+
+    @Test
+    void cancelSession_alreadyClosed_throwsConflictAndChangesNothing() {
+        // Arrange
+        session.close(COUNTED_AT);
+        when(sessionRepository.findByIdForUpdate(SESSION_ID)).thenReturn(Optional.of(session));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.cancelSession(SESSION_ID)).isInstanceOf(ConflictException.class);
+        assertThat(session.getStatus()).isEqualTo(InventoryStatus.CLOSED);
+        verifyNoInteractions(journalService);
+    }
+
+    @Test
+    void cancelSession_unknownSession_throwsNotFound() {
+        // Arrange
+        when(sessionRepository.findByIdForUpdate(SESSION_ID)).thenReturn(Optional.empty());
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.cancelSession(SESSION_ID)).isInstanceOf(NotFoundException.class);
+    }
+
     private void givenLines(InventoryLine... lines) {
         when(sessionRepository.findByIdForUpdate(SESSION_ID)).thenReturn(Optional.of(session));
         when(lineRepository.findBySessionIdOrderByArticleCode(SESSION_ID)).thenReturn(List.of(lines));

@@ -252,6 +252,26 @@ class InventoryClosingIT {
     }
 
     @Test
+    void cancelSession_withoutToken_returns401() throws Exception {
+        mockMvc.perform(post(INVENTORIES + "/" + sessionId + "/cancel"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+    }
+
+    @Test
+    void cancelSession_withSellerRole_returns403AndChangesNothing() throws Exception {
+        // Arrange
+        var token = sellerToken();
+
+        // Act + Assert
+        mockMvc.perform(post(INVENTORIES + "/" + sessionId + "/cancel")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        assertThat(sessionStatus()).isEqualTo("IN_PROGRESS");
+    }
+
+    @Test
     void getSessions_closedFilter_returnsClosedSessionWithStatusAndGapCount() throws Exception {
         // Arrange
         count(soapId, "10");

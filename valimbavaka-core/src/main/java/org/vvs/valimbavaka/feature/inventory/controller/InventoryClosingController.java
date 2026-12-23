@@ -44,4 +44,14 @@ public class InventoryClosingController {
     public InventorySessionRDto closeSession(@PathVariable UUID id) {
         return inventoryClosingService.closeSession(id);
     }
+
+    @PostMapping("/{id}/cancel")
+    @Operation(summary = "Cancels the session in progress without changing the stock")
+    @ApiResponse(responseCode = "200", description = "Cancelled session")
+    @ApiResponse(responseCode = "404", description = "Session not found (NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Session no longer in progress (CONFLICT)")
+    @HasPermission("inventory.close")
+    public InventorySessionRDto cancelSession(@PathVariable UUID id) {
+        return inventoryClosingService.cancelSession(id);
+    }
 }

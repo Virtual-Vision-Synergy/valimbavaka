@@ -70,6 +70,31 @@ Défaut constaté le 23/12/2026 : l'écran annonçait « Ventes bloquées », ma
 | Autre emplacement | inventaire de l'entrepôt, vente en boutique | 201 | `InventorySaleHoldIT.createSale_sessionInAnotherLocation_isAccepted` | ☐ |
 | Vente hors ligne synchronisée pendant l'inventaire | vente en file, session ouverte entre-temps | refusée, visible dans Synchronisation ; « Renvoyer » après la clôture | — | 🧪 |
 
+## Annulation d'une session et choix de l'emplacement (v1.3.2)
+
+Défaut constaté le 23/12/2026 : une session oubliée bloquait la vente de ses articles, et la seule sortie était de tout compter.
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Annulation | session Boutique, savon à 10 | `CANCELLED`, stock toujours 10, vente à nouveau acceptée, nouvelle session possible, journal « stock inchangé » | `InventorySaleHoldIT.cancelSession_articleBeingCounted_canBeSoldAgainAndStockIsUnchanged`, `InventoryClosingServiceImplTest.cancelSession_inProgress_cancelsWithoutMovementAndTracesJournal`, `inventory-page-sessions.spec.ts` « annule la session après confirmation, puis invite à en ouvrir une » | ☐ |
+| Session déjà close ou annulée | seconde annulation | 409 `CONFLICT`, rien ne change | `InventoryClosingServiceImplTest.cancelSession_alreadyClosed_throwsConflictAndChangesNothing` | ☐ |
+| Session inconnue | identifiant au hasard | 404 `NOT_FOUND` | `InventoryClosingServiceImplTest.cancelSession_unknownSession_throwsNotFound` | ☐ |
+| Sans jeton, vendeuse | — | 401, puis 403 ; la session reste en cours | `InventoryClosingIT.cancelSession_withoutToken_returns401`, `InventoryClosingIT.cancelSession_withSellerRole_returns403AndChangesNothing` | ☐ |
+| Refus du serveur à l'écran | 409 | message avec la raison, la feuille reste ouverte | `inventory-page-sessions.spec.ts` « affiche le refus du serveur et garde la feuille ouverte » | ☐ |
+| Deux emplacements comptés | Entrepôt puis Boutique | pastilles « Entrepôt · INV-0013 » et « Boutique · INV-0012 », chacune ouvre sa feuille | `inventory-page-sessions.spec.ts` « propose de choisir l’emplacement quand plusieurs sont en cours de comptage », `inventory-service.spec.ts` « lit la session demandée quand plusieurs emplacements sont en cours de comptage » | ☐ |
+| Un seul emplacement | Boutique | aucune pastille | `inventory-page-sessions.spec.ts` « n’affiche pas de choix quand une seule session est en cours » | ☐ |
+
+## Page ouverte pendant une mise à jour (v1.3.2)
+
+Défaut constaté le 23/12/2026 : après une release, un onglet déjà ouvert ne pouvait plus ouvrir une page jamais visitée ; le clic ne faisait rien (`MissingPageService`).
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Fichier de page remplacé | clic sur « Inventaire » après la release | l'application se recharge sur `/inventory` | `missing-page-service.spec.ts` « recharge l’application sur la page demandée quand son fichier a été remplacé » | ☐ |
+| Serveur injoignable | réseau coupé | message « Cette page n'a pas pu se charger… », pas de rechargement | `missing-page-service.spec.ts` « explique l’échec sans recharger quand le serveur ne répond pas » | ☐ |
+| Échec répété | second échec en moins de 30 s | message, pas de boucle | `missing-page-service.spec.ts` « ne recharge pas en boucle quand la page échoue encore juste après » | ☐ |
+| Autre erreur | erreur d'un composant | comportement inchangé | `missing-page-service.spec.ts` « laisse les autres erreurs de navigation » | ☐ |
+
 ## Tests existants
 
 - Backend : `valimbavaka-core/src/test/java/org/vvs/valimbavaka/feature/inventory/service/impl/InventoryClosingServiceImplTest.java` (11 tests), `valimbavaka-core/src/test/java/org/vvs/valimbavaka/feature/inventory/controller/InventoryClosingIT.java` (11 tests).

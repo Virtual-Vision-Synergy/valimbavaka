@@ -251,7 +251,8 @@
     "demoAction": "Action de démonstration : disponible avec le module backend",
     "cancel": "Annuler",
     "optional": "(facultatif)",
-    "queuedSaved": "Saisie enregistrée hors connexion : elle sera synchronisée automatiquement."
+    "queuedSaved": "Saisie enregistrée hors connexion : elle sera synchronisée automatiquement.",
+    "pageNotLoaded": "Cette page n'a pas pu se charger. Vérifiez la connexion, puis réessayez."
   },
   "listState": {
     "loading": "Chargement en cours",
@@ -1584,7 +1585,7 @@
       "CANCELLED": "Annulée"
     },
     "openedBy": "Session {{number}} ouverte le {{date}} à {{time}} par {{who}}",
-    "salesBlocked": "Articles à compter bloqués en caisse ici jusqu'à la clôture de la session.",
+    "salesBlocked": "Articles à compter bloqués en caisse ici jusqu'à la clôture ou l'annulation de la session.",
     "progress": "Progression",
     "counted": "{{done}} / {{total}} articles comptés",
     "close": "Clôturer la session",
@@ -1670,6 +1671,15 @@
       "pastDate": "La date du comptage ne peut pas être passée.",
       "submit": "Ouvrir la session",
       "opened": "Session {{number}} ouverte"
+    },
+    "sessionsLabel": "Emplacements en cours de comptage",
+    "cancel": {
+      "open": "Annuler la session",
+      "title": "Annuler cet inventaire ?",
+      "text": "Le stock ne change pas et les articles se vendent à nouveau. Les quantités déjà comptées ne seront pas appliquées. Pour compter plus tard, ouvrez une nouvelle session.",
+      "keep": "Garder la session",
+      "done": "Session {{number}} annulée : stock inchangé, ventes débloquées",
+      "failed": "Annulation de la session {{number}} refusée : {{reason}}"
     }
   },
   "promotions": {

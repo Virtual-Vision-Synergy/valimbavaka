@@ -18,6 +18,8 @@ import {
 
 /** Taille de page maximale du serveur : les lignes d'une session sont lues par pages de 100. */
 const LINE_PAGE_SIZE = 100;
+/** Une session en cours au plus par emplacement : une page suffit largement. */
+const IN_PROGRESS_SIZE = 20;
 /** Sessions clôturées affichées à côté de la feuille de comptage (INV-05) ; l'historique complet a sa page. */
 const PREVIOUS_SIZE = 5;
 
@@ -60,15 +62,16 @@ export class InventoryService {
   }
 
   /**
-   * Feuille de comptage : la session en cours la plus récente et toutes ses lignes (`session` null s'il n'y en a
-   * pas), avec les dernières sessions clôturées (INV-05), lues en parallèle des lignes.
+   * Feuille de comptage : la session en cours demandée (la plus récente par défaut, ou si elle n'est plus en cours)
+   * et toutes ses lignes (`session` null s'il n'y en a pas), avec les dernières sessions clôturées (INV-05), lues en
+   * parallèle des lignes.
    */
-  current(): Observable<InventoryContextRDto> {
-    return this.list({ page: 1, size: 1, status: 'IN_PROGRESS' }).pipe(
+  current(sessionId?: string): Observable<InventoryContextRDto> {
+    return this.list({ page: 1, size: IN_PROGRESS_SIZE, status: 'IN_PROGRESS' }).pipe(
       switchMap((page) => {
-        const session = page.items[0];
+        const session = page.items.find((item) => item.id === sessionId) ?? page.items[0];
         if (!session) {
-          return of<InventoryContextRDto>({ session: null, previous: [] });
+          return of<InventoryContextRDto>({ session: null, inProgress: [], previous: [] });
         }
         return forkJoin({
           lines: this.allLines(session.id),
@@ -76,6 +79,7 @@ export class InventoryService {
         }).pipe(
           map(({ lines, previous }) => ({
             session: toInventorySheet(session, lines),
+            inProgress: page.items,
             previous: previous.items,
           })),
         );
@@ -109,6 +113,11 @@ export class InventoryService {
    */
   close(sessionId: string): Observable<SubmitResult<InventorySessionRDto>> {
     return this.outbox.submit<InventorySessionRDto>('POST', `${this.baseUrl}/${sessionId}/close`);
+  }
+
+  /** Annule la session sans toucher au stock : ses articles se vendent à nouveau ; `queued` hors ligne. */
+  cancel(sessionId: string): Observable<SubmitResult<InventorySessionRDto>> {
+    return this.outbox.submit<InventorySessionRDto>('POST', `${this.baseUrl}/${sessionId}/cancel`);
   }
 
   /** Toutes les lignes d'une session, triées par code article : première page, puis les suivantes en parallèle. */

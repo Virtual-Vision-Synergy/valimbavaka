@@ -14,4 +14,11 @@ public interface InventoryClosingService {
      * gap has no reason.
      */
     InventorySessionRDto closeSession(UUID sessionId);
+
+    /**
+     * Gives up a session in progress: no stock movement, the counts already typed are kept for the history, and the
+     * articles can be sold again. Traced in the journal. 404 if the session is unknown, 409 if it is no longer in
+     * progress.
+     */
+    InventorySessionRDto cancelSession(UUID sessionId);
 }

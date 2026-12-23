@@ -226,6 +226,7 @@ tbody th {
   text-align: center;
 }
 .confirm {
+  margin: auto;
   width: min(100% - 2 * var(--space-4), 460px);
   padding: var(--space-6);
   border: 0;

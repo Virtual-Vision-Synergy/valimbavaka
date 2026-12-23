@@ -78,4 +78,9 @@ public class InventorySession extends BaseEntity {
         status = InventoryStatus.CLOSED;
         closedAt = at;
     }
+
+    /** Gives the session up without touching the stock; the caller checks it is still in progress. */
+    public void cancel() {
+        status = InventoryStatus.CANCELLED;
+    }
 }

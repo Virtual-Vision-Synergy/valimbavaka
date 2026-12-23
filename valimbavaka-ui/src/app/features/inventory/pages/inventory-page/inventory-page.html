@@ -1,6 +1,15 @@
 <div class="page">
   @if (loadedInventory(); as data) {
     @if (data.session; as session) {
+      @if (sessionOptions().length > 1) {
+        <vvs-filter-chips
+          class="sessions"
+          [label]="'inventory.sessionsLabel' | translate"
+          [options]="sessionOptions()"
+          [value]="session.id"
+          (valueChange)="selectSession($event)"
+        />
+      }
       <header class="card top">
         <div class="top-main">
           <h1>
@@ -66,6 +75,9 @@
             <p id="close-hint" class="hint">
               {{ (state.canClose() ? 'inventory.closeReady' : 'inventory.closeHint') | translate }}
             </p>
+            <button class="btn btn-ghost cancel-session" type="button" (click)="openCancel()">
+              {{ 'inventory.cancel.open' | translate }}
+            </button>
           } @else {
             <p class="done" role="status">
               {{ 'inventory.closedAt' | translate: { time: closedAt() } }}
@@ -290,6 +302,19 @@
     </button>
     <button class="btn btn-primary" type="button" [disabled]="closing()" (click)="confirmClose()">
       {{ 'inventory.close' | translate }}
+    </button>
+  </div>
+</dialog>
+
+<dialog #cancelDialog class="confirm" aria-labelledby="cancel-title" aria-describedby="cancel-text">
+  <h2 id="cancel-title">{{ 'inventory.cancel.title' | translate }}</h2>
+  <p id="cancel-text">{{ 'inventory.cancel.text' | translate }}</p>
+  <div class="confirm-actions">
+    <button class="btn btn-secondary" type="button" (click)="keepSession()">
+      {{ 'inventory.cancel.keep' | translate }}
+    </button>
+    <button class="btn btn-danger" type="button" [disabled]="closing()" (click)="confirmCancel()">
+      {{ 'inventory.cancel.open' | translate }}
     </button>
   </div>
 </dialog>
