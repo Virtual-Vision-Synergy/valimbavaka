@@ -55,3 +55,9 @@ export interface SupplierListQuery extends PageQuery {
 export interface SupplierStatusWDto {
   active: boolean;
 }
+
+/** Fournisseur actif proposé à la réception : ni coordonnées, ni notes. */
+export interface SupplierNameRDto {
+  readonly id: string;
+  readonly name: string;
+}

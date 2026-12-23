@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 
 import org.vvs.valimbavaka.feature.supplier.domain.SupplierType;
 import org.vvs.valimbavaka.feature.supplier.dto.SupplierLeadTimeRDto;
+import org.vvs.valimbavaka.feature.supplier.dto.SupplierNameRDto;
 import org.vvs.valimbavaka.feature.supplier.dto.SupplierRDto;
 import org.vvs.valimbavaka.feature.supplier.dto.SupplierWDto;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
@@ -16,6 +17,9 @@ import org.vvs.valimbavaka.shared.dto.PageResponse;
 public interface SupplierService {
 
     PageResponse<SupplierRDto> getSuppliers(PageQuery query, @Nullable SupplierType type, @Nullable Boolean active);
+
+    /** Names of the active suppliers, for the staff who record receipts without access to the supplier sheets. */
+    PageResponse<SupplierNameRDto> getActiveSupplierNames(PageQuery query);
 
     SupplierRDto getSupplierById(UUID supplierId);
 

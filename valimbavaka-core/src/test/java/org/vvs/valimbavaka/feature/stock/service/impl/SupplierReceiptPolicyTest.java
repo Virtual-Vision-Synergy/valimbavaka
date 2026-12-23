@@ -45,11 +45,14 @@ class SupplierReceiptPolicyTest {
     @Mock
     private ArticleService articleService;
 
+    @Mock
+    private ReceiptCosts receiptCosts;
+
     private SupplierReceiptPolicy sut;
 
     @BeforeEach
     void setUp() {
-        sut = new SupplierReceiptPolicy(supplierService, referentialService, articleService);
+        sut = new SupplierReceiptPolicy(supplierService, referentialService, articleService, receiptCosts);
     }
 
     @Test
@@ -58,6 +61,7 @@ class SupplierReceiptPolicyTest {
         givenSupplier(true);
         when(referentialService.requireActiveStockLocationId("WAREHOUSE")).thenReturn(WAREHOUSE_ID);
         when(articleService.getArticleById(ARTICLE_ID)).thenReturn(StockTestData.article(ARTICLE_ID, "ART-0031"));
+        when(receiptCosts.resolve(any(), any())).thenReturn(new BigDecimal("3000"));
         var request = request(null, "  Livraison de lundi ", line(ARTICLE_ID));
 
         // Act

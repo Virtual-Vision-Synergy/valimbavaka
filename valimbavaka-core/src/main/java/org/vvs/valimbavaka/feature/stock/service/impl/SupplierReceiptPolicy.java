@@ -30,12 +30,17 @@ class SupplierReceiptPolicy {
     private final SupplierService supplierService;
     private final ReferentialService referentialService;
     private final ArticleService articleService;
+    private final ReceiptCosts receiptCosts;
 
     SupplierReceiptPolicy(
-            SupplierService supplierService, ReferentialService referentialService, ArticleService articleService) {
+            SupplierService supplierService,
+            ReferentialService referentialService,
+            ArticleService articleService,
+            ReceiptCosts receiptCosts) {
         this.supplierService = supplierService;
         this.referentialService = referentialService;
         this.articleService = articleService;
+        this.receiptCosts = receiptCosts;
     }
 
     /** 404 if the supplier or an article is unknown, 422 if the supplier is deactivated or a rule is broken. */
@@ -74,8 +79,9 @@ class SupplierReceiptPolicy {
             }
             var article = articleService.getArticleById(line.articleId());
             article.unit().requireValid(line.quantity(), article.code() + " · " + article.name());
+            var unitCost = receiptCosts.resolve(article, line.unitCost());
             commands.add(new SupplierReceiptLineCommand(
-                    article.id(), article.code(), article.name(), line.quantity(), line.unitCost()));
+                    article.id(), article.code(), article.name(), line.quantity(), unitCost));
         }
         return commands;
     }

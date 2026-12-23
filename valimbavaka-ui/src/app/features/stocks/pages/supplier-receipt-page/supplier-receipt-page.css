@@ -56,6 +56,14 @@
   gap: var(--space-3);
 }
 
+.line.no-cost {
+  grid-template-columns: 1fr 120px auto;
+}
+
+.cost-note {
+  margin: 0;
+}
+
 .remove {
   margin-top: 26px;
 }
@@ -72,7 +80,8 @@
 
 @media (max-width: 640px) {
   .grid,
-  .line {
+  .line,
+  .line.no-cost {
     grid-template-columns: 1fr;
   }
 

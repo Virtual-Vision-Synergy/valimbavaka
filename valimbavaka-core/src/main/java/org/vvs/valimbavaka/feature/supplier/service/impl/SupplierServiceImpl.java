@@ -21,6 +21,7 @@ import org.vvs.valimbavaka.feature.supplier.domain.Supplier;
 import org.vvs.valimbavaka.feature.supplier.domain.SupplierDetails;
 import org.vvs.valimbavaka.feature.supplier.domain.SupplierType;
 import org.vvs.valimbavaka.feature.supplier.dto.SupplierLeadTimeRDto;
+import org.vvs.valimbavaka.feature.supplier.dto.SupplierNameRDto;
 import org.vvs.valimbavaka.feature.supplier.dto.SupplierRDto;
 import org.vvs.valimbavaka.feature.supplier.dto.SupplierWDto;
 import org.vvs.valimbavaka.feature.supplier.mapper.SupplierMapper;
@@ -60,6 +61,14 @@ public class SupplierServiceImpl implements SupplierService {
         return PageResponse.from(supplierRepository
                 .search(query.searchTerm(), type, active, pageable)
                 .map(supplierMapper::toRDto));
+    }
+
+    @Override
+    public PageResponse<SupplierNameRDto> getActiveSupplierNames(PageQuery query) {
+        var pageable = query.toPageable(SORT_FIELDS, "name", SortDirection.ASC);
+        return PageResponse.from(supplierRepository
+                .search(query.searchTerm(), null, true, pageable)
+                .map(supplierMapper::toNameRDto));
     }
 
     @Override

@@ -63,11 +63,11 @@ Ce ticket pose le **modèle de transfert de stock** entre deux emplacements : un
 
 | Méthode | URL | Permission | Entrée | Sortie | Erreurs |
 |---|---|---|---|---|---|
-| POST | `/api/v1/transfers` | `transfers.create` (administrateur, migration `2026_12_21-41`) | `TransferWDto` (mêmes champs et bornes que `StockReturnWDto`) | 201 `TransferRDto`, `Location` | 401, 403, 404, 409 (stock insuffisant), 422 |
+| POST | `/api/v1/transfers` | `transfers.create` (administrateur, `2026_12_21-41` ; vendeuse, `2026_12_23-20`) | `TransferWDto` (mêmes champs et bornes que `StockReturnWDto`) | 201 `TransferRDto`, `Location` | 401, 403, 404, 409 (stock insuffisant), 422 |
 
 - `TransferService.createTransfer` passe par le même `record` que le retour : mêmes règles, mêmes mouvements `TRANSFER`, même journal, même numérotation `TRF-…` ; origine `MANUAL`, statut `VALIDATED`. `Idempotency-Key` accepté.
 - **Clôture** : un transfert manuel compte dans « Transféré » de ses deux emplacements ; le théorique reste égal au stock du système.
-- **Écran** : `/transfers/new`, bouton « Nouveau transfert » visible avec `transfers.create` seulement. `TransferFormPage` sert les deux saisies ; la route donne `data.kind` (`RETURN` par défaut, `MANUAL`). Une quantité au-delà du stock affiché est signalée sans bloquer : le serveur décide. Changer l'origine vide les lignes dont l'article n'y a pas de stock.
+- **Écran** : `/transfers/new`, bouton « Nouveau transfert » visible avec `transfers.create` seulement ; la vendeuse, sans l'historique, l'a sur la page Stocks (v1.3.1). `TransferFormPage` sert les deux saisies ; la route donne `data.kind` (`RETURN` par défaut, `MANUAL`). Une quantité au-delà du stock affiché est signalée sans bloquer : le serveur décide. Changer l'origine vide les lignes dont l'article n'y a pas de stock.
 - **Limite** : un transfert saisi après le verrouillage de la journée reste accepté, comme un retour (voir « Trous non comblés » de [JR-06](../JR-06/guide.md)).
 
 ## Fichiers concernés

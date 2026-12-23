@@ -3,7 +3,7 @@ import { permissionGuard } from '../../core/auth/permission-guard';
 
 /**
  * Stocks par emplacement (STK-01), bons de réapprovisionnement (STK-05) et état du stock en PDF ou Excel.
- * Réception d'une livraison fournisseur réservée à `stocks.receive` (STK-06).
+ * Réception d'une livraison fournisseur avec `stocks.receive` : administrateur et vendeuse (STK-06).
  */
 export const STOCKS_ROUTES: Routes = [
   {

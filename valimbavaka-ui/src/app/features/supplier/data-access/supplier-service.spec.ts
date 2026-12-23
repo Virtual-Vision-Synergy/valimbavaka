@@ -47,6 +47,22 @@ describe('SupplierService', () => {
     request.flush({ items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0 });
   });
 
+  it('lit seulement les noms des fournisseurs actifs pour une réception', () => {
+    let names: readonly string[] = [];
+    service.activeNames().subscribe((items) => (names = items.map((item) => item.name)));
+
+    const request = httpMock.expectOne((req) => req.url === '/api/v1/suppliers/names');
+    expect(request.request.params.get('size')).toBe('100');
+    request.flush({
+      items: [{ id: 'ravo', name: 'Huiles Ravo' }],
+      page: 1,
+      pageSize: 100,
+      totalCount: 1,
+      totalPages: 1,
+    });
+    expect(names).toEqual(['Huiles Ravo']);
+  });
+
   it('désactive un fournisseur via PATCH /status, sans suppression', () => {
     service.setActive('42', false).subscribe();
 

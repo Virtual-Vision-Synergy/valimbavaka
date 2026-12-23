@@ -8,7 +8,13 @@ import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
-/** One received article, its quantity (3 decimals, like the stock) and its unit purchase cost in ariary. */
+import org.jspecify.annotations.Nullable;
+
+/**
+ * One received article and its quantity (3 decimals, like the stock).
+ *
+ * @param unitCost unit purchase cost in ariary, required with {@code stocks.cost}; ignored without it (seller)
+ */
 public record SupplierReceiptLineWDto(
         @NotNull(message = "L'article est obligatoire") UUID articleId,
 
@@ -17,7 +23,7 @@ public record SupplierReceiptLineWDto(
         @Digits(integer = 9, fraction = 3, message = "La quantité accepte 9 chiffres et 3 décimales au maximum")
         BigDecimal quantity,
 
-        @NotNull(message = "Le coût unitaire est obligatoire")
         @DecimalMin(value = "0", message = "Le coût unitaire ne peut pas être négatif")
         @Digits(integer = 12, fraction = 2, message = "Le coût unitaire a trop de chiffres")
+        @Nullable
         BigDecimal unitCost) {}

@@ -817,7 +817,7 @@
     },
     "receipt": {
       "title": "Réception fournisseur",
-      "subtitle": "Les marchandises reçues entrent en stock à l'emplacement choisi. Une réception validée ne se supprime pas : une erreur se corrige par contre-passation.",
+      "subtitle": "Les marchandises reçues entrent en stock à l'emplacement choisi. Une réception validée ne se modifie plus : vérifiez les quantités avant de valider.",
       "back": "← Retour aux stocks",
       "order": "Bon de réapprovisionnement",
       "freeEntry": "Saisie libre (sans bon)",
@@ -835,6 +835,7 @@
       "quantityInvalid": "Quantité supérieure à zéro, 3 décimales au maximum.",
       "quantityWhole": "Quantité entière obligatoire : cet article se compte à la pièce.",
       "unitCost": "Coût unitaire (Ar)",
+      "costFromSheet": "Le coût d'achat est repris de la fiche article. Fournisseur absent de la liste : demandez à l'administrateur de l'ajouter.",
       "unitCostInvalid": "Coût positif ou nul, 2 décimales au maximum.",
       "removeLine": "Retirer la ligne {{index}}",
       "addLine": "Ajouter un article",

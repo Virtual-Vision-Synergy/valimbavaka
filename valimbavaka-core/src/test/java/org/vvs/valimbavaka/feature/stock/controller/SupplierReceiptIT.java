@@ -260,12 +260,112 @@ class SupplierReceiptIT extends StockApiTestSupport {
     }
 
     @Test
-    void receive_withSellerRole_returns403() throws Exception {
+    void receive_withSellerRole_returns201AndEntersTheStock() throws Exception {
+        // Arrange
+        var articleId = createArticle(uniqueName());
+        var body = receiptBody(createSupplier(adminToken()), articleId, "5");
+
+        // Act
+        mockMvc.perform(receive(body, tokenOf(RoleName.SELLER))).andExpect(status().isCreated());
+
+        // Assert
+        assertThat(balance(articleId, "WAREHOUSE")).isEqualByComparingTo("5");
+    }
+
+    @Test
+    void receive_costEnteredBySeller_isReplacedByTheCostOfTheArticleSheet() throws Exception {
+        // Arrange
+        var body = """
+                {"supplierId":"%s","lines":[{"articleId":"%s","quantity":2,"unitCost":1}]}
+                """.formatted(createSupplier(adminToken()), createArticle(uniqueName()));
+
+        // Act + Assert
+        mockMvc.perform(receive(body, tokenOf(RoleName.SELLER)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.lines[0].unitCost").value(3120.5));
+    }
+
+    @Test
+    void receive_bySellerWithoutKnownCost_returns422ThenTakesTheLastReceiptCost() throws Exception {
+        // Arrange
+        var supplierId = createSupplier(adminToken());
+        var articleId = createArticle(uniqueName(), "null");
+        var body = """
+                {"supplierId":"%s","lines":[{"articleId":"%s","quantity":2}]}
+                """.formatted(supplierId, articleId);
+        var seller = tokenOf(RoleName.SELLER);
+
+        // Act + Assert
+        mockMvc.perform(receive(body, seller)).andExpect(status().isUnprocessableContent());
+        assertThat(balance(articleId, "WAREHOUSE")).isEqualByComparingTo("0");
+        mockMvc.perform(receive(receiptBody(supplierId, articleId, "1"), adminToken()))
+                .andExpect(status().isCreated());
+        mockMvc.perform(receive(body, seller))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.lines[0].unitCost").value(3120.5));
+    }
+
+    @Test
+    void receive_byAdminWithoutCost_returns422() throws Exception {
+        var body = """
+                {"supplierId":"%s","lines":[{"articleId":"%s","quantity":2}]}
+                """.formatted(createSupplier(adminToken()), createArticle(uniqueName()));
+
+        mockMvc.perform(receive(body, adminToken()))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    @Test
+    void receive_withDeliveryDriverRole_returns403() throws Exception {
         var body = receiptBody(UUID.randomUUID(), UUID.randomUUID(), "1");
 
-        mockMvc.perform(receive(body, tokenOf(RoleName.SELLER)))
+        mockMvc.perform(receive(body, tokenOf(RoleName.DELIVERY_DRIVER)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    void reverse_withSellerRole_returns403AndKeepsTheStock() throws Exception {
+        // Arrange
+        var articleId = createArticle(uniqueName());
+        var receiptId = createReceipt(articleId, "5", adminToken());
+
+        // Act
+        mockMvc.perform(reverse(receiptId, "{\"reason\":\"Erreur\"}", tokenOf(RoleName.SELLER)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+        // Assert
+        assertThat(balance(articleId, "WAREHOUSE")).isEqualByComparingTo("5");
+    }
+
+    @Test
+    void getRestockOrders_withSellerRole_returns200() throws Exception {
+        mockMvc.perform(get(STOCKS + "/restock-orders")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(tokenOf(RoleName.SELLER))))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void getSupplierNames_withSellerRole_returnsIdAndNameOnlyWhileTheSheetsStayForbidden() throws Exception {
+        // Arrange
+        var supplierId = createSupplier(adminToken());
+        var seller = bearer(tokenOf(RoleName.SELLER));
+
+        // Act + Assert
+        mockMvc.perform(get("/api/v1/suppliers/names")
+                        .param("size", "100")
+                        .param("sortBy", "createdAt")
+                        .param("sortDirection", "DESC")
+                        .header(HttpHeaders.AUTHORIZATION, seller))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].id").value(supplierId.toString()))
+                .andExpect(jsonPath("$.items[0].name").exists())
+                .andExpect(jsonPath("$.items[0].phone").doesNotExist())
+                .andExpect(jsonPath("$.items[0].notes").doesNotExist());
+        mockMvc.perform(get("/api/v1/suppliers").header(HttpHeaders.AUTHORIZATION, seller))
+                .andExpect(status().isForbidden());
     }
 
     @Test

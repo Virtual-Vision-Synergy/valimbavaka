@@ -69,7 +69,7 @@ public class RestockOrderController {
     @Operation(summary = "Paged list of the restock orders with their lines, newest first")
     @ApiResponse(responseCode = "200", description = "Page of restock orders")
     @ApiResponse(responseCode = "422", description = "Invalid paging (VALIDATION_FAILED)")
-    @HasPermission("stocks.restock")
+    @HasPermission("stocks.receive")
     public PageResponse<RestockOrderRDto> getRestockOrders(@Valid PageQuery query) {
         return restockOrderService.getRestockOrders(query);
     }

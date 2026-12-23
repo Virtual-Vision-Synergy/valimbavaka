@@ -8,7 +8,6 @@ import { ApiError } from '../../../../core/http/problem-detail';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
-import { SupplierRDto } from '../../../supplier/data-access/supplier-models';
 import { SupplierService } from '../../../supplier/data-access/supplier-service';
 import { RestockOrderRDto, StockRDto, SupplierReceiptRDto } from '../../data-access/stock-models';
 import { StockService } from '../../data-access/stock-service';
@@ -18,10 +17,6 @@ const LOCATIONS = [
   { id: 'store-id', code: 'STORE', label: 'Boutique' },
   { id: 'warehouse-id', code: 'WAREHOUSE', label: 'Entrepôt' },
 ];
-
-function supplier(id: string, name: string, active: boolean): SupplierRDto {
-  return { id, name, active } as SupplierRDto;
-}
 
 function stock(articleId: string, name: string, cost: number | null, unit = 'PIECE'): StockRDto {
   return {
@@ -57,7 +52,7 @@ describe('SupplierReceiptPage', () => {
   let navigate: MockInstance<Router['navigate']>;
   let toast: ToastService;
 
-  const open = async (): Promise<void> => {
+  const open = async (role: 'ADMIN' | 'SELLER' = 'ADMIN'): Promise<void> => {
     await TestBed.configureTestingModule({
       imports: [SupplierReceiptPage],
       providers: [
@@ -66,10 +61,7 @@ describe('SupplierReceiptPage', () => {
         {
           provide: SupplierService,
           useValue: {
-            list: () =>
-              of({
-                items: [supplier('ravo', 'Huiles Ravo', true), supplier('old', 'Ancien', false)],
-              }),
+            activeNames: () => of([{ id: 'ravo', name: 'Huiles Ravo' }]),
           },
         },
         { provide: ReferentialService, useValue: { listStockLocations: () => of(LOCATIONS) } },
@@ -87,7 +79,7 @@ describe('SupplierReceiptPage', () => {
         },
       ],
     }).compileComponents();
-    TestBed.inject(AuthStore).signIn('jeton', buildUser('ADMIN'));
+    TestBed.inject(AuthStore).signIn('jeton', buildUser(role));
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     toast = TestBed.inject(ToastService);
     fixture = TestBed.createComponent(SupplierReceiptPage);
@@ -133,13 +125,12 @@ describe('SupplierReceiptPage', () => {
 
   beforeEach(() => recordReceipt.mockReset());
 
-  it('reçoit par défaut à l’entrepôt et ne propose que les fournisseurs actifs', async () => {
+  it('reçoit par défaut à l’entrepôt et propose les fournisseurs actifs', async () => {
     await open();
 
     expect(select('#locationId').value).toBe('warehouse-id');
     const suppliers = Array.from(select('#supplierId').options).map((option) => option.text.trim());
     expect(suppliers).toContain('Huiles Ravo');
-    expect(suppliers).not.toContain('Ancien');
   });
 
   it('préremplit les lignes et le fournisseur en reprenant un bon de réapprovisionnement', async () => {
@@ -172,6 +163,21 @@ describe('SupplierReceiptPage', () => {
     });
     expect(show).toHaveBeenCalledWith('stocks.receipt.saved', { number: 'REC-000012' });
     expect(navigate).toHaveBeenCalledWith(['/stocks']);
+  });
+
+  it('ne demande pas le coût à la vendeuse : le serveur le reprend de la fiche article', async () => {
+    await open('SELLER');
+    await choose('#supplierId', 'ravo');
+    await choose('#article-0', 'soap');
+    await type('#quantity-0', '4');
+
+    expect(element.querySelector('#cost-0')).toBeNull();
+    expect(element.querySelector('.cost-note')).not.toBeNull();
+    await submit();
+
+    expect(recordReceipt).toHaveBeenCalledWith(
+      expect.objectContaining({ lines: [{ articleId: 'soap', quantity: 4, unitCost: null }] }),
+    );
   });
 
   it('refuse une quantité décimale pour un article compté à la pièce', async () => {

@@ -82,7 +82,7 @@ public class SupplierReceiptController {
     @ApiResponse(responseCode = "404", description = "Receipt not found (NOT_FOUND)")
     @ApiResponse(responseCode = "409", description = "Already reversed or goods no longer in stock (CONFLICT)")
     @ApiResponse(responseCode = "422", description = "Missing reason (VALIDATION_FAILED)")
-    @HasPermission("stocks.receive")
+    @HasPermission("stocks.reverse")
     public SupplierReceiptRDto reverse(@PathVariable UUID id, @Valid @RequestBody SupplierReceiptReversalWDto request) {
         return supplierReceiptService.reverse(id, request.reason());
     }

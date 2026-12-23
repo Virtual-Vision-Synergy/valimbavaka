@@ -216,7 +216,7 @@ describe('TransferListPage', () => {
       'Nouveau transfert',
     );
 
-    TestBed.inject(AuthStore).signIn('jeton', buildUser('SELLER'));
+    TestBed.inject(AuthStore).signIn('jeton', buildUser('DELIVERY_DRIVER'));
     fixture.detectChanges();
 
     expect(element.querySelector('a[href="/transfers/new"]')).toBeNull();
