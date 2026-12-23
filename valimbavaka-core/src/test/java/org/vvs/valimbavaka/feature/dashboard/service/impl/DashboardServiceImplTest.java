@@ -1,6 +1,8 @@
 package org.vvs.valimbavaka.feature.dashboard.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -32,6 +34,8 @@ import org.vvs.valimbavaka.feature.dayclosing.dto.DayClosingRDto;
 import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingService;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
 import org.vvs.valimbavaka.feature.delivery.service.DeliveryDayService;
+import org.vvs.valimbavaka.feature.expense.dto.ExpenseSummaryRDto;
+import org.vvs.valimbavaka.feature.expense.service.ExpenseService;
 import org.vvs.valimbavaka.feature.report.domain.ReportFilter;
 import org.vvs.valimbavaka.feature.report.domain.ReportGranularity;
 import org.vvs.valimbavaka.feature.report.domain.ReportPeriod;
@@ -61,6 +65,9 @@ class DashboardServiceImplTest {
 
     @Mock
     private DeliveryDayService deliveryDayService;
+
+    @Mock
+    private ExpenseService expenseService;
 
     @Mock
     private DayClosingService dayClosingService;
@@ -99,6 +106,8 @@ class DashboardServiceImplTest {
         assertThat(dashboard.revenue().amount()).isEqualByComparingTo("15500");
         assertThat(dashboard.revenue().previousAmount()).isEqualByComparingTo("10000");
         assertThat(dashboard.revenue().changePercent()).isEqualByComparingTo("55.0");
+        assertThat(dashboard.revenue().expenses()).isEqualByComparingTo("2500");
+        assertThat(dashboard.revenue().net()).isEqualByComparingTo("13000");
         assertThat(dashboard.sales().count()).isEqualTo(3);
         assertThat(dashboard.sales().previousCount()).isEqualTo(2);
         assertThat(dashboard.sales().averageBasket()).isEqualByComparingTo("5166.67");
@@ -266,12 +275,17 @@ class DashboardServiceImplTest {
     }
 
     private DashboardServiceImpl serviceAt(Instant instant) {
+        var expenses = new BigDecimal("2500");
+        lenient()
+                .when(expenseService.getSummary(any(), any()))
+                .thenReturn(new ExpenseSummaryRDto(TODAY, TODAY, 1, expenses, expenses, List.of()));
         return new DashboardServiceImpl(
                 businessDayService,
                 reportSalesService,
                 channelDashboardService,
                 deliveryDayService,
                 dayClosingService,
+                expenseService,
                 Clock.fixed(instant, ZoneOffset.UTC));
     }
 

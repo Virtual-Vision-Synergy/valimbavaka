@@ -138,6 +138,7 @@ public class SaleDetailServiceImpl implements SaleDetailService {
                 article == null ? null : article.code(),
                 article == null ? null : article.name(),
                 line.quantity(),
+                line.offeredQuantity(),
                 line.unitPrice(),
                 line.lineTotal());
     }

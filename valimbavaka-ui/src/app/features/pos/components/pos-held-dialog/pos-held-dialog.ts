@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AuthStore } from '../../../../core/auth/auth-store';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { HeldTicket } from '../../../../shared/data-access/held-ticket-store';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
@@ -48,6 +49,9 @@ function timeOf(heldAt: string): string {
 export class PosHeldDialog {
   private readonly injector = inject(Injector);
 
+  /** Sans ce droit, ce qui était offert redevient payant à la reprise (VTE-10). */
+  private readonly canOffer = inject(AuthStore).hasPermission('sales.offer');
+
   readonly tickets = input.required<readonly HeldTicket[]>();
   /** Catalogue du moment : les totaux sont recalculés, jamais gardés avec le ticket. */
   readonly context = input.required<PosContextRDto>();
@@ -66,7 +70,7 @@ export class PosHeldDialog {
       names: ticket.lines
         .map((line) => `${formatDecimal(line.quantity)} × ${line.name}`)
         .join(', '),
-      total: heldTotal(ticket, this.context()),
+      total: heldTotal(ticket, this.context(), this.canOffer),
     })),
   );
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');

@@ -126,7 +126,7 @@ describe('toSaleWDto', () => {
     const soap = { id: 'soap', price: 8500 } as PosArticleRDto;
 
     const body = toSaleWDto('channel-store', 'seller-miora', 'MVOLA', [
-      { article: soap, quantity: 3 },
+      { article: soap, quantity: 3, offeredQuantity: 0 },
     ]);
 
     expect(body).toEqual({
@@ -135,6 +135,16 @@ describe('toSaleWDto', () => {
       paymentMethod: 'MVOLA',
       lines: [{ articleId: 'soap', quantity: 3 }],
     });
+  });
+
+  it('dit combien d’unités sont offertes, sans prix ni remise (VTE-10)', () => {
+    const soap = { id: 'soap', price: 8500 } as PosArticleRDto;
+
+    const body = toSaleWDto('channel-store', 'seller-miora', 'CASH', [
+      { article: soap, quantity: 3, offeredQuantity: 1 },
+    ]);
+
+    expect(body.lines).toEqual([{ articleId: 'soap', quantity: 3, offeredQuantity: 1 }]);
   });
 });
 

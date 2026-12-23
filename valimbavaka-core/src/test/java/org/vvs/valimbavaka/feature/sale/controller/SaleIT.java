@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.sale.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -87,6 +88,75 @@ class SaleIT extends StockApiTestSupport {
 
         // Assert
         assertThat(balance(soap, "STORE")).isEqualByComparingTo("7");
+    }
+
+    @Test
+    void createSale_offeredByTheAdministrator_takesAllTheStockButOnlyChargesTheRest() throws Exception {
+        // Arrange : 3 savons à 8 500 Ar, dont 1 offert
+        var soap = createArticle(uniqueName());
+        move(soap, "STORE", StockMovementType.RECEIPT, "10");
+
+        // Act
+        var id = createdId(createSale(adminToken(), storeSale("CASH", offeredLine(soap, "3", "1")))
+                .andExpect(jsonPath("$.subtotal").value(25500.0))
+                .andExpect(jsonPath("$.discountAmount").value(8500.0))
+                .andExpect(jsonPath("$.total").value(17000.0))
+                .andExpect(jsonPath("$.promotionId").doesNotExist())
+                .andExpect(jsonPath("$.lines[0].offeredQuantity").value(1.0)));
+
+        // Assert
+        assertThat(balance(soap, "STORE")).isEqualByComparingTo("7");
+        mockMvc.perform(get("/api/v1/invoices/sales/" + id).header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lines[0].label").value(endsWith(" (dont 1 offert)")))
+                .andExpect(jsonPath("$.total").value(17000.0));
+    }
+
+    @Test
+    void createSale_wholeTicketOffered_isRecordedAtZero() throws Exception {
+        // Arrange
+        var soap = createArticle(uniqueName());
+        move(soap, "STORE", StockMovementType.RECEIPT, "2");
+
+        // Act + Assert
+        createSale(adminToken(), storeSale("CASH", offeredLine(soap, "2", "2")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.total").value(0.0));
+        assertThat(balance(soap, "STORE")).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void createSale_offeredBySeller_returns403AndTakesNoStock() throws Exception {
+        // Arrange
+        var soap = createArticle(uniqueName());
+        move(soap, "STORE", StockMovementType.RECEIPT, "10");
+
+        // Act
+        createSale(sellerToken, storeSale("CASH", offeredLine(soap, "3", "1")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+        // Assert
+        assertThat(balance(soap, "STORE")).isEqualByComparingTo("10");
+    }
+
+    @Test
+    void createSale_offeredAboveTheLineNegativeOrNotWhole_returns422() throws Exception {
+        // Arrange
+        var soap = createArticle(uniqueName());
+        move(soap, "STORE", StockMovementType.RECEIPT, "10");
+
+        // Act + Assert
+        for (var offered : List.of("4", "-1", "0.5")) {
+            createSale(adminToken(), storeSale("CASH", offeredLine(soap, "3", offered)))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
+        assertThat(balance(soap, "STORE")).isEqualByComparingTo("10");
+    }
+
+    private static String offeredLine(UUID articleId, String quantity, String offered) {
+        return "{\"articleId\":\"%s\",\"quantity\":%s,\"offeredQuantity\":%s}".formatted(articleId, quantity, offered);
     }
 
     @Test

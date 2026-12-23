@@ -49,7 +49,9 @@ const sale = (total: number): SaleRDto => ({
   discountAmount: 0,
   promotionId: null,
   total,
-  lines: [{ articleId: SAVON.id, quantity: 1, unitPrice: total, lineTotal: total }],
+  lines: [
+    { articleId: SAVON.id, quantity: 1, offeredQuantity: 0, unitPrice: total, lineTotal: total },
+  ],
   createdAt: '2026-11-08T08:35:00Z',
   createdBy: 'seller-miora',
 });

@@ -3,7 +3,7 @@ import { permissionGuard } from '../../core/auth/permission-guard';
 
 /**
  * Transferts de stock : historique et bons (`transfers.read`), transfert manuel (`transfers.create`)
- * et retour de stock (`transfers.return`, TRF-03), que la vendeuse saisit sans accès à l'historique.
+ * que la vendeuse saisit sans accès à l'historique, et retour de stock (`transfers.return`, TRF-03), administrateur.
  */
 export const TRANSFERS_ROUTES: Routes = [
   {

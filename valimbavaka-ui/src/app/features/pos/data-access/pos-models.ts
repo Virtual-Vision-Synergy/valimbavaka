@@ -38,6 +38,8 @@ export interface PosPromotionRDto {
 export interface PosTicketLineRDto {
   readonly articleId: string;
   readonly quantity: number;
+  /** Part offerte (VTE-10) ; absente quand rien n'est offert. */
+  readonly offeredQuantity?: number;
 }
 
 /** Vendeuse à qui la vente est attribuée (commission). */
@@ -115,6 +117,8 @@ export interface SaleFormRDto {
 export interface SaleLineWDto {
   readonly articleId: string;
   readonly quantity: number;
+  /** Part de la quantité offerte (VTE-10), refusée sans `sales.offer`. Absente quand rien n'est offert. */
+  readonly offeredQuantity?: number;
 }
 
 /** Vente saisie au poste (`POST /api/v1/sales`). */
@@ -134,6 +138,7 @@ export type SaleStatus = 'VALIDATED' | 'CANCELLED' | 'REVERSED';
 export interface SaleLineRDto {
   readonly articleId: string;
   readonly quantity: number;
+  readonly offeredQuantity: number;
   readonly unitPrice: number;
   readonly lineTotal: number;
 }

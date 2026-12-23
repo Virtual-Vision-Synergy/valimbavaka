@@ -13,17 +13,21 @@ import { bestPromotion, changeDue, lineTotal, remainder, ticketTotals } from './
 export interface CartLine {
   readonly article: PosArticleRDto;
   readonly quantity: number;
+  /** Unités de la ligne offertes par l'administrateur (VTE-10) : sorties du stock, jamais payées. */
+  readonly offeredQuantity: number;
 }
 
 /**
  * Ligne valorisée : total de la ligne (règle du serveur), montant de remise (arrondi à l'ariary) et taux
  * (promotion en pourcentage seulement, 0 sinon). `offered` : unités offertes (`BUY_X`), et non un montant retiré.
+ * `given` : valeur de ce que l'administrateur offre (VTE-10), à part de la promotion.
  */
 export interface PricedLine extends CartLine {
   readonly gross: number;
   readonly rate: number;
   readonly discount: number;
   readonly offered: boolean;
+  readonly given: number;
 }
 
 /** Code promo saisi et la promotion que le serveur lui associe. */
@@ -64,12 +68,16 @@ export class PosCart {
   readonly promoEntry = signal(false);
 
   private readonly grossLines = computed(() =>
-    this.lines().map((line) => ({
-      ...line,
-      gross: lineTotal(line.article.price, line.quantity),
-    })),
+    this.lines().map((line) => {
+      const gross = lineTotal(line.article.price, line.quantity);
+      const paid = lineTotal(line.article.price, line.quantity - line.offeredQuantity);
+      return { ...line, gross, given: remainder(gross, [paid]) };
+    }),
   );
-  /** Promotion retenue par le poste (PRO-02, VTE-04) : la plus avantageuse, automatique ou par code, sans cumul. */
+  /**
+   * Promotion retenue par le poste (PRO-02, VTE-04) : la plus avantageuse, automatique ou par code, sans cumul,
+   * sur ce qui est payé seulement.
+   */
   private readonly applied = computed(() =>
     bestPromotion(
       this.promotions(),
@@ -77,8 +85,8 @@ export class PosCart {
       this.grossLines().map((line) => ({
         articleId: line.article.id,
         unitPrice: line.article.price,
-        quantity: line.quantity,
-        gross: line.gross,
+        quantity: line.quantity - line.offeredQuantity,
+        gross: remainder(line.gross, [line.given]),
       })),
       this.typedCode()?.promotion ?? null,
     ),
@@ -97,7 +105,10 @@ export class PosCart {
   );
   readonly isEmpty = computed(() => this.lines().length === 0);
   private readonly totals = computed(() =>
-    ticketTotals(this.priced(), this.applied().ticketDiscount),
+    ticketTotals(
+      this.priced().map(({ gross, discount, given }) => ({ gross, discount: discount + given })),
+      this.applied().ticketDiscount,
+    ),
   );
   readonly subtotal = computed(() => this.totals().subtotal);
   readonly discount = computed(() => this.totals().discount);
@@ -155,7 +166,8 @@ export class PosCart {
     this.lines.set(
       openTicket.flatMap((line) => {
         const article = byId.get(line.articleId);
-        return article ? [{ article, quantity: line.quantity }] : [];
+        const offeredQuantity = line.offeredQuantity ?? 0;
+        return article ? [{ article, quantity: line.quantity, offeredQuantity }] : [];
       }),
     );
   }
@@ -188,7 +200,7 @@ export class PosCart {
     }
     this.lines.update((lines) =>
       quantity === 0
-        ? [...lines, { article, quantity: 1 }]
+        ? [...lines, { article, quantity: 1, offeredQuantity: 0 }]
         : lines.map((line) =>
             line.article.id === article.id ? { ...line, quantity: line.quantity + 1 } : line,
           ),
@@ -211,12 +223,35 @@ export class PosCart {
       line.quantity <= 1
         ? lines.filter((item) => item.article.id !== articleId)
         : lines.map((item) =>
-            item.article.id === articleId ? { ...item, quantity: item.quantity - 1 } : item,
+            item.article.id === articleId
+              ? {
+                  ...item,
+                  quantity: item.quantity - 1,
+                  offeredQuantity: Math.min(item.offeredQuantity, item.quantity - 1),
+                }
+              : item,
           ),
     );
     this.announce(line.quantity <= 1 ? 'pos.ticket.removed' : 'pos.ticket.decreased', {
       name: line.article.name,
       quantity: line.quantity - 1,
+      total: formatAriary(this.total()),
+    });
+  }
+
+  /** Unités offertes d'une ligne (VTE-10), de 0 à toute la quantité ; le serveur vérifie le droit de les offrir. */
+  offer(articleId: string, units: number): void {
+    const line = this.lines().find((item) => item.article.id === articleId);
+    if (!line || this.refuseWhileLocked()) {
+      return;
+    }
+    const offeredQuantity = Math.max(0, Math.min(units, line.quantity));
+    this.lines.update((lines) =>
+      lines.map((item) => (item === line ? { ...item, offeredQuantity } : item)),
+    );
+    this.announce('pos.ticket.offeredChanged', {
+      name: line.article.name,
+      quantity: offeredQuantity,
       total: formatAriary(this.total()),
     });
   }

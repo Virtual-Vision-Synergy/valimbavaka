@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
 import org.vvs.valimbavaka.core.exception.BusinessException;
@@ -15,6 +16,7 @@ import org.vvs.valimbavaka.feature.sale.domain.PricedSaleLine;
 import org.vvs.valimbavaka.feature.sale.domain.SaleCommand;
 import org.vvs.valimbavaka.feature.sale.domain.SaleLineCommand;
 import org.vvs.valimbavaka.feature.user.service.UserService;
+import org.vvs.valimbavaka.security.CurrentPermissions;
 
 /**
  * Rules of a sale checked before anything is written: active channel, active seller (if any), 1 to 100 lines, each
@@ -26,6 +28,7 @@ import org.vvs.valimbavaka.feature.user.service.UserService;
 class SalePolicy {
 
     static final int MAX_LINES = 100;
+    static final String OFFER = "sales.offer";
 
     private final SaleChannels channels;
     private final UserService userService;
@@ -79,6 +82,23 @@ class SalePolicy {
         if (agreed == null) {
             article.unit().requireValid(line.quantity(), article.code() + " · " + article.name());
         }
-        return new PricedSaleLine(article.id(), line.quantity(), unitPrice, article.cost());
+        checkOffered(line, article);
+        return new PricedSaleLine(article.id(), line.quantity(), line.offered(), unitPrice, article.cost());
+    }
+
+    /** What is offered (VTE-10): administrator only, at most the quantity of the line, in whole pieces if counted so. */
+    private static void checkOffered(SaleLineCommand line, ArticleRDto article) {
+        var offered = line.offered();
+        if (offered.signum() == 0) {
+            return;
+        }
+        if (!CurrentPermissions.has(OFFER)) {
+            throw new AccessDeniedException("Seul l'administrateur peut offrir un article.");
+        }
+        var label = article.code() + " · " + article.name();
+        if (offered.signum() < 0 || offered.compareTo(line.quantity()) > 0) {
+            throw new BusinessException("La quantité offerte dépasse la quantité de la ligne : " + label);
+        }
+        article.unit().requireValid(offered, label);
     }
 }

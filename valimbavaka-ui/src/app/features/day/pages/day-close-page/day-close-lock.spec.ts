@@ -98,6 +98,9 @@ function cash(
     ],
     servicesCount: 2,
     servicesTotal: 60000,
+    salesTotal: 0,
+    expensesTotal: 0,
+    netTotal: 0,
   };
 }
 

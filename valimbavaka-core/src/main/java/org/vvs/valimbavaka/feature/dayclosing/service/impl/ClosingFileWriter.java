@@ -85,7 +85,11 @@ class ClosingFileWriter {
                 new ClosingInfoRowRDto("Journée", DATE.format(data.businessDate())),
                 new ClosingInfoRowRDto("Clôturée le", closedAt),
                 new ClosingInfoRowRDto("Clôturée par", data.closedBy()),
-                new ClosingInfoRowRDto("Ventes", amount(data.sales().amount())),
+                new ClosingInfoRowRDto(
+                        "Ventes, remboursements déduits", amount(data.cash().salesTotal())),
+                new ClosingInfoRowRDto("Dépenses internes", amount(data.cash().expensesTotal())),
+                new ClosingInfoRowRDto(
+                        "Net du jour (ventes - dépenses)", amount(data.cash().netTotal())),
                 new ClosingInfoRowRDto("Prestations du salon", services(data.cash())),
                 new ClosingInfoRowRDto(
                         "Lignes de stock avec écart",

@@ -90,6 +90,21 @@ class ManualTransferIT extends StockApiTestSupport {
     }
 
     @Test
+    void createTransfer_sellerBackToTheWarehouse_returns403AndMovesNothing() throws Exception {
+        // Arrange : un transfert vers l'entrepôt est un retour de stock, réservé à l'administrateur
+        var articleId = createArticle(uniqueName());
+        move(articleId, "STORE", StockMovementType.RECEIPT, "10");
+
+        // Act
+        transfer(tokenOf(RoleName.SELLER), body("STORE", "WAREHOUSE", line(articleId, "4")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+        // Assert
+        assertThat(balance(articleId, "STORE")).isEqualByComparingTo("10");
+    }
+
+    @Test
     void createTransfer_withDeliveryDriverRole_returns403() throws Exception {
         transfer(tokenOf(RoleName.DELIVERY_DRIVER), body("WAREHOUSE", "STORE", line(UUID.randomUUID(), "1")))
                 .andExpect(status().isForbidden())

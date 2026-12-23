@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CashTotals;
 import org.vvs.valimbavaka.feature.dayclosing.domain.DayClosingCash;
+import org.vvs.valimbavaka.feature.dayclosing.domain.DayNet;
 import org.vvs.valimbavaka.feature.dayclosing.repository.DayClosingCashRepository;
 import org.vvs.valimbavaka.feature.expense.service.ExpenseService;
 import org.vvs.valimbavaka.feature.sale.dto.SalePaymentTotalRDto;
@@ -52,6 +53,14 @@ class ClosingCashReader {
                 .forEach((locationId, amount) ->
                         totals.merge(locationId, CashTotals.ofOpeningFloat(amount), CashTotals::plus));
         return totals;
+    }
+
+    /** Every location and payment method together; a closed day no longer moves, its sales and expenses are kept. */
+    DayNet net(LocalDate day) {
+        var sales = salePaymentService.getPaymentTotals(day).stream()
+                .map(SalePaymentTotalRDto::amount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new DayNet(sales, expenseService.getSummary(day, day).total());
     }
 
     /** Change the last closing left in each till; a location where nobody said it starts from nothing. */

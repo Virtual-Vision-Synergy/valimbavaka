@@ -26,6 +26,9 @@ describe('ClosingCashState', () => {
       locations: [{ ...STORE, ...line }],
       servicesCount: 0,
       servicesTotal: 0,
+      salesTotal: 0,
+      expensesTotal: 0,
+      netTotal: 0,
     });
 
   beforeEach(() => {

@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +18,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
@@ -55,6 +59,31 @@ class TransferPolicyTest {
     @Test
     void check_validReturn_returnsTheRouteOfTheJournal() {
         assertThat(sut.check(command(STORE, WAREHOUSE, line("3")))).isEqualTo("Boutique → Entrepôt");
+    }
+
+    @Test
+    void check_manualTransferToTheWarehouse_needsTheReturnPermission() {
+        // Arrange
+        var lines = List.of(line("3"));
+        var toWarehouse = new TransferCommand(TransferOrigin.MANUAL, STORE, WAREHOUSE, lines, null);
+        var toStore = new TransferCommand(TransferOrigin.MANUAL, WAREHOUSE, STORE, lines, null);
+
+        // Act + Assert : la vendeuse, puis l'administrateur
+        signInWith("transfers.create");
+        assertThatThrownBy(() -> sut.check(toWarehouse)).isInstanceOf(AccessDeniedException.class);
+        assertThat(sut.check(toStore)).isEqualTo("Entrepôt → Boutique");
+        signInWith("transfers.return");
+        assertThat(sut.check(toWarehouse)).isEqualTo("Boutique → Entrepôt");
+    }
+
+    private static void signInWith(String permission) {
+        SecurityContextHolder.getContext()
+                .setAuthentication(new TestingAuthenticationToken("compte", null, permission));
+    }
+
+    @AfterEach
+    void signOut() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test

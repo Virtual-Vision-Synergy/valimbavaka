@@ -11,5 +11,6 @@ public record SaleDetailLineRDto(
         @Nullable String articleCode,
         @Nullable String articleName,
         BigDecimal quantity,
+        BigDecimal offeredQuantity,
         BigDecimal unitPrice,
         BigDecimal lineTotal) {}

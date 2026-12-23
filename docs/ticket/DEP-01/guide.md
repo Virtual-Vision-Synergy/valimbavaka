@@ -35,3 +35,8 @@ déduite des espèces attendues de sa caisse ; le montant est figé au verrouill
 - `ExpensePayment` est propre à la feature : les domaines ne dépendent pas les uns des autres (ArchUnit).
 - Saisie hors ligne : envoyée par la file ordonnée (`core/offline/sync-order.ts`). Rejouée après la clôture, elle est
   refusée (409). L'annulation demande le réseau.
+
+## Complément du 23/12/2026 (v1.4.0)
+
+- Le total des dépenses du jour, tous moyens de paiement, est retiré des ventes à la clôture, au tableau de bord et sur la
+  page Ventes ([VTE-10](../VTE-10/guide.md)). Le chiffre d'affaires et les espèces attendues gardent leur calcul.

@@ -12,11 +12,17 @@ import java.util.List;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.feature.article.domain.ArticleType;
@@ -68,6 +74,61 @@ class SalePolicyTest {
         assertThat(line.unitPrice()).isEqualByComparingTo("8500");
         assertThat(line.unitCost()).isEqualByComparingTo("3120.50");
         assertThat(line.quantity()).isEqualByComparingTo("3");
+    }
+
+    @Test
+    void check_offeredWithoutThePermission_isDenied() {
+        // Arrange
+        arrangeChannelAndSeller();
+        signInWith("sales.create");
+        when(articleService.getArticleById(SOAP)).thenReturn(article(ArticleType.FINISHED, true, "8500"));
+        var command = command(offered("3", "1"));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.check(command)).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void check_offeredByTheAdministrator_isKeptOnTheLine() {
+        // Arrange
+        arrangeChannelAndSeller();
+        signInWith("sales.offer");
+        when(articleService.getArticleById(SOAP)).thenReturn(article(ArticleType.FINISHED, true, "8500"));
+
+        // Act
+        var line = sut.check(command(offered("3", "1"))).lines().getFirst();
+
+        // Assert
+        assertThat(line.offered()).isEqualByComparingTo("1");
+        assertThat(line.paidQuantity()).isEqualByComparingTo("2");
+        assertThat(line.unitPrice()).isEqualByComparingTo("8500");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"3.001", "4", "0.5", "-1"})
+    void check_offeredOutOfTheLineOrNotWhole_throwsBusinessException(String quantity) {
+        // Arrange : 3 pièces sur la ligne
+        arrangeChannelAndSeller();
+        signInWith("sales.offer");
+        when(articleService.getArticleById(SOAP)).thenReturn(article(ArticleType.FINISHED, true, "8500"));
+        var command = command(offered("3", quantity));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.check(command)).isInstanceOf(BusinessException.class);
+    }
+
+    private static SaleLineCommand offered(String quantity, String offered) {
+        return new SaleLineCommand(SOAP, new BigDecimal(quantity), new BigDecimal(offered), null);
+    }
+
+    private static void signInWith(String permission) {
+        SecurityContextHolder.getContext()
+                .setAuthentication(new TestingAuthenticationToken("compte", null, permission));
+    }
+
+    @AfterEach
+    void signOut() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test

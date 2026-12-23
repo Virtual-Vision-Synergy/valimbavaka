@@ -7,6 +7,8 @@ export interface HeldTicketLine {
   readonly articleId: string;
   readonly name: string;
   readonly quantity: number;
+  /** Part offerte (VTE-10) ; absente quand rien n'est offert. */
+  readonly offeredQuantity?: number;
 }
 
 /**
@@ -142,6 +144,7 @@ function isHeldLine(value: unknown): value is HeldTicketLine {
     typeof value['articleId'] === 'string' &&
     typeof value['name'] === 'string' &&
     typeof value['quantity'] === 'number' &&
-    value['quantity'] > 0
+    value['quantity'] > 0 &&
+    (value['offeredQuantity'] === undefined || typeof value['offeredQuantity'] === 'number')
   );
 }

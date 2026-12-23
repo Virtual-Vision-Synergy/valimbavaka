@@ -33,12 +33,17 @@ class SaleDiscounts {
         this.articleService = articleService;
     }
 
-    /** {@link SaleDiscount#NONE} when no promotion reaches the catalogue-priced lines of the sale. */
+    /** The promotion applies to what is paid only; the value of what is offered (VTE-10) is added to it. */
     SaleDiscount of(SaleCommand command, List<PricedSaleLine> lines) {
         var agreed = command.agreedDiscount();
         if (agreed != null) {
             return agreed;
         }
+        return promotion(command, lines).plusOffered(lines);
+    }
+
+    /** {@link SaleDiscount#NONE} when no promotion reaches the catalogue-priced lines of the sale. */
+    private SaleDiscount promotion(SaleCommand command, List<PricedSaleLine> lines) {
         var catalogued = new HashSet<UUID>();
         for (var line : command.lines()) {
             if (line.unitPrice() == null) {
@@ -47,6 +52,7 @@ class SaleDiscounts {
         }
         var eligible = lines.stream()
                 .filter(line -> catalogued.contains(line.articleId()))
+                .filter(line -> line.paidQuantity().signum() > 0)
                 .toList();
         var promoCode = command.promoCode();
         if (eligible.isEmpty() && promoCode == null) {
@@ -55,7 +61,7 @@ class SaleDiscounts {
         var ranges = rangesOf(eligible);
         var basket = eligible.stream()
                 .map(line -> new PromotionBasketLine(
-                        line.articleId(), ranges.get(line.articleId()), line.unitPrice(), line.quantity()))
+                        line.articleId(), ranges.get(line.articleId()), line.unitPrice(), line.paidQuantity()))
                 .toList();
         var discount = promoCode == null
                 ? promotionService.priceBasket(command.salesChannelId(), basket)

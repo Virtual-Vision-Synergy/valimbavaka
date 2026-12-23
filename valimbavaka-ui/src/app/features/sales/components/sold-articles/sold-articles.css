@@ -47,3 +47,21 @@ tbody th {
   margin: 0;
   padding: 0 var(--space-5) var(--space-4);
 }
+.day-net {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin: 0 0 var(--space-4);
+}
+.day-net dt {
+  color: var(--gris-ardoise);
+  font-size: var(--text-sm);
+}
+.day-net dd {
+  margin: 0;
+  font-weight: 600;
+}
+.day-net .strong {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}

@@ -135,3 +135,9 @@ this.transferService.recordReturn({ fromLocationId, toLocationId, lines: [{ arti
 - Le bouton « Créer un retour » du détail ouvre `/transfers/return`, sans préremplissage.
 - `demo-pages.a11y.spec.ts` ne couvre pas la nouvelle page (elle appelle l'API) ; champs étiquetés, `fieldset`/`legend`, boutons nommés par `aria-label`.
 - Tests exécutés et verts en CI le 2026-11-08 ; la recette manuelle (🧪) reste à passer.
+
+## Complément du 23/12/2026 (v1.4.0) : retour réservé à l'administrateur
+
+- `transfers.return` est retirée à la vendeuse (`2026_12_23-40`) ; sans elle, un transfert manuel vers l'entrepôt est
+  refusé (403) et l'entrepôt n'est plus proposé comme destination ([VTE-10](../VTE-10/guide.md)). Remplace ce qui est écrit
+  plus haut sur les droits de la vendeuse.

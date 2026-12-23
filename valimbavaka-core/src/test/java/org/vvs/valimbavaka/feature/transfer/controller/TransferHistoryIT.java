@@ -40,13 +40,13 @@ class TransferHistoryIT extends StockApiTestSupport {
     private TransferService transferService;
 
     @Test
-    void getTransfers_returnBySeller_showsReferenceDateRouteStatusAndIssuer() throws Exception {
+    void getTransfers_stockReturn_showsReferenceDateRouteStatusAndIssuer() throws Exception {
         // Arrange
         var first = createArticle(uniqueName());
         var second = createArticle(uniqueName());
         move(first, "STORE", StockMovementType.RECEIPT, "5");
         move(second, "STORE", StockMovementType.RECEIPT, "5");
-        var number = recordReturn(tokenOf(RoleName.SELLER), first, second);
+        var number = recordReturn(adminToken(), first, second);
 
         // Act + Assert
         list(adminToken(), "search", number)
@@ -65,7 +65,7 @@ class TransferHistoryIT extends StockApiTestSupport {
                 .andExpect(jsonPath("$.items[0].lineCount").value(2))
                 .andExpect(jsonPath("$.items[0].quantity").value(3.5))
                 .andExpect(jsonPath("$.items[0].createdBy").isNotEmpty())
-                .andExpect(jsonPath("$.items[0].createdByName").value("Tiana Ranaivoson"));
+                .andExpect(jsonPath("$.items[0].createdByName").value("Rasoa Rakoto"));
     }
 
     @Test

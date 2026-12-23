@@ -11,6 +11,12 @@
         'dashboard.kpi.revenueCompare' | translate: { amount: (d.revenue.previousAmount | ariary) }
       }}
     </p>
+    <p class="revenue-net">
+      {{
+        'dashboard.kpi.revenueNet'
+          | translate: { expenses: (d.revenue.expenses | ariary), net: (d.revenue.net | ariary) }
+      }}
+    </p>
   </vvs-kpi-card>
 
   <vvs-kpi-card

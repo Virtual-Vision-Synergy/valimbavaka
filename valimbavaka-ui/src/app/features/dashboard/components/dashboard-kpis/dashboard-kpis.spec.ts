@@ -45,16 +45,34 @@ describe('DashboardKpis', () => {
   it('n’affiche pas de tendance du chiffre d’affaires sans base de comparaison', async () => {
     await render({
       ...DASHBOARD_TEST_VIEW,
-      revenue: { amount: 8_500, previousAmount: 0, changePercent: null },
+      revenue: {
+        ...DASHBOARD_TEST_VIEW.revenue,
+        amount: 8_500,
+        previousAmount: 0,
+        changePercent: null,
+      },
     });
 
     expect(cards()[0].textContent).not.toContain('%');
   });
 
+  it('retire les dépenses internes du chiffre d’affaires sans le changer', async () => {
+    await render(DASHBOARD_TEST_VIEW);
+
+    const net = cards()[0].querySelector('.revenue-net')?.textContent?.replace(/\s+/g, ' ');
+    expect(net).toContain('Dépenses 84 000 Ar');
+    expect(net).toContain('net 1 200 000 Ar');
+  });
+
   it('montre une baisse avec un vrai signe moins', async () => {
     await render({
       ...DASHBOARD_TEST_VIEW,
-      revenue: { amount: 6_000, previousAmount: 9_000, changePercent: -33.3 },
+      revenue: {
+        ...DASHBOARD_TEST_VIEW.revenue,
+        amount: 6_000,
+        previousAmount: 9_000,
+        changePercent: -33.3,
+      },
     });
 
     expect(cards()[0].textContent).toContain('−33,3 %');

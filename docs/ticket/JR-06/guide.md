@@ -169,3 +169,8 @@ this.dayService.lock(); // Observable<SubmitResult<DayClosing>> : body.status ==
   n'apparaît pas sur une journée passée : une dépense va toujours sur la journée du jour.
 - **Limites** : le premier soir après l'installation, la monnaie déjà en caisse apparaît en écart positif (aucun fond
   connu), une seule fois. Si la veille est clôturée après la journée du jour, le fond de celle-ci ne change plus.
+
+## Complément du 23/12/2026 (v1.4.0) : net du jour
+
+- Sous la caisse et dans les fichiers PDF et Excel : ventes du jour, dépenses internes et net ([VTE-10](../VTE-10/guide.md)).
+  Le calcul des espèces attendues ne change pas.

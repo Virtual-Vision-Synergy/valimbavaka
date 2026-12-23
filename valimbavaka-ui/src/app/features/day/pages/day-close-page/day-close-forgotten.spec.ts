@@ -48,9 +48,15 @@ describe('DayClosePage forgotten day', () => {
     httpMock
       .expectOne(`${URL}?date=${FORGOTTEN}`)
       .flush({ ...day, businessDayId: 'day-id', locations: [] });
-    httpMock
-      .expectOne(`${URL}/cash?date=${FORGOTTEN}`)
-      .flush({ ...day, locations: [], servicesCount: 0, servicesTotal: 0 });
+    httpMock.expectOne(`${URL}/cash?date=${FORGOTTEN}`).flush({
+      ...day,
+      locations: [],
+      servicesCount: 0,
+      servicesTotal: 0,
+      salesTotal: 0,
+      expensesTotal: 0,
+      netTotal: 0,
+    });
     httpMock.expectOne(`${URL}/checklist?date=${FORGOTTEN}`).flush({
       deliveriesDone: 0,
       deliveriesTotal: 0,

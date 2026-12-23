@@ -150,6 +150,10 @@ export function toSaleWDto(
     salesChannelId,
     sellerId,
     paymentMethod,
-    lines: lines.map((line) => ({ articleId: line.article.id, quantity: line.quantity })),
+    lines: lines.map(({ article, quantity, offeredQuantity }) => ({
+      articleId: article.id,
+      quantity,
+      ...(offeredQuantity > 0 && { offeredQuantity }),
+    })),
   };
 }

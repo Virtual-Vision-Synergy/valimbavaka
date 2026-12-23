@@ -38,7 +38,7 @@
           formControlName="toLocationId"
           aria-describedby="route-error"
         >
-          @for (location of locations(); track location.id) {
+          @for (location of destinations(); track location.id) {
             <option [value]="location.id">{{ location.label }}</option>
           }
         </select>

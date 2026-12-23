@@ -39,3 +39,20 @@
     <p class="empty">{{ 'sales.sold.empty' | translate }}</p>
   }
 </details>
+
+@if (expenses() !== undefined) {
+  <dl class="day-net">
+    <div>
+      <dt>{{ 'sales.sold.sales' | translate }}</dt>
+      <dd class="num">{{ summary().amount | ariary }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'sales.sold.expenses' | translate }}</dt>
+      <dd class="num">−{{ expenses() ?? 0 | ariary }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'sales.sold.net' | translate }}</dt>
+      <dd class="num strong">{{ net() | ariary }}</dd>
+    </div>
+  </dl>
+}

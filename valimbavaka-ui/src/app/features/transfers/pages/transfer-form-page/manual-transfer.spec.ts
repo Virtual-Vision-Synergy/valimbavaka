@@ -45,11 +45,14 @@ describe('TransferFormPage (transfert manuel)', () => {
         { provide: StockService, useValue: { quantities: () => of([SOAP]) } },
       ],
     });
-    TestBed.inject(AuthStore).signIn('jeton', buildUser('ADMIN'));
+  });
+
+  const open = async (role: 'ADMIN' | 'SELLER' = 'ADMIN'): Promise<void> => {
+    TestBed.inject(AuthStore).signIn('jeton', buildUser(role));
     harness = await RouterTestingHarness.create('/transfers/new');
     element = harness.routeNativeElement as HTMLElement;
     harness.detectChanges();
-  });
+  };
 
   const set = (selector: string, value: string, event: string): void => {
     const field = element.querySelector(selector) as HTMLInputElement | HTMLSelectElement;
@@ -58,14 +61,37 @@ describe('TransferFormPage (transfert manuel)', () => {
     harness.detectChanges();
   };
 
-  it('propose l’entrepôt vers la boutique et le stock de l’entrepôt', () => {
+  it('propose l’entrepôt vers la boutique et le stock de l’entrepôt', async () => {
+    await open();
+
     expect(element.querySelector('h1')?.textContent).toContain('Nouveau transfert');
     expect(element.querySelector<HTMLSelectElement>('#fromLocationId')?.value).toBe('warehouse-id');
     expect(element.querySelector<HTMLSelectElement>('#toLocationId')?.value).toBe('store-id');
     expect(element.querySelector('#article-0')?.textContent).toContain('Savon noir (40)');
   });
 
-  it('envoie le transfert manuel, annonce son numéro et revient à l’historique', () => {
+  it('ne propose pas l’entrepôt comme destination à une vendeuse (retour réservé à l’administrateur)', async () => {
+    const destinations = (): string[] =>
+      Array.from(element.querySelectorAll('#toLocationId option')).map(
+        (option) => option.textContent?.trim() ?? '',
+      );
+
+    await open('SELLER');
+
+    expect(destinations()).toEqual(['Boutique']);
+    expect(element.querySelector<HTMLSelectElement>('#toLocationId')?.value).toBe('store-id');
+    expect(element.querySelector('#fromLocationId')?.textContent).toContain('Entrepôt');
+    expect(element.querySelector('.back')?.getAttribute('href')).toBe('/stocks');
+  });
+
+  it('propose toutes les destinations à l’administrateur', async () => {
+    await open();
+
+    expect(element.querySelectorAll('#toLocationId option')).toHaveLength(2);
+  });
+
+  it('envoie le transfert manuel, annonce son numéro et revient à l’historique', async () => {
+    await open();
     create.mockReturnValue(of({ queued: false, body: { number: 'TRF-0093' } }));
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const show = vi.spyOn(TestBed.inject(ToastService), 'show');
@@ -86,6 +112,7 @@ describe('TransferFormPage (transfert manuel)', () => {
   });
 
   it('n’a aucune anomalie d’accessibilité détectable', async () => {
+    await open();
     const results = await axe.run(element, {
       runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
       rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },

@@ -60,6 +60,11 @@ class SaleCosts {
     private static PricedSaleLine withCost(PricedSaleLine line, Map<UUID, BigDecimal> costs) {
         return line.unitCost() != null
                 ? line
-                : new PricedSaleLine(line.articleId(), line.quantity(), line.unitPrice(), costs.get(line.articleId()));
+                : new PricedSaleLine(
+                        line.articleId(),
+                        line.quantity(),
+                        line.offered(),
+                        line.unitPrice(),
+                        costs.get(line.articleId()));
     }
 }

@@ -76,6 +76,41 @@ class SaleDiscountsTest {
     }
 
     @Test
+    void of_partlyOfferedLine_pricesThePaidQuantityOnlyAndAddsTheValueGiven() {
+        // Arrange : 3 savons dont 1 offert ; la promotion porte sur les 2 payés
+        var promotionId = UUID.randomUUID();
+        var command = command(new SaleLineCommand(SOAP, new BigDecimal("3"), BigDecimal.ONE, null));
+        when(articleService.getArticlesByIds(List.of(SOAP))).thenReturn(List.of(article(SOAP, RANGE)));
+        when(promotionService.priceBasket(any(), any()))
+                .thenReturn(new PromotionDiscount(promotionId, "Octobre rose", new BigDecimal("2550.00")));
+        var line = new PricedSaleLine(SOAP, new BigDecimal("3"), BigDecimal.ONE, new BigDecimal("8500"), null);
+
+        // Act
+        var discount = sut.of(command, List.of(line));
+
+        // Assert
+        assertThat(discount.promotionId()).isEqualTo(promotionId);
+        assertThat(discount.amount()).isEqualByComparingTo("11050");
+        var basket = List.of(new PromotionBasketLine(SOAP, RANGE, new BigDecimal("8500"), new BigDecimal("2")));
+        verify(promotionService).priceBasket(CHANNEL, basket);
+    }
+
+    @Test
+    void of_everythingOffered_asksForNoPromotion() {
+        // Arrange
+        var command = command(new SaleLineCommand(SOAP, BigDecimal.ONE, BigDecimal.ONE, null));
+        var line = new PricedSaleLine(SOAP, BigDecimal.ONE, BigDecimal.ONE, new BigDecimal("8500"), null);
+
+        // Act
+        var discount = sut.of(command, List.of(line));
+
+        // Assert
+        assertThat(discount.promotionId()).isNull();
+        assertThat(discount.amount()).isEqualByComparingTo("8500");
+        verifyNoInteractions(promotionService, articleService);
+    }
+
+    @Test
     void of_agreedPriceLine_isLeftOutOfTheBasket() {
         // Arrange : an order delivered (LIV-03) carries the price agreed beforehand
         var command = command(new SaleLineCommand(SOAP, BigDecimal.ONE, new BigDecimal("8000")));

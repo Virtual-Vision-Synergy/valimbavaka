@@ -25,6 +25,10 @@ public class SaleLine {
     @Column(name = "quantity", nullable = false, updatable = false, precision = 12, scale = 3)
     private BigDecimal quantity;
 
+    /** Part of the quantity given away (VTE-10): out of the stock, not paid. */
+    @Column(name = "offered_quantity", nullable = false, updatable = false, precision = 12, scale = 3)
+    private BigDecimal offeredQuantity;
+
     @Column(name = "unit_price", nullable = false, updatable = false, precision = 19, scale = 2)
     private BigDecimal unitPrice;
 
@@ -43,6 +47,7 @@ public class SaleLine {
         var saleLine = new SaleLine();
         saleLine.articleId = line.articleId();
         saleLine.quantity = line.quantity();
+        saleLine.offeredQuantity = line.offered();
         saleLine.unitPrice = line.unitPrice().setScale(2, RoundingMode.HALF_UP);
         saleLine.unitCost = line.unitCost();
         saleLine.lineTotal = saleLine.unitPrice.multiply(line.quantity()).setScale(2, RoundingMode.HALF_UP);

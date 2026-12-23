@@ -56,7 +56,7 @@ describe('TransferFormPage (retour de stock)', () => {
   let navigate: MockInstance<Router['navigate']>;
   let toast: ToastService;
 
-  const open = async (role: 'ADMIN' | 'SELLER' = 'SELLER'): Promise<void> => {
+  const open = async (): Promise<void> => {
     await TestBed.configureTestingModule({
       imports: [TransferFormPage],
       providers: [
@@ -73,7 +73,7 @@ describe('TransferFormPage (retour de stock)', () => {
         },
       ],
     }).compileComponents();
-    TestBed.inject(AuthStore).signIn('jeton', buildUser(role));
+    TestBed.inject(AuthStore).signIn('jeton', buildUser('ADMIN'));
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     toast = TestBed.inject(ToastService);
     fixture = TestBed.createComponent(TransferFormPage);
@@ -122,9 +122,9 @@ describe('TransferFormPage (retour de stock)', () => {
     expect(options.join(' ')).not.toContain('Huile de coco');
   });
 
-  it('envoie le retour, annonce son numéro et revient aux stocks pour la vendeuse', async () => {
+  it('envoie le retour, annonce son numéro et revient aux transferts', async () => {
     recordReturn.mockReturnValue(of({ queued: false, body: RECORDED }));
-    await open('SELLER');
+    await open();
     const show = vi.spyOn(toast, 'show');
     await fillLine('soap', '2,5');
 
@@ -137,16 +137,6 @@ describe('TransferFormPage (retour de stock)', () => {
       note: null,
     });
     expect(show).toHaveBeenCalledWith('transfers.return.saved', { number: 'RET-0016' });
-    expect(navigate).toHaveBeenCalledWith(['/stocks']);
-  });
-
-  it('revient à la liste des transferts pour l’administrateur', async () => {
-    recordReturn.mockReturnValue(of({ queued: false, body: RECORDED }));
-    await open('ADMIN');
-    await fillLine('soap', '1');
-
-    await submit();
-
     expect(navigate).toHaveBeenCalledWith(['/transfers']);
   });
 

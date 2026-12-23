@@ -166,6 +166,8 @@ export interface SaleDetailLineRDto {
   readonly articleCode: string | null;
   readonly articleName: string | null;
   readonly quantity: number;
+  /** Part de la quantité offerte (VTE-10) : sa valeur est dans la remise. */
+  readonly offeredQuantity: number;
   readonly unitPrice: number;
   readonly lineTotal: number;
 }

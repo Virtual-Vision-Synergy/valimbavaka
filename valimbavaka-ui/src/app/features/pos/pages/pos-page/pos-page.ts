@@ -14,6 +14,7 @@ import {
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, of, tap } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
 import { SubmitResult } from '../../../../core/offline/outbox-models';
 import { ListState } from '../../../../shared/components/list-state/list-state';
@@ -54,6 +55,7 @@ export class PosPage {
   private readonly toast = inject(ToastService);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly canOffer = inject(AuthStore).hasPermission('sales.offer');
   /** Tickets en attente de ce poste (VTE-06), partagés avec la clôture du jour. */
   protected readonly held = inject(HeldTicketStore);
   protected readonly cart = inject(PosCart);
@@ -217,7 +219,7 @@ export class PosPage {
 
   /** Sans aucune ligne disponible, le ticket reste en attente et le panier en cours n'est pas touché. */
   private restore(ticket: HeldTicket, ctx: PosContextRDto): void {
-    const { lines, missing } = resumableLines(ticket, ctx);
+    const { lines, missing } = resumableLines(ticket, ctx, this.canOffer);
     const names = missing.join(', ');
     if (!lines.length) {
       this.toast.show('pos.toast.resumeImpossible', { names }, 'warning');

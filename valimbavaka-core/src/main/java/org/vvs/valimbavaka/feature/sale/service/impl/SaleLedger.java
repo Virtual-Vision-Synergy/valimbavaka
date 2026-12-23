@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.sale.service.impl;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -116,14 +117,20 @@ class SaleLedger {
         inventoryHoldService.requireNotBeingCounted(sale.getStockLocationId(), articleIds);
     }
 
-    /** E.g. {@code Vente VTE-0042 · Boutique · 3 article(s) · 64000.00 Ar · Espèces}. */
+    /** E.g. {@code Vente VTE-0042 · Boutique · 3 article(s) · 64000.00 Ar · Espèces · 1 offert(s)}. */
     private static String description(Sale sale, String channelLabel) {
-        return "Vente %s · %s · %d article(s) · %s Ar · %s"
+        var offered =
+                sale.getLines().stream().map(SaleLine::getOfferedQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return "Vente %s · %s · %d article(s) · %s Ar · %s%s"
                 .formatted(
                         sale.getNumber(),
                         channelLabel,
                         sale.getLines().size(),
                         sale.getTotal().toPlainString(),
-                        SalePayments.label(sale.getPayments()));
+                        SalePayments.label(sale.getPayments()),
+                        offered.signum() == 0
+                                ? ""
+                                : " · %s offert(s)"
+                                        .formatted(offered.stripTrailingZeros().toPlainString()));
     }
 }

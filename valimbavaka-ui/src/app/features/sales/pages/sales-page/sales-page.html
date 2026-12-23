@@ -65,7 +65,7 @@
   </div>
 
   @if (loadedSummary(); as day) {
-    <vvs-sold-articles [summary]="day" />
+    <vvs-sold-articles [summary]="day" [expenses]="dayExpenses()" />
   }
 
   @if (sales.error()) {

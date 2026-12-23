@@ -160,7 +160,16 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
         }
         var services = servicesOf(day.businessDate());
         var servicesTotal = services.stream().map(ServiceRecordRDto::price).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new ClosingCashRDto(day.businessDate(), day.status(), lines, services.size(), servicesTotal);
+        var net = reader.net(day.businessDate());
+        return new ClosingCashRDto(
+                day.businessDate(),
+                day.status(),
+                lines,
+                services.size(),
+                servicesTotal,
+                net.sales(),
+                net.expenses(),
+                net.net());
     }
 
     /** Amounts frozen by the lock; {@code null} for a day closed before the cash was recorded. */
