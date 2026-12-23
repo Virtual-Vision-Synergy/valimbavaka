@@ -166,6 +166,7 @@ describe('SupplierReceiptPage', () => {
   });
 
   it('ne demande pas le coût à la vendeuse : le serveur le reprend de la fiche article', async () => {
+    recordReceipt.mockReturnValue(of({ queued: false, body: RECORDED }));
     await open('SELLER');
     await choose('#supplierId', 'ravo');
     await choose('#article-0', 'soap');
