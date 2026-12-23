@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.stereotype.Component;
@@ -54,9 +55,8 @@ class ClosingCashFreezer {
             var line = saved.getOrDefault(location.id(), DayClosingCash.create(dayId, location.id(), expected));
             line.freeze(expected);
             lines.add(line);
-            var amount = line.getCountedAmount();
-            if (amount != null) {
-                counted.add(description(location.label(), expected, amount));
+            if (line.getCountedAmount() != null) {
+                counted.add(description(location.label(), expected, line));
             } else if (expected.expected().signum() != 0) {
                 missing.add(location.label());
             }
@@ -80,14 +80,34 @@ class ClosingCashFreezer {
         }
     }
 
-    /** E.g. {@code Boutique attendu 175000 Ar (dépenses 25000 Ar déduites), compté 175000 Ar, écart 0 Ar}. */
-    private static String description(String label, CashTotals totals, BigDecimal counted) {
+    /**
+     * E.g. {@code Boutique attendu 225000 Ar (fond du matin 50000 Ar compris, dépenses 25000 Ar déduites), compté
+     * 225000 Ar, écart 0 Ar, fond laissé 50000 Ar}.
+     */
+    private static String description(String label, CashTotals totals, DayClosingCash line) {
+        var counted = Objects.requireNonNull(line.getCountedAmount());
         var gap = counted.subtract(totals.expected());
-        var expenses =
-                totals.expenses().signum() == 0 ? "" : " (dépenses %s Ar déduites)".formatted(plain(totals.expenses()));
-        var sign = gap.signum() > 0 ? "+" : "";
-        return "%s attendu %s Ar%s, compté %s Ar, écart %s Ar"
-                .formatted(label, plain(totals.expected()), expenses, plain(counted), sign + plain(gap));
+        var details = new ArrayList<String>();
+        if (totals.openingFloat().signum() != 0) {
+            details.add("fond du matin %s Ar compris".formatted(plain(totals.openingFloat())));
+        }
+        if (totals.expenses().signum() != 0) {
+            details.add("dépenses %s Ar déduites".formatted(plain(totals.expenses())));
+        }
+        return "%s attendu %s Ar%s, compté %s Ar, écart %s Ar%s"
+                .formatted(
+                        label,
+                        plain(totals.expected()),
+                        details.isEmpty() ? "" : " (" + String.join(", ", details) + ")",
+                        plain(counted),
+                        (gap.signum() > 0 ? "+" : "") + plain(gap),
+                        floatLeft(line));
+    }
+
+    /** E.g. {@code , fond laissé 50000 Ar}; empty when nothing stays in the till. */
+    static String floatLeft(DayClosingCash line) {
+        var left = line.getFloatLeftAmount();
+        return left == null || left.signum() == 0 ? "" : ", fond laissé %s Ar".formatted(plain(left));
     }
 
     /** Amount without useless decimals: {@code 485000}, {@code 1200.5}. */

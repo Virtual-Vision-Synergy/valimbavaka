@@ -247,6 +247,8 @@ export class SalonCatalogFormPage implements OnInit {
         next: (result) => {
           if (result.queued) {
             this.toast.show('common.queuedSaved', {}, 'info');
+          } else {
+            this.toast.show('salonCatalog.form.saved', { name: body.name.trim() });
           }
           void this.router.navigate([CATALOG_PATH]);
         },

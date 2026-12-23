@@ -40,6 +40,10 @@ public interface BusinessDayRepository extends OperationRepository<BusinessDay, 
     Optional<BusinessDay> findFirstByStatusAndBusinessDateLessThanOrderByBusinessDateAsc(
             DayStatus status, LocalDate businessDate);
 
+    /** Last day before the given date in the status: the evening whose cash float starts that date (JR-06). */
+    Optional<BusinessDay> findFirstByStatusAndBusinessDateLessThanOrderByBusinessDateDesc(
+            DayStatus status, LocalDate businessDate);
+
     /** Last day opened before the given date (previous working day, JR-02); empty for the very first day. */
     Optional<BusinessDay> findFirstByBusinessDateLessThanOrderByBusinessDateDesc(LocalDate businessDate);
 }

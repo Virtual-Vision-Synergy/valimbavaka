@@ -163,3 +163,20 @@ Aucune étape restante.
 | Boutons d'export | journée ouverte, puis verrouillée | aucun bouton, puis PDF et Excel avec la date affichée | `closing-day-tools.spec.ts` | ☐ à lancer en CI |
 | Choix du jour | 08/11 jamais ouvert | message avec la date, retour à aujourd'hui possible | `day-close-forgotten.spec.ts` « should show a past day chosen by its date, then say when it was never opened » | ☐ à lancer en CI |
 | Papier | A4 paysage | lisible, assez de place pour signer | — | 🧪 |
+
+## Complément du 23/12/2026 (v1.3.0) : fond de caisse et dépense saisie à la clôture
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| F1 · Fond repris le lendemain | 20 000 laissés à la Boutique, 10 000 vendus, 5 000 dépensés | fond du matin 20 000, attendu 25 000 ; Livraison et Salon inchangés | `DayClosingCashIT.getCash_floatLeftByTheLastClosing_startsTheNextDayInItsOwnTillOnly` | ☐ à lancer en CI |
+| F2 · Fond laissé | compté 9 000, laissé 2 000, verrouillage | 2 000 gardés sur la journée close | `DayClosingCashIT.lock_floatLeft_isKeptOnTheClosedDay` | ☐ à lancer en CI |
+| F3 · Bornes | laissé 1 000,01 pour 1 000 comptés ; −1 ; 3 décimales | 422, rien n'est enregistré | `DayClosingCashIT.saveCash_floatAboveTheCountedAmountOrNegative_returns422` | ☐ à lancer en CI |
+| F4 · Fond seul, sans vente | 50 000 le matin, rien de compté | verrouillage refusé (422), l'emplacement est nommé | `ClosingCashFreezerTest.freeze_openingFloatNotCounted_isRefusedEvenWithoutSale` | ☐ à lancer en CI |
+| F5 · Montants figés et journal | fond 50 000, ventes 200 000, dépenses 25 000, laissé 40 000 | attendu figé 225 000 ; fond du matin, dépenses et fond laissé nommés au journal | `ClosingCashFreezerTest.freeze_openingFloat_isExpectedFrozenAndNamedInTheJournal`, `DayClosingCashTest.totals_savedLine_returnsTheAmountsItWasFrozenWith` | ☐ à lancer en CI |
+| F6 · Fond corrigé seul | même compté, autre fond | nouveau comptage enregistré | `DayClosingCashTest.count_sameAmountWithAnotherFloat_replacesTheFloat` | ☐ à lancer en CI |
+| F7 · Écran | compté sans fond ; fond trop grand ; 485 000 − 50 000 | verrou bloqué avec la raison ; message ; « À retirer » 435 000 | `closing-cash-state.spec.ts` (3 tests ajoutés), `day-close-cash.spec.ts` « should ask for the float left… » | ☐ à lancer en CI |
+| F8 · Dépense à la clôture | 15 000 Ar saisis alors que le compté est déjà tapé | dépense enregistrée, attendu relu, le montant tapé reste | `day-close-cash.spec.ts` « should record an expense from the closing and keep the typed cash » | ☐ à lancer en CI |
+| F9 · Veille oubliée | la veille n'est pas clôturée | le fond vient de la dernière journée clôturée | — | ✅ main |
+| F10 · Retour arrière | migration `2026_12_23-10` annulée puis rejouée sur 6 lignes | montants existants inchangés | — | ✅ main |
+
+**Résultat de l'exécution** : tests automatiques à lancer en CI. Essai manuel du 23/12/2026 (vrai serveur, base jetable) : trois journées de suite, écran PC et téléphone, exports PDF et Excel : montants justes au journal, à l'écran et dans les fichiers.

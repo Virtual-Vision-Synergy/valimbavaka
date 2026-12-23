@@ -83,7 +83,9 @@ function till(code: string, label: string, expected: number): ClosingCashLineRDt
     expected,
     otherMethods: 7000,
     cashExpenses: 0,
+    openingFloat: 0,
     counted: null,
+    floatLeft: null,
     gap: null,
     countedAt: null,
   };
@@ -105,7 +107,13 @@ const CASH: ClosingCashRDto = {
 const CASH_SAVED: ClosingCashRDto = {
   ...CASH,
   locations: [
-    { ...CASH.locations[0], counted: 485000, gap: -1500, countedAt: '2026-11-11T15:00:00Z' },
+    {
+      ...CASH.locations[0],
+      counted: 485000,
+      floatLeft: 50000,
+      gap: -1500,
+      countedAt: '2026-11-11T15:00:00Z',
+    },
     ...CASH.locations.slice(1),
   ],
 };
@@ -155,12 +163,12 @@ describe('DayClosePage cash', () => {
     fixture.detectChanges();
   };
 
-  const cashInput = (): HTMLInputElement =>
-    host().querySelector<HTMLInputElement>('#cash-counted')!;
+  const cashInput = (selector = '#cash-counted'): HTMLInputElement =>
+    host().querySelector<HTMLInputElement>(selector)!;
 
-  const typeCash = (text: string): void => {
-    cashInput().value = text;
-    cashInput().dispatchEvent(new Event('input'));
+  const typeCash = (text: string, selector?: string): void => {
+    cashInput(selector).value = text;
+    cashInput(selector).dispatchEvent(new Event('input'));
     fixture.detectChanges();
   };
 
@@ -186,6 +194,46 @@ describe('DayClosePage cash', () => {
     expect(textOf('.cash-gap')).toBe('−1 500 Ar');
   });
 
+  it('should ask for the float left for the next day once the cash is counted', async () => {
+    await open();
+    await answer(CLOSING);
+    chooseReason('SHOP:soap', 'LOSS');
+
+    typeCash('485000');
+    expect(textOf('#count-hint')).toContain('fond laissé en caisse : Boutique');
+
+    typeCash('485001', '#cash-float');
+    expect(textOf('#cash-error')).toContain('au plus égal');
+    expect(saveButton().disabled).toBe(true);
+  });
+
+  it('should record an expense from the closing and keep the typed cash', async () => {
+    await open();
+    await answer(CLOSING);
+    submit.mockReturnValue(of({ queued: false, body: {} }));
+    typeCash('470000');
+
+    host().querySelector<HTMLButtonElement>('.cash-spend')?.click();
+    fixture.detectChanges();
+    typeCash('15000', '#expense-amount');
+    typeCash('Déjeuner', '#expense-reason');
+    host().querySelector('vvs-expense-form form')?.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    const line = { ...CASH.locations[0], expected: 471500, cashExpenses: 15000 };
+    httpMock.expectOne(CASH_URL).flush({ ...CASH, locations: [line, ...CASH.locations.slice(1)] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(submit).toHaveBeenCalledWith(
+      'POST',
+      '/api/v1/expenses',
+      expect.objectContaining({ amount: 15000, stockLocationId: 'store-id', reason: 'Déjeuner' }),
+    );
+    expect(host().querySelector('vvs-expense-form')).toBeNull();
+    expect(cashInput().value).toBe('470000');
+    expect(textOf('.cash-gap')).toBe('−1 500 Ar');
+  });
+
   it('should refuse to save an unreadable cash amount', async () => {
     await open();
     await answer(CLOSING);
@@ -206,6 +254,8 @@ describe('DayClosePage cash', () => {
     );
     chooseReason('SHOP:soap', 'LOSS');
     typeCash('485000');
+    typeCash('50 000', '#cash-float');
+    expect(textOf('.cash-withdrawn')).toContain('435 000 Ar');
 
     saveButton().click();
     await fixture.whenStable();
@@ -213,7 +263,7 @@ describe('DayClosePage cash', () => {
 
     expect(submit).toHaveBeenCalledTimes(2);
     expect(submit).toHaveBeenLastCalledWith('PUT', CASH_URL, {
-      counts: [{ locationId: 'store-id', counted: 485000 }],
+      counts: [{ locationId: 'store-id', counted: 485000, floatLeft: 50000 }],
     });
     expect(cashInput().value).toBe('485000');
     expect(host().querySelector('.count [role="alert"]')).toBeNull();

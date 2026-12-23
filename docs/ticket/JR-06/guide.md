@@ -153,3 +153,19 @@ this.dayService.lock(); // Observable<SubmitResult<DayClosing>> : body.status ==
 - `PdfExporter.export(out, reports…)` (SYS-01) : plusieurs tableaux dans un même PDF, l'un sous l'autre.
 - Écran : `components/closing-day-tools` (jour, puis « PDF » et « Excel » quand la journée est verrouillée). Changer de
   jour perd un comptage saisi mais non enregistré.
+
+## Complément du 23/12/2026 (v1.3.0) : fond de caisse
+
+- **Règle** : espèces attendues = fond du matin + ventes − dépenses en espèces. Le fond du matin est le « fond laissé » de
+  la dernière journée **clôturée**, emplacement par emplacement (`ClosingCashReader`,
+  `BusinessDayService.findLastClosedDayBefore`). Il ne se saisit pas le matin.
+- **API** : `ClosingCashCountWDto.floatLeft` (facultatif, entre 0 et le compté, sinon 422) ; `ClosingCashLineRDto` porte
+  `openingFloat` et `floatLeft`. Absent, rien n'est repris le lendemain ; l'écran, lui, l'exige dès que des espèces sont
+  comptées (0 si tout est retiré).
+- **Table** : `day_closing_cash.opening_float_amount` (figé au verrouillage) et `float_left_amount`, migration
+  `2026_12_23-10`.
+- **Écran** : `components/closing-cash-card` (fond, « À retirer de la caisse ») et `components/closing-expense-dialog`, qui
+  réutilise le formulaire de [DEP-01](../DEP-01/guide.md). Le bouton « Saisir une dépense » demande `expenses.create` et
+  n'apparaît pas sur une journée passée : une dépense va toujours sur la journée du jour.
+- **Limites** : le premier soir après l'installation, la monnaie déjà en caisse apparaît en écart positif (aucun fond
+  connu), une seule fois. Si la veille est clôturée après la journée du jour, le fond de celle-ci ne change plus.

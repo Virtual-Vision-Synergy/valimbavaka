@@ -177,73 +177,13 @@
             }}
           </h2>
           @if (cashRow(); as c) {
-            <dl>
-              @if (c.line.cashExpenses) {
-                <div class="cash-row other cash-expenses">
-                  <dt>{{ 'day.close.cash.expenses' | translate }}</dt>
-                  <dd class="num">{{ signedAmount(-c.line.cashExpenses) }}</dd>
-                </div>
-              }
-              <div class="cash-row">
-                <dt>{{ 'day.close.cash.expected' | translate }}</dt>
-                <dd class="num strong cash-expected">{{ amount(c.line.expected) }}</dd>
-              </div>
-              <div class="cash-row">
-                <dt>
-                  @if (locked()) {
-                    {{ 'day.close.cash.counted' | translate }}
-                  } @else {
-                    <label for="cash-counted">{{ 'day.close.cash.counted' | translate }}</label>
-                  }
-                </dt>
-                <dd class="num">
-                  @if (locked()) {
-                    {{ amount(c.line.counted) }}
-                  } @else {
-                    <input
-                      #cashInput
-                      id="cash-counted"
-                      class="input num cash-input"
-                      inputmode="decimal"
-                      autocomplete="off"
-                      aria-describedby="cash-error"
-                      [value]="c.text"
-                      [readOnly]="saving()"
-                      [attr.aria-invalid]="c.invalid"
-                      (input)="cashState.setCounted(c.line.locationId, cashInput.value)"
-                    />
-                  }
-                </dd>
-              </div>
-              <div class="cash-row total">
-                <dt>{{ 'day.close.cash.gap' | translate }}</dt>
-                <dd
-                  class="num strong cash-gap"
-                  [attr.data-sign]="
-                    c.gap === null ? null : c.gap === 0 ? 'zero' : c.gap > 0 ? 'plus' : 'minus'
-                  "
-                >
-                  {{ signedAmount(c.gap) }}
-                </dd>
-              </div>
-              <div class="cash-row other">
-                <dt>{{ 'day.close.cash.other' | translate }}</dt>
-                <dd class="num">{{ amount(c.line.otherMethods) }}</dd>
-              </div>
-              @if (cashState.data(); as total) {
-                <div class="cash-row other services">
-                  <dt>
-                    {{ 'day.close.cash.services' | translate: { count: total.servicesCount } }}
-                  </dt>
-                  <dd class="num">{{ amount(total.servicesTotal) }}</dd>
-                </div>
-              }
-            </dl>
-            <p id="cash-error" class="count-error" aria-live="polite">
-              @if (c.invalid) {
-                {{ 'day.close.cash.invalid' | translate }}
-              }
-            </p>
+            <vvs-closing-cash-card
+              [row]="c"
+              [locked]="locked()"
+              [saving]="saving()"
+              [canSpend]="canSpend()"
+              (expenseRecorded)="cash.reload()"
+            />
           } @else if (cash.error()) {
             <vvs-list-state kind="error" (retry)="cash.reload()" />
           } @else if (cash.isLoading()) {

@@ -22,7 +22,8 @@ public interface DayClosingCashService {
      *
      * @throws org.vvs.valimbavaka.core.exception.NotFoundException 404 if a location is not part of the closing
      * @throws org.vvs.valimbavaka.core.exception.ConflictException 409 if that day is not open
-     * @throws org.vvs.valimbavaka.core.exception.BusinessException 422 if a location is sent twice
+     * @throws org.vvs.valimbavaka.core.exception.BusinessException 422 if a location is sent twice or keeps more
+     *     cash than it counted
      */
     ClosingCashRDto saveCash(@Nullable LocalDate date, ClosingCashWDto request);
 }

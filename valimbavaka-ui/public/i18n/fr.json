@@ -1336,6 +1336,8 @@
         "saved": "Comptage enregistré ({{count}} lignes)",
         "missing": "{{count}} écart sans motif : choisissez un motif pour enregistrer.",
         "missingCash": "Espèces à compter : {{locations}}.",
+        "missingFloat": "Indiquez le fond laissé en caisse : {{locations}} (0 si vous prenez tout).",
+        "savedFloatMissing": "Comptage enregistré, mais indiquez encore le fond laissé en caisse : {{locations}}",
         "invalidCash": "Un montant de caisse est illisible : corrigez-le pour enregistrer.",
         "savedCashMissing": "Comptage enregistré, mais il reste des espèces à compter : {{locations}}",
         "ready": "Stock motivé et espèces saisies : le comptage peut être enregistré.",
@@ -1353,6 +1355,12 @@
         }
       },
       "cash": {
+        "openingFloat": "Fond de caisse du matin",
+        "floatLeft": "Fond laissé pour demain",
+        "withdrawn": "À retirer de la caisse",
+        "floatHint": "Fond laissé : la monnaie qui reste dans la caisse pour commencer demain. Mettez 0 si vous prenez tout.",
+        "floatInvalid": "Fond laissé : montant positif, au plus égal aux espèces comptées.",
+        "addExpense": "Saisir une dépense",
         "title": "Caisse {{location}}",
         "expected": "Espèces attendues",
         "expenses": "Dépenses en espèces déduites",
@@ -2004,6 +2012,7 @@
       "durationInvalid": "La durée doit être un nombre entier de 1 à 600 minutes.",
       "priceInvalid": "Le prix doit être positif, avec 2 décimales au plus.",
       "rateInvalid": "Le taux doit être compris entre 0 et 100, avec 2 décimales au plus.",
+      "saved": "Service « {{name}} » enregistré.",
       "productInvalid": "Choisissez un article différent par ligne et une quantité supérieure à zéro (3 décimales au plus).",
       "cancel": "Annuler",
       "save": "Enregistrer"

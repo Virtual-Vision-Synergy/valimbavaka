@@ -7,11 +7,12 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Cash of one location (JR-06), in ariary. {@code expected} is the cash the sales of the day should have left in the
- * till (cash collected on delivery included, refunds and cash expenses of the day deducted), {@code otherMethods} the
- * mobile money and card payments, {@code cashExpenses} the expenses already taken off (DEP-01). All are {@code null}
- * for a day closed before the cash was recorded. {@code counted}, {@code gap} ({@code counted - expected}) and {@code
- * countedAt} are {@code null} until the cash is counted.
+ * Cash of one location (JR-06), in ariary. {@code expected} is the cash that should be in the till: {@code
+ * openingFloat} left by the last closing, plus the cash of the sales (collected on delivery included, refunds
+ * deducted), minus {@code cashExpenses}, the cash expenses of the day (DEP-01). {@code otherMethods} holds the mobile
+ * money and card payments. All are {@code null} for a day closed before the cash was recorded. {@code counted}, {@code
+ * gap} ({@code counted - expected}) and {@code countedAt} are {@code null} until the cash is counted; {@code floatLeft}
+ * is the part of it that stays in the till for the next day, {@code null} when it was not said.
  */
 public record ClosingCashLineRDto(
         UUID locationId,
@@ -20,6 +21,8 @@ public record ClosingCashLineRDto(
         @Nullable BigDecimal expected,
         @Nullable BigDecimal otherMethods,
         @Nullable BigDecimal cashExpenses,
+        @Nullable BigDecimal openingFloat,
         @Nullable BigDecimal counted,
+        @Nullable BigDecimal floatLeft,
         @Nullable BigDecimal gap,
         @Nullable Instant countedAt) {}

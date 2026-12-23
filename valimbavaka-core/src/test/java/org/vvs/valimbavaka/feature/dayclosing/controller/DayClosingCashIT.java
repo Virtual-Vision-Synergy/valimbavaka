@@ -272,6 +272,61 @@ class DayClosingCashIT extends StockApiTestSupport {
     }
 
     @Test
+    void saveCash_floatAboveTheCountedAmountOrNegative_returns422() throws Exception {
+        for (var left : List.of("1000.01", "-1", "10.005")) {
+            save(body(countLeaving("STORE", "1000", left)))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
+    }
+
+    @Test
+    void getCash_floatLeftByTheLastClosing_startsTheNextDayInItsOwnTillOnly() throws Exception {
+        // Arrange: the closing of the evening before leaves 50 000 in the store
+        var store = cashOf("STORE");
+        var delivery = cashOf("DELIVERY");
+        var dayId = UUID.randomUUID();
+        jdbcTemplate.update(
+                "insert into business_days (id, business_date, status, created_at, updated_at, version) "
+                        + "values (?, ?, 'CLOSED', now(), now(), 0)",
+                dayId,
+                TODAY.minusDays(1));
+        jdbcTemplate.update(
+                "insert into day_closing_cash (id, business_day_id, location_id, expected_amount, "
+                        + "other_methods_amount, counted_amount, float_left_amount, counted_at, created_at, updated_at)"
+                        + " values (?, ?, ?, 90000, 0, 90000, 50000, now(), now(), now())",
+                UUID.randomUUID(),
+                dayId,
+                location("STORE"));
+        try {
+            // Act
+            var after = cashOf("STORE");
+
+            // Assert
+            assertThat(amount(after, "openingFloat")).isEqualByComparingTo("50000");
+            assertThat(added(store, after, "expected")).isEqualByComparingTo("50000");
+            assertThat(added(delivery, cashOf("DELIVERY"), "expected")).isEqualByComparingTo("0");
+        } finally {
+            jdbcTemplate.update("delete from day_closing_cash where business_day_id = ?", dayId);
+            jdbcTemplate.update("delete from business_days where id = ?", dayId);
+        }
+    }
+
+    @Test
+    void lock_floatLeft_isKeptOnTheClosedDay() throws Exception {
+        // Arrange
+        countEveryStockLine();
+        save(body(countLeaving("STORE", "9000", "2000"), count("DELIVERY", "0"), count("TRADE_SHOW", "0")))
+                .andExpect(status().isOk());
+
+        // Act
+        lock().andExpect(status().isOk());
+
+        // Assert
+        assertThat(amount(cashOf("STORE"), "floatLeft")).isEqualByComparingTo("2000");
+    }
+
+    @Test
     void saveCash_warehouse_returns404() throws Exception {
         save(body(count("WAREHOUSE", "1")))
                 .andExpect(status().isNotFound())
@@ -419,6 +474,10 @@ class DayClosingCashIT extends StockApiTestSupport {
 
     private String count(String code, String amount) {
         return "{\"locationId\":\"%s\",\"counted\":%s}".formatted(location(code), amount);
+    }
+
+    private String countLeaving(String code, String amount, String left) {
+        return "{\"locationId\":\"%s\",\"counted\":%s,\"floatLeft\":%s}".formatted(location(code), amount, left);
     }
 
     private static String body(String... counts) {

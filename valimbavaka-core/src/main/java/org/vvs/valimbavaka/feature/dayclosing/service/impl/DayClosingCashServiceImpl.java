@@ -99,17 +99,21 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
         return read(day);
     }
 
-    /** Each location of the closing once (404 if it is not one of them, 422 if sent twice). */
-    private Map<StockLocationRDto, BigDecimal> resolve(List<ClosingCashCountWDto> counts) {
+    /** Each location once (404 if not part of the closing, 422 if sent twice or leaving more than it counted). */
+    private Map<StockLocationRDto, ClosingCashCountWDto> resolve(List<ClosingCashCountWDto> counts) {
         var locations = ClosingLocations.active(referentialService);
-        var amounts = new LinkedHashMap<StockLocationRDto, BigDecimal>();
+        var amounts = new LinkedHashMap<StockLocationRDto, ClosingCashCountWDto>();
         for (var count : counts) {
             var location = locations.stream()
                     .filter(item -> item.id().equals(count.locationId()))
                     .findFirst()
                     .orElseThrow(() -> new NotFoundException(
                             "L'emplacement %s n'a pas de caisse dans la clôture.".formatted(count.locationId())));
-            if (amounts.put(location, count.counted()) != null) {
+            if (count.floatLeft() != null && count.floatLeft().compareTo(count.counted()) > 0) {
+                throw new BusinessException(
+                        "Le fond laissé dépasse le montant compté : %s.".formatted(location.label()));
+            }
+            if (amounts.put(location, count) != null) {
                 var message = "La caisse d'un emplacement ne peut être comptée qu'une fois : %s.";
                 throw new BusinessException(message.formatted(location.label()));
             }
@@ -118,7 +122,7 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
     }
 
     /** Creates or replaces the counts; returns the ones that changed, as written in the journal. */
-    private List<String> persist(BusinessDayRDto day, Map<StockLocationRDto, BigDecimal> amounts) {
+    private List<String> persist(BusinessDayRDto day, Map<StockLocationRDto, ClosingCashCountWDto> amounts) {
         var totals = reader.totals(day.businessDate());
         var saved = reader.saved(day.id());
         var author = auditorAware.getCurrentAuditor().orElse(null);
@@ -129,10 +133,15 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
             var location = entry.getKey();
             var expected = totals.getOrDefault(location.id(), CashTotals.NONE);
             var line = saved.getOrDefault(location.id(), DayClosingCash.create(day.id(), location.id(), expected));
-            if (line.count(new CashCount(entry.getValue(), now, author))) {
+            var count = entry.getValue();
+            if (line.count(new CashCount(count.counted(), count.floatLeft(), now, author))) {
                 line.freeze(expected);
                 lines.add(line);
-                changed.add("%s %s Ar".formatted(location.label(), ClosingCashFreezer.plain(entry.getValue())));
+                changed.add("%s %s Ar%s"
+                        .formatted(
+                                location.label(),
+                                ClosingCashFreezer.plain(count.counted()),
+                                ClosingCashFreezer.floatLeft(line)));
             }
         }
         cashRepository.saveAll(lines);
@@ -170,7 +179,9 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
                 expected,
                 totals == null ? null : totals.otherMethods(),
                 totals == null ? null : totals.expenses(),
+                totals == null ? null : totals.openingFloat(),
                 counted,
+                saved == null ? null : saved.getFloatLeftAmount(),
                 counted == null || expected == null ? null : counted.subtract(expected),
                 saved == null ? null : saved.getCountedAt());
     }

@@ -15,6 +15,7 @@ import { Router } from '@angular/router';
 import { Lock, LockKeyhole } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Observable, catchError, concat, finalize, map, of, toArray } from 'rxjs';
+import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage, statusOf } from '../../../../core/http/problem-detail';
 import { SubmitResult } from '../../../../core/offline/outbox-models';
 import { LanguageService } from '../../../../core/i18n/language-service';
@@ -28,14 +29,11 @@ import {
   ChecklistAction,
   ClosingChecklist,
 } from '../../components/closing-checklist/closing-checklist';
+import { ClosingCashCard } from '../../components/closing-cash-card/closing-cash-card';
 import { ClosingDayNotice } from '../../components/closing-day-notice/closing-day-notice';
 import { ClosingDayTools } from '../../components/closing-day-tools/closing-day-tools';
 import { ClosingCashRDto } from '../../data-access/closing-cash-models';
-import {
-  ClosingCashState,
-  formatAmount,
-  formatSignedAmount,
-} from '../../data-access/closing-cash-state';
+import { ClosingCashState } from '../../data-access/closing-cash-state';
 import { SaveOutcome, SavePart } from '../../data-access/closing-save';
 import { ClosingState } from '../../data-access/closing-state';
 import {
@@ -61,6 +59,7 @@ import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
     PageHeader,
     ListState,
     FilterChips,
+    ClosingCashCard,
     ClosingChecklist,
     ClosingDayNotice,
     ClosingDayTools,
@@ -85,10 +84,11 @@ export class DayClosePage {
   protected readonly heldTickets = inject(HeldTicketStore).count;
   protected readonly icons = { Lock, LockKeyhole };
   protected readonly reasons = DISCREPANCY_REASONS;
-  protected readonly amount = formatAmount;
-  protected readonly signedAmount = formatSignedAmount;
   /** Journée passée affichée (oubliée ou à revoir) ; `null` pour celle d'aujourd'hui. */
   protected readonly day = signal<string | null>(null);
+  private readonly mayRecordExpenses = inject(AuthStore).hasPermission('expenses.create');
+  /** Une dépense s'enregistre sur la journée du jour : jamais depuis la clôture d'une journée passée. */
+  protected readonly canSpend = computed(() => this.mayRecordExpenses && this.day() === null);
   private readonly dayParams = computed(() => ({ date: this.day() }));
   protected readonly closing = rxResource({
     params: () => this.dayParams(),
@@ -173,8 +173,12 @@ export class DayClosePage {
     if (this.cashState.hasInvalid()) {
       return { key: 'day.close.count.invalidCash', params: {} };
     }
-    return this.cashState.missing().length
-      ? { key: 'day.close.count.missingCash', params: { locations: this.missingCashLabels() } }
+    const pending = this.cashState.pending();
+    return pending
+      ? {
+          key: `day.close.count.missing${pending.part}`,
+          params: { locations: pending.locations },
+        }
       : { key: 'day.close.count.ready', params: {} };
   });
   protected readonly title = computed(() => dayLabel(this.data()?.date, this.language.current()));
@@ -284,19 +288,13 @@ export class DayClosePage {
       this.toast.show('common.queuedSaved', {}, 'info');
       return;
     }
-    const locations = this.missingCashLabels();
-    if (locations) {
-      this.toast.show('day.close.count.savedCashMissing', { locations }, 'info');
+    const pending = this.cashState.pending();
+    if (pending) {
+      const { part, locations } = pending;
+      this.toast.show(`day.close.count.saved${part}Missing`, { locations }, 'info');
       return;
     }
     this.toast.show('day.close.count.saved', { count: this.state.rows().length });
-  }
-
-  private missingCashLabels(): string {
-    return this.cashState
-      .missing()
-      .map((row) => row.line.label)
-      .join(', ');
   }
 
   protected openLock(): void {
