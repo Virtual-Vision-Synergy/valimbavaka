@@ -6,7 +6,12 @@ import {
   provideZonelessChangeDetection,
 } from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import { TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
+import {
+  TitleStrategy,
+  provideRouter,
+  withComponentInputBinding,
+  withNavigationErrorHandler,
+} from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { firstValueFrom } from 'rxjs';
@@ -19,12 +24,17 @@ import { LanguageService } from './core/i18n/language-service';
 import { TranslatedTitleStrategy } from './core/i18n/translated-title-strategy';
 import { UiPreferencesService } from './core/layout/ui-preferences-service';
 import { OutboxService } from './core/offline/outbox-service';
+import { MissingPageService } from './core/update/missing-page-service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
-    provideRouter(routes, withComponentInputBinding()),
+    provideRouter(
+      routes,
+      withComponentInputBinding(),
+      withNavigationErrorHandler((failure) => inject(MissingPageService).handle(failure)),
+    ),
     { provide: TitleStrategy, useExisting: TranslatedTitleStrategy },
     provideTranslateService({
       fallbackLang: 'fr',

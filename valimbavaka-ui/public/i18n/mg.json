@@ -251,7 +251,8 @@
     "demoAction": "Asa fanandramana : ho azo ampiasaina rehefa vita ny backend",
     "cancel": "Hanafoana",
     "optional": "(tsy voatery)",
-    "queuedSaved": "Voatahiry tsy tamin'ny aterineto ny fanoratana : hampitaina ho azy izy rehefa miverina ny tamba-jotra."
+    "queuedSaved": "Voatahiry tsy tamin'ny aterineto ny fanoratana : hampitaina ho azy izy rehefa miverina ny tamba-jotra.",
+    "pageNotLoaded": "Tsy azo nosokafana ity pejy ity. Hamarino ny tambajotra, dia andramo indray."
   },
   "listState": {
     "loading": "Eo am-pakana",
@@ -1584,7 +1585,7 @@
       "CANCELLED": "Nofoanana"
     },
     "openedBy": "Nosokafan'i {{who}} ny fotoana {{number}} tamin'ny {{date}} tamin'ny {{time}}",
-    "salesBlocked": "Tsy azo amidy eto ny entana isaina mandra-pikatonan'ny fotoana.",
+    "salesBlocked": "Tsy azo amidy eto ny entana isaina mandra-pikatonan'ny fotoana na fanafoanana azy.",
     "progress": "Fandrosoana",
     "counted": "Entana {{done}} / {{total}} voaisa",
     "close": "Akatony ny fotoana",
@@ -1670,6 +1671,15 @@
       "pastDate": "Tsy azo atao amin'ny daty efa lasa ny fanisana.",
       "submit": "Sokafy ny fotoana",
       "opened": "Voasokatra ny fotoana {{number}}"
+    },
+    "sessionsLabel": "Toerana isaina amin'izao",
+    "cancel": {
+      "open": "Hanafoana ny fotoana",
+      "title": "Hanafoana ity fanisana ity ve ?",
+      "text": "Tsy miova ny tahiry ary azo amidy indray ny entana. Tsy hampiharina ny isa efa voasoratra. Manokafa fotoana vaovao raha hanisa any aoriana.",
+      "keep": "Hitazona ny fotoana",
+      "done": "Nofoanana ny fotoana {{number}} : tsy niova ny tahiry, azo atao indray ny varotra",
+      "failed": "Tsy nekena ny fanafoanana ny fotoana {{number}} : {{reason}}"
     }
   },
   "promotions": {

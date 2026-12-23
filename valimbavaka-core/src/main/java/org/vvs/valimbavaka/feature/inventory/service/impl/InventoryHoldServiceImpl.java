@@ -29,7 +29,7 @@ public class InventoryHoldServiceImpl implements InventoryHoldService {
         if (!held.isEmpty()) {
             var names = held.stream().map(InventoryLine::getArticleName).collect(Collectors.joining(", "));
             throw new ConflictException(
-                    "Inventaire en cours : %s. Vente et avoir possibles après la clôture de l'inventaire."
+                    "Inventaire en cours : %s. Vente et avoir possibles après sa clôture ou son annulation."
                             .formatted(names));
         }
     }

@@ -1,3 +1,7 @@
+.sessions {
+  display: block;
+  margin-bottom: var(--space-4);
+}
 .top {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr) auto;
@@ -222,6 +226,7 @@ tr[data-gap='plus'] > * {
   margin-top: var(--space-3);
 }
 .confirm {
+  margin: auto;
   width: min(100% - 2 * var(--space-4), 460px);
   padding: var(--space-6);
   border: 0;

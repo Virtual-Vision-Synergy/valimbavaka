@@ -154,7 +154,11 @@ describe('InventoryService', () => {
     const request = httpMock.expectOne((req) => req.url === '/api/v1/inventories');
     expect(request.request.params.get('status')).toBe('IN_PROGRESS');
     request.flush(EMPTY_PAGE);
-    await expect(result).resolves.toEqual({ session: null, previous: [] });
+    await expect(result).resolves.toEqual({
+      session: null,
+      inProgress: [],
+      previous: [],
+    });
   });
 
   it('charge toutes les pages de lignes de la session en cours', async () => {
@@ -193,6 +197,26 @@ describe('InventoryService', () => {
     expect(context.session?.openedBy).toBe('Hanta Rakoto');
     expect(context.session?.lines.map((item) => item.reference)).toEqual(['ART-0031', 'ART-0087']);
     expect(context.session?.lines[0]).toMatchObject({ lineId: 'l1', theoretical: 12, barcode: '' });
+  });
+
+  it('lit la session demandée quand plusieurs emplacements sont en cours de comptage', async () => {
+    const warehouse: InventorySessionRDto = {
+      ...SESSION,
+      id: 'session-2',
+      number: 'INV-0013',
+      locationLabel: 'Entrepôt',
+    };
+    const result = firstValueFrom(service.current(SESSION.id));
+
+    httpMock
+      .expectOne((req) => req.params.get('status') === 'IN_PROGRESS')
+      .flush({ ...EMPTY_PAGE, items: [warehouse, SESSION], totalCount: 2, totalPages: 1 });
+    httpMock.expectOne((req) => req.params.get('status') === 'CLOSED').flush(EMPTY_PAGE);
+    httpMock.expectOne((req) => req.url === LINES_URL).flush(EMPTY_PAGE);
+
+    const context = await result;
+    expect(context.session?.number).toBe('INV-0012');
+    expect(context.inProgress.map((item) => item.number)).toEqual(['INV-0013', 'INV-0012']);
   });
 
   it('lit les dernières sessions clôturées avec leur nombre d’écarts à côté de la feuille', async () => {

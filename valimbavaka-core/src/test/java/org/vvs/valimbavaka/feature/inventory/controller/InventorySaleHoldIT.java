@@ -83,6 +83,25 @@ class InventorySaleHoldIT extends StockApiTestSupport {
     }
 
     @Test
+    void cancelSession_articleBeingCounted_canBeSoldAgainAndStockIsUnchanged() throws Exception {
+        // Arrange
+        var sessionId = openSession("STORE");
+        sell(soapId).andExpect(status().isConflict());
+
+        // Act
+        send(INVENTORIES + "/" + sessionId + "/cancel", "")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.closedAt").doesNotExist());
+
+        // Assert
+        assertThat(stock()).isEqualByComparingTo("10");
+        sell(soapId).andExpect(status().isCreated());
+        send(INVENTORIES + "/" + sessionId + "/cancel", "").andExpect(status().isConflict());
+        openSession("STORE");
+    }
+
+    @Test
     void createSale_articleOutsideTheSession_isAccepted() throws Exception {
         // Arrange
         openSession("STORE");

@@ -80,6 +80,20 @@ public class InventoryClosingServiceImpl implements InventoryClosingService {
         return closed;
     }
 
+    @Override
+    @Transactional
+    public InventorySessionRDto cancelSession(UUID sessionId) {
+        var session = sessionInProgress(sessionId);
+        session.cancel();
+        sessionRepository.saveAndFlush(session);
+        var cancelled = inventoryService.getSession(sessionId);
+        var label = "Annulation de la session d'inventaire %s · %s : stock inchangé"
+                .formatted(cancelled.number(), cancelled.locationLabel());
+        journalService.record(JournalAction.UPDATE, RESOURCE_TYPE, sessionId, label);
+        log.info("Session d'inventaire {} annulée, stock inchangé", sessionId);
+        return cancelled;
+    }
+
     /** Locks the session until the end of the transaction, then checks it is still in progress. */
     private InventorySession sessionInProgress(UUID sessionId) {
         var session = sessionRepository

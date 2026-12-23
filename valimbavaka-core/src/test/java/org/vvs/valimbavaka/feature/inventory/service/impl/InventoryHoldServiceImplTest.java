@@ -43,7 +43,7 @@ class InventoryHoldServiceImplTest {
         assertThatThrownBy(() -> sut.requireNotBeingCounted(STORE, List.of(SOAP)))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage("Inventaire en cours : Savon coco. "
-                        + "Vente et avoir possibles après la clôture de l'inventaire.");
+                        + "Vente et avoir possibles après sa clôture ou son annulation.");
     }
 
     @Test

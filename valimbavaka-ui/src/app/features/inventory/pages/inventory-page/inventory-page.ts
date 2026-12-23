@@ -11,6 +11,7 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Lock, ScanBarcode } from 'lucide';
+import { finalize } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../../../../core/i18n/language-service';
 import { ChipOption, FilterChips } from '../../../../shared/components/filter-chips/filter-chips';
@@ -62,12 +63,18 @@ export class InventoryPage {
   private readonly language = inject(LanguageService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly closeDialog = viewChild<ElementRef<HTMLDialogElement>>('closeDialog');
+  private readonly cancelDialog = viewChild<ElementRef<HTMLDialogElement>>('cancelDialog');
 
   protected readonly state = inject(InventoryState);
   protected readonly icons = { Lock, ScanBarcode };
   protected readonly reasons = INVENTORY_REASONS;
   protected readonly closedOn = closedOn;
-  protected readonly inventory = rxResource({ stream: () => this.inventoryService.current() });
+  /** Session choisie quand plusieurs emplacements sont comptés ; vide : la plus récente. */
+  protected readonly selectedId = signal('');
+  protected readonly inventory = rxResource({
+    params: () => ({ sessionId: this.selectedId() }),
+    stream: ({ params }) => this.inventoryService.current(params.sessionId || undefined),
+  });
   protected readonly loadedInventory = computed(() => loadedValue(this.inventory));
   protected readonly closedAt = signal<string | null>(null);
   protected readonly closing = signal(false);
@@ -87,6 +94,13 @@ export class InventoryPage {
       count: this.state.missingReasons().length,
     },
   ]);
+  /** Emplacements en cours de comptage, à choisir quand il y en a plusieurs. */
+  protected readonly sessionOptions = computed<readonly ChipOption<string>[]>(() =>
+    (this.loadedInventory()?.inProgress ?? []).map((item) => ({
+      value: item.id,
+      label: `${item.locationLabel} · ${item.number}`,
+    })),
+  );
   protected readonly progress = computed(() => {
     const total = this.state.rows().length;
     return total ? (this.state.counted().length / total) * 100 : 0;
@@ -101,6 +115,13 @@ export class InventoryPage {
 
   constructor() {
     effect(() => this.state.session.set(this.loadedInventory()?.session ?? undefined));
+  }
+
+  /** Autre emplacement choisi : sa feuille est lue sur le serveur, l'état affiché repart de zéro. */
+  protected selectSession(sessionId: string): void {
+    this.closedAt.set(null);
+    this.state.filter.set('ALL');
+    this.selectedId.set(sessionId);
   }
 
   /** Code-barres scanné : filtre levé, focus sur le champ de comptage de l'article. */
@@ -173,6 +194,45 @@ export class InventoryPage {
 
   protected cancelClose(): void {
     this.closeDialog()?.nativeElement.close();
+  }
+
+  protected openCancel(): void {
+    this.cancelDialog()?.nativeElement.showModal();
+  }
+
+  protected keepSession(): void {
+    this.cancelDialog()?.nativeElement.close();
+  }
+
+  /** Annulation confirmée : stock inchangé, ventes débloquées ; la page passe à la session en cours suivante. */
+  protected confirmCancel(): void {
+    const session = this.loadedInventory()?.session;
+    if (!session) {
+      return;
+    }
+    this.closing.set(true);
+    this.inventoryService
+      .cancel(session.id)
+      .pipe(finalize(() => this.closing.set(false)))
+      .subscribe({
+        next: (result) => {
+          this.keepSession();
+          if (!result.body) {
+            this.toast.show('common.queuedSaved', {}, 'info');
+            return;
+          }
+          this.toast.show('inventory.cancel.done', { number: session.number });
+          this.inventory.reload();
+        },
+        error: (error: unknown) => {
+          this.keepSession();
+          this.toast.show(
+            'inventory.cancel.failed',
+            { number: session.number, reason: errorMessage(error) },
+            'danger',
+          );
+        },
+      });
   }
 
   /**

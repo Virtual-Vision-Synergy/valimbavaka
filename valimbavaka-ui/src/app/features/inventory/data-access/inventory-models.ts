@@ -46,6 +46,8 @@ export interface InventorySheet {
 export interface InventoryContextRDto {
   /** Null quand aucune session n'est en cours. */
   readonly session: InventorySheet | null;
+  /** Toutes les sessions en cours, une par emplacement au plus, la plus récente d'abord. */
+  readonly inProgress: readonly InventorySessionRDto[];
   /** Dernières sessions clôturées, les plus récentes d'abord (INV-05). */
   readonly previous: readonly InventorySessionRDto[];
 }
