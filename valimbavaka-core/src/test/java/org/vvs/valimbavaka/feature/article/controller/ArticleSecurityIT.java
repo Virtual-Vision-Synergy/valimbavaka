@@ -48,6 +48,22 @@ class ArticleSecurityIT extends ArticleApiTestSupport {
     }
 
     @Test
+    void getArticle_withSellerRole_hidesThePurchaseCost() throws Exception {
+        // Arrange
+        var admin = adminToken();
+        var url = ARTICLES + "/" + createArticle(admin, finishedBody(uniqueName()));
+        var seller = accessToken(createUser(RoleName.SELLER), PASSWORD);
+
+        // Act + Assert
+        mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+                .andExpect(jsonPath("$.cost").value(3120.5));
+        mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, bearer(seller)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.price").value(8500))
+                .andExpect(jsonPath("$.cost").isEmpty());
+    }
+
+    @Test
     void createArticle_withSellerRole_returns403() throws Exception {
         // Arrange
         var token = accessToken(createUser(RoleName.SELLER), PASSWORD);

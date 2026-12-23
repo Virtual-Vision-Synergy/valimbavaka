@@ -285,10 +285,15 @@ class SupplierReceiptIT extends StockApiTestSupport {
                 {"supplierId":"%s","lines":[{"articleId":"%s","quantity":2,"unitCost":1}]}
                 """.formatted(createSupplier(adminToken()), createArticle(uniqueName()));
 
-        // Act + Assert
-        mockMvc.perform(receive(body, tokenOf(RoleName.SELLER)))
+        // Act
+        var result = mockMvc.perform(receive(body, tokenOf(RoleName.SELLER)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.lines[0].unitCost").value(3120.5));
+                .andExpect(jsonPath("$.totalCost").isEmpty())
+                .andExpect(jsonPath("$.lines[0].unitCost").isEmpty())
+                .andReturn();
+
+        // Assert
+        expectUnitCostSeenByAdmin(idOf(result));
     }
 
     @Test
@@ -306,9 +311,10 @@ class SupplierReceiptIT extends StockApiTestSupport {
         assertThat(balance(articleId, "WAREHOUSE")).isEqualByComparingTo("0");
         mockMvc.perform(receive(receiptBody(supplierId, articleId, "1"), adminToken()))
                 .andExpect(status().isCreated());
-        mockMvc.perform(receive(body, seller))
+        var result = mockMvc.perform(receive(body, seller))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.lines[0].unitCost").value(3120.5));
+                .andReturn();
+        expectUnitCostSeenByAdmin(idOf(result));
     }
 
     @Test
@@ -396,6 +402,12 @@ class SupplierReceiptIT extends StockApiTestSupport {
                 .andExpect(status().isCreated())
                 .andReturn();
         return idOf(result);
+    }
+
+    private void expectUnitCostSeenByAdmin(UUID receiptId) throws Exception {
+        mockMvc.perform(get(RECEIPTS + "/" + receiptId).header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lines[0].unitCost").value(3120.5));
     }
 
     private UUID createReceipt(UUID articleId, String quantity, String token) throws Exception {

@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
+import org.vvs.valimbavaka.security.json.PurchaseCost;
 import org.vvs.valimbavaka.shared.operation.OperationStatus;
 
 /**
@@ -23,5 +24,5 @@ public record SupplierReceiptRDto(
         @Nullable UUID restockOrderId,
         @Nullable String note,
         Instant createdAt,
-        BigDecimal totalCost,
+        @PurchaseCost BigDecimal totalCost,
         List<SupplierReceiptLineRDto> lines) {}

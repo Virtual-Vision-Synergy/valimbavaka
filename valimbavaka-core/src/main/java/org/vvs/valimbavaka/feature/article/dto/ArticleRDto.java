@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 
 import org.vvs.valimbavaka.feature.article.domain.ArticleType;
 import org.vvs.valimbavaka.feature.article.domain.ArticleUnit;
+import org.vvs.valimbavaka.security.json.PurchaseCost;
 
 /** Read DTO for the article sheet. */
 public record ArticleRDto(
@@ -18,7 +19,7 @@ public record ArticleRDto(
         ArticleType type,
         @Nullable UUID rangeId,
         ArticleUnit unit,
-        @Nullable BigDecimal cost,
+        @PurchaseCost @Nullable BigDecimal cost,
         @Nullable BigDecimal price,
         BigDecimal threshold,
         @Nullable UUID supplierId,

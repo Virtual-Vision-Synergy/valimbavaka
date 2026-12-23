@@ -53,6 +53,21 @@ class StockSecurityIT extends StockApiTestSupport {
     }
 
     @Test
+    void getStock_purchaseCost_isReadByTheAdministratorOnly() throws Exception {
+        // Arrange
+        var url = STOCKS + "/" + createArticle(uniqueName(), "3000");
+
+        // Act + Assert
+        mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cost").value(3000));
+        mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, bearer(tokenOf(RoleName.SELLER))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.price").value(8500))
+                .andExpect(jsonPath("$.cost").isEmpty());
+    }
+
+    @Test
     void getAlerts_withoutToken_returns401() throws Exception {
         mockMvc.perform(get(STOCKS + "/alerts"))
                 .andExpect(status().isUnauthorized())

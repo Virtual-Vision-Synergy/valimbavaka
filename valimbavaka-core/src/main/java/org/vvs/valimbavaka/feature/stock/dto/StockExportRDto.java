@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 
 import org.jspecify.annotations.Nullable;
 
+import org.vvs.valimbavaka.security.json.PurchaseCost;
 import org.vvs.valimbavaka.shared.excel.annotation.ExcelColumn;
 
 /**
@@ -36,5 +37,7 @@ public record StockExportRDto(
         @ExcelColumn(header = "Seuil minimum", order = 9, format = "#,##0.###", width = 14)
         BigDecimal threshold,
 
-        @ExcelColumn(header = "Valeur (Ar)", order = 10, format = "#,##0.00", width = 16, total = "value") @Nullable
+        @ExcelColumn(header = "Valeur (Ar)", order = 10, format = "#,##0.00", width = 16, total = "value")
+        @PurchaseCost
+        @Nullable
         BigDecimal value) {}
