@@ -6,7 +6,13 @@ export const DASHBOARD_TEST_VIEW: DashboardRDto = {
   businessDate: '2026-11-11',
   status: 'OPEN',
   generatedAt: '2026-11-11T10:05:00Z',
-  revenue: { amount: 1_284_000, previousAmount: 1_142_500, changePercent: 12.4 },
+  revenue: {
+    amount: 1_284_000,
+    previousAmount: 1_142_500,
+    changePercent: 12.4,
+    expenses: 84_000,
+    net: 1_200_000,
+  },
   sales: {
     count: 47,
     previousCount: 42,

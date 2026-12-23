@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AuthStore } from '../../../../core/auth/auth-store';
+import { buildUser } from '../../../../core/auth/auth-testing';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { formatAriary } from '../../../../shared/pipes/ariary-pipe';
 import { PosCart } from '../../data-access/pos-cart';
@@ -41,6 +43,10 @@ describe('PosTicket', () => {
     }).compileComponents();
     cart = TestBed.inject(PosCart);
     cart.start([SAVON], [], [], 0);
+    await create();
+  });
+
+  const create = async (): Promise<void> => {
     fixture = TestBed.createComponent(PosTicket);
     fixture.componentRef.setInput('ticketNumber', 42);
     fixture.componentRef.setInput('cashierName', 'Miora Rakoto');
@@ -48,7 +54,7 @@ describe('PosTicket', () => {
     element = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     await fixture.whenStable();
-  });
+  };
 
   it("affiche sous-total, remise et net à payer mis à jour dès l'ajout d'un article", async () => {
     expect(totalsShown()).toEqual({
@@ -202,5 +208,52 @@ describe('PosTicket', () => {
     it('ne propose pas « à la livraison », réservé au livreur', () => {
       expect(radios().map((radio) => radio.value)).not.toContain('ON_DELIVERY');
     });
+  });
+
+  const settle = async (): Promise<void> => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+  const signedInAs = async (role: 'ADMIN' | 'SELLER'): Promise<void> => {
+    TestBed.inject(AuthStore).signIn('jeton', buildUser(role));
+    await create();
+    cart.add(SAVON);
+    cart.add(SAVON);
+    await settle();
+  };
+
+  it('l’administrateur offre une unité, la voit déduite, puis se ravise (VTE-10)', async () => {
+    await signedInAs('ADMIN');
+
+    element.querySelector<HTMLButtonElement>('.gift-add')?.click();
+    await settle();
+
+    expect(text('.line-gift .line-discount')).toContain('1 offert(s)');
+    expect(totalsShown()).toEqual({
+      subtotal: formatAriary(17000),
+      discount: `−${formatAriary(8500)}`,
+      total: formatAriary(8500),
+    });
+
+    element.querySelector<HTMLButtonElement>('.gift-remove')?.click();
+    await settle();
+
+    expect(totalsShown().total).toBe(formatAriary(17000));
+    expect(element.querySelector('.gift-remove')).toBeNull();
+  });
+
+  it('ne propose plus d’offrir quand toute la ligne l’est déjà', async () => {
+    await signedInAs('ADMIN');
+    cart.offer(SAVON.id, 2);
+    await settle();
+
+    expect(element.querySelector('.gift-add')).toBeNull();
+    expect(totalsShown().total).toBe(formatAriary(0));
+  });
+
+  it('ne propose pas d’offrir à une vendeuse', async () => {
+    await signedInAs('SELLER');
+
+    expect(element.querySelector('.line-gift')).toBeNull();
   });
 });

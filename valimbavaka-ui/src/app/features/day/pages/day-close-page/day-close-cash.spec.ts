@@ -102,6 +102,9 @@ const CASH: ClosingCashRDto = {
   ],
   servicesCount: 2,
   servicesTotal: 60000,
+  salesTotal: 640000,
+  expensesTotal: 25000,
+  netTotal: 615000,
 };
 
 const CASH_SAVED: ClosingCashRDto = {
@@ -192,6 +195,15 @@ describe('DayClosePage cash', () => {
     typeCash('485 000');
 
     expect(textOf('.cash-gap')).toBe('−1 500 Ar');
+  });
+
+  it('should take the expenses of the day off its sales', async () => {
+    await open();
+    await answer(CLOSING);
+
+    expect(textOf('.day-sales dd')).toBe('640 000 Ar');
+    expect(textOf('.day-expenses dd')).toBe('−25 000 Ar');
+    expect(textOf('.day-net dd')).toBe('615 000 Ar');
   });
 
   it('should ask for the float left for the next day once the cash is counted', async () => {

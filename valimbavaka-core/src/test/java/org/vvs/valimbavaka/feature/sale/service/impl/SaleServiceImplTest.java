@@ -25,6 +25,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
@@ -102,7 +103,7 @@ class SaleServiceImplTest {
         when(discounts.of(any(), any())).thenReturn(SaleDiscount.NONE);
         when(saleRepository.nextNumber()).thenReturn(42L);
         when(saleRepository.save(any(Sale.class))).then(returnsFirstArg());
-        var lines = List.of(new SaleLineWDto(SOAP, new BigDecimal("2")));
+        var lines = List.of(new SaleLineWDto(SOAP, new BigDecimal("2"), null));
         var request = new SaleWDto(CHANNEL, SELLER, PaymentMethod.CARD, lines, null, null);
 
         // Act
@@ -125,6 +126,23 @@ class SaleServiceImplTest {
     }
 
     @Test
+    void createSale_offeredQuantity_isHandedToThePolicyWithTheLine() {
+        // Arrange
+        when(businessDayService.requireOpenDay()).thenReturn(openDay());
+        when(policy.check(any())).thenThrow(new BusinessException("refus"));
+        var lines = List.of(new SaleLineWDto(SOAP, new BigDecimal("3"), BigDecimal.ONE));
+        var request = new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null);
+
+        // Act
+        assertThatThrownBy(() -> sut.createSale(request)).isInstanceOf(BusinessException.class);
+
+        // Assert
+        var commands = ArgumentCaptor.forClass(SaleCommand.class);
+        verify(policy).check(commands.capture());
+        assertThat(commands.getValue().lines().getFirst().offered()).isEqualByComparingTo("1");
+    }
+
+    @Test
     void createSale_articleWithoutCost_freezesTheCostOfItsLastReceipt() {
         // Arrange
         when(businessDayService.requireOpenDay()).thenReturn(openDay());
@@ -136,7 +154,7 @@ class SaleServiceImplTest {
         when(discounts.of(any(), any())).thenReturn(SaleDiscount.NONE);
         when(saleRepository.nextNumber()).thenReturn(45L);
         when(saleRepository.save(any(Sale.class))).then(returnsFirstArg());
-        var lines = List.of(new SaleLineWDto(SOAP, BigDecimal.ONE));
+        var lines = List.of(new SaleLineWDto(SOAP, BigDecimal.ONE, null));
 
         // Act
         sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null));
@@ -157,7 +175,7 @@ class SaleServiceImplTest {
         when(discounts.of(any(), any())).thenReturn(SaleDiscount.NONE);
         when(saleRepository.nextNumber()).thenReturn(44L);
         when(saleRepository.save(any(Sale.class))).then(returnsFirstArg());
-        var lines = List.of(new SaleLineWDto(SOAP, new BigDecimal("2")));
+        var lines = List.of(new SaleLineWDto(SOAP, new BigDecimal("2"), null));
 
         // Act
         sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, " octo20 ", null));
@@ -180,7 +198,7 @@ class SaleServiceImplTest {
         when(discounts.of(any(), eq(List.of(line)))).thenReturn(new SaleDiscount(promotionId, new BigDecimal("2550")));
         when(saleRepository.nextNumber()).thenReturn(43L);
         when(saleRepository.save(any(Sale.class))).then(returnsFirstArg());
-        var lines = List.of(new SaleLineWDto(SOAP, new BigDecimal("2")));
+        var lines = List.of(new SaleLineWDto(SOAP, new BigDecimal("2"), null));
 
         // Act
         sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null));

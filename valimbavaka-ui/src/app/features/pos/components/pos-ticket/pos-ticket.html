@@ -91,6 +91,46 @@
               </span>
             }
           </div>
+          @if (canOffer || line.offeredQuantity) {
+            <div class="line-gift">
+              @if (line.offeredQuantity) {
+                <span class="line-discount num">
+                  {{
+                    'pos.ticket.lineGift'
+                      | translate
+                        : { quantity: line.offeredQuantity, amount: (line.given | ariary: 'plain') }
+                  }}
+                </span>
+              }
+              @if (canOffer) {
+                @if (line.offeredQuantity < line.quantity) {
+                  <button
+                    class="btn btn-ghost gift-add"
+                    type="button"
+                    [attr.aria-label]="
+                      'pos.ticket.offerOne' | translate: { name: line.article.name }
+                    "
+                    (click)="cart.offer(line.article.id, line.offeredQuantity + 1)"
+                  >
+                    <svg [vvsIcon]="icons.Gift" [size]="16"></svg>
+                    {{ 'pos.ticket.offer' | translate }}
+                  </button>
+                }
+                @if (line.offeredQuantity) {
+                  <button
+                    class="btn btn-ghost gift-remove"
+                    type="button"
+                    [attr.aria-label]="
+                      'pos.ticket.offerCancelOf' | translate: { name: line.article.name }
+                    "
+                    (click)="cart.offer(line.article.id, 0)"
+                  >
+                    {{ 'pos.ticket.offerCancel' | translate }}
+                  </button>
+                }
+              }
+            </div>
+          }
         </li>
       }
     </ul>

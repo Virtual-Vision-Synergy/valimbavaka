@@ -9,8 +9,19 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { Banknote, CreditCard, Minus, Plus, Smartphone, Tag, Trash2, WalletCards } from 'lucide';
+import {
+  Banknote,
+  CreditCard,
+  Gift,
+  Minus,
+  Plus,
+  Smartphone,
+  Tag,
+  Trash2,
+  WalletCards,
+} from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AuthStore } from '../../../../core/auth/auth-store';
 import { Icon } from '../../../../shared/components/icon/icon';
 import {
   SegmentOption,
@@ -50,8 +61,10 @@ type BlockedReason = 'SELLER' | 'SPLIT_TOO_HIGH' | 'NO_CASH' | 'MISSING_CASH';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PosTicket {
-  protected readonly icons = { Minus, Plus, Tag, Trash2 };
+  protected readonly icons = { Gift, Minus, Plus, Tag, Trash2 };
   protected readonly cart = inject(PosCart);
+  /** Offrir est réservé à l'administrateur (VTE-10) ; le serveur décide. */
+  protected readonly canOffer = inject(AuthStore).hasPermission('sales.offer');
 
   readonly ticketNumber = input.required<number>();
   readonly cashierName = input.required<string>();

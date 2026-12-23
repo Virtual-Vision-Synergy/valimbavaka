@@ -66,6 +66,20 @@ class SaleCostsTest {
     }
 
     @Test
+    void freeze_offeredLineWithoutCost_keepsWhatIsOffered() {
+        // Arrange
+        when(supplierReceiptService.getLastUnitCosts(List.of(OIL))).thenReturn(Map.of(OIL, new BigDecimal("14000")));
+        var line = new PricedSaleLine(OIL, new BigDecimal("2"), BigDecimal.ONE, new BigDecimal("35000"), null);
+
+        // Act
+        var frozen = sut.freeze(List.of(line)).getFirst();
+
+        // Assert
+        assertThat(frozen.offered()).isEqualByComparingTo("1");
+        assertThat(frozen.unitCost()).isEqualByComparingTo("14000");
+    }
+
+    @Test
     void of_recordedLinesWithoutCost_prefersTheSheetThenTheLastReceipt() {
         // Arrange : la fiche du savon a maintenant un coût, l'huile n'a que sa réception
         var sale = sale(line(SOAP, null), line(OIL, null));

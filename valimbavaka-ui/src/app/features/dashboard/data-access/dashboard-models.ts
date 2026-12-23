@@ -6,6 +6,9 @@ export interface RevenueKpiRDto {
   readonly amount: number;
   readonly previousAmount: number;
   readonly changePercent: number | null;
+  /** Dépenses internes du jour (DEP-01) et ce qu'il reste du chiffre d'affaires une fois payées. */
+  readonly expenses: number;
+  readonly net: number;
 }
 
 /** Un canal de vente (VTE-08) : chiffre d'affaires, ventes validées et part du total en pourcent. */

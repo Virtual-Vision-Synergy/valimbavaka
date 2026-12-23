@@ -42,7 +42,7 @@ class TransferDetailIT extends StockApiTestSupport {
         var second = createArticle(uniqueName());
         move(first, "STORE", StockMovementType.RECEIPT, "5");
         move(second, "STORE", StockMovementType.RECEIPT, "5");
-        var id = recordReturn(tokenOf(RoleName.SELLER), first, second);
+        var id = recordReturn(adminToken(), first, second);
 
         // Act + Assert
         sheet(adminToken(), id)

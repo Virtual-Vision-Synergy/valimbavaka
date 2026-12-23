@@ -119,3 +119,8 @@ Endpoint : `POST /api/v1/transfers/returns` (permission `transfers.return`). Le 
 - Anomalies ouvertes : aucune.
 - Étapes 🧪 restantes : 5.
 - Complément du 21/12/2026 (M1 à M9) : tests écrits, exécutés en CI le 21/12/2026 : tout est vert (PR #256).
+
+## Complément du 23/12/2026 (v1.4.0)
+
+- La vendeuse ne saisit plus de retour : le « Parcours vendeuse » et `recordReturn_withSellerRole_returns201` sont remplacés
+  par les cas 4 à 4e de [VTE-10](../VTE-10/scenario-test.md).

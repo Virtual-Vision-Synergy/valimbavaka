@@ -107,8 +107,9 @@ export class TransferFormPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
 
+  private readonly auth = inject(AuthStore);
   /** La vendeuse n'a pas l'historique des transferts : elle revient aux stocks. */
-  protected readonly backLink = inject(AuthStore).hasPermission('transfers.read')
+  protected readonly backLink = this.auth.hasPermission('transfers.read')
     ? '/transfers'
     : '/stocks';
   private readonly kind =
@@ -116,6 +117,12 @@ export class TransferFormPage {
   protected readonly keys = SETTINGS[this.kind].keys;
   protected readonly maxLines = MAX_TRANSFER_LINES;
   protected readonly locations = signal<readonly StockLocationRDto[]>([]);
+  /** Renvoyer du stock à l'entrepôt est réservé à l'administrateur (TRF-03) ; le serveur décide. */
+  protected readonly destinations = computed(() =>
+    this.auth.hasPermission('transfers.return')
+      ? this.locations()
+      : this.locations().filter((location) => location.code !== 'WAREHOUSE'),
+  );
   private readonly stocks = signal<readonly StockRDto[]>([]);
   protected readonly isSaving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);

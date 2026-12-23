@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.sale.service.impl;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -18,6 +19,7 @@ import org.vvs.valimbavaka.feature.sale.domain.SaleLineCommand;
 import org.vvs.valimbavaka.feature.sale.domain.SalePayment;
 import org.vvs.valimbavaka.feature.sale.domain.SalePurchaseCost;
 import org.vvs.valimbavaka.feature.sale.dto.SaleFormRDto;
+import org.vvs.valimbavaka.feature.sale.dto.SaleLineWDto;
 import org.vvs.valimbavaka.feature.sale.dto.SalePromotionRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleWDto;
@@ -91,9 +93,7 @@ public class SaleServiceImpl implements SaleService {
     @Override
     @Transactional
     public SaleRDto createSale(SaleWDto request) {
-        var lines = request.lines().stream()
-                .map(line -> new SaleLineCommand(line.articleId(), line.quantity(), null))
-                .toList();
+        var lines = request.lines().stream().map(SaleServiceImpl::toCommand).toList();
         var promoCode = request.promoCode() == null || request.promoCode().isBlank() ? null : request.promoCode();
         return record(new SaleCommand(
                 request.salesChannelId(),
@@ -103,6 +103,11 @@ public class SaleServiceImpl implements SaleService {
                 promoCode,
                 null,
                 otherPayments(request)));
+    }
+
+    private static SaleLineCommand toCommand(SaleLineWDto line) {
+        var offered = line.offeredQuantity() == null ? BigDecimal.ZERO : line.offeredQuantity();
+        return new SaleLineCommand(line.articleId(), line.quantity(), offered, null);
     }
 
     private static List<SalePayment> otherPayments(SaleWDto request) {

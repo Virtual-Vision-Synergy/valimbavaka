@@ -94,6 +94,18 @@
       </dt>
       <dd class="num">{{ amount(total.servicesTotal) }}</dd>
     </div>
+    <div class="cash-row day-sales">
+      <dt>{{ 'day.close.cash.daySales' | translate }}</dt>
+      <dd class="num">{{ amount(total.salesTotal) }}</dd>
+    </div>
+    <div class="cash-row day-expenses">
+      <dt>{{ 'day.close.cash.dayExpenses' | translate }}</dt>
+      <dd class="num">{{ signedAmount(-total.expensesTotal) }}</dd>
+    </div>
+    <div class="cash-row total day-net">
+      <dt>{{ 'day.close.cash.dayNet' | translate }}</dt>
+      <dd class="num strong">{{ amount(total.netTotal) }}</dd>
+    </div>
   }
 </dl>
 <p id="cash-error" class="count-error" aria-live="polite">

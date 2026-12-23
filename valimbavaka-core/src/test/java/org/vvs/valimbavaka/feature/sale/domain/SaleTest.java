@@ -234,4 +234,46 @@ class SaleTest {
         assertThatThrownBy(() -> sut.reverse(day)).isInstanceOf(ConflictException.class);
         assertThat(sut.getReversedOn()).isNull();
     }
+
+    @Test
+    void record_offeredUnitAndPromotion_eachLineKeepsItsOwnPart() {
+        // Arrange : 2 savons dont 1 offert (10 000), et une promotion de 5 000 sur l'huile seulement
+        var soap = new PricedSaleLine(
+                UUID.randomUUID(), new BigDecimal("2"), BigDecimal.ONE, new BigDecimal("10000"), null);
+        var oil = new PricedSaleLine(UUID.randomUUID(), BigDecimal.ONE, new BigDecimal("20000"), null);
+        var promotionId = UUID.randomUUID();
+        var amount = new BigDecimal("5000.00");
+        var lines = List.of(soap, oil);
+        var discount = new SaleDiscount(promotionId, amount, Map.of(oil.articleId(), amount)).plusOffered(lines);
+
+        // Act
+        var sut = Sale.record("VTE-0052", HEADER, lines, discount);
+
+        // Assert
+        assertThat(sut.getSubtotal()).isEqualByComparingTo("40000");
+        assertThat(sut.getDiscountAmount()).isEqualByComparingTo("15000");
+        assertThat(sut.getTotal()).isEqualByComparingTo("25000");
+        assertThat(sut.getPromotionId()).isEqualTo(promotionId);
+        assertThat(sut.getLines())
+                .extracting(SaleLine::getNetTotal)
+                .containsExactly(new BigDecimal("10000.00"), new BigDecimal("15000.00"));
+        assertThat(sut.getLines().getFirst().getOfferedQuantity()).isEqualByComparingTo("1");
+    }
+
+    @Test
+    void record_everythingOffered_isASaleOfZeroWithoutPromotion() {
+        // Arrange
+        var line = new PricedSaleLine(UUID.randomUUID(), BigDecimal.ONE, BigDecimal.ONE, new BigDecimal("8500"), null);
+        var discount = SaleDiscount.NONE.plusOffered(List.of(line));
+
+        // Act
+        var sut = Sale.record("VTE-0053", HEADER, List.of(line), discount);
+
+        // Assert
+        assertThat(sut.getTotal()).isEqualByComparingTo("0");
+        assertThat(sut.getPromotionId()).isNull();
+        assertThat(sut.getPayments())
+                .singleElement()
+                .satisfies(payment -> assertThat(payment.amount()).isEqualByComparingTo("0"));
+    }
 }

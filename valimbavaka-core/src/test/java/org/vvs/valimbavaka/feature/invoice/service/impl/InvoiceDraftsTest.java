@@ -174,7 +174,11 @@ class InvoiceDraftsTest {
 
     private static SaleLineRDto line(UUID articleId, String quantity, String unitPrice, String lineTotal) {
         return new SaleLineRDto(
-                articleId, new BigDecimal(quantity), new BigDecimal(unitPrice), new BigDecimal(lineTotal));
+                articleId,
+                new BigDecimal(quantity),
+                BigDecimal.ZERO,
+                new BigDecimal(unitPrice),
+                new BigDecimal(lineTotal));
     }
 
     private static UserRDto user() {

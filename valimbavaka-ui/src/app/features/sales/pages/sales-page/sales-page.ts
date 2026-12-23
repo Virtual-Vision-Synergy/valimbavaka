@@ -13,6 +13,7 @@ import { ChartColumn, Download, Plus, Receipt } from 'lucide';
 import { PaymentLabel } from '../../components/payment-label/payment-label';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
+import { ExpenseService } from '../../../expenses/data-access/expense-service';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
 import { ChipOption, FilterChips } from '../../../../shared/components/filter-chips/filter-chips';
 import { Icon } from '../../../../shared/components/icon/icon';
@@ -76,6 +77,8 @@ export class SalesPage {
   private readonly referentialService = inject(ReferentialService);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthStore);
+  private readonly expenseService = inject(ExpenseService);
+  private readonly canReadExpenses = this.auth.hasPermission('expenses.read');
   protected readonly canSeeChannels = this.auth.hasPermission('reports.read');
   /** Le livre des ventes est réservé à l'administrateur (`invoices.export`) ; le serveur décide. */
   protected readonly canExportBook = this.auth.hasPermission('invoices.export');
@@ -129,6 +132,16 @@ export class SalesPage {
     source: () => loadedValue(this.summary),
     computation: (current, previous) => current ?? previous?.value,
   });
+  /** Dépenses internes du jour (DEP-01) : lues seulement quand toutes les ventes du jour sont affichées. */
+  private readonly expenses = rxResource({
+    params: () => {
+      const { date, salesChannelId, sellerId } = this.filters();
+      const comparable = this.canReadExpenses && !salesChannelId && !sellerId;
+      return comparable && date ? { from: date, to: date } : undefined;
+    },
+    stream: ({ params }) => this.expenseService.summary(params),
+  });
+  protected readonly dayExpenses = computed(() => loadedValue(this.expenses)?.total);
   protected readonly isSeller = this.auth.currentUser()?.role === 'SELLER';
   /** Les autres vendeuses ayant vendu ce jour-là ; « Moi » a son propre choix. */
   protected readonly otherSellers = computed(() =>

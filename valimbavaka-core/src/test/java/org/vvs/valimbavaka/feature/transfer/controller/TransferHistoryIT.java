@@ -46,7 +46,7 @@ class TransferHistoryIT extends StockApiTestSupport {
         var second = createArticle(uniqueName());
         move(first, "STORE", StockMovementType.RECEIPT, "5");
         move(second, "STORE", StockMovementType.RECEIPT, "5");
-        var number = recordReturn(tokenOf(RoleName.SELLER), first, second);
+        var number = recordReturn(adminToken(), first, second);
 
         // Act + Assert
         list(adminToken(), "search", number)

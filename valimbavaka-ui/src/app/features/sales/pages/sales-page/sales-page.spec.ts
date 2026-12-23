@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { buildUser } from '../../../../core/auth/auth-testing';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
+import { ExpenseService } from '../../../expenses/data-access/expense-service';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
 import { CreditNoteService } from '../../data-access/credit-note-service';
 import { InvoiceService } from '../../data-access/invoice-service';
@@ -47,6 +48,7 @@ const DETAIL: SaleDetailRDto = {
       articleCode: 'ART-0001',
       articleName: 'Savon coco',
       quantity: 2,
+      offeredQuantity: 0,
       unitPrice: 8500,
       lineTotal: 17000,
     },
@@ -101,6 +103,7 @@ describe('SalesPage', () => {
   let element: HTMLElement;
   const list = vi.fn();
   const daySummary = vi.fn();
+  const expenses = vi.fn();
 
   async function render(...sales: SaleSummaryRDto[]): Promise<void> {
     await renderAs('ADMIN', ...sales);
@@ -113,12 +116,14 @@ describe('SalesPage', () => {
         of({ items: sales, page: 1, pageSize: 10, totalCount: sales.length, totalPages: 1 }),
       );
     daySummary.mockReset().mockReturnValue(of(SUMMARY));
+    expenses.mockReset().mockReturnValue(of({ total: 12500 }));
     await TestBed.configureTestingModule({
       imports: [SalesPage],
       providers: [
         provideRouter([]),
         provideTestTranslations(),
         { provide: ReferentialService, useValue: { listSalesChannels: () => of([]) } },
+        { provide: ExpenseService, useValue: { summary: expenses } },
         { provide: InvoiceService, useValue: { getBySale: vi.fn(() => of(INVOICE)) } },
         { provide: CreditNoteService, useValue: { getByInvoice: vi.fn(), issue: vi.fn() } },
         {
@@ -145,6 +150,25 @@ describe('SalesPage', () => {
     expect(element.querySelector('.sales-grid')?.classList).not.toContain('with-side');
     expect(element.querySelector('vvs-invoice-panel')).toBeNull();
     expect(element.querySelector('button.row-link')?.textContent?.trim()).toBe('Voir');
+  });
+
+  it('retire les dépenses internes des ventes du jour, y compris pour une vendeuse', async () => {
+    await renderAs('SELLER', SALE);
+
+    const shown = element.querySelector('.day-net')?.textContent?.replace(/\s+/g, ' ');
+    expect(shown).toContain('Ventes du jour 42 500 Ar');
+    expect(shown).toContain('−12 500 Ar');
+    expect(shown).toContain('Net du jour 30 000 Ar');
+  });
+
+  it('ne retire pas les dépenses des ventes d’une seule vendeuse', async () => {
+    await render(SALE);
+    const field = element.querySelector('#sales-seller') as HTMLSelectElement;
+    field.value = 'miora';
+    field.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expect(element.querySelector('.day-net')).toBeNull();
   });
 
   it('ouvre le détail et la facture à côté du tableau, « Voir » restant affiché', async () => {

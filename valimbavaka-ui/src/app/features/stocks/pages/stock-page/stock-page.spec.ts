@@ -256,13 +256,13 @@ describe('StockPage', () => {
 
   const linkTo = (route: string): Element | null => element.querySelector(`a[href="${route}"]`);
 
-  it('propose à la vendeuse la réception, le transfert et le retour de stock', async () => {
+  it('propose à la vendeuse la réception et le transfert, mais pas le retour de stock (administrateur)', async () => {
     await open('SELLER');
     await settle();
 
     expect(linkTo('/stocks/receipt')).not.toBeNull();
     expect(linkTo('/transfers/new')).not.toBeNull();
-    expect(linkTo('/transfers/return')).not.toBeNull();
+    expect(linkTo('/transfers/return')).toBeNull();
   });
 
   it('laisse le transfert de l’administrateur sur l’écran Transferts', async () => {

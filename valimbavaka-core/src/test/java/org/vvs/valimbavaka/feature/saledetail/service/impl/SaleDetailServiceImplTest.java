@@ -261,7 +261,8 @@ class SaleDetailServiceImplTest {
     }
 
     private static SaleRDto sale(UUID sellerId, UUID promotionId) {
-        var line = new SaleLineRDto(ARTICLE_ID, new BigDecimal("3"), new BigDecimal("8500"), new BigDecimal("25500"));
+        var line = new SaleLineRDto(
+                ARTICLE_ID, new BigDecimal("3"), BigDecimal.ONE, new BigDecimal("8500"), new BigDecimal("25500"));
         return new SaleRDto(
                 SALE_ID,
                 "VTE-0042",

@@ -72,6 +72,12 @@
                 @if (line.articleCode) {
                   <span class="mono muted">{{ line.articleCode }}</span>
                 }
+                @if (line.offeredQuantity) {
+                  <span class="line-offered">{{
+                    'sales.detail.offered'
+                      | translate: { quantity: (line.offeredQuantity | decimal) }
+                  }}</span>
+                }
               </td>
               <td class="cell-num num">{{ line.quantity | decimal }}</td>
               <td class="cell-num">{{ line.unitPrice | ariary }}</td>

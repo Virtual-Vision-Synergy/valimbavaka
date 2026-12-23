@@ -82,8 +82,19 @@ class InvoiceDrafts {
     }
 
     private static InvoiceLineDraft toLineDraft(SaleLineRDto line, Map<UUID, String> articleNames) {
-        var label = articleNames.getOrDefault(line.articleId(), line.articleId().toString());
+        var label = articleNames.getOrDefault(line.articleId(), line.articleId().toString()) + offeredNote(line);
         return new InvoiceLineDraft(line.articleId(), label, line.quantity(), line.unitPrice(), line.lineTotal());
+    }
+
+    /** Printed after the article name (VTE-10): {@code (offert)} for the whole line, otherwise the number of units. */
+    private static String offeredNote(SaleLineRDto line) {
+        var offered = line.offeredQuantity();
+        if (offered.signum() == 0) {
+            return "";
+        }
+        return offered.compareTo(line.quantity()) == 0
+                ? " (offert)"
+                : " (dont %s offert)".formatted(offered.stripTrailingZeros().toPlainString());
     }
 
     /** Active channels only: a channel deactivated in the meantime leaves the label empty. */

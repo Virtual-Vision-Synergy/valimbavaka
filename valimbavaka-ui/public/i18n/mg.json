@@ -393,7 +393,8 @@
       "stockGapNone": "Tsy mbola nisokatra ny andro : tsy misy hampifanarahana",
       "unknownChannel": "Fantsona nofoanana",
       "reconcile": "Jereo ny fampifanarahana",
-      "failure": "Tsy nahomby {{count}}"
+      "failure": "Tsy nahomby {{count}}",
+      "revenueNet": "Fandaniana {{expenses}} · sisa {{net}}"
     },
     "chart": {
       "today": "Androany",
@@ -543,7 +544,13 @@
       "decreased": "{{name}} · isa {{quantity}} · tokony haloa {{total}}",
       "removed": "{{name}} nesorina tamin'ny tapakila · tokony haloa {{total}}",
       "sellerLabel": "Mpivarotra",
-      "sellerPlaceholder": "Safidio ny mpivarotra"
+      "sellerPlaceholder": "Safidio ny mpivarotra",
+      "offer": "Omeo maimaim-poana 1",
+      "offerOne": "Omeo maimaim-poana ny iray: {{name}}",
+      "offerCancel": "Tsy omena intsony",
+      "offerCancelOf": "Tsy omena maimaim-poana intsony: {{name}}",
+      "lineGift": "{{quantity}} maimaim-poana · −{{amount}}",
+      "offeredChanged": "{{name}} · {{quantity}} maimaim-poana · tokony haloa {{total}}"
     },
     "lastSale": {
       "title": "Voatahiry ny varotra {{number}}",
@@ -615,7 +622,8 @@
           "CANCELLED": "Nofoanana miaraka amin'ny varotra"
         },
         "none": "Tsy misy komisiona : varotra tsy voaray ho an'olona, na tsy voakajy."
-      }
+      },
+      "offered": "ka {{quantity}} no maimaim-poana"
     },
     "statusTotals": {
       "title": "Satan'ny faktiora",
@@ -752,7 +760,10 @@
       "article": "Entana",
       "quantity": "Isa",
       "amount": "Vola",
-      "empty": "Tsy nisy lafo tamin'io andro io."
+      "empty": "Tsy nisy lafo tamin'io andro io.",
+      "sales": "Varotra androany",
+      "expenses": "Fandaniana anatiny",
+      "net": "Sisa androany"
     },
     "saleStatus": {
       "VALIDATED": "Voamarina",
@@ -1392,7 +1403,10 @@
         "gap": "Elanelan'ny kesy",
         "other": "MVola / Orange / Karatra",
         "services": "Asa natao androany (tsy voasoratra ny fomba nandoavana) · {{count}}",
-        "invalid": "Vola tsy latsaky ny aotra, desimaly 2 farafahabetsany."
+        "invalid": "Vola tsy latsaky ny aotra, desimaly 2 farafahabetsany.",
+        "daySales": "Varotra androany, vata rehetra",
+        "dayExpenses": "Fandaniana anatiny androany",
+        "dayNet": "Sisa androany"
       },
       "lockWarning": "Rehefa voahidy, tsy azo ampidirana fandidiana intsony ny {{date}}. Ny fanitsiana dia atao amin'ny fandidiana mifanohitra rahampitso.",
       "lock": "Hidio ny andro",

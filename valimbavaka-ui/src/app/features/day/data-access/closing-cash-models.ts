@@ -31,6 +31,12 @@ export interface ClosingCashRDto {
   readonly locations: readonly ClosingCashLineRDto[];
   readonly servicesCount: number;
   readonly servicesTotal: number;
+  /** Ventes du jour, tous moyens de paiement et toutes caisses, remboursements déduits. */
+  readonly salesTotal: number;
+  /** Dépenses internes du jour (DEP-01), tous moyens de paiement. */
+  readonly expensesTotal: number;
+  /** Ventes moins dépenses ; négatif si la journée a plus coûté que rapporté. */
+  readonly netTotal: number;
 }
 
 /** Espèces comptées d'un emplacement, envoyées à `PUT /api/v1/days/closing/cash` (2 décimales au maximum). */

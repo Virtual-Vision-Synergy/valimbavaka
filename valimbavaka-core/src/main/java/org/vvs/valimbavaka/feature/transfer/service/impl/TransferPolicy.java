@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
 import org.vvs.valimbavaka.core.exception.BusinessException;
@@ -14,16 +15,21 @@ import org.vvs.valimbavaka.feature.referential.dto.StockLocationRDto;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.feature.transfer.domain.TransferCommand;
 import org.vvs.valimbavaka.feature.transfer.domain.TransferLineCommand;
+import org.vvs.valimbavaka.feature.transfer.domain.TransferOrigin;
+import org.vvs.valimbavaka.security.CurrentPermissions;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 
 /**
  * Rules of a transfer checked before anything is written: two distinct active locations, 1 to 100 lines, known
- * articles, each article once, positive quantities. The stock balance is checked by the stock movements.
+ * articles, each article once, positive quantities. A manual transfer to the warehouse is a stock return under another
+ * name: it needs {@code transfers.return} (administrator). The stock balance is checked by the stock movements.
  */
 @Component
 class TransferPolicy {
 
     static final int MAX_LINES = 100;
+    static final String RETURN = "transfers.return";
+    static final String WAREHOUSE_CODE = "WAREHOUSE";
 
     private static final PageQuery ALL_LOCATIONS = new PageQuery(1, 100, null, "code", null);
 
@@ -46,9 +52,20 @@ class TransferPolicy {
         if (command.fromLocationId().equals(command.toLocationId())) {
             throw new BusinessException("L'origine et la destination du transfert doivent être différentes.");
         }
-        Map<UUID, String> labels = referentialService.getStockLocations(ALL_LOCATIONS).items().stream()
-                .collect(Collectors.toMap(StockLocationRDto::id, StockLocationRDto::label));
+        var locations = referentialService.getStockLocations(ALL_LOCATIONS).items();
+        requireReturnAllowed(command, locations);
+        Map<UUID, String> labels =
+                locations.stream().collect(Collectors.toMap(StockLocationRDto::id, StockLocationRDto::label));
         return label(labels, command.fromLocationId()) + " → " + label(labels, command.toLocationId());
+    }
+
+    private static void requireReturnAllowed(TransferCommand command, List<StockLocationRDto> locations) {
+        var toWarehouse = locations.stream()
+                .anyMatch(location ->
+                        WAREHOUSE_CODE.equals(location.code()) && location.id().equals(command.toLocationId()));
+        if (toWarehouse && command.origin() == TransferOrigin.MANUAL && !CurrentPermissions.has(RETURN)) {
+            throw new AccessDeniedException("Seul l'administrateur peut renvoyer du stock à l'entrepôt.");
+        }
     }
 
     private static String label(Map<UUID, String> labels, UUID locationId) {

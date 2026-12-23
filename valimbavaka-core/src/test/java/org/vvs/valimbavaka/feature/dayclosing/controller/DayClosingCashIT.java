@@ -130,6 +130,35 @@ class DayClosingCashIT extends StockApiTestSupport {
     }
 
     @Test
+    void getCash_salesAndExpenses_givesWhatTheDayLeavesWhateverTheMethods() throws Exception {
+        // Arrange
+        Map<String, Object> before = JsonPath.read(read(CASH), "$");
+
+        // Act : 14 000 de ventes, 3 000 de dépenses dont 1 000 en MVola
+        sell("STORE", PaymentMethod.CASH, TODAY, "10000");
+        sell("STORE", PaymentMethod.MVOLA, TODAY, "4000");
+        spend("CASH", "2000");
+        spend("MVOLA", "1000");
+        Map<String, Object> after = JsonPath.read(read(CASH), "$");
+
+        // Assert
+        assertThat(added(before, after, "salesTotal")).isEqualByComparingTo("14000");
+        assertThat(added(before, after, "expensesTotal")).isEqualByComparingTo("3000");
+        assertThat(added(before, after, "netTotal")).isEqualByComparingTo("11000");
+    }
+
+    private void spend(String method, String amount) throws Exception {
+        var body = """
+                {"category":"MEAL","amount":%s,"paymentMethod":"%s","stockLocationId":"%s","reason":"Repas"}
+                """.formatted(amount, method, location("STORE"));
+        mockMvc.perform(post("/api/v1/expenses")
+                        .header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
     void getCash_saleSharedBetweenTwoMethods_countsEachPartOnItsOwnSide() throws Exception {
         // Arrange
         var before = cashOf("STORE");

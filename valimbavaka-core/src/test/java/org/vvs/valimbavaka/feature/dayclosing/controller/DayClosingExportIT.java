@@ -117,7 +117,14 @@ class DayClosingExportIT extends StockApiTestSupport {
             assertThat(new PDFTextStripper().getText(document))
                     .contains("Clôture du "
                             + DateTimeFormatter.ofPattern("dd/MM/yyyy").format(TODAY))
-                    .contains("Clôturée par : ", "Stock compté", "Casse", "Articles vendus", "Signature : ");
+                    .contains(
+                            "Clôturée par : ",
+                            "Dépenses internes : ",
+                            "Net du jour (ventes - dépenses) : ",
+                            "Stock compté",
+                            "Casse",
+                            "Articles vendus",
+                            "Signature : ");
         }
     }
 

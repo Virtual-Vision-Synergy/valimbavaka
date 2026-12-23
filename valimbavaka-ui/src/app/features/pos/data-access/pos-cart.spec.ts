@@ -287,4 +287,49 @@ describe('PosCart', () => {
       expect(cart.split()).toBeNull();
     });
   });
+
+  it('retire du net la valeur de ce qui est offert et garde la quantité (VTE-10)', () => {
+    cart.add(SAVON);
+    cart.add(SAVON);
+
+    cart.offer(SAVON.id, 1);
+
+    expect(totals()).toEqual({ subtotal: 17000, discount: 8500, total: 8500 });
+    expect(cart.priced()[0]).toMatchObject({ quantity: 2, offeredQuantity: 1, given: 8500 });
+    expect(cart.appliedPromotion()).toBeNull();
+  });
+
+  it('applique la promotion à la part payée seulement', () => {
+    cart.start([SAVON, GOMMAGE], [promotion()], [], 0);
+    cart.add(SAVON);
+    cart.add(SAVON);
+
+    cart.offer(SAVON.id, 1);
+
+    // 8 500 offerts, puis 15 % des 8 500 payés
+    expect(totals()).toEqual({ subtotal: 17000, discount: 9775, total: 7225 });
+  });
+
+  it('n’offre jamais plus que la quantité et suit une unité retirée', () => {
+    cart.add(SAVON);
+    cart.add(SAVON);
+
+    cart.offer(SAVON.id, 5);
+    expect(totals().total).toBe(0);
+
+    cart.decrement(SAVON.id);
+    expect(cart.priced()[0].offeredQuantity).toBe(1);
+
+    cart.offer(SAVON.id, 0);
+    expect(totals()).toEqual({ subtotal: 8500, discount: 0, total: 8500 });
+  });
+
+  it('encaisse un ticket entièrement offert sans montant reçu', () => {
+    cart.seller.set('miora');
+    cart.add(SAVON);
+
+    cart.offer(SAVON.id, 1);
+
+    expect(cart.canCheckout()).toBe(true);
+  });
 });

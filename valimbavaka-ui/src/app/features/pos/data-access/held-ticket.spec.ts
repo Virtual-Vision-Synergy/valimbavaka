@@ -64,3 +64,25 @@ describe('heldTotal', () => {
     expect(heldTotal(TICKET, { articles, promotions: [PROMOTION] })).toBe(36800);
   });
 });
+
+describe('unités offertes d’un ticket en attente (VTE-10)', () => {
+  const articles = [article('savon', 8500, 2)];
+  const gift: HeldTicket = {
+    ...TICKET,
+    lines: [{ articleId: 'savon', name: 'Savon noir', quantity: 3, offeredQuantity: 3 }],
+  };
+
+  it('les garde pour l’administrateur, sans dépasser la quantité reprise', () => {
+    expect(resumableLines(gift, { articles, promotions: [] }, true).lines).toEqual([
+      { articleId: 'savon', quantity: 2, offeredQuantity: 2 },
+    ]);
+    expect(heldTotal(gift, { articles, promotions: [] }, true)).toBe(0);
+  });
+
+  it('les rend payantes pour qui ne peut pas offrir', () => {
+    expect(resumableLines(gift, { articles, promotions: [] }).lines).toEqual([
+      { articleId: 'savon', quantity: 2 },
+    ]);
+    expect(heldTotal(gift, { articles, promotions: [] })).toBe(17000);
+  });
+});

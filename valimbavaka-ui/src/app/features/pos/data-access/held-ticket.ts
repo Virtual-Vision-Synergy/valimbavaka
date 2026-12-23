@@ -24,17 +24,23 @@ export function toHeldTicket(
     channel: cart.channel(),
     sellerId,
     sellerName: sellers.find((seller) => seller.id === sellerId)?.name ?? null,
-    lines: cart.priced().map(({ article, quantity }) => ({
+    lines: cart.priced().map(({ article, quantity, offeredQuantity }) => ({
       articleId: article.id,
       name: article.name,
       quantity,
+      ...(offeredQuantity > 0 && { offeredQuantity }),
     })),
     promoCode: cart.promoCode(),
     payment: cart.payment(),
   };
 }
 
-export function resumableLines(ticket: HeldTicket, catalog: Catalog): ResumableLines {
+/** Sans le droit d'offrir (`canOffer`), les unités offertes par l'administrateur redeviennent payantes (VTE-10). */
+export function resumableLines(
+  ticket: HeldTicket,
+  catalog: Catalog,
+  canOffer = false,
+): ResumableLines {
   const articles = new Map(catalog.articles.map((article) => [article.id, article]));
   const lines: PosTicketLineRDto[] = [];
   const missing: string[] = [];
@@ -42,7 +48,12 @@ export function resumableLines(ticket: HeldTicket, catalog: Catalog): ResumableL
     const stock = articles.get(line.articleId)?.stock ?? 0;
     const quantity = Math.min(line.quantity, Math.floor(stock));
     if (quantity > 0) {
-      lines.push({ articleId: line.articleId, quantity });
+      const offeredQuantity = canOffer ? Math.min(line.offeredQuantity ?? 0, quantity) : 0;
+      lines.push({
+        articleId: line.articleId,
+        quantity,
+        ...(offeredQuantity > 0 && { offeredQuantity }),
+      });
     }
     if (quantity < line.quantity) {
       missing.push(line.name);
@@ -55,11 +66,17 @@ export function resumableLines(ticket: HeldTicket, catalog: Catalog): ResumableL
  * Net à payer du ticket au prix du moment, avec la meilleure promotion automatique de son canal. Le code promo,
  * que seul le serveur peut vérifier, n'est pas compté.
  */
-export function heldTotal(ticket: HeldTicket, catalog: Catalog): number {
+export function heldTotal(ticket: HeldTicket, catalog: Catalog, canOffer = false): number {
   const articles = new Map(catalog.articles.map((article) => [article.id, article]));
-  const priced = resumableLines(ticket, catalog).lines.map((line) => {
+  const priced = resumableLines(ticket, catalog, canOffer).lines.map((line) => {
     const unitPrice = articles.get(line.articleId)?.price ?? 0;
-    return { ...line, unitPrice, gross: lineTotal(unitPrice, line.quantity) };
+    const quantity = line.quantity - (line.offeredQuantity ?? 0);
+    return {
+      articleId: line.articleId,
+      unitPrice,
+      quantity,
+      gross: lineTotal(unitPrice, quantity),
+    };
   });
   const { lineDiscounts, ticketDiscount } = bestPromotion(
     catalog.promotions,

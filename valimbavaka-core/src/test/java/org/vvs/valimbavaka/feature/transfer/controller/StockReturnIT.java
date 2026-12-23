@@ -96,15 +96,32 @@ class StockReturnIT extends StockApiTestSupport {
     }
 
     @Test
-    void recordReturn_withSellerRole_returns201() throws Exception {
+    void recordReturn_withSellerRole_returns403AndMovesNothing() throws Exception {
         // Arrange
         var articleId = createArticle(uniqueName());
         move(articleId, "STORE", StockMovementType.RECEIPT, "5");
 
-        // Act + Assert
+        // Act
         recordReturn(tokenOf(RoleName.SELLER), body("STORE", "WAREHOUSE", line(articleId, "5")))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.status").value("RETURN"));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+        // Assert
+        assertThat(balance(articleId, "STORE")).isEqualByComparingTo("5");
+    }
+
+    @Test
+    void recordReturn_wholeStock_leavesTheOriginEmpty() throws Exception {
+        // Arrange
+        var articleId = createArticle(uniqueName());
+        move(articleId, "STORE", StockMovementType.RECEIPT, "5");
+
+        // Act
+        recordReturn(adminToken(), body("STORE", "WAREHOUSE", line(articleId, "5")))
+                .andExpect(status().isCreated());
+
+        // Assert
+        assertThat(balance(articleId, "STORE")).isEqualByComparingTo("0");
     }
 
     @Test

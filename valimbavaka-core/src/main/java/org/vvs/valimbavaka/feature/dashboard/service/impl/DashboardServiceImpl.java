@@ -24,6 +24,7 @@ import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingLineRDto;
 import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingService;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
 import org.vvs.valimbavaka.feature.delivery.service.DeliveryDayService;
+import org.vvs.valimbavaka.feature.expense.service.ExpenseService;
 import org.vvs.valimbavaka.feature.report.domain.ReportFilter;
 import org.vvs.valimbavaka.feature.report.domain.ReportGranularity;
 import org.vvs.valimbavaka.feature.report.domain.ReportPeriod;
@@ -43,6 +44,7 @@ public class DashboardServiceImpl implements DashboardService {
     private final ChannelDashboardService channelDashboardService;
     private final DeliveryDayService deliveryDayService;
     private final DayClosingService dayClosingService;
+    private final ExpenseService expenseService;
     private final Clock clock;
 
     DashboardServiceImpl(
@@ -51,12 +53,14 @@ public class DashboardServiceImpl implements DashboardService {
             ChannelDashboardService channelDashboardService,
             DeliveryDayService deliveryDayService,
             DayClosingService dayClosingService,
+            ExpenseService expenseService,
             Clock clock) {
         this.businessDayService = businessDayService;
         this.reportSalesService = reportSalesService;
         this.channelDashboardService = channelDashboardService;
         this.deliveryDayService = deliveryDayService;
         this.dayClosingService = dayClosingService;
+        this.expenseService = expenseService;
         this.clock = clock;
     }
 
@@ -73,15 +77,16 @@ public class DashboardServiceImpl implements DashboardService {
                 date,
                 day == null ? null : day.status(),
                 now,
-                revenue(today, yesterday),
+                revenue(today, yesterday, expenseService.getSummary(date, date).total()),
                 new SalesKpiRDto(today.salesCount(), yesterday.salesCount(), today.averageBasket(), channels),
                 deliveries(date),
                 day == null ? null : stockGap(day));
     }
 
-    private static RevenueKpiRDto revenue(ReportSalesRDto today, ReportSalesRDto yesterday) {
+    private static RevenueKpiRDto revenue(ReportSalesRDto today, ReportSalesRDto yesterday, BigDecimal expenses) {
         var change = ReportVariation.percent(today.revenue(), yesterday.revenue());
-        return new RevenueKpiRDto(today.revenue(), yesterday.revenue(), change);
+        var net = today.revenue().subtract(expenses);
+        return new RevenueKpiRDto(today.revenue(), yesterday.revenue(), change, expenses, net);
     }
 
     private DeliveryKpiRDto deliveries(LocalDate date) {

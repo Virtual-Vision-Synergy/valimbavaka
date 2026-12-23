@@ -393,7 +393,8 @@
       "stockGapNone": "Journée non ouverte : rien à réconcilier",
       "unknownChannel": "Canal désactivé",
       "reconcile": "Voir la réconciliation",
-      "failure": "{{count}} échec"
+      "failure": "{{count}} échec",
+      "revenueNet": "Dépenses {{expenses}} · net {{net}}"
     },
     "chart": {
       "today": "Aujourd'hui",
@@ -543,7 +544,13 @@
       "decreased": "{{name}} · quantité {{quantity}} · net à payer {{total}}",
       "removed": "{{name}} retiré du ticket · net à payer {{total}}",
       "sellerLabel": "Vendeuse",
-      "sellerPlaceholder": "Choisir la vendeuse"
+      "sellerPlaceholder": "Choisir la vendeuse",
+      "offer": "Offrir 1",
+      "offerOne": "Offrir une unité : {{name}}",
+      "offerCancel": "Ne plus offrir",
+      "offerCancelOf": "Ne plus offrir : {{name}}",
+      "lineGift": "{{quantity}} offert(s) · −{{amount}}",
+      "offeredChanged": "{{name}} · {{quantity}} offert(s) · net à payer {{total}}"
     },
     "lastSale": {
       "title": "Vente {{number}} enregistrée",
@@ -615,7 +622,8 @@
           "CANCELLED": "Annulée avec la vente"
         },
         "none": "Aucune commission : vente créditée à personne, ou non calculée."
-      }
+      },
+      "offered": "dont {{quantity}} offert(s)"
     },
     "statusTotals": {
       "title": "Statuts des factures",
@@ -752,7 +760,10 @@
       "article": "Article",
       "quantity": "Quantité",
       "amount": "Montant",
-      "empty": "Rien de vendu ce jour-là avec ces filtres."
+      "empty": "Rien de vendu ce jour-là avec ces filtres.",
+      "sales": "Ventes du jour",
+      "expenses": "Dépenses internes",
+      "net": "Net du jour"
     },
     "saleStatus": {
       "VALIDATED": "Validée",
@@ -1392,7 +1403,10 @@
         "gap": "Écart de caisse",
         "other": "MVola / Orange / Carte",
         "services": "Prestations du jour (moyen de paiement non saisi) · {{count}}",
-        "invalid": "Montant positif, 2 décimales au maximum."
+        "invalid": "Montant positif, 2 décimales au maximum.",
+        "daySales": "Ventes du jour, toutes caisses",
+        "dayExpenses": "Dépenses internes du jour",
+        "dayNet": "Net du jour"
       },
       "lockWarning": "Après verrouillage, aucune opération ne peut plus être saisie sur le {{date}}. Les corrections passeront par une contre-opération datée du lendemain.",
       "lock": "Verrouiller la journée",

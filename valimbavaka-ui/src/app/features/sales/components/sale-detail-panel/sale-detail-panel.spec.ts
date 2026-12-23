@@ -27,6 +27,7 @@ const DETAIL: SaleDetailRDto = {
       articleCode: 'ART-0001',
       articleName: 'Savon coco',
       quantity: 3,
+      offeredQuantity: 0,
       unitPrice: 8500,
       lineTotal: 25500,
     },
@@ -93,6 +94,12 @@ describe('SaleDetailPanel', () => {
     expect(text('.facts')).toContain('Soldes de novembre');
     expect(text('.facts')).toContain('NOV10');
     expect(text('.facts')).toContain('FAC-2026-0042');
+  });
+
+  it('dit combien d’unités d’une ligne ont été offertes (VTE-10)', async () => {
+    await load({ ...DETAIL, lines: [{ ...DETAIL.lines[0], offeredQuantity: 1 }] });
+
+    expect(text('.line-offered')).toBe('dont 1 offert(s)');
   });
 
   it('affiche la règle de commission appliquée : origine du taux, nom de la règle, base, taux et montant', async () => {

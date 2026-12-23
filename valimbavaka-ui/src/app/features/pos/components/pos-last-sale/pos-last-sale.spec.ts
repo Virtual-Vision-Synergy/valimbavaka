@@ -26,7 +26,9 @@ const SALE: SaleRDto = {
   discountAmount: 0,
   promotionId: null,
   total: 8500,
-  lines: [{ articleId: 'savon', quantity: 1, unitPrice: 8500, lineTotal: 8500 }],
+  lines: [
+    { articleId: 'savon', quantity: 1, offeredQuantity: 0, unitPrice: 8500, lineTotal: 8500 },
+  ],
   createdAt: '2026-12-22T08:35:00Z',
   createdBy: 'seller-miora',
 };
