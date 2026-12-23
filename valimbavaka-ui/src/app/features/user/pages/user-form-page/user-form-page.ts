@@ -13,9 +13,11 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, finalize, map } from 'rxjs';
+import { AuthStore } from '../../../../core/auth/auth-store';
 import { ApiError, errorMessage } from '../../../../core/http/problem-detail';
 import { SubmitResult } from '../../../../core/offline/outbox-models';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
+import { PasswordReset } from '../../components/password-reset/password-reset';
 import { RoleService } from '../../data-access/role-service';
 import { SalesChannelService } from '../../data-access/sales-channel-service';
 import { UserService } from '../../data-access/user-service';
@@ -30,7 +32,7 @@ const MIN_MONTHLY_TARGET = 0.01;
 
 @Component({
   selector: 'vvs-user-form-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, PasswordReset],
   templateUrl: './user-form-page.html',
   styleUrl: './user-form-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +48,12 @@ export class UserFormPage implements OnInit {
 
   protected readonly roleLabel = roleLabel;
   protected readonly isEdit = computed(() => !!this.id());
+  private readonly currentUser = inject(AuthStore).currentUser;
+  /** Compte d'une autre personne : l'administrateur peut lui donner un mot de passe provisoire. */
+  protected readonly otherUserId = computed(() => {
+    const id = this.id();
+    return id && id !== this.currentUser()?.id ? id : null;
+  });
   protected readonly roles = toSignal(inject(RoleService).listAll(), { initialValue: [] });
   protected readonly salesChannels = toSignal(inject(SalesChannelService).listAll(), {
     initialValue: [],

@@ -1,0 +1,43 @@
+.receipts {
+  margin-top: var(--space-6);
+  padding: var(--space-6);
+}
+.receipts h2 {
+  font-size: var(--text-lg);
+}
+.receipts ul {
+  padding: 0;
+  list-style: none;
+}
+.receipts li {
+  padding: var(--space-4) 0;
+}
+.receipts li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.what {
+  display: grid;
+  flex: 1 1 260px;
+  gap: var(--space-1);
+}
+.muted {
+  color: var(--gris-moyen);
+  font-size: var(--text-sm);
+}
+.reverse {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

@@ -239,6 +239,14 @@
     "confirm": {
       "activateTitle": "Activer ce compte ?",
       "deactivateTitle": "Désactiver ce compte ?"
+    },
+    "passwordReset": {
+      "title": "Mot de passe oublié",
+      "hint": "Donnez un mot de passe provisoire à cette personne. Elle devra en choisir un autre à sa connexion, et ses appareils connectés seront déconnectés.",
+      "label": "Mot de passe provisoire",
+      "tooShort": "Au moins {{min}} caractères.",
+      "submit": "Remplacer le mot de passe",
+      "done": "Mot de passe provisoire enregistré : donnez-le à la personne"
     }
   },
   "common": {
@@ -843,6 +851,20 @@
       "note": "Note",
       "submit": "Valider la réception",
       "saved": "Réception {{number}} enregistrée : le stock est à jour."
+    },
+    "receipts": {
+      "title": "Dernières réceptions",
+      "empty": "Aucune réception pour l'instant.",
+      "loadFailed": "Les dernières réceptions n'ont pas pu être lues.",
+      "reverse": "Annuler la réception",
+      "reverseOf": "Annuler la réception {{number}}",
+      "reversed": "Annulée",
+      "hint": "Les quantités reçues ressortent du stock. La réception reste visible, marquée « Annulée ».",
+      "reason": "Motif de l'annulation",
+      "reasonRequired": "Indiquez le motif.",
+      "keep": "Garder la réception",
+      "done": "Réception {{number}} annulée : le stock est à jour",
+      "failed": "Annulation de la réception {{number}} refusée : {{reason}}"
     }
   },
   "articles": {
@@ -1773,6 +1795,13 @@
       "scopeArticles": "{{count}} article(s) choisi(s)",
       "unknownTargets": "Gammes introuvables dans le référentiel",
       "backToForm": "Fermer la fiche"
+    },
+    "stop": {
+      "open": "Arrêter la promotion",
+      "confirm": "Elle s'arrête tout de suite et ne peut pas reprendre. Les ventes déjà faites gardent leur remise, et son code ne pourra pas resservir.",
+      "keep": "Garder la promotion",
+      "done": "Promotion {{name}} arrêtée",
+      "failed": "Arrêt refusé : {{reason}}"
     }
   },
   "commissions": {

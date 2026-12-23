@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.promotion.domain;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
@@ -26,7 +27,7 @@ import org.vvs.valimbavaka.shared.domain.BaseEntity;
 
 /**
  * Promotion (PRO-01). Targets and channels are identifiers of other features (ranges or articles, sales channels):
- * no JPA association between features. The status is never stored, it is deduced from the period.
+ * no JPA association between features. The status is never stored, it is deduced from the period and from {@code stoppedAt}.
  */
 @Entity
 @Table(name = "promotions")
@@ -63,6 +64,10 @@ public class Promotion extends BaseEntity {
 
     @Column(name = "ends_on", nullable = false)
     private LocalDate endsOn;
+
+    /** Set when an administrator stops the promotion before its end; null otherwise. */
+    @Column(name = "stopped_at")
+    private @Nullable Instant stoppedAt;
 
     @Column(name = "usage_limit")
     private @Nullable Integer usageLimit;
@@ -127,5 +132,15 @@ public class Promotion extends BaseEntity {
 
     public PromotionPeriod getPeriod() {
         return new PromotionPeriod(startsOn, endsOn);
+    }
+
+    /** Ended as soon as it is stopped, otherwise deduced from the period. */
+    public PromotionStatus statusOn(LocalDate day) {
+        return stoppedAt == null ? getPeriod().statusOn(day) : PromotionStatus.ENDED;
+    }
+
+    /** Ends the promotion at once; the caller checks it has not ended yet. */
+    public void stop(Instant at) {
+        stoppedAt = at;
     }
 }

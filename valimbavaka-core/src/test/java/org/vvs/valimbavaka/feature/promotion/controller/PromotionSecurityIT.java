@@ -74,6 +74,38 @@ class PromotionSecurityIT {
     }
 
     @Test
+    void stopPromotion_byAdmin_leavesTheActiveListAndCannotStopTwice() throws Exception {
+        // Arrange
+        var token = accessToken(ADMIN_EMAIL, ADMIN_PASSWORD);
+        var name = uniqueName();
+        var created = mockMvc.perform(
+                        postJson(PROMOTIONS, body(name, null)).header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String id = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+        var stopUrl = PROMOTIONS + "/" + id + "/stop";
+
+        // Act + Assert
+        mockMvc.perform(post(stopUrl)).andExpect(status().isUnauthorized());
+        var seller = accessToken(createUser(RoleName.SELLER), PASSWORD);
+        mockMvc.perform(post(stopUrl).header(HttpHeaders.AUTHORIZATION, bearer(seller)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(stopUrl).header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ENDED"));
+        mockMvc.perform(post(stopUrl).header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isConflict());
+        mockMvc.perform(get(PROMOTIONS + "?status=ACTIVE")
+                        .param("search", name)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(jsonPath("$.totalCount").value(0));
+        mockMvc.perform(get(PROMOTIONS + "?status=ENDED")
+                        .param("search", name)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(jsonPath("$.totalCount").value(1));
+    }
+
+    @Test
     void createPromotion_bySeller_returns403() throws Exception {
         // Arrange
         var token = accessToken(createUser(RoleName.SELLER), PASSWORD);

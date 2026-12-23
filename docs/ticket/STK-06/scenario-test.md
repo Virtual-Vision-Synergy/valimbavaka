@@ -138,6 +138,16 @@ Le contrôle de solde de STK-01 s'applique : si la marchandise a déjà quitté 
 
 Tests automatiques à lancer en CI.
 
+## Complément du 23/12/2026 (v1.3.2) : annuler une réception à l'écran
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Annulation avec motif | REC-000012 saisie deux fois | stock ressorti, réception « Annulée », liste relue | `recent-receipts.spec.ts` « annule la réception avec son motif, puis relit la liste » | ☐ |
+| Motif vide | espaces | message, aucun envoi | `recent-receipts.spec.ts` « exige un motif » | ☐ |
+| Marchandise déjà sortie | 409 | message avec la raison | `recent-receipts.spec.ts` « affiche le refus quand la marchandise n’est plus en stock » | ☐ |
+| Déjà annulée | `REVERSED` | aucun bouton | `recent-receipts.spec.ts` « ne propose plus d’annuler une réception déjà annulée » | ☐ |
+| Coûts lus par la vendeuse | `GET /stocks/receipts` | 403 | `SupplierReceiptIT.getReceipts_bySeller_returns403BecauseOfTheCosts` | ☐ |
+
 ## Résultat de l'exécution
 
 - Date : 08/11/2026, CI GitHub (workflows `CI`, `Convention VVS` et `Qodana`, lancés à la main sur la branche) au

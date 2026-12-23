@@ -253,6 +253,12 @@ class SupplierReceiptIT extends StockApiTestSupport {
     }
 
     @Test
+    void getReceipts_bySeller_returns403BecauseOfTheCosts() throws Exception {
+        mockMvc.perform(get(RECEIPTS).header(HttpHeaders.AUTHORIZATION, bearer(tokenOf(RoleName.SELLER))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void receive_withoutToken_returns401() throws Exception {
         mockMvc.perform(post(RECEIPTS).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized())

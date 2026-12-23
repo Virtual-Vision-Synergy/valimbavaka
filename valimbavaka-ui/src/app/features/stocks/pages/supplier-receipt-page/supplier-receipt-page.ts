@@ -22,6 +22,7 @@ import { ReferentialService } from '../../../referential/data-access/referential
 import { SupplierNameRDto } from '../../../supplier/data-access/supplier-models';
 import { SupplierService } from '../../../supplier/data-access/supplier-service';
 import { RestockOrderRDto, StockRDto, SupplierReceiptWDto } from '../../data-access/stock-models';
+import { RecentReceipts } from '../../components/recent-receipts/recent-receipts';
 import { StockService } from '../../data-access/stock-service';
 
 /** Mêmes bornes que le serveur (`SupplierReceiptWDto`). */
@@ -61,7 +62,7 @@ function numberValidator(pattern: RegExp, positive: boolean): ValidatorFn {
  */
 @Component({
   selector: 'vvs-supplier-receipt-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, RecentReceipts],
   templateUrl: './supplier-receipt-page.html',
   styleUrl: './supplier-receipt-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,6 +76,7 @@ export class SupplierReceiptPage {
 
   /** Sans `stocks.cost` (vendeuse), le coût n'est pas demandé : le serveur reprend celui de la fiche article. */
   protected readonly canEnterCost = inject(AuthStore).hasPermission('stocks.cost');
+  protected readonly canReverse = inject(AuthStore).hasPermission('stocks.reverse');
   protected readonly maxLines = MAX_RECEIPT_LINES;
   protected readonly suppliers = signal<readonly SupplierNameRDto[]>([]);
   protected readonly locations = signal<readonly StockLocationRDto[]>([]);

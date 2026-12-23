@@ -22,9 +22,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.vvs.valimbavaka.feature.user.dto.CreateUserWDto;
+import org.vvs.valimbavaka.feature.user.dto.PasswordResetWDto;
 import org.vvs.valimbavaka.feature.user.dto.UpdateUserWDto;
 import org.vvs.valimbavaka.feature.user.dto.UserRDto;
 import org.vvs.valimbavaka.feature.user.dto.UserStatusWDto;
+import org.vvs.valimbavaka.feature.user.service.UserPasswordService;
 import org.vvs.valimbavaka.feature.user.service.UserService;
 import org.vvs.valimbavaka.security.annotation.HasPermission;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
@@ -46,9 +48,11 @@ import org.vvs.valimbavaka.shared.dto.PageResponse;
 public class UserController {
 
     private final UserService userService;
+    private final UserPasswordService userPasswordService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, UserPasswordService userPasswordService) {
         this.userService = userService;
+        this.userPasswordService = userPasswordService;
     }
 
     @GetMapping
@@ -102,5 +106,16 @@ public class UserController {
     @HasPermission("users.update")
     public UserRDto setActive(@PathVariable UUID id, @Valid @RequestBody UserStatusWDto request) {
         return userService.setActive(id, request.active());
+    }
+
+    @PostMapping("/{id}/password-reset")
+    @Operation(summary = "Donne un mot de passe provisoire à un utilisateur qui a oublié le sien")
+    @ApiResponse(responseCode = "204", description = "Mot de passe remplacé, sessions du compte fermées")
+    @ApiResponse(responseCode = "404", description = "Utilisateur introuvable (NOT_FOUND)")
+    @ApiResponse(responseCode = "422", description = "Propre compte ou mot de passe trop court (VALIDATION_FAILED)")
+    @HasPermission("users.update")
+    public ResponseEntity<Void> resetPassword(@PathVariable UUID id, @Valid @RequestBody PasswordResetWDto request) {
+        userPasswordService.resetPassword(id, request.password());
+        return ResponseEntity.noContent().build();
     }
 }

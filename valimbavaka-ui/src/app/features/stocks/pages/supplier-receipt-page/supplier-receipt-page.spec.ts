@@ -69,6 +69,8 @@ describe('SupplierReceiptPage', () => {
           provide: StockService,
           useValue: {
             recordReceipt,
+            recentReceipts: () =>
+              of({ items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0 }),
             pendingRestockOrders: () => of([ORDER]),
             quantities: () =>
               of([

@@ -65,6 +65,28 @@
         </dd>
       </div>
     </dl>
+    @if (canStop && p.status !== 'ENDED') {
+      <div class="stop">
+        @if (confirming()) {
+          <p>{{ 'promotions.stop.confirm' | translate }}</p>
+          <button class="btn btn-secondary" type="button" (click)="confirming.set(false)">
+            {{ 'promotions.stop.keep' | translate }}
+          </button>
+          <button
+            class="btn btn-danger"
+            type="button"
+            [disabled]="stopping()"
+            (click)="stop(p.name)"
+          >
+            {{ 'promotions.stop.open' | translate }}
+          </button>
+        } @else {
+          <button class="btn btn-ghost" type="button" (click)="confirming.set(true)">
+            {{ 'promotions.stop.open' | translate }}
+          </button>
+        }
+      </div>
+    }
   } @else {
     <vvs-list-state kind="loading" [rows]="5" />
   }

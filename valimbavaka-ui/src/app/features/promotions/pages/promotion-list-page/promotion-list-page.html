@@ -48,7 +48,11 @@
             [focusKey]="id"
             (closed)="selectedId.set(null)"
           >
-            <vvs-promotion-detail [promotionId]="id" [references]="data" />
+            <vvs-promotion-detail
+              [promotionId]="id"
+              [references]="data"
+              (stopped)="promotions.reload()"
+            />
           </vvs-side-panel>
           @if (docked) {
             <button class="btn btn-ghost back" type="button" (click)="selectedId.set(null)">

@@ -77,6 +77,38 @@ class PromotionServiceImplTest {
     }
 
     @Test
+    void stopPromotion_active_endsItAtOnceAndTracesJournal() {
+        // Arrange
+        var promotionId = UUID.randomUUID();
+        var promotion = automatic("Octobre rose", PromotionKind.PERCENT, "15", CHANNEL_ID);
+        when(promotionRepository.findById(promotionId)).thenReturn(Optional.of(promotion));
+
+        // Act
+        sut.stopPromotion(promotionId);
+
+        // Assert
+        assertThat(promotion.getStoppedAt()).isEqualTo(CLOCK.instant());
+        assertThat(promotion.statusOn(BUSINESS_TODAY)).isEqualTo(PromotionStatus.ENDED);
+        verify(journalService)
+                .record(JournalAction.UPDATE, "PROMOTION", promotionId, "Arrêt de la promotion Octobre rose");
+    }
+
+    @Test
+    void stopPromotion_alreadyStopped_throwsConflict() {
+        // Arrange
+        var promotionId = UUID.randomUUID();
+        var promotion = automatic("Octobre rose", PromotionKind.PERCENT, "15", CHANNEL_ID);
+        promotion.stop(CLOCK.instant());
+        when(promotionRepository.findById(promotionId)).thenReturn(Optional.of(promotion));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.stopPromotion(promotionId))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("déjà terminée");
+        verify(journalService, never()).record(any(), anyString(), any(), anyString());
+    }
+
+    @Test
     void recordUsage_limitNotReached_incrementsTheCounter() {
         // Arrange
         var promotionId = UUID.randomUUID();

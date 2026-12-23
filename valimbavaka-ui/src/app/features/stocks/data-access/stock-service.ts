@@ -114,4 +114,20 @@ export class StockService {
   recordReceipt(body: SupplierReceiptWDto): Observable<SubmitResult<SupplierReceiptRDto>> {
     return this.outbox.submit<SupplierReceiptRDto>('POST', `${this.baseUrl}/receipts`, body);
   }
+
+  /** Dernières réceptions, la plus récente d'abord (`stocks.cost`). */
+  recentReceipts(size: number): Observable<PageResponse<SupplierReceiptRDto>> {
+    return this.http.get<PageResponse<SupplierReceiptRDto>>(`${this.baseUrl}/receipts`, {
+      params: toHttpParams({ page: 1, size }),
+    });
+  }
+
+  /** Annule une réception saisie par erreur : le stock reçu ressort, avec un motif (`stocks.reverse`). */
+  reverseReceipt(id: string, reason: string): Observable<SubmitResult<SupplierReceiptRDto>> {
+    return this.outbox.submit<SupplierReceiptRDto>(
+      'POST',
+      `${this.baseUrl}/receipts/${id}/reverse`,
+      { reason },
+    );
+  }
 }

@@ -1,6 +1,6 @@
 package org.vvs.valimbavaka.feature.promotion.domain;
 
-/** Status deduced from the period and the business day (never stored): before, during or after the period. */
+/** Status deduced from the period, the business day and a possible stop (never stored). */
 public enum PromotionStatus {
     SCHEDULED,
     ACTIVE,

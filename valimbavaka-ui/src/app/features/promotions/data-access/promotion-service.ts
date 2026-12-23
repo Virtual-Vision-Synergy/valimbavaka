@@ -83,6 +83,11 @@ export class PromotionService {
       .pipe(map(({ items }) => items.filter(({ id }) => ids.includes(id)).map(({ name }) => name)));
   }
 
+  /** Arrêt immédiat d'une promotion active ou programmée ; les ventes passées gardent leur remise. */
+  stop(id: string): Observable<SubmitResult<PromotionRDto>> {
+    return this.outbox.submit<PromotionRDto>('POST', `${this.baseUrl}/${id}/stop`);
+  }
+
   /** `queued` vaut vrai si la saisie attend le réseau ; sinon `body` porte la promotion créée. */
   create(
     draft: PromotionDraft,
