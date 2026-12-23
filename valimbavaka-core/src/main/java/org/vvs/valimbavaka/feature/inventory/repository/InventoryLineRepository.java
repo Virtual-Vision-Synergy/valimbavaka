@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 
 import org.vvs.valimbavaka.feature.inventory.domain.InventoryLine;
 import org.vvs.valimbavaka.feature.inventory.domain.InventoryLineTally;
+import org.vvs.valimbavaka.feature.inventory.domain.InventoryStatus;
 import org.vvs.valimbavaka.shared.operation.OperationRepository;
 
 /** Lines are created with their session and never deleted. */
@@ -38,4 +39,15 @@ public interface InventoryLineRepository extends OperationRepository<InventoryLi
 
     /** A line is only reachable through its own session (INV-02). */
     Optional<InventoryLine> findByIdAndSessionId(UUID id, UUID sessionId);
+
+    /** Lines of these articles in the sessions of a location with this status, by article code (sales held). */
+    @Query("""
+            select l from InventoryLine l, InventorySession s
+            where s.id = l.sessionId
+              and s.locationId = :locationId
+              and s.status = :status
+              and l.articleId in :articleIds
+            order by l.articleCode
+            """)
+    List<InventoryLine> findInSessions(UUID locationId, InventoryStatus status, Collection<UUID> articleIds);
 }

@@ -58,6 +58,18 @@ Critère : « Après clôture, le stock système correspond aux quantités compt
 | Rejeu de la clôture | la même clôture renvoyée après succès (rejeu de la file, double clic) | jamais de second ajustement : au pire 409 `CONFLICT` (session déjà close) | `InventoryClosingIT.closeSession_alreadyClosed_returns409AndAdjustsOnlyOnce` | ✅ auto |
 | Accessibilité de la page | page avec une ligne en écart | aucune violation axe | `inventory-page.spec.ts` « ne présente aucune violation d’accessibilité détectable » | ✅ auto |
 
+## Ventes bloquées pendant l'inventaire (v1.3.0)
+
+Défaut constaté le 23/12/2026 : l'écran annonçait « Ventes bloquées », mais le serveur acceptait la vente ; le stock final d'un savon valait 27 au lieu de 26.
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Vente d'un article compté | session Boutique ouverte, 1 savon à la caisse | 409 `CONFLICT` « Inventaire en cours : … », stock inchangé ; acceptée après la clôture | `InventorySaleHoldIT.createSale_articleBeingCounted_returns409UntilTheClosing`, `InventoryHoldServiceImplTest.requireNotBeingCounted_articleInASessionInProgress_throwsConflictNamingTheArticle`, `SaleLedgerTest.post_articleBeingCounted_refusesBeforeAnyMovement` | ☐ |
+| Avoir d'un article compté | vente du matin, session ouverte ensuite | 409, stock inchangé | `InventorySaleHoldIT.issueCreditNote_articleBeingCounted_returns409AndKeepsTheStock`, `SaleLedgerTest.unpost_articleBeingCounted_refusesBeforeAnyMovement` | ☐ |
+| Article hors de la session | inventaire d'une gamme, vente d'une autre | 201 | `InventorySaleHoldIT.createSale_articleOutsideTheSession_isAccepted`, `InventoryHoldServiceImplTest.requireNotBeingCounted_noSessionOnTheArticle_letsTheSaleGo` | ☐ |
+| Autre emplacement | inventaire de l'entrepôt, vente en boutique | 201 | `InventorySaleHoldIT.createSale_sessionInAnotherLocation_isAccepted` | ☐ |
+| Vente hors ligne synchronisée pendant l'inventaire | vente en file, session ouverte entre-temps | refusée, visible dans Synchronisation ; « Renvoyer » après la clôture | — | 🧪 |
+
 ## Tests existants
 
 - Backend : `valimbavaka-core/src/test/java/org/vvs/valimbavaka/feature/inventory/service/impl/InventoryClosingServiceImplTest.java` (11 tests), `valimbavaka-core/src/test/java/org/vvs/valimbavaka/feature/inventory/controller/InventoryClosingIT.java` (11 tests).

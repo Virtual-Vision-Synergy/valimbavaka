@@ -6,11 +6,13 @@ import java.util.function.Consumer;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
+import org.vvs.valimbavaka.feature.inventory.service.InventoryHoldService;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.promotion.service.PromotionService;
 import org.vvs.valimbavaka.feature.sale.domain.Sale;
 import org.vvs.valimbavaka.feature.sale.domain.SaleCancelledEvent;
+import org.vvs.valimbavaka.feature.sale.domain.SaleLine;
 import org.vvs.valimbavaka.feature.sale.domain.SalePayments;
 import org.vvs.valimbavaka.feature.sale.domain.SaleRecordedEvent;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
@@ -21,23 +23,27 @@ import org.vvs.valimbavaka.shared.operation.OperationStatus;
 /**
  * Takes the stock of a recorded sale out of the location of its channel (one {@code SALE} movement per line,
  * referencing the sale), counts one use of the promotion that gave its discount (PRO-03), traces the sale in the
- * journal and publishes {@link SaleRecordedEvent}, in the caller's transaction.
+ * journal and publishes {@link SaleRecordedEvent}, in the caller's transaction. Refused, both ways, while an inventory
+ * counts one of the articles in this location (INV-04).
  */
 @Component
 class SaleLedger {
 
     static final String RESOURCE_TYPE = "SALE";
 
+    private final InventoryHoldService inventoryHoldService;
     private final StockMovementService stockMovementService;
     private final JournalService journalService;
     private final PromotionService promotionService;
     private final ApplicationEventPublisher events;
 
     SaleLedger(
+            InventoryHoldService inventoryHoldService,
             StockMovementService stockMovementService,
             JournalService journalService,
             PromotionService promotionService,
             ApplicationEventPublisher events) {
+        this.inventoryHoldService = inventoryHoldService;
         this.stockMovementService = stockMovementService;
         this.journalService = journalService;
         this.promotionService = promotionService;
@@ -57,6 +63,7 @@ class SaleLedger {
     }
 
     private void post(Sale sale, String channelLabel, Consumer<UUID> usage) {
+        requireNotBeingCounted(sale);
         var movements = sale.getLines().stream()
                 .map(line -> new StockMovementCommand(
                         line.getArticleId(),
@@ -80,6 +87,7 @@ class SaleLedger {
      * (PRO-03); the cancellation, or the reversal of a sale of an earlier day, is journaled and published.
      */
     void unpost(Sale sale, String reason) {
+        requireNotBeingCounted(sale);
         var movements = sale.getLines().stream()
                 .map(line -> new StockMovementCommand(
                         line.getArticleId(),
@@ -101,6 +109,11 @@ class SaleLedger {
                 "%s de la vente %s : %s"
                         .formatted(reversed ? "Contre-passation" : "Annulation", sale.getNumber(), reason));
         events.publishEvent(new SaleCancelledEvent(sale.getId(), sale.getNumber()));
+    }
+
+    private void requireNotBeingCounted(Sale sale) {
+        var articleIds = sale.getLines().stream().map(SaleLine::getArticleId).toList();
+        inventoryHoldService.requireNotBeingCounted(sale.getStockLocationId(), articleIds);
     }
 
     /** E.g. {@code Vente VTE-0042 · Boutique · 3 article(s) · 64000.00 Ar · Espèces}. */

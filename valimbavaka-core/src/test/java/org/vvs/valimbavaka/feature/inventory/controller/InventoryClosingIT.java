@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.UUID;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -67,6 +68,12 @@ class InventoryClosingIT {
     private String sessionId;
     private UUID soapId;
     private UUID oilId;
+
+    /** A session left in progress would hold the sales of the other tests on the shared database (INV-04). */
+    @AfterEach
+    void cancelSessions() {
+        jdbcTemplate.update("update inventory_sessions set status = 'CANCELLED' where status = 'IN_PROGRESS'");
+    }
 
     @BeforeEach
     void setUp() throws Exception {

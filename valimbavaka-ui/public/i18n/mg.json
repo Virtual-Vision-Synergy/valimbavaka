@@ -1575,7 +1575,7 @@
       "CANCELLED": "Nofoanana"
     },
     "openedBy": "Nosokafan'i {{who}} ny fotoana {{number}} tamin'ny {{date}} tamin'ny {{time}}",
-    "salesBlocked": "Voasakana ny varotra amin'ity toerana ity mandritra ny fanisana.",
+    "salesBlocked": "Tsy azo amidy eto ny entana isaina mandra-pikatonan'ny fotoana.",
     "progress": "Fandrosoana",
     "counted": "Entana {{done}} / {{total}} voaisa",
     "close": "Akatony ny fotoana",

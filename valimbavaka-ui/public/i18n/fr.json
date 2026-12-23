@@ -1575,7 +1575,7 @@
       "CANCELLED": "Annulée"
     },
     "openedBy": "Session {{number}} ouverte le {{date}} à {{time}} par {{who}}",
-    "salesBlocked": "Ventes bloquées sur cet emplacement pendant le comptage.",
+    "salesBlocked": "Articles à compter bloqués en caisse ici jusqu'à la clôture de la session.",
     "progress": "Progression",
     "counted": "{{done}} / {{total}} articles comptés",
     "close": "Clôturer la session",
