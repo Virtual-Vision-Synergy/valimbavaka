@@ -127,7 +127,7 @@ describe('ArticleListPage — import CSV', () => {
     expect(element.querySelector('vvs-article-import-report')).not.toBeNull();
     expect(element.textContent).toContain('1 créé');
     expect(element.textContent).toContain('Le nom est obligatoire');
-    expect(element.textContent).toContain('Écraser les 1 article en conflit');
+    expect(element.textContent).toContain('Écraser 1 article en conflit');
   });
 
   it("rejoue uniquement les lignes en conflit quand l'administrateur choisit d'écraser", async () => {
@@ -145,7 +145,7 @@ describe('ArticleListPage — import CSV', () => {
     expect(replay.request.params.get('onlyRows')).toBe('2');
     await answerImport(replay, { ...withConflict, conflicts: 0, updated: 1, rows: [] });
     await settle(httpMock.expectOne((req) => req.url === ARTICLES_URL));
-    expect(element.textContent).not.toContain('Écraser les');
+    expect(element.textContent).not.toContain('Écraser 1 article');
   });
 
   it("n'écrase rien tant que l'administrateur ne le demande pas", async () => {

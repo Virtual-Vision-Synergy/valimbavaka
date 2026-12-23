@@ -2175,7 +2175,7 @@
     },
     "top": {
       "title": "Produits les plus vendus",
-      "caption": "Les {{count}} article(s) les plus vendus, classés par chiffre d'affaires",
+      "caption": "Articles les plus vendus ({{count}}), classés par chiffre d'affaires",
       "rank": "Rang",
       "article": "Article",
       "quantity": "Quantité",
