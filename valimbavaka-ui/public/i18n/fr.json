@@ -272,6 +272,7 @@
   },
   "search": {
     "placeholder": "Rechercher un article, une page, une action…",
+    "short": "Rechercher…",
     "open": "Rechercher un article, une page, une action… (Ctrl K)",
     "title": "Recherche globale",
     "hint": "Saisissez au moins 2 caractères : article (nom, code, code-barres), page ou action.",
@@ -647,7 +648,7 @@
       "help": "Les factures de la période et leurs avoirs (en négatif) pour la comptabilité. 366 jours au plus.",
       "from": "Du",
       "to": "Au",
-      "xlsx": "Exporter en XLSX",
+      "xlsx": "Exporter en Excel",
       "pdf": "Exporter en PDF",
       "invalidPeriod": "Choisissez une période valide : début avant fin, 366 jours au plus."
     },
@@ -1820,7 +1821,7 @@
     "salesCount": "Ventes",
     "thisMonth": "ce mois",
     "detail": "Détail par vente",
-    "export": "Exporter mon relevé",
+    "export": "Relevé en Excel",
     "exportPdf": "Relevé en PDF",
     "col": {
       "sale": "Vente",
@@ -1938,8 +1939,8 @@
       "done": "Recalcul terminé : {{updated}} commission(s) mise(s) à jour, {{unchanged}} inchangée(s), {{validated}} validée(s) laissée(s) telle(s) quelle(s)."
     },
     "export": {
-      "xlsx": "Exporter en Excel",
-      "pdf": "Exporter en PDF"
+      "xlsx": "Excel",
+      "pdf": "PDF"
     },
     "validate": {
       "button": "Valider",
@@ -2133,7 +2134,7 @@
   "reports": {
     "title": "Rapports",
     "subtitle": "Chiffre d'affaires, ventes et panier moyen comparés à la période précédente.",
-    "exportXlsx": "Exporter XLSX",
+    "exportXlsx": "Excel",
     "filters": "Filtres du rapport",
     "periodLabel": "Période",
     "period": {
@@ -2318,8 +2319,8 @@
       "action": "Action"
     },
     "export": {
-      "xlsx": "Exporter en XLSX",
-      "pdf": "Exporter en PDF"
+      "xlsx": "Excel",
+      "pdf": "PDF"
     },
     "form": {
       "title": "Nouvelle dépense",

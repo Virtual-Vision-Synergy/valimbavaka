@@ -168,9 +168,23 @@ tr[data-gap='explained'] {
 }
 .aside {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: var(--space-4);
+}
+/* À gauche ce qui reste à faire, du contrôle au verrouillage ; à droite la caisse, plus haute. */
+@media (min-width: 900px) {
+  .aside {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+  .aside > * {
+    grid-column: 1;
+  }
+  .aside > .cash {
+    grid-row: 1 / -1;
+    grid-column: 2;
+  }
 }
 tbody th {
   min-width: 180px;

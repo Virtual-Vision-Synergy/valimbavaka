@@ -222,6 +222,13 @@ export function visibleSections(hasPermission: (permission: string) => boolean):
   })).filter((section) => section.items.length > 0);
 }
 
+/** Vrai si une autre entrée du menu est sous cette route : seule l'URL exacte l'allume alors. */
+export function hasSubEntry(route: string): boolean {
+  return MENU_SECTIONS.some((section) =>
+    section.items.some((item) => item.route.startsWith(`${route}/`)),
+  );
+}
+
 /** Section et entrée de menu correspondant à une URL (fil d'Ariane) ; la route la plus longue l'emporte. */
 export function findMenuEntry(url: string): { section: MenuSection; item: MenuItem } | undefined {
   const path = url.split(/[?#]/)[0];

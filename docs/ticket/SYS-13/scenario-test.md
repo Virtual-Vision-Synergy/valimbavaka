@@ -1,6 +1,6 @@
 # Scénario de test — SYS-13 · Interface plus sobre, caisse sans défilement et coûts d'achat réservés
 
-Statut : tests automatiques passés en CI, sauf le cas 4 (☐) · Vérifié à la main le 23/12/2026 · [description](description.md) · [guide](guide.md)
+Statut : tests automatiques passés en CI, sauf le cas 5b (☐) · Vérifié à la main le 23/12/2026 · [description](description.md) · [guide](guide.md)
 
 ## Pré-requis
 
@@ -29,12 +29,21 @@ Statut : tests automatiques passés en CI, sauf le cas 4 (☐) · Vérifié à l
 
 | # | Cas | Exemple | Résultat attendu | Test | Auto | Main |
 |---|---|---|---|---|---|---|
-| 4 | Stock d'un article | coût 3 000 | administrateur : 3000 ; vendeuse : `null`, seuil toujours lu | `StockSecurityIT.getStock_purchaseCost_isReadByTheAdministratorOnly` | ☐ | ✅ main |
+| 4 | Stock d'un article | coût 3 000 | administrateur : 3000 ; vendeuse : `null`, seuil toujours lu | `StockSecurityIT.getStock_purchaseCost_isReadByTheAdministratorOnly` | ✅ auto | ✅ main |
 | 4b | Fiche article | coût 3 120,5 | vendeuse : `null` | `ArticleSecurityIT.getArticle_withSellerRole_hidesThePurchaseCost` | ✅ auto | ✅ main |
 | 4c | Réception par une vendeuse | 2 unités | 201, coût enregistré mais non renvoyé | `SupplierReceiptIT.receive_costEnteredBySeller_isReplacedByTheCostOfTheArticleSheet` | ✅ auto | ☐ |
 | 4d | Export Excel du stock | 10 unités à 3 000 | vendeuse : quantités, colonne « Valeur » vide | `StockExportIT.exportStocks_xlsxBySeller_hasTheQuantitiesButNoValue` | ✅ auto | ✅ main |
 | 4e | Sans session, coût inconnu | — | `null` | `PurchaseCostSerializerTest` | ✅ auto | — |
 | 4f | Écrans de la vendeuse | Stocks, fiche article | ni colonne « Valeur » ni coût | `stock-page.spec.ts`, `article-detail-page.spec.ts` | ✅ auto | ✅ main |
+
+## Retouches après la revue des écrans
+
+| # | Cas | Exemple | Résultat attendu | Test | Auto | Main |
+|---|---|---|---|---|---|---|
+| 5 | Clôture | 1366 px puis 390 px | contrôle, comptage et verrouillage à gauche, caisse à droite ; une colonne sur téléphone | — (à la main) | — | ✅ main |
+| 5b | Entrée de menu allumée | Commissions calculées | une seule entrée allumée | `menu.spec.ts` | ☐ | ✅ main |
+| 5c | Livraisons | 1366 px, 390 px | « Nouvelle commande » dans l'en-tête, avant les filtres | — (à la main) | — | ✅ main |
+| 5d | Boutons d'export | Rapports, Dépenses, Commissions | « Excel » et « PDF » | — (à la main) | — | ✅ main |
 
 ## Sécurité et erreurs
 
@@ -44,5 +53,4 @@ Statut : tests automatiques passés en CI, sauf le cas 4 (☐) · Vérifié à l
 ## Résultat de l'exécution
 
 - À la main le 23/12/2026, sur une base de démonstration : cas ✅ main ci-dessus.
-- CI du 23/12/2026 : 1 176 tests d'interface verts ; 1 202 tests d'intégration verts sur 1 203. Le cas 4 lisait un champ
-  absent de la réponse : test corrigé, à relancer.
+- CI du 23/12/2026 : 1 176 tests d'interface et 1 203 tests d'intégration verts. Le cas 5b est à lancer en CI.

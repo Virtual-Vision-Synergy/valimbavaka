@@ -371,3 +371,7 @@ kbd {
     font-size: 24px;
   }
 }
+
+.payment svg {
+  flex: none;
+}

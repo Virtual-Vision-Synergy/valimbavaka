@@ -272,6 +272,7 @@
   },
   "search": {
     "placeholder": "Hitady entana, pejy, hetsika…",
+    "short": "Hitady…",
     "open": "Hitady entana, pejy, hetsika… (Ctrl K)",
     "title": "Fikarohana ankapobeny",
     "hint": "Soraty litera 2 farafahakeliny : entana (anarana, kaody, kaody bara), pejy na hetsika.",
@@ -647,7 +648,7 @@
       "help": "Ny faktiora tao anatin'ny fe-potoana sy ny avoir-ny (amin'ny totalin'ny lany) ho an'ny kaonty. 366 andro ho farafahabetsany.",
       "from": "Manomboka",
       "to": "Hatramin'ny",
-      "xlsx": "Hamoaha XLSX",
+      "xlsx": "Hamoaha Excel",
       "pdf": "Hamoaha PDF",
       "invalidPeriod": "Safidio ny fe-potoana mety: ny fiandohana alohan'ny farany, 366 andro ho farafahabetsany."
     },
@@ -1820,7 +1821,7 @@
     "salesCount": "Varotra",
     "thisMonth": "ity volana ity",
     "detail": "Antsipiriany isaky ny varotra",
-    "export": "Alefaso ny tatitra",
+    "export": "Tatitra Excel",
     "exportPdf": "Tatitra PDF",
     "col": {
       "sale": "Varotra",
@@ -1938,8 +1939,8 @@
       "done": "Vita ny kajy indray : kaomisiona {{updated}} novaina, {{unchanged}} tsy niova, {{validated}} voaaiky navela toy izy."
     },
     "export": {
-      "xlsx": "Alefaso amin'ny Excel",
-      "pdf": "Alefaso amin'ny PDF"
+      "xlsx": "Excel",
+      "pdf": "PDF"
     },
     "validate": {
       "button": "Ekena",
@@ -2133,7 +2134,7 @@
   "reports": {
     "title": "Tatitra",
     "subtitle": "Vola miditra, varotra ary salan'ny harona, ampitahaina amin'ny vanim-potoana teo aloha.",
-    "exportXlsx": "Alefaso XLSX",
+    "exportXlsx": "Excel",
     "filters": "Sivana ny tatitra",
     "periodLabel": "Vanim-potoana",
     "period": {
@@ -2318,8 +2319,8 @@
       "action": "Hetsika"
     },
     "export": {
-      "xlsx": "Avoaka XLSX",
-      "pdf": "Avoaka PDF"
+      "xlsx": "Excel",
+      "pdf": "PDF"
     },
     "form": {
       "title": "Fandaniana vaovao",
