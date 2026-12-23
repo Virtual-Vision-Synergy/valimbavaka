@@ -34,7 +34,7 @@
     <div class="kpis">
       <section class="card kpi" [attr.aria-label]="'day.live.sales.title' | translate">
         <h2 class="label">{{ 'day.live.sales.title' | translate }}</h2>
-        <p class="big num amount">{{ view.sales.revenue | ariary }}</p>
+        <p class="big num">{{ view.sales.revenue | ariary }}</p>
         <p class="hint">{{ 'day.live.sales.count' | translate: { count: view.sales.count } }}</p>
       </section>
 
@@ -58,7 +58,7 @@
 
       <section class="card kpi" [attr.aria-label]="'day.live.services.title' | translate">
         <h2 class="label">{{ 'day.live.services.title' | translate }}</h2>
-        <p class="big num amount">{{ view.services.revenue | ariary }}</p>
+        <p class="big num">{{ view.services.revenue | ariary }}</p>
         <p class="hint">
           {{ 'day.live.services.count' | translate: { count: view.services.count } }}
         </p>

@@ -99,7 +99,7 @@ describe('PromotionDetail', () => {
     ]);
 
     const text = element.textContent ?? '';
-    expect(text).toContain('2 article(s) choisi(s)');
+    expect(text).toContain('2 articles choisis');
     expect(text).toContain('Solika 50 ml, Shampoo Botanika 200 ml');
     expect(text).not.toContain('Tonic Zezika');
   });

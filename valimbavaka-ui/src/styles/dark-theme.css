@@ -25,6 +25,7 @@ html.dark {
   --gris-clair: #4a4a4a;
   --noir: #f5f5f5;
   --border-control: #7a7a7a;
+  --border-strong: #4a4f51;
   --border-subtle: rgba(255, 255, 255, 0.08);
 
   /* ── Orange : texte éclairci ; un CTA orange porte un texte sombre (7,4:1) ── */
@@ -66,20 +67,13 @@ html.dark {
   --card-border: rgba(255, 255, 255, 0.07);
 
   /* ── Ombres ── */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.38);
-  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.65), 0 4px 12px rgba(0, 0, 0, 0.45);
-  --shadow-glow-primary: 0 0 20px rgba(242, 103, 22, 0.4);
-  --shadow-glow-secondary: 0 0 20px rgba(6, 191, 173, 0.35);
-  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.6);
 
-  /* ── Verre ── */
-  --glass-bg: rgba(36, 36, 36, 0.72);
-  --glass-bg-fallback: #242424;
-  --glass-border: rgba(255, 255, 255, 0.08);
-
-  /* ── Dégradés ── */
-  --gradient-hero: linear-gradient(115deg, #e0601a 0%, #f26716 50%, #f59a5b 100%);
-  --on-hero: #2b1406;
-  --gradient-nav: linear-gradient(180deg, #0d3b36 0%, #0a2e2a 100%);
+  /* ── Navigation ── */
+  --nav-bg: #0d2f2b;
+  --nav-hover: #153e39;
+  --nav-active: #1c4f49;
+  --nav-line: #1f4b46;
+  --nav-muted: #a9c9c5;
 }

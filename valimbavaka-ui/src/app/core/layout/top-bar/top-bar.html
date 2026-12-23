@@ -1,11 +1,14 @@
 <header class="bar">
   <button
-    class="icon-btn hamburger"
+    class="menu-toggle"
     type="button"
-    [attr.aria-label]="'layout.openMenu' | translate"
-    (click)="menuRequested.emit()"
+    aria-controls="main-menu"
+    [attr.aria-expanded]="menuExpanded()"
+    [attr.aria-label]="(menuExpanded() ? 'layout.collapseMenu' : 'layout.expandMenu') | translate"
+    [title]="(menuExpanded() ? 'layout.collapseMenu' : 'layout.expandMenu') | translate"
+    (click)="menuToggled.emit()"
   >
-    <svg [vvsIcon]="icons.Menu" [size]="22"></svg>
+    <svg [vvsIcon]="icons.PanelLeft" [size]="20"></svg>
   </button>
 
   <nav class="crumbs" [attr.aria-label]="'layout.breadcrumb' | translate">

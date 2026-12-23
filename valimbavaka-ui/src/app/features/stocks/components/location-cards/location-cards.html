@@ -9,9 +9,8 @@
       <span class="head">
         <span class="label">{{ 'stocks.location.' + card.location | translate }}</span>
         @if (card.alerts) {
-          <span class="alerts badge badge-dot badge-warning">
-            {{ card.alerts }}
-            <span class="sr-only">{{ 'stocks.alerts' | translate: { count: card.alerts } }}</span>
+          <span class="alerts badge badge-warning">
+            {{ 'stocks.alerts' | translate: { count: card.alerts } }}
           </span>
         }
       </span>
@@ -19,13 +18,15 @@
         <strong class="num">{{ card.units | ariary: 'plain' }}</strong>
         {{ 'stocks.units' | translate }}
       </span>
-      <span class="value num">
-        {{ 'stocks.value' | translate: { amount: (card.value | ariary: card.valueFormat) } }}
-      </span>
-      @if (card.unvaluedUnits) {
-        <span class="unvalued">
-          {{ 'stocks.unvalued' | translate: { count: (card.unvaluedUnits | ariary: 'plain') } }}
+      @if (showValue()) {
+        <span class="value num">
+          {{ 'stocks.value' | translate: { amount: (card.value | ariary: card.valueFormat) } }}
         </span>
+        @if (card.unvaluedUnits) {
+          <span class="unvalued">
+            {{ 'stocks.unvalued' | translate: { count: (card.unvaluedUnits | ariary: 'plain') } }}
+          </span>
+        }
       }
     </button>
   }

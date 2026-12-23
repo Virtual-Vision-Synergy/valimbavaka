@@ -3,7 +3,7 @@
   gap: 2px;
   height: 6px;
   overflow: hidden;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
   background: var(--fond-dark);
 }
 .stack span {

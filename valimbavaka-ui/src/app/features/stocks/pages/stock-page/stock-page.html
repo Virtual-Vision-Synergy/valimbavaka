@@ -25,19 +25,21 @@
       class="btn btn-secondary"
       type="button"
       [disabled]="exporting()"
+      [attr.aria-label]="'stocks.exportPdf' | translate"
       (click)="exportStocks('pdf')"
     >
       <svg [vvsIcon]="icons.FileText" [size]="18"></svg>
-      {{ 'stocks.exportPdf' | translate }}
+      {{ 'stocks.exportPdfShort' | translate }}
     </button>
     <button
       class="btn btn-secondary"
       type="button"
       [disabled]="exporting()"
+      [attr.aria-label]="'stocks.exportXlsx' | translate"
       (click)="exportStocks('xlsx')"
     >
       <svg [vvsIcon]="icons.Download" [size]="18"></svg>
-      {{ 'stocks.exportXlsx' | translate }}
+      {{ 'stocks.exportXlsxShort' | translate }}
     </button>
     @if (canRestock()) {
       <button class="btn btn-primary" type="button" (click)="startRestock()">
@@ -50,7 +52,12 @@
   @if (stock.error()) {
     <div class="card"><vvs-list-state kind="error" (retry)="stock.reload()" /></div>
   } @else if (loadedStock(); as all) {
-    <vvs-location-cards [rows]="all" [totals]="totals()" [(selected)]="location" />
+    <vvs-location-cards
+      [rows]="all"
+      [totals]="totals()"
+      [showValue]="canSeeCost"
+      [(selected)]="location"
+    />
 
     @if (alertTotal(); as total) {
       <vvs-threshold-alerts [alerts]="alertItems()" [total]="total" />
@@ -86,7 +93,9 @@
                 </th>
               }
               <th scope="col">{{ 'stocks.col.totalThreshold' | translate }}</th>
-              <th scope="col" class="cell-num c-value">{{ 'stocks.col.value' | translate }}</th>
+              @if (canSeeCost) {
+                <th scope="col" class="cell-num c-value">{{ 'stocks.col.value' | translate }}</th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -132,11 +141,13 @@
                     >
                   </span>
                 </td>
-                <td class="cell-num c-value muted">{{ row.value | ariary }}</td>
+                @if (canSeeCost) {
+                  <td class="cell-num c-value muted">{{ row.value | ariary }}</td>
+                }
               </tr>
             } @empty {
               <tr>
-                <td colspan="8"><vvs-list-state kind="empty" /></td>
+                <td [attr.colspan]="canSeeCost ? 8 : 7"><vvs-list-state kind="empty" /></td>
               </tr>
             }
           </tbody>

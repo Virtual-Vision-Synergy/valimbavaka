@@ -84,9 +84,9 @@ describe('CommissionRuleListPage', () => {
     expect(rows[0].textContent).toContain('Boutique');
     expect(rows[0].textContent).toContain('3,5 %');
     expect(rows[0].textContent).toContain('Marge brute');
-    expect(rows[0].textContent).toContain('ACTIVE');
+    expect(rows[0].textContent).toContain('Active');
     expect(rows[1].textContent).toContain('Canal inactif');
-    expect(rows[1].textContent).toContain('INACTIVE');
+    expect(rows[1].textContent).toContain('Inactive');
   });
 
   it('should say since when each active rule applies its rate', async () => {
@@ -141,7 +141,7 @@ describe('CommissionRuleListPage', () => {
     httpMock.expectOne(isListRequest).flush(pageOf([rule({ active: false })]));
     await fixture.whenStable();
 
-    expect(element.querySelector('tbody tr')?.textContent).toContain('INACTIVE');
+    expect(element.querySelector('tbody tr')?.textContent).toContain('Inactive');
   });
 
   it('should show the server error when the channel already has another active rule', async () => {

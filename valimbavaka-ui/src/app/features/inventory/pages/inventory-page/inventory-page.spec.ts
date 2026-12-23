@@ -150,7 +150,7 @@ describe('InventoryPage', () => {
     expect(element.textContent).toContain('Hanta Rakoto');
     expect(theoreticalCell()).toBe('12');
     expect(gapCell()).toBe('—');
-    expect(element.querySelector('ul.previous')?.textContent).toContain('3 écart(s)');
+    expect(element.querySelector('ul.previous')?.textContent).toContain('3 écarts');
   });
 
   it('met à jour l’écart dès la saisie, avant tout enregistrement', async () => {
@@ -285,7 +285,7 @@ describe('InventoryPage', () => {
     const READY_LINE: InventoryLineRDto = { ...LINE_WITH_GAP, reason: 'BREAKAGE' };
 
     const closeButton = (): HTMLButtonElement =>
-      element.querySelector<HTMLButtonElement>('.close button') as HTMLButtonElement;
+      element.querySelector<HTMLButtonElement>('.close .btn-primary') as HTMLButtonElement;
 
     const confirm = async (): Promise<void> => {
       element.querySelector<HTMLButtonElement>('dialog .confirm-actions .btn-primary')?.click();

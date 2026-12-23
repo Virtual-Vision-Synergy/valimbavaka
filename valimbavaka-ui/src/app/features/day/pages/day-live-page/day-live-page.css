@@ -25,9 +25,7 @@
   margin: 0;
   color: var(--gris-moyen);
   font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 .big {
   margin: 0;

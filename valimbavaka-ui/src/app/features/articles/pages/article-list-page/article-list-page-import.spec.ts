@@ -125,9 +125,9 @@ describe('ArticleListPage — import CSV', () => {
     await settle(httpMock.expectOne((req) => req.url === ARTICLES_URL));
 
     expect(element.querySelector('vvs-article-import-report')).not.toBeNull();
-    expect(element.textContent).toContain('1 créé(s)');
+    expect(element.textContent).toContain('1 créé');
     expect(element.textContent).toContain('Le nom est obligatoire');
-    expect(element.textContent).toContain('Écraser les 1 article(s) en conflit');
+    expect(element.textContent).toContain('Écraser les 1 article en conflit');
   });
 
   it("rejoue uniquement les lignes en conflit quand l'administrateur choisit d'écraser", async () => {

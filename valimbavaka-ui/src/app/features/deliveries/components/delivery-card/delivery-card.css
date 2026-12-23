@@ -10,7 +10,6 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: var(--blanc);
-  box-shadow: var(--shadow-sm);
   color: var(--gris-anthracite);
   font: inherit;
   text-align: left;
@@ -19,15 +18,11 @@
     box-shadow var(--transition-fast),
     border-color var(--transition-fast);
 }
-.card-btn:hover {
-  box-shadow: var(--shadow-md);
-}
 .card-btn.failed {
   border-color: var(--danger-light);
 }
 .card-btn[aria-pressed='true'] {
   border: 2px solid var(--secondary-strong);
-  box-shadow: var(--shadow-md);
 }
 .card-btn.failed[aria-pressed='true'] {
   border-color: var(--danger-dark);

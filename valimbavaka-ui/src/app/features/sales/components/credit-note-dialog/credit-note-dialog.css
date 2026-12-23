@@ -10,7 +10,6 @@
 }
 .dialog::backdrop {
   background: rgba(26, 28, 30, 0.45);
-  backdrop-filter: blur(2px);
 }
 h2 {
   margin-bottom: var(--space-2);

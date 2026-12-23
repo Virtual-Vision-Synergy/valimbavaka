@@ -13,6 +13,7 @@ import { RouterLink } from '@angular/router';
 import { Lock, ScanBarcode } from 'lucide';
 import { finalize } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AuthStore } from '../../../../core/auth/auth-store';
 import { LanguageService } from '../../../../core/i18n/language-service';
 import { ChipOption, FilterChips } from '../../../../shared/components/filter-chips/filter-chips';
 import { Icon } from '../../../../shared/components/icon/icon';
@@ -66,6 +67,8 @@ export class InventoryPage {
   private readonly cancelDialog = viewChild<ElementRef<HTMLDialogElement>>('cancelDialog');
 
   protected readonly state = inject(InventoryState);
+  /** Coût d'achat et valeur : le serveur ne les envoie pas à une vendeuse. */
+  protected readonly canSeeCost = inject(AuthStore).hasPermission('stocks.value');
   protected readonly icons = { Lock, ScanBarcode };
   protected readonly reasons = INVENTORY_REASONS;
   protected readonly closedOn = closedOn;

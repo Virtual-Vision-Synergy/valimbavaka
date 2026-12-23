@@ -1,3 +1,4 @@
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
@@ -53,6 +54,19 @@ describe('MainLayout', () => {
     expect(navText(element)).toContain('Tableau de bord');
     expect(navText(element)).not.toContain('Ventes');
     expect(navText(element)).not.toContain('Utilisateurs');
+  });
+
+  it('should collapse and expand the menu from the single button of the top bar', async () => {
+    const element = await render('ADMIN');
+    const toggles = element.querySelectorAll<HTMLButtonElement>('.menu-toggle');
+    const before = toggles[0]?.getAttribute('aria-expanded');
+
+    toggles[0]?.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(toggles).toHaveLength(1);
+    expect(toggles[0].getAttribute('aria-controls')).toBe('main-menu');
+    expect(toggles[0].getAttribute('aria-expanded')).not.toBe(before);
   });
 
   it('should keep a logout button in the top bar that ends the session', async () => {

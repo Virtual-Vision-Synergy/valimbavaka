@@ -25,6 +25,8 @@ export class LocationCards {
   readonly rows = input.required<readonly StockRowRDto[]>();
   readonly selected = model.required<LocationFilter>();
   readonly totals = input<LocationTotals | null>(null);
+  /** Faux pour une vendeuse : seules les unités sont affichées. */
+  readonly showValue = input(true);
 
   protected readonly cards = computed(() =>
     FILTERS.map((location) => {

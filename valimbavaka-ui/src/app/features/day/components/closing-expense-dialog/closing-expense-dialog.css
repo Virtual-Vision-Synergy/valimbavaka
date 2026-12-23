@@ -10,7 +10,6 @@
 }
 .dialog::backdrop {
   background: rgb(15 23 42 / 45%);
-  backdrop-filter: blur(3px);
 }
 .actions {
   padding: var(--space-3) var(--space-5) var(--space-5);

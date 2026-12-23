@@ -7,11 +7,9 @@ import {
   linkedSignal,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
-import { Lock } from 'lucide';
+import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
-import { HasPermissionDirective } from '../../../../core/auth/has-permission-directive';
 import { ListState } from '../../../../shared/components/list-state/list-state';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { Stepper } from '../../../../shared/components/stepper/stepper';
@@ -32,7 +30,6 @@ import { DayLiveService } from '../../../day/data-access/day-live-service';
 import { localIsoDate } from '../../../sales/data-access/sales-mapping';
 import { businessDate } from '../../../../shared/models/iso-day';
 import { StockService } from '../../../stocks/data-access/stock-service';
-import { Icon } from '../../../../shared/components/icon/icon';
 
 export type DashboardTab = 'overview' | 'analysis';
 
@@ -49,9 +46,7 @@ const TABS: readonly TabItem<DashboardTab>[] = [
 @Component({
   selector: 'vvs-dashboard-page',
   imports: [
-    RouterLink,
     TranslatePipe,
-    HasPermissionDirective,
     PageHeader,
     ListState,
     Tabs,
@@ -64,14 +59,12 @@ const TABS: readonly TabItem<DashboardTab>[] = [
     StockAlertsCard,
     ActivityFeedCard,
     TopArticlesCard,
-    Icon,
   ],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardPage {
-  protected readonly icons = { Lock };
   private readonly router = inject(Router);
   private readonly authStore = inject(AuthStore);
   private readonly dashboardService = inject(DashboardService);
@@ -148,7 +141,6 @@ export class DashboardPage {
   protected readonly date = computed(
     () => this.overviewValue()?.businessDate ?? localIsoDate(businessDate()),
   );
-  protected readonly firstName = computed(() => this.authStore.currentUser()?.firstName ?? '');
   /** Alertes de stock (DSH-03) : réservées à `stocks.read`, sinon aucun appel (le livreur n'y a pas droit). */
   protected readonly canSeeStockAlerts = computed(() =>
     this.authStore.hasPermission('stocks.read'),

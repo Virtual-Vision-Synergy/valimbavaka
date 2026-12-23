@@ -30,7 +30,6 @@
 }
 .row.selected {
   background: var(--secondary-xlight);
-  box-shadow: inset 3px 0 0 var(--secondary-strong);
 }
 tbody th {
   font-weight: 400;

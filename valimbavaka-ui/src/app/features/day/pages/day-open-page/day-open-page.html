@@ -167,27 +167,27 @@
       }
 
       <aside class="aside">
-        <section class="card summary" aria-labelledby="summary-title">
-          <h2 id="summary-title" class="caption">{{ 'day.open.summary' | translate }}</h2>
-          <ul class="destinations">
-            @for (item of summary(); track item.destination) {
-              <li>
-                <span>
-                  <strong>{{ 'day.destination.' + item.destination | translate }}</strong>
-                  <span class="muted">
-                    {{ 'day.open.lines' | translate: { count: item.lines } }}
-                    @if (item.destination === 'DELIVERY') {
-                      · {{ 'day.open.rounds' | translate: { count: data.rounds } }}
-                    }
+        @if (!vouchers()) {
+          <section class="card summary" aria-labelledby="summary-title">
+            <h2 id="summary-title" class="caption">{{ 'day.open.summary' | translate }}</h2>
+            <ul class="destinations">
+              @for (item of summary(); track item.destination) {
+                <li>
+                  <span>
+                    <strong>{{ 'day.destination.' + item.destination | translate }}</strong>
+                    <span class="muted">
+                      {{ 'day.open.lines' | translate: { count: item.lines } }}
+                      @if (item.destination === 'DELIVERY') {
+                        · {{ 'day.open.rounds' | translate: { count: data.rounds } }}
+                      }
+                    </span>
                   </span>
-                </span>
-                <strong class="units num">{{
-                  'day.open.units' | translate: { count: item.units }
-                }}</strong>
-              </li>
-            }
-          </ul>
-          @if (!vouchers()) {
+                  <strong class="units num">{{
+                    'day.open.units' | translate: { count: item.units }
+                  }}</strong>
+                </li>
+              }
+            </ul>
             @for (conflict of conflicts(); track conflict.line.articleId) {
               <button class="conflict" type="button" (click)="focusRow(conflict.line.articleId)">
                 <svg [vvsIcon]="icons.TriangleAlert" [size]="18"></svg>
@@ -225,8 +225,8 @@
                   | translate
               }}
             </p>
-          }
-        </section>
+          </section>
+        }
         @if (canSeeCockpit) {
           <section class="card after" aria-labelledby="after-title">
             <h2 id="after-title" class="caption">

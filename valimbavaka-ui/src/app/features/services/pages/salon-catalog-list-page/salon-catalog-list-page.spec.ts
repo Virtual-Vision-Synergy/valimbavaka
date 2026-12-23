@@ -84,9 +84,9 @@ describe('SalonCatalogListPage', () => {
     expect(rows[0].textContent).toContain('45 min');
     expect(rows[0].textContent).toContain('Ar');
     expect(rows[0].textContent).toContain('12,5 %');
-    expect(rows[0].textContent).toContain('2 produit(s)');
+    expect(rows[0].textContent).toContain('2 produits');
     expect(rows[1].textContent).toContain('Canal ou vendeuse');
-    expect(rows[1].textContent).toContain('0 produit(s)');
+    expect(rows[1].textContent).toContain('0 produit');
   });
 
   it('should show the empty state when the catalogue is empty', async () => {
@@ -129,6 +129,6 @@ describe('SalonCatalogListPage', () => {
     httpMock.expectOne(isListRequest).flush(pageOf([service({ active: false })]));
     await fixture.whenStable();
 
-    expect(element.querySelector('tbody tr')?.textContent).toContain('INACTIF');
+    expect(element.querySelector('tbody tr')?.textContent).toContain('Inactif');
   });
 });

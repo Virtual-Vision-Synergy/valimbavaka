@@ -4,12 +4,47 @@
 .ticket {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-5) var(--space-5) var(--space-4);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xl);
   background: var(--blanc);
-  box-shadow: var(--shadow-md);
+}
+.head {
+  padding: var(--space-3) var(--space-5);
+}
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: 0 var(--space-5) var(--space-4);
+}
+/* Le paiement ne défile pas avec les articles. */
+.pay-zone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+}
+/* Le total et « Encaisser » restent à l'écran, quelle que soit la longueur du ticket. */
+.foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--space-5) var(--space-4);
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  background: var(--blanc);
+}
+.head > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
 }
 .head h2 {
   display: flex;
@@ -31,6 +66,13 @@
   flex-direction: column;
   gap: var(--space-3);
 }
+/* Libellé et liste sur la même ligne : la hauteur va aux articles. */
+.seller {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
 .channels {
   display: block;
 }
@@ -42,9 +84,9 @@
   justify-content: center;
 }
 .empty {
-  padding: var(--space-6) var(--space-4);
+  padding: var(--space-4);
+  border: 1px dashed var(--border-strong);
   border-radius: var(--radius-lg);
-  background: var(--fond);
   color: var(--gris-moyen);
   font-size: var(--text-sm);
   text-align: center;
@@ -125,14 +167,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin-top: var(--space-2);
 }
 .promo {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-lg);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--succes-light);
   color: var(--succes-dark);
   font-size: var(--text-sm);
@@ -193,13 +234,12 @@ kbd {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border-subtle);
   font-weight: 600;
 }
 .net strong {
-  font-size: clamp(28px, 3vw, 36px);
-  font-weight: 800;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
   letter-spacing: -0.01em;
 }
 .payments {
@@ -212,12 +252,11 @@ kbd {
 }
 .payment {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  min-height: 68px;
-  padding: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-1);
   border: 1px solid var(--border-control);
   border-radius: var(--radius-lg);
   color: var(--gris-anthracite);
@@ -237,8 +276,14 @@ kbd {
 }
 .cash {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+}
+.cash .field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
 }
 .label {
   font-size: var(--text-sm);
@@ -254,9 +299,7 @@ kbd {
   align-items: center;
   justify-content: flex-end;
   min-height: 44px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--fond);
+  text-align: right;
   color: var(--succes-dark);
   font-size: var(--text-lg);
   font-weight: 700;
@@ -267,7 +310,7 @@ kbd {
 }
 .exact {
   grid-column: 1 / -1;
-  min-height: 44px;
+  min-height: 36px;
 }
 .blocked {
   color: var(--danger-dark);
@@ -312,7 +355,19 @@ kbd {
   .payments {
     grid-template-columns: repeat(2, 1fr);
   }
-  .actions {
-    grid-template-columns: 1fr;
+}
+/* Téléphone et petite tablette : le ticket est sous le catalogue, le total reste au bas de l'écran. */
+@media (max-width: 1023px) {
+  .foot {
+    position: fixed;
+    right: 0;
+    left: 0;
+    z-index: 10;
+    padding: var(--space-2) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--border-strong);
+    border-radius: 0;
+  }
+  .net strong {
+    font-size: 24px;
   }
 }

@@ -27,8 +27,14 @@ h2 {
   margin-left: var(--space-2);
 }
 .scroller {
-  max-height: 22rem;
+  max-height: 60vh;
   overflow: auto;
+}
+/* La liste des ventes reste à portée même après une grosse journée ; les titres de colonnes ne défilent pas. */
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
 tbody th {
   font-weight: 600;

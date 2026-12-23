@@ -11,7 +11,6 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xl);
   background: var(--blanc);
-  box-shadow: var(--shadow-sm);
 }
 .promo:hover,
 .promo.selected {
@@ -37,7 +36,7 @@
   background: var(--primary-xlight, #fff1e8);
   color: var(--primary-strong);
   font-size: var(--text-lg);
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 .discount[data-status='SCHEDULED'] {
@@ -99,7 +98,7 @@
   height: 6px;
   margin-top: var(--space-2);
   overflow: hidden;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
   background: var(--border-subtle);
 }
 .bar span {

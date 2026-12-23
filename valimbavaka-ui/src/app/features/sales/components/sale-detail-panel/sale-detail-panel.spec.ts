@@ -99,7 +99,7 @@ describe('SaleDetailPanel', () => {
   it('dit combien d’unités d’une ligne ont été offertes (VTE-10)', async () => {
     await load({ ...DETAIL, lines: [{ ...DETAIL.lines[0], offeredQuantity: 1 }] });
 
-    expect(text('.line-offered')).toBe('dont 1 offert(s)');
+    expect(text('.line-offered')).toBe('dont 1 offert');
   });
 
   it('affiche la règle de commission appliquée : origine du taux, nom de la règle, base, taux et montant', async () => {

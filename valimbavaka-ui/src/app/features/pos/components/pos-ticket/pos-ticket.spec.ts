@@ -59,7 +59,7 @@ describe('PosTicket', () => {
   it("affiche sous-total, remise et net à payer mis à jour dès l'ajout d'un article", async () => {
     expect(totalsShown()).toEqual({
       subtotal: formatAriary(0),
-      discount: `−${formatAriary(0)}`,
+      discount: formatAriary(0),
       total: formatAriary(0),
     });
 
@@ -70,11 +70,21 @@ describe('PosTicket', () => {
 
     expect(totalsShown()).toEqual({
       subtotal: formatAriary(17000),
-      discount: `−${formatAriary(0)}`,
+      discount: formatAriary(0),
       total: formatAriary(17000),
     });
     expect(text('.line-total')).toBe(formatAriary(17000));
     expect(text('button.pay')).toContain(`Encaisser ${formatAriary(17000)}`);
+  });
+
+  it("garde le paiement, le total et « Encaisser » hors de la zone d'articles qui défile", () => {
+    cart.add(SAVON);
+    fixture.detectChanges();
+
+    expect(element.querySelector('.body .lines')).not.toBeNull();
+    expect(element.querySelector('.body .payments, .body .net, .body .pay')).toBeNull();
+    expect(element.querySelector('.foot .net')).not.toBeNull();
+    expect(element.querySelector('.foot button.pay')).not.toBeNull();
   });
 
   it('affiche le rendu ou le manque selon le montant reçu', async () => {
@@ -228,7 +238,7 @@ describe('PosTicket', () => {
     element.querySelector<HTMLButtonElement>('.gift-add')?.click();
     await settle();
 
-    expect(text('.line-gift .line-discount')).toContain('1 offert(s)');
+    expect(text('.line-gift .line-discount')).toContain('1 offert');
     expect(totalsShown()).toEqual({
       subtotal: formatAriary(17000),
       discount: `−${formatAriary(8500)}`,

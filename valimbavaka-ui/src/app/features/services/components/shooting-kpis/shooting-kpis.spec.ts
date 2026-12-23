@@ -51,7 +51,7 @@ describe('ShootingKpis', () => {
 
     const [, late, value] = cards();
     expect(late).not.toContain('À relancer');
-    expect(value).toContain('dont 2.5 unité(s) sans coût');
+    expect(value).toContain('dont 2.5 unités sans coût');
   });
 
   it('affiche des zéros quand aucune sortie n’est dehors', () => {

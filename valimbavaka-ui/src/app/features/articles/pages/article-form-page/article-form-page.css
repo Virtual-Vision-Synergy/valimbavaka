@@ -130,12 +130,10 @@
 }
 .range-tag {
   align-self: flex-start;
-  padding: 2px 10px;
-  border: 1px solid currentcolor;
-  border-radius: var(--radius-full);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
   font-size: var(--text-xs);
   font-weight: 700;
-  letter-spacing: 0.06em;
 }
 .range-tag {
   background: var(--range-bg);
@@ -179,9 +177,7 @@
   margin-bottom: var(--space-4);
   color: var(--gris-moyen);
   font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 .aside-text {
   margin-bottom: var(--space-4);
@@ -208,9 +204,6 @@
   .section {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
-  }
-  .section-head {
-    float: none;
   }
   .fields {
     grid-column: 1;

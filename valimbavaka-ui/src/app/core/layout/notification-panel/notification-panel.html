@@ -1,4 +1,4 @@
-<section class="panel glass" [attr.aria-labelledby]="'notif-title'">
+<section class="panel floating" [attr.aria-labelledby]="'notif-title'">
   <header class="head">
     <h2 id="notif-title" tabindex="-1">{{ 'notifications.title' | translate }}</h2>
   </header>
@@ -21,6 +21,7 @@
             }
           </span>
           @if (!item.read) {
+            <span class="dot" aria-hidden="true"></span>
             <span class="sr-only">{{ 'notifications.unread' | translate }}</span>
           }
         </a>

@@ -57,7 +57,7 @@ describe('ProductionPage — indicateurs', () => {
       'Coût matière moyen',
     ]);
     expect(text(card(element, 'Lots terminés ce mois'))).toContain('18');
-    expect(text(card(element, 'Lots terminés ce mois'))).toContain('3 lot(s) en cours');
+    expect(text(card(element, 'Lots terminés ce mois'))).toContain('3 lots en cours');
     expect(text(card(element, 'Unités produites'))).toContain('864');
     expect(text(card(element, 'Unités produites'))).toContain('+12 % vs mois dernier');
     expect(text(card(element, 'Coût matière moyen'))).toContain('3 410');
@@ -79,6 +79,6 @@ describe('ProductionPage — indicateurs', () => {
     const cost = card(element, 'Coût matière moyen');
     expect(cost.querySelector('.num')?.textContent?.trim()).toBe('—');
     expect(cost.querySelector('.unit')).toBeNull();
-    expect(text(cost)).toContain("2 lot(s) sans coût d'entrant, non compté(s)");
+    expect(text(cost)).toContain("2 lots sans coût d'entrant, non comptés");
   });
 });

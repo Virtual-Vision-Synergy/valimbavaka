@@ -4,7 +4,7 @@
 }
 .top {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr) auto;
+  grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr);
   align-items: center;
   gap: var(--space-6);
   margin-bottom: var(--space-6);
@@ -33,7 +33,7 @@
 .bar {
   height: 8px;
   overflow: hidden;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
   background: var(--gris-fond);
 }
 .bar span {
@@ -45,15 +45,14 @@
 }
 .close {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
   align-items: center;
   gap: var(--space-2);
 }
 .hint {
-  max-width: 200px;
   color: var(--gris-moyen);
   font-size: var(--text-sm);
-  text-align: center;
 }
 .done {
   color: var(--succes-dark);
@@ -183,9 +182,7 @@ tr[data-gap='plus'] > * {
   margin-bottom: var(--space-3);
   color: var(--gris-moyen);
   font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 .balance {
   display: flex;
@@ -237,7 +234,6 @@ tr[data-gap='plus'] > * {
 }
 .confirm::backdrop {
   background: rgb(15 23 42 / 45%);
-  backdrop-filter: blur(3px);
 }
 .confirm h2 {
   font-size: var(--text-xl);

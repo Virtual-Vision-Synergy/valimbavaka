@@ -157,7 +157,7 @@ describe('CommissionListPage', () => {
     expect(rows[1].textContent).toContain('Marge brute');
     expect(rows[1].textContent).toContain('Service salon');
     expect(rows[1].textContent).toMatch(/3\s?500/);
-    expect(element.textContent).toContain('2 commission(s)');
+    expect(element.textContent).toContain('2 commissions');
   });
 
   it('should mark the commission of a cancelled sale and only that one', async () => {
@@ -254,7 +254,7 @@ describe('CommissionListPage', () => {
     httpMock.expectOne(isListRequest).flush(pageOf([commission({ status: 'VALIDATED' })]));
     await fixture.whenStable();
 
-    expect(element.textContent).toContain('2 commission(s) de Miora Rakoto validée(s)');
+    expect(element.textContent).toContain('2 commissions de Miora Rakoto validées');
     expect(sellerRows()[0].textContent).toContain('Validée');
     expect(sellerRows()[0].querySelector('button')).toBeNull();
   });

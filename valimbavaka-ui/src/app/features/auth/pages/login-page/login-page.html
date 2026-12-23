@@ -8,20 +8,7 @@
       height="117"
       priority
     />
-    <div class="pitch">
-      <p class="eyebrow">{{ 'auth.login.eyebrow' | translate }}</p>
-      <p class="headline">{{ 'auth.login.headline' | translate }}</p>
-      <p class="lead">{{ 'auth.login.lead' | translate }}</p>
-      <ul class="roles" [attr.aria-label]="'auth.login.rolesLabel' | translate">
-        @for (role of roles; track role) {
-          <li>{{ 'auth.login.roles.' + role | translate }}</li>
-        }
-      </ul>
-    </div>
-    <p class="offline">
-      <svg [vvsIcon]="icons.WifiOff" [size]="18"></svg>
-      {{ 'auth.login.offline' | translate }}
-    </p>
+    <p class="headline">{{ 'auth.login.headline' | translate }}</p>
   </aside>
 
   <main class="panel">
@@ -46,7 +33,6 @@
 
     <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <h1>{{ 'auth.login.title' | translate }}</h1>
-      <p class="subtitle">{{ 'auth.login.subtitle' | translate }}</p>
 
       @if (sessionExpired) {
         <div class="alert alert-info" role="status">
@@ -116,13 +102,10 @@
 
       <button class="btn btn-primary submit" type="submit" [disabled]="isSubmitting()">
         {{ (isSubmitting() ? 'auth.login.submitting' : 'auth.login.submit') | translate }}
-        @if (!isSubmitting()) {
-          <svg [vvsIcon]="icons.ArrowRight" [size]="18"></svg>
-        }
       </button>
 
       <p class="note">{{ 'auth.login.noAccount' | translate }}</p>
-      <p class="version">{{ version }} · By Valimbavaka Cosmetics</p>
+      <p class="version">{{ version }}</p>
     </form>
   </main>
 </div>

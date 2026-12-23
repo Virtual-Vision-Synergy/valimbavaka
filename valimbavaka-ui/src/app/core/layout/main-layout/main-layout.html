@@ -2,27 +2,11 @@
 
 <div class="scrim" aria-hidden="true"></div>
 
-<aside class="sidebar" [attr.aria-label]="'layout.sidebar' | translate">
+<aside id="main-menu" class="sidebar" [attr.aria-label]="'layout.sidebar' | translate">
   <div class="brand">
     <a routerLink="/" class="brand-link" [attr.aria-label]="'layout.home' | translate">
-      <img
-        class="logo"
-        ngSrc="logo/logo-negatif-320.webp"
-        alt=""
-        width="128"
-        height="72"
-        priority
-      />
+      <img class="logo" ngSrc="logo/logo-negatif-320.webp" alt="" width="96" height="54" priority />
     </a>
-    <button
-      class="collapse"
-      type="button"
-      [attr.aria-label]="(collapsed() ? 'layout.expandMenu' : 'layout.collapseMenu') | translate"
-      [attr.aria-expanded]="!collapsed()"
-      (click)="toggleSidebar()"
-    >
-      <svg [vvsIcon]="icons.ChevronLeft" [size]="16" [strokeWidth]="2.5"></svg>
-    </button>
     <button
       class="close-drawer"
       type="button"
@@ -49,7 +33,7 @@
                 ariaCurrentWhenActive="page"
                 [attr.title]="collapsed() ? (item.labelKey | translate) : null"
               >
-                <svg [vvsIcon]="item.icon" [size]="20" [strokeWidth]="1.75"></svg>
+                <svg [vvsIcon]="item.icon" [size]="18"></svg>
                 <span class="nav-label">{{ item.labelKey | translate }}</span>
               </a>
             </li>
@@ -62,29 +46,31 @@
   @if (user(); as currentUser) {
     <div class="account">
       <div class="identity">
-        <vvs-avatar-initials [name]="fullName()" [size]="40" />
+        <vvs-avatar-initials [name]="fullName()" [size]="32" />
         <div class="who">
           <p class="name">{{ fullName() }}</p>
           <p class="role">{{ currentUser.roleLabel }}</p>
         </div>
-        <span class="online" [attr.title]="'layout.online' | translate"></span>
       </div>
-      <vvs-language-switcher class="lang" />
-      <a *vvsHasPermission="'users.create'" class="account-btn create" routerLink="/users/new">
-        <svg [vvsIcon]="icons.UserPlus" [size]="18"></svg>
-        <span class="nav-label">{{ 'layout.createAccount' | translate }}</span>
-      </a>
-      <button class="account-btn logout" type="button" (click)="logout()">
-        <svg [vvsIcon]="icons.LogOut" [size]="18"></svg>
-        <span class="nav-label">{{ 'layout.logout' | translate }}</span>
-      </button>
+      <div class="account-tools">
+        <vvs-language-switcher class="lang" />
+        <button
+          class="logout"
+          type="button"
+          [attr.title]="collapsed() ? ('layout.logout' | translate) : null"
+          (click)="logout()"
+        >
+          <svg [vvsIcon]="icons.LogOut" [size]="18"></svg>
+          <span class="nav-label">{{ 'layout.logout' | translate }}</span>
+        </button>
+      </div>
       <p class="version">{{ version }}</p>
     </div>
   }
 </aside>
 
 <div class="workspace">
-  <vvs-top-bar (menuRequested)="openDrawer()" />
+  <vvs-top-bar [menuExpanded]="menuExpanded()" (menuToggled)="toggleMenu()" />
   <main id="main-content" class="content" tabindex="-1">
     <router-outlet />
   </main>

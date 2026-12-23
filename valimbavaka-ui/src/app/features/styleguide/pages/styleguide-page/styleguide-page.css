@@ -59,18 +59,13 @@
   font-weight: 600;
 }
 .l1 {
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-subtle);
 }
 .l2 {
   box-shadow: var(--shadow-md);
 }
 .l3 {
   box-shadow: var(--shadow-lg);
-}
-.glass-demo {
-  padding: var(--space-3);
-  border-radius: var(--radius-xl);
-  background: var(--gradient-hero);
 }
 .row {
   display: flex;

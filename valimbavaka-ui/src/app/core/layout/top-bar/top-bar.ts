@@ -4,13 +4,14 @@ import {
   ElementRef,
   computed,
   inject,
+  input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
-import { Bell, ChevronRight, LogOut, Menu, Moon, ScrollText, Search, Sun } from 'lucide';
+import { Bell, ChevronRight, LogOut, Moon, PanelLeft, ScrollText, Search, Sun } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../auth/auth-service';
@@ -37,7 +38,16 @@ import { Icon } from '../../../shared/components/icon/icon';
   host: { '(document:keydown)': 'onShortcut($event)' },
 })
 export class TopBar {
-  protected readonly icons = { Bell, ChevronRight, LogOut, Menu, Moon, ScrollText, Search, Sun };
+  protected readonly icons = {
+    Bell,
+    ChevronRight,
+    LogOut,
+    Moon,
+    PanelLeft,
+    ScrollText,
+    Search,
+    Sun,
+  };
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   private readonly authStore = inject(AuthStore);
@@ -46,7 +56,9 @@ export class TopBar {
   private readonly searchButton = viewChild.required<ElementRef<HTMLButtonElement>>('searchButton');
   private readonly bellButton = viewChild.required<ElementRef<HTMLButtonElement>>('bell');
 
-  readonly menuRequested = output();
+  /** Menu latéral déplié (ordinateur) ou tiroir ouvert (tablette, téléphone). */
+  readonly menuExpanded = input(true);
+  readonly menuToggled = output();
 
   private readonly url = toSignal(
     this.router.events.pipe(

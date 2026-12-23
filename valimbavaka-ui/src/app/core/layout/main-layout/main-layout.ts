@@ -1,20 +1,29 @@
-import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DOCUMENT, NgOptimizedImage } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { ChevronLeft, LogOut, UserPlus, X } from 'lucide';
+import { LogOut, X } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { filter } from 'rxjs';
 import { AvatarInitials } from '../../../shared/components/avatar-initials/avatar-initials';
 import { APP_VERSION } from '../../app-version';
 import { AuthService } from '../../auth/auth-service';
 import { AuthStore } from '../../auth/auth-store';
-import { HasPermissionDirective } from '../../auth/has-permission-directive';
 import { LanguageSwitcher } from '../../i18n/language-switcher';
 import { visibleSections } from '../menu';
 import { TopBar } from '../top-bar/top-bar';
 import { UiPreferencesService } from '../ui-preferences-service';
 import { Icon } from '../../../shared/components/icon/icon';
+
+/** Largeur sous laquelle le menu devient un tiroir (même seuil que la feuille de style). */
+const DRAWER_QUERY = '(max-width: 1023px)';
 
 /** Coquille applicative : le menu n'affiche que les modules autorisés par le rôle du compte (AUTH-01). */
 @Component({
@@ -28,7 +37,6 @@ import { Icon } from '../../../shared/components/icon/icon';
     LanguageSwitcher,
     TopBar,
     AvatarInitials,
-    HasPermissionDirective,
     Icon,
   ],
   templateUrl: './main-layout.html',
@@ -42,7 +50,7 @@ import { Icon } from '../../../shared/components/icon/icon';
   },
 })
 export class MainLayout {
-  protected readonly icons = { ChevronLeft, LogOut, UserPlus, X };
+  protected readonly icons = { LogOut, X };
   protected readonly version = APP_VERSION;
   private readonly authStore = inject(AuthStore);
   private readonly authService = inject(AuthService);
@@ -60,8 +68,14 @@ export class MainLayout {
   protected readonly collapsed = this.preferences.sidebarCollapsed;
   /** Tiroir de navigation (écrans < 1024 px). */
   protected readonly drawerOpen = signal(false);
+  private readonly drawerMedia = inject(DOCUMENT).defaultView?.matchMedia?.(DRAWER_QUERY);
+  private readonly isDrawer = signal(this.drawerMedia?.matches ?? false);
+  protected readonly menuExpanded = computed(() =>
+    this.isDrawer() ? this.drawerOpen() : !this.collapsed(),
+  );
 
   constructor() {
+    this.followDrawerMedia();
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),
@@ -70,12 +84,13 @@ export class MainLayout {
       .subscribe(() => this.drawerOpen.set(false));
   }
 
-  protected toggleSidebar(): void {
+  /** Un seul bouton, dans la barre du haut : il replie le menu sur ordinateur, ouvre le tiroir en dessous. */
+  protected toggleMenu(): void {
+    if (this.isDrawer()) {
+      this.drawerOpen.update((open) => !open);
+      return;
+    }
     this.preferences.toggleSidebar();
-  }
-
-  protected openDrawer(): void {
-    this.drawerOpen.set(true);
   }
 
   protected closeDrawer(): void {
@@ -87,6 +102,12 @@ export class MainLayout {
     if (event.target instanceof HTMLElement && event.target.classList.contains('scrim')) {
       this.closeDrawer();
     }
+  }
+
+  private followDrawerMedia(): void {
+    const update = (event: MediaQueryListEvent): void => this.isDrawer.set(event.matches);
+    this.drawerMedia?.addEventListener?.('change', update);
+    inject(DestroyRef).onDestroy(() => this.drawerMedia?.removeEventListener?.('change', update));
   }
 
   protected logout(): void {

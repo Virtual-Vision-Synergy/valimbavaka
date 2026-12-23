@@ -89,8 +89,8 @@ describe('SyncPage', () => {
 
     const element = await render();
 
-    expect(element.querySelector('header')?.textContent).toContain('2 saisie(s) en attente');
-    expect(element.querySelector('header')?.textContent).toContain('1 saisie(s) refusée(s)');
+    expect(element.querySelector('header')?.textContent).toContain('2 saisies en attente');
+    expect(element.querySelector('header')?.textContent).toContain('1 saisie refusée');
   });
 
   it('should list each refused entry with its action, address and reason', async () => {

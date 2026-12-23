@@ -42,13 +42,9 @@
               <span class="cell-sub">
                 <span class="mono">{{ alert.code }}</span>
                 @if (alert.quantity <= 0) {
-                  <span class="badge badge-dot badge-danger">{{
-                    'stocks.level.OUT' | translate
-                  }}</span>
+                  <span class="badge badge-danger">{{ 'stocks.level.OUT' | translate }}</span>
                 } @else {
-                  <span class="badge badge-dot badge-warning">{{
-                    'stocks.level.LOW' | translate
-                  }}</span>
+                  <span class="badge badge-warning">{{ 'stocks.level.LOW' | translate }}</span>
                 }
               </span>
             </td>

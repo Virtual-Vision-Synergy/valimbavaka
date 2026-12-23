@@ -4,7 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Icon } from '../icon/icon';
 import { ToastService } from './toast-service';
 
-/** Pile de toasts (verre, bas d'écran) ; une seule région `aria-live` pour toute l'application. */
+/** Pile de toasts (bas d'écran) ; une seule région `aria-live` pour toute l'application. */
 @Component({
   selector: 'vvs-toast-host',
   imports: [TranslatePipe, Icon],

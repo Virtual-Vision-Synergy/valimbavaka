@@ -35,7 +35,7 @@ const SWATCHES: readonly { token: string; usage: string }[] = [
 ];
 
 /**
- * Guide de style vivant (développement uniquement) : jetons, élévations, verre et composants
+ * Guide de style vivant (développement uniquement) : jetons, élévations et composants
  * partagés dans tous leurs états, en clair et en sombre. Sert de référence de validation visuelle.
  */
 @Component({
