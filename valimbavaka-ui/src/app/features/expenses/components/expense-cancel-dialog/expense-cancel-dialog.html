@@ -1,0 +1,50 @@
+<dialog
+  #dialog
+  class="dialog"
+  aria-labelledby="cancel-title"
+  aria-describedby="cancel-intro"
+  (cancel)="$event.preventDefault(); cancel()"
+>
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <h2 id="cancel-title">
+      {{ 'expenses.cancel.title' | translate: { number: expense().number } }}
+    </h2>
+    <p id="cancel-intro" class="intro">{{ 'expenses.cancel.intro' | translate }}</p>
+
+    <div class="field">
+      <label for="cancel-reason">{{ 'expenses.cancel.reason' | translate }}</label>
+      <textarea
+        id="cancel-reason"
+        class="input"
+        rows="3"
+        formControlName="reason"
+        aria-required="true"
+        [attr.aria-invalid]="showReasonError()"
+        [attr.aria-describedby]="
+          showReasonError() ? 'cancel-reason-hint cancel-reason-error' : 'cancel-reason-hint'
+        "
+      ></textarea>
+      <span id="cancel-reason-hint" class="field-hint">
+        {{ 'expenses.cancel.reasonHint' | translate: { max: maxLength } }}
+      </span>
+      @if (showReasonError()) {
+        <span id="cancel-reason-error" class="field-error" role="alert">
+          {{ 'expenses.cancel.reasonInvalid' | translate: { max: maxLength } }}
+        </span>
+      }
+    </div>
+
+    @if (failure(); as message) {
+      <p class="alert alert-danger failure" role="alert">{{ message }}</p>
+    }
+
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" [disabled]="submitting()" (click)="cancel()">
+        {{ 'expenses.cancel.keep' | translate }}
+      </button>
+      <button class="btn btn-danger" type="submit" [disabled]="submitting()">
+        {{ 'expenses.cancel.confirm' | translate }}
+      </button>
+    </div>
+  </form>
+</dialog>

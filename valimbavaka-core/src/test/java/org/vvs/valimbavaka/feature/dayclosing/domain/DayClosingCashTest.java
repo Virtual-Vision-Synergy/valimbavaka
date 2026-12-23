@@ -16,12 +16,15 @@ class DayClosingCashTest {
     private static final UUID RANDY = UUID.randomUUID();
 
     private final DayClosingCash sut = DayClosingCash.create(
-            UUID.randomUUID(), UUID.randomUUID(), new CashTotals(new BigDecimal("500"), new BigDecimal("200")));
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            new CashTotals(new BigDecimal("600"), new BigDecimal("200"), new BigDecimal("100")));
 
     @Test
     void create_notCounted_hasNoCountedAmount() {
         assertThat(sut.getExpectedAmount()).isEqualByComparingTo("500");
         assertThat(sut.getOtherMethodsAmount()).isEqualByComparingTo("200");
+        assertThat(sut.getExpensesAmount()).isEqualByComparingTo("100");
         assertThat(sut.getCountedAmount()).isNull();
         assertThat(sut.getCountedAt()).isNull();
         assertThat(sut.getCountedBy()).isNull();
@@ -53,5 +56,16 @@ class DayClosingCashTest {
         // Assert
         assertThat(changed).isFalse();
         assertThat(sut.getCountedBy()).isEqualTo(HANTA);
+    }
+
+    @Test
+    void totals_savedLine_returnsTheAmountsItWasFrozenWith() {
+        // Act
+        var totals = sut.totals();
+
+        // Assert
+        assertThat(totals.received()).isEqualByComparingTo("600");
+        assertThat(totals.expenses()).isEqualByComparingTo("100");
+        assertThat(totals.expected()).isEqualByComparingTo("500");
     }
 }

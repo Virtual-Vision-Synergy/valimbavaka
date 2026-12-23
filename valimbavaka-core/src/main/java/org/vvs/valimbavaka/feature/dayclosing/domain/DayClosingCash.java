@@ -40,6 +40,10 @@ public class DayClosingCash extends BaseEntity {
     @Column(name = "other_methods_amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal otherMethodsAmount;
 
+    /** Cash expenses already taken off the expected amount (DEP-01). */
+    @Column(name = "expenses_amount", nullable = false, precision = 19, scale = 2)
+    private BigDecimal expensesAmount;
+
     @Column(name = "counted_amount", precision = 19, scale = 2)
     private @Nullable BigDecimal countedAmount;
 
@@ -73,9 +77,15 @@ public class DayClosingCash extends BaseEntity {
         return true;
     }
 
-    /** Amounts computed from the sales at this moment; the lock of the day is the last call. */
+    /** Amounts computed from the sales and the expenses at this moment; the lock of the day is the last call. */
     public void freeze(CashTotals totals) {
         expectedAmount = totals.expected();
         otherMethodsAmount = totals.otherMethods();
+        expensesAmount = totals.expenses();
+    }
+
+    /** The three amounts as saved. */
+    public CashTotals totals() {
+        return new CashTotals(expectedAmount.add(expensesAmount), otherMethodsAmount, expensesAmount);
     }
 }

@@ -88,6 +88,7 @@ function cash(
         label: 'Boutique',
         expected,
         otherMethods: expected === null ? null : 20000,
+        cashExpenses: 0,
         counted,
         gap: counted === null || expected === null ? null : counted - expected,
         countedAt: counted === null ? null : '2026-11-11T15:00:00Z',

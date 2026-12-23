@@ -95,7 +95,12 @@ class ClosingFileWriter {
     private static Stream<ClosingCashRowRDto> cash(ClosingExportData data) {
         return data.cash().locations().stream()
                 .map(line -> new ClosingCashRowRDto(
-                        line.label(), line.expected(), line.counted(), line.gap(), line.otherMethods()));
+                        line.label(),
+                        line.cashExpenses(),
+                        line.expected(),
+                        line.counted(),
+                        line.gap(),
+                        line.otherMethods()));
     }
 
     private static Stream<ClosingSoldRowRDto> sold(ClosingExportData data) {

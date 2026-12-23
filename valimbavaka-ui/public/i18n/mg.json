@@ -118,6 +118,7 @@
       "transfers": "Famindrana",
       "inventory": "Fanisana",
       "sales": "Varotra & faktiora",
+      "expenses": "Fandaniana",
       "deliveries": "Fanaterana",
       "promotions": "Fampiroboroboana",
       "commissions": "Komisiona",
@@ -178,6 +179,7 @@
       "COMMISSION": "Komisiona",
       "COMMISSION_RULE": "Fitsipiky ny komisiona",
       "DELIVERY_ORDER": "Fanaterana",
+      "EXPENSE": "Fandaniana",
       "INVENTORY_SESSION": "Fanisana",
       "INVOICE": "Faktiora",
       "PRODUCTION_BATCH": "Andiany novokarina",
@@ -1353,6 +1355,7 @@
       "cash": {
         "title": "Kesy {{location}}",
         "expected": "Vola andrasana",
+        "expenses": "Fandaniana vola an-tanana nahena",
         "counted": "Vola nisaina",
         "gap": "Elanelan'ny kesy",
         "other": "MVola / Orange / Karatra",
@@ -2232,5 +2235,71 @@
     "failed": "Tsy tafita ny famoahana : andramo indray.",
     "tooLarge": "Be loatra ny andalana hamoahana : ahenoy ny sivana.",
     "forbidden": "Tsy manana alalana hamoaka ireo angona ireo ianao."
+  },
+  "expenses": {
+    "title": "Fandaniana",
+    "subtitle": "Sakafo, fitaterana, fitaovana… Ahena amin'ny kesy amin'ny fanakatonana ny fandaniana vola an-tanana.",
+    "allCategories": "Rehetra",
+    "categoryFilter": "Sivanina araka ny sokajy",
+    "listLabel": "Lisitry ny fandaniana",
+    "totals": "Fitambaran'ny vanim-potoana",
+    "total": "Fitambaran'ny fandaniana · {{count}}",
+    "cashTotal": "Naloa vola an-tanana",
+    "cancelled": "Nofoanana",
+    "category": {
+      "MEAL": "Sakafo",
+      "TRANSPORT": "Fitaterana sy lojistika",
+      "SUPPLIES": "Fitaovana",
+      "MAINTENANCE": "Fikojakojana",
+      "OTHER": "Hafa"
+    },
+    "period": {
+      "today": "Androany",
+      "month": "Ity volana ity",
+      "from": "Nanomboka",
+      "to": "Hatramin'ny",
+      "invalid": "Misafidiana vanim-potoana marina : fiandohana alohan'ny farany, 366 andro farafahabetsany."
+    },
+    "col": {
+      "number": "Laharana",
+      "reason": "Antony",
+      "payment": "Fandoavana",
+      "author": "Nampiditra",
+      "amount": "Vola",
+      "action": "Hetsika"
+    },
+    "export": {
+      "xlsx": "Avoaka XLSX",
+      "pdf": "Avoaka PDF"
+    },
+    "form": {
+      "title": "Fandaniana vaovao",
+      "amount": "Vola (Ar)",
+      "amountInvalid": "Vola mihoatra ny 0, desimaly 2 farafahabetsany.",
+      "category": "Sokajy",
+      "reason": "Antony",
+      "reasonPlaceholder": "Oh. sakafo atoandron'ny ekipa",
+      "reasonInvalid": "Tsy maintsy misy antony, {{max}} litera farafahabetsany.",
+      "beneficiary": "Naloa tamin'i (tsy voatery)",
+      "beneficiaryInvalid": "{{max}} litera farafahabetsany.",
+      "payment": "Fomba fandoavana",
+      "till": "Kesy",
+      "tillHint": "Hahena amin'ity kesy ity ny vola amin'ny fanakatonana.",
+      "submit": "Tehirizo ny fandaniana",
+      "saved": "Voatahiry ny fandaniana {{amount}}.",
+      "queued": "Miandry tambajotra ny fandaniana {{amount}}."
+    },
+    "cancel": {
+      "open": "Foanana ny fandaniana {{number}}",
+      "action": "Foanana",
+      "title": "Foanana ve ny fandaniana {{number}} ?",
+      "intro": "Mijanona ao amin'ny lisitra izy, voamarika « Nofoanana », ary tsy isaina intsony amin'ny fitambarany na amin'ny kesy.",
+      "reason": "Antony anafoanana",
+      "reasonHint": "Tsy maintsy fenoina, {{max}} litera farafahabetsany.",
+      "reasonInvalid": "Tsy maintsy misy antony, {{max}} litera farafahabetsany.",
+      "keep": "Tazonina ny fandaniana",
+      "confirm": "Foanana ny fandaniana",
+      "done": "Nofoanana ny fandaniana {{number}}."
+    }
   }
 }

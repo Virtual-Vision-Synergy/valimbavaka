@@ -1,0 +1,12 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.alert {
+  margin: 0;
+}

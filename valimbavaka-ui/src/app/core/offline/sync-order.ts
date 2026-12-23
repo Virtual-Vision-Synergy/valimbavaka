@@ -44,6 +44,7 @@ export const SYNC_ORDER_RULES: readonly SyncOrderRule[] = [
   { prefix: '/api/v1/deliveries', kind: 'ORDERED' },
   { prefix: '/api/v1/rounds', kind: 'ORDERED' },
   { prefix: '/api/v1/days', kind: 'ORDERED' },
+  { prefix: '/api/v1/expenses', kind: 'ORDERED' },
   { prefix: '/api/v1/shootings', kind: 'ORDERED' },
   { prefix: '/api/v1/suppliers', kind: 'INDEPENDENT' },
   { prefix: '/api/v1/articles', kind: 'INDEPENDENT' },

@@ -1,0 +1,90 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.date-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+.grid {
+  align-items: start;
+}
+.main,
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+/* Sur un écran étroit, la saisie passe avant la liste : c'est le geste du quotidien. */
+@media (max-width: 1100px) {
+  .aside {
+    order: -1;
+  }
+}
+dl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+.total-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.total-row dd {
+  margin: 0;
+  white-space: nowrap;
+}
+.strong {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+.muted,
+.detail {
+  color: var(--gris-moyen);
+}
+.detail {
+  display: block;
+  font-size: var(--text-xs);
+}
+.flush {
+  padding: 0;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.table th,
+.table td {
+  padding-inline: var(--space-4);
+}
+.mono {
+  white-space: nowrap;
+}
+.c-reason {
+  overflow-wrap: anywhere;
+}
+.amount {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.voided .amount {
+  text-decoration: line-through;
+}
+.invalid {
+  margin: 0;
+}
+@container (max-width: 760px) {
+  .c-author {
+    display: none;
+  }
+}
+@container (max-width: 560px) {
+  .c-payment {
+    display: none;
+  }
+}

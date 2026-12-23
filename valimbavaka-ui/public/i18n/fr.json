@@ -118,6 +118,7 @@
       "transfers": "Transferts",
       "inventory": "Inventaire",
       "sales": "Ventes & factures",
+      "expenses": "Dépenses",
       "deliveries": "Livraisons",
       "promotions": "Promotions",
       "commissions": "Commissions",
@@ -178,6 +179,7 @@
       "COMMISSION": "Commission",
       "COMMISSION_RULE": "Règle de commission",
       "DELIVERY_ORDER": "Livraison",
+      "EXPENSE": "Dépense",
       "INVENTORY_SESSION": "Inventaire",
       "INVOICE": "Facture",
       "PRODUCTION_BATCH": "Lot de production",
@@ -1353,6 +1355,7 @@
       "cash": {
         "title": "Caisse {{location}}",
         "expected": "Espèces attendues",
+        "expenses": "Dépenses en espèces déduites",
         "counted": "Espèces comptées",
         "gap": "Écart de caisse",
         "other": "MVola / Orange / Carte",
@@ -2232,5 +2235,71 @@
     "failed": "Export impossible : réessayez.",
     "tooLarge": "Trop de lignes à exporter : affinez les filtres.",
     "forbidden": "Vous n'avez pas le droit d'exporter ces données."
+  },
+  "expenses": {
+    "title": "Dépenses",
+    "subtitle": "Repas, transport, fournitures… Une dépense en espèces est déduite de la caisse à la clôture.",
+    "allCategories": "Toutes",
+    "categoryFilter": "Filtrer par catégorie",
+    "listLabel": "Liste des dépenses",
+    "totals": "Totaux de la période",
+    "total": "Total des dépenses · {{count}}",
+    "cashTotal": "Dont payé en espèces",
+    "cancelled": "Annulée",
+    "category": {
+      "MEAL": "Repas",
+      "TRANSPORT": "Transport et logistique",
+      "SUPPLIES": "Fournitures",
+      "MAINTENANCE": "Entretien",
+      "OTHER": "Autre"
+    },
+    "period": {
+      "today": "Aujourd'hui",
+      "month": "Ce mois",
+      "from": "Du",
+      "to": "Au",
+      "invalid": "Choisissez une période valide : début avant fin, 366 jours au plus."
+    },
+    "col": {
+      "number": "N°",
+      "reason": "Motif",
+      "payment": "Règlement",
+      "author": "Saisie par",
+      "amount": "Montant",
+      "action": "Action"
+    },
+    "export": {
+      "xlsx": "Exporter en XLSX",
+      "pdf": "Exporter en PDF"
+    },
+    "form": {
+      "title": "Nouvelle dépense",
+      "amount": "Montant (Ar)",
+      "amountInvalid": "Montant supérieur à 0, 2 décimales au maximum.",
+      "category": "Catégorie",
+      "reason": "Motif",
+      "reasonPlaceholder": "Ex. déjeuner de l'équipe",
+      "reasonInvalid": "Motif obligatoire, {{max}} caractères au maximum.",
+      "beneficiary": "Payé à (facultatif)",
+      "beneficiaryInvalid": "{{max}} caractères au maximum.",
+      "payment": "Moyen de paiement",
+      "till": "Caisse",
+      "tillHint": "Le montant sera déduit de cette caisse à la clôture.",
+      "submit": "Enregistrer la dépense",
+      "saved": "Dépense de {{amount}} enregistrée.",
+      "queued": "Dépense de {{amount}} en attente du réseau."
+    },
+    "cancel": {
+      "open": "Annuler la dépense {{number}}",
+      "action": "Annuler",
+      "title": "Annuler la dépense {{number}} ?",
+      "intro": "Elle reste dans la liste, marquée « Annulée », et ne compte plus dans les totaux ni dans la caisse.",
+      "reason": "Motif de l'annulation",
+      "reasonHint": "Obligatoire, {{max}} caractères au maximum.",
+      "reasonInvalid": "Motif obligatoire, {{max}} caractères au maximum.",
+      "keep": "Garder la dépense",
+      "confirm": "Annuler la dépense",
+      "done": "Dépense {{number}} annulée."
+    }
   }
 }

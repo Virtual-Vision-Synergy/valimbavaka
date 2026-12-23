@@ -99,6 +99,30 @@ class ClosingCashFreezerTest {
     }
 
     @Test
+    void freeze_cashExpenses_areFrozenAndNamedInTheJournal() {
+        // Arrange: 200 000 sold, 25 000 spent (DEP-01)
+        var store = counted(STORE, "175000", "175000");
+        var totals = new CashTotals(new BigDecimal("200000"), BigDecimal.ZERO, new BigDecimal("25000"));
+        when(reader.totals(TODAY)).thenReturn(Map.of(STORE.id(), totals));
+        when(reader.saved(DAY_ID)).thenReturn(Map.of(STORE.id(), store));
+
+        // Act
+        sut.freeze(DAY_ID, TODAY);
+
+        // Assert
+        assertThat(store.getExpectedAmount()).isEqualByComparingTo("175000");
+        assertThat(store.getExpensesAmount()).isEqualByComparingTo("25000");
+        verify(journalService)
+                .record(
+                        JournalAction.UPDATE,
+                        "BUSINESS_DAY",
+                        DAY_ID,
+                        "Caisse de la journée du 21/12/2026 : "
+                                + "Boutique attendu 175000 Ar (dépenses 25000 Ar déduites), "
+                                + "compté 175000 Ar, écart 0 Ar");
+    }
+
+    @Test
     void freeze_noCashExpectedAndNothingCounted_passesWithoutInventingACount() {
         // Arrange: only mobile money in the store
         when(reader.totals(TODAY)).thenReturn(Map.of(STORE.id(), totals("0.00", "9000")));
@@ -123,7 +147,7 @@ class ClosingCashFreezerTest {
     }
 
     private static CashTotals totals(String expected, String other) {
-        return new CashTotals(new BigDecimal(expected), new BigDecimal(other));
+        return new CashTotals(new BigDecimal(expected), new BigDecimal(other), BigDecimal.ZERO);
     }
 
     private static DayClosingCash counted(StockLocationRDto location, String expected, String amount) {

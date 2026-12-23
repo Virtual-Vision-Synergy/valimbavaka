@@ -178,6 +178,12 @@
           </h2>
           @if (cashRow(); as c) {
             <dl>
+              @if (c.line.cashExpenses) {
+                <div class="cash-row other cash-expenses">
+                  <dt>{{ 'day.close.cash.expenses' | translate }}</dt>
+                  <dd class="num">{{ signedAmount(-c.line.cashExpenses) }}</dd>
+                </div>
+              }
               <div class="cash-row">
                 <dt>{{ 'day.close.cash.expected' | translate }}</dt>
                 <dd class="num strong cash-expected">{{ amount(c.line.expected) }}</dd>
