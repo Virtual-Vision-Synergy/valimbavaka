@@ -24,6 +24,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.vvs.valimbavaka.feature.supplier.domain.SupplierType;
+import org.vvs.valimbavaka.feature.supplier.dto.SupplierNameRDto;
 import org.vvs.valimbavaka.feature.supplier.dto.SupplierRDto;
 import org.vvs.valimbavaka.feature.supplier.dto.SupplierStatusWDto;
 import org.vvs.valimbavaka.feature.supplier.dto.SupplierWDto;
@@ -32,7 +33,10 @@ import org.vvs.valimbavaka.security.annotation.HasPermission;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 
-/** Administrator only: each action requires the matching {@code suppliers.*} permission. */
+/**
+ * Administrator only: each action requires the matching {@code suppliers.*} permission. The names of the active
+ * suppliers are also readable with {@code stocks.receive}, to record a receipt (STK-06).
+ */
 @Tag(name = "Suppliers")
 @ApiResponses({
     @ApiResponse(responseCode = "400", description = "Malformed request (MALFORMED_REQUEST)"),
@@ -59,6 +63,14 @@ public class SupplierController {
             @RequestParam(required = false) @Nullable SupplierType type,
             @RequestParam(required = false) @Nullable Boolean active) {
         return supplierService.getSuppliers(query, type, active);
+    }
+
+    @GetMapping("/names")
+    @Operation(summary = "Paged list of the active supplier names, to record a receipt")
+    @ApiResponse(responseCode = "200", description = "Page of supplier names")
+    @HasPermission("stocks.receive")
+    public PageResponse<SupplierNameRDto> getActiveSupplierNames(@Valid PageQuery query) {
+        return supplierService.getActiveSupplierNames(query);
     }
 
     @GetMapping("/{id}")

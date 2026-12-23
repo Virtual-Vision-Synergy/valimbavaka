@@ -11,7 +11,7 @@ import {
 import { HttpResponse } from '@angular/common/http';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Download, FilePlus, FileText, Truck, Undo2 } from 'lucide';
+import { ArrowLeftRight, Download, FilePlus, FileText, Truck, Undo2 } from 'lucide';
 import { Observable, finalize, of } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
@@ -78,10 +78,14 @@ export class StockPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
-  protected readonly icons = { Download, FilePlus, FileText, Truck, Undo2 };
+  protected readonly icons = { ArrowLeftRight, Download, FilePlus, FileText, Truck, Undo2 };
   /** Retour de stock (TRF-03) : administrateur et vendeuse. */
   protected readonly canRecordReturn = this.authStore.hasPermission('transfers.return');
-  /** Réception d'une livraison fournisseur (STK-06) : administrateur seulement. */
+  /** Transfert (TRF-03) : la vendeuse n'a pas l'écran Transferts, elle le saisit depuis les stocks. */
+  protected readonly canTransfer =
+    this.authStore.hasPermission('transfers.create') &&
+    !this.authStore.hasPermission('transfers.read');
+  /** Réception d'une livraison fournisseur (STK-06) : administrateur et vendeuse. */
   protected readonly canReceive = this.authStore.hasPermission('stocks.receive');
   protected readonly locations = STOCK_LOCATIONS;
   protected readonly stock = rxResource({ stream: () => this.stockService.list() });

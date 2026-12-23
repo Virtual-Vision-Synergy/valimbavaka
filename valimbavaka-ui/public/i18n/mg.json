@@ -817,7 +817,7 @@
     },
     "receipt": {
       "title": "Fandraisana avy amin'ny mpamatsy",
-      "subtitle": "Miditra ao amin'ny tahiry amin'ny toerana voafidy ny entana voaray. Tsy fafana ny fandraisana voamarina : ahitsy amin'ny fanafoanana mifanohitra ny hadisoana.",
+      "subtitle": "Miditra ao amin'ny tahiry amin'ny toerana voafidy ny entana voaray. Tsy azo ovaina intsony ny fandraisana voamarina : hamarino ny isa alohan'ny hanamarinana.",
       "back": "← Hiverina any amin'ny tahiry",
       "order": "Baiko famenoana",
       "freeEntry": "Fampidirana malalaka (tsy misy baiko)",
@@ -835,6 +835,7 @@
       "quantityInvalid": "Isa mihoatra ny aotra, desimaly 3 farafahabetsany.",
       "quantityWhole": "Tsy maintsy isa feno : isaina isaky ny iray ity entana ity.",
       "unitCost": "Vidiny isaky ny iray (Ar)",
+      "costFromSheet": "Alaina avy amin'ny taratasin'ny entana ny vidim-pividianana. Raha tsy ao amin'ny lisitra ny mpamatsy : angataho amin'ny mpitantana ny hampidirana azy.",
       "unitCostInvalid": "Vidiny tsy latsaky ny aotra, desimaly 2 farafahabetsany.",
       "removeLine": "Esory ny andalana {{index}}",
       "addLine": "Hanampy entana",

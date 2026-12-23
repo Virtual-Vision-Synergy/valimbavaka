@@ -1,12 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { toHttpParams } from '../../../shared/models/http-params';
 import { OutboxService } from '../../../core/offline/outbox-service';
 import { SubmitResult } from '../../../core/offline/outbox-models';
 import { PageResponse } from '../../../shared/models/page-response';
 import {
   SupplierListQuery,
+  SupplierNameRDto,
   SupplierRDto,
   SupplierStatusWDto,
   SupplierWDto,
@@ -28,6 +29,15 @@ export class SupplierService {
     return this.http.get<PageResponse<SupplierRDto>>(this.baseUrl, {
       params: query.type ? params.set('type', query.type) : params,
     });
+  }
+
+  /** Fournisseurs actifs, nom seulement : pour saisir une réception (`stocks.receive`) sans lire les fiches. */
+  activeNames(): Observable<readonly SupplierNameRDto[]> {
+    return this.http
+      .get<PageResponse<SupplierNameRDto>>(`${this.baseUrl}/names`, {
+        params: toHttpParams({ page: 1, size: 100, sortBy: 'name' }),
+      })
+      .pipe(map((page) => page.items));
   }
 
   getById(id: string): Observable<SupplierRDto> {

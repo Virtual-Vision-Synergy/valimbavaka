@@ -65,8 +65,11 @@
 
     <fieldset class="lines" formArrayName="lines">
       <legend>{{ 'stocks.receipt.lines' | translate }}</legend>
+      @if (!canEnterCost) {
+        <p class="field-hint cost-note">{{ 'stocks.receipt.costFromSheet' | translate }}</p>
+      }
       @for (line of lines.controls; track line; let i = $index) {
-        <div class="line" [formGroupName]="i">
+        <div class="line" [class.no-cost]="!canEnterCost" [formGroupName]="i">
           <div class="field">
             <label [for]="'article-' + i">{{ 'stocks.receipt.article' | translate }} *</label>
             <select
@@ -107,21 +110,23 @@
             }
           </div>
 
-          <div class="field">
-            <label [for]="'cost-' + i">{{ 'stocks.receipt.unitCost' | translate }} *</label>
-            <input
-              class="input num"
-              inputmode="decimal"
-              formControlName="unitCost"
-              [id]="'cost-' + i"
-              [attr.aria-describedby]="'cost-error-' + i"
-            />
-            @if (line.controls.unitCost.touched && line.controls.unitCost.invalid) {
-              <span [id]="'cost-error-' + i" class="field-error" aria-live="polite">{{
-                'stocks.receipt.unitCostInvalid' | translate
-              }}</span>
-            }
-          </div>
+          @if (canEnterCost) {
+            <div class="field">
+              <label [for]="'cost-' + i">{{ 'stocks.receipt.unitCost' | translate }} *</label>
+              <input
+                class="input num"
+                inputmode="decimal"
+                formControlName="unitCost"
+                [id]="'cost-' + i"
+                [attr.aria-describedby]="'cost-error-' + i"
+              />
+              @if (line.controls.unitCost.touched && line.controls.unitCost.invalid) {
+                <span [id]="'cost-error-' + i" class="field-error" aria-live="polite">{{
+                  'stocks.receipt.unitCostInvalid' | translate
+                }}</span>
+              }
+            </div>
+          }
 
           <button
             class="btn btn-ghost remove"

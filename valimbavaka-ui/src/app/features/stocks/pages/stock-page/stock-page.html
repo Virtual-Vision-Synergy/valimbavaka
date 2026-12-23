@@ -9,6 +9,12 @@
         {{ 'transfers.stockReturn' | translate }}
       </a>
     }
+    @if (canTransfer) {
+      <a class="btn btn-secondary" routerLink="/transfers/new">
+        <svg [vvsIcon]="icons.ArrowLeftRight" [size]="18"></svg>
+        {{ 'transfers.new' | translate }}
+      </a>
+    }
     @if (canReceive) {
       <a class="btn btn-secondary" routerLink="/stocks/receipt">
         <svg [vvsIcon]="icons.Truck" [size]="18"></svg>

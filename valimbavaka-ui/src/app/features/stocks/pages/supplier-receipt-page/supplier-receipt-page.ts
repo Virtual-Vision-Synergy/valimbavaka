@@ -13,12 +13,13 @@ import {
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { finalize, map } from 'rxjs';
+import { finalize } from 'rxjs';
+import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { StockLocationRDto } from '../../../referential/data-access/referential-models';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
-import { SupplierRDto } from '../../../supplier/data-access/supplier-models';
+import { SupplierNameRDto } from '../../../supplier/data-access/supplier-models';
 import { SupplierService } from '../../../supplier/data-access/supplier-service';
 import { RestockOrderRDto, StockRDto, SupplierReceiptWDto } from '../../data-access/stock-models';
 import { StockService } from '../../data-access/stock-service';
@@ -26,7 +27,6 @@ import { StockService } from '../../data-access/stock-service';
 /** Mêmes bornes que le serveur (`SupplierReceiptWDto`). */
 export const MAX_RECEIPT_LINES = 100;
 const MAX_NOTE_LENGTH = 500;
-const ACTIVE_SUPPLIERS = { page: 1, size: 100, sortBy: 'name' } as const;
 /** `@Digits(integer = 9, fraction = 3)` pour la quantité, `@Digits(integer = 12, fraction = 2)` pour le coût. */
 const QUANTITY_PATTERN = /^\d{1,9}([.,]\d{1,3})?$/;
 const COST_PATTERN = /^\d{1,12}([.,]\d{1,2})?$/;
@@ -55,9 +55,9 @@ function numberValidator(pattern: RegExp, positive: boolean): ValidatorFn {
 }
 
 /**
- * Réception d'une livraison fournisseur (STK-06) : l'administrateur saisit le fournisseur, l'emplacement
- * (l'entrepôt par défaut) et les articles reçus, librement ou en reprenant un bon de réapprovisionnement.
- * Le serveur fait entrer le stock et trace la réception ; une erreur se corrige par contre-passation.
+ * Réception d'une livraison fournisseur (STK-06) : l'administrateur ou la vendeuse saisit le fournisseur,
+ * l'emplacement (l'entrepôt par défaut) et les articles reçus, librement ou en reprenant un bon de réapprovisionnement.
+ * Le serveur fait entrer le stock et trace la réception ; une erreur se corrige par contre-passation (administrateur).
  */
 @Component({
   selector: 'vvs-supplier-receipt-page',
@@ -73,8 +73,10 @@ export class SupplierReceiptPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
 
+  /** Sans `stocks.cost` (vendeuse), le coût n'est pas demandé : le serveur reprend celui de la fiche article. */
+  protected readonly canEnterCost = inject(AuthStore).hasPermission('stocks.cost');
   protected readonly maxLines = MAX_RECEIPT_LINES;
-  protected readonly suppliers = signal<readonly SupplierRDto[]>([]);
+  protected readonly suppliers = signal<readonly SupplierNameRDto[]>([]);
   protected readonly locations = signal<readonly StockLocationRDto[]>([]);
   protected readonly orders = signal<readonly RestockOrderRDto[]>([]);
   protected readonly articles = signal<readonly StockRDto[]>([]);
@@ -92,11 +94,8 @@ export class SupplierReceiptPage {
   constructor() {
     const fail = (error: unknown) => this.errorMessage.set(errorMessage(error));
     inject(SupplierService)
-      .list(ACTIVE_SUPPLIERS)
-      .pipe(
-        map((page) => page.items.filter((supplier) => supplier.active)),
-        takeUntilDestroyed(),
-      )
+      .activeNames()
+      .pipe(takeUntilDestroyed())
       .subscribe({ next: (suppliers) => this.suppliers.set(suppliers), error: fail });
     inject(ReferentialService)
       .listStockLocations()
@@ -189,7 +188,7 @@ export class SupplierReceiptPage {
       lines: value.lines.map((line) => ({
         articleId: line.articleId,
         quantity: toNumber(line.quantity),
-        unitCost: toNumber(line.unitCost),
+        unitCost: this.canEnterCost ? toNumber(line.unitCost) : null,
       })),
       note: value.note.trim() || null,
     };
@@ -209,7 +208,10 @@ export class SupplierReceiptPage {
       {
         articleId: [articleId, Validators.required],
         quantity: [quantity, [Validators.required, numberValidator(QUANTITY_PATTERN, true)]],
-        unitCost: [unitCost, [Validators.required, numberValidator(COST_PATTERN, false)]],
+        unitCost: [
+          unitCost,
+          this.canEnterCost ? [Validators.required, numberValidator(COST_PATTERN, false)] : [],
+        ],
       },
       { validators: (line) => this.checkWholeQuantity(line) },
     );

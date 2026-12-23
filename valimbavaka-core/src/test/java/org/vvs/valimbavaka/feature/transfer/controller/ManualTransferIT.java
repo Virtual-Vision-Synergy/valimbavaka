@@ -25,7 +25,7 @@ import org.vvs.valimbavaka.feature.stock.controller.StockApiTestSupport;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
 import org.vvs.valimbavaka.feature.user.domain.RoleName;
 
-/** TRF-03: the administrator records a manual transfer between two locations; the stock moves with it. */
+/** TRF-03: the administrator or a seller records a manual transfer between two locations; the stock moves with it. */
 class ManualTransferIT extends StockApiTestSupport {
 
     private static final String TRANSFERS = "/api/v1/transfers";
@@ -75,12 +75,25 @@ class ManualTransferIT extends StockApiTestSupport {
     }
 
     @Test
-    void createTransfer_sellerAndDeliveryDriver_return403() throws Exception {
-        for (var role : List.of(RoleName.SELLER, RoleName.DELIVERY_DRIVER)) {
-            transfer(tokenOf(role), body("WAREHOUSE", "STORE", line(UUID.randomUUID(), "1")))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("FORBIDDEN"));
-        }
+    void createTransfer_withSellerRole_returns201AndMovesTheStock() throws Exception {
+        // Arrange
+        var articleId = createArticle(uniqueName());
+        move(articleId, "WAREHOUSE", StockMovementType.RECEIPT, "10");
+
+        // Act
+        transfer(tokenOf(RoleName.SELLER), body("WAREHOUSE", "STORE", line(articleId, "4")))
+                .andExpect(status().isCreated());
+
+        // Assert
+        assertThat(balance(articleId, "WAREHOUSE")).isEqualByComparingTo("6");
+        assertThat(balance(articleId, "STORE")).isEqualByComparingTo("4");
+    }
+
+    @Test
+    void createTransfer_withDeliveryDriverRole_returns403() throws Exception {
+        transfer(tokenOf(RoleName.DELIVERY_DRIVER), body("WAREHOUSE", "STORE", line(UUID.randomUUID(), "1")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }
 
     @Test

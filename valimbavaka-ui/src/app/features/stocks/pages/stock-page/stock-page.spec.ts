@@ -254,6 +254,26 @@ describe('StockPage', () => {
     expect(element.querySelector('vvs-restock-draft')).not.toBeNull();
   });
 
+  const linkTo = (route: string): Element | null => element.querySelector(`a[href="${route}"]`);
+
+  it('propose à la vendeuse la réception, le transfert et le retour de stock', async () => {
+    await open('SELLER');
+    await settle();
+
+    expect(linkTo('/stocks/receipt')).not.toBeNull();
+    expect(linkTo('/transfers/new')).not.toBeNull();
+    expect(linkTo('/transfers/return')).not.toBeNull();
+  });
+
+  it('laisse le transfert de l’administrateur sur l’écran Transferts', async () => {
+    await open('ADMIN');
+    httpMock.expectOne('/api/v1/stocks/valuation').flush(VALUATION);
+    await settle();
+
+    expect(linkTo('/stocks/receipt')).not.toBeNull();
+    expect(linkTo('/transfers/new')).toBeNull();
+  });
+
   it('ne propose pas le bon de réapprovisionnement à une vendeuse (permission stocks.restock)', async () => {
     await open('SELLER', [ALERT]);
     await settle();

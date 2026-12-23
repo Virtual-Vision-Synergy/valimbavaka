@@ -78,7 +78,8 @@ Endpoint : `POST /api/v1/transfers/returns` (permission `transfers.return`). Le 
 |---|---|---|---|---|
 | M1 | 10 pièces à l'entrepôt, transfert de 2,125 vers la boutique | 201, `MANUAL`, `VALIDATED`, `TRF-…` ; entrepôt 7,875, boutique 2,125 ; une ligne de journal | `ManualTransferIT.createTransfer_warehouseToStore_returns201AndMovesTheStock`, `TransferServiceImplTest.createTransfer_validRequest_savesAValidatedManualTransferNumberedLikeTheOthers` | ✅ auto |
 | M2 | Entrepôt → Boutique 6, puis Boutique → Livraison 2 | clôture : transféré, théorique et stock 4 et 2, écart nul | `ManualTransferIT.createTransfer_toTheStore_isTransferredInTheClosingWithoutGap` | ✅ auto |
-| M3 | Sans jeton ; vendeuse, livreur | 401 ; 403 | `ManualTransferIT.createTransfer_withoutToken_returns401`, `createTransfer_sellerAndDeliveryDriver_return403` | ✅ auto |
+| M3 | Sans jeton ; livreur | 401 ; 403 | `ManualTransferIT.createTransfer_withoutToken_returns401`, `createTransfer_withDeliveryDriverRole_returns403` | ☐ (2e test) |
+| M3b | Vendeuse, 4 savons de l'entrepôt vers la boutique (v1.3.1) | 201, entrepôt −4, boutique +4 | `ManualTransferIT.createTransfer_withSellerRole_returns201AndMovesTheStock` | ☐ |
 | M4 | Stock insuffisant sur une ligne | 409, rien n'est écrit | `ManualTransferIT.createTransfer_insufficientStockOnOneLine_returns409AndMovesNothing` | ✅ auto |
 | M5 | Même emplacement, aucune ligne, quantité nulle ou à 4 décimales, article en double, emplacement inconnu ; article inconnu | 422 ; 404 | `ManualTransferIT` (7 tests `createTransfer_…_returns422` / `returns404`) | ✅ auto |
 | M6 | `id`, `number`, `status`, `origin` envoyés ; même `Idempotency-Key` rejouée | ignorés ; un seul transfert | `ManualTransferIT.createTransfer_massAssignmentOfIdNumberAndStatus_isIgnored`, `createTransfer_replayedWithSameIdempotencyKey_recordsOneTransfer` | ✅ auto |

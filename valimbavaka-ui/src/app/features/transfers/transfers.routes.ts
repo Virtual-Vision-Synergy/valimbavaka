@@ -2,8 +2,8 @@ import { Routes } from '@angular/router';
 import { permissionGuard } from '../../core/auth/permission-guard';
 
 /**
- * Transferts de stock : historique et bons (`transfers.read`), transfert manuel (`transfers.create`, administrateur)
- * et retour de stock (TRF-03, `transfers.return`), que la vendeuse saisit sans accès à l'historique.
+ * Transferts de stock : historique et bons (`transfers.read`), transfert manuel (`transfers.create`)
+ * et retour de stock (`transfers.return`, TRF-03), que la vendeuse saisit sans accès à l'historique.
  */
 export const TRANSFERS_ROUTES: Routes = [
   {

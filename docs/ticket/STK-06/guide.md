@@ -12,14 +12,14 @@ une contre-passation qui enregistre les mouvements inverses (JNL-02).
 
 ## Contrat exposé
 
-### Endpoints backend (`/api/v1/stocks/receipts`, administrateur seul)
+### Endpoints backend (`/api/v1/stocks/receipts`)
 
 | Méthode | URL | Permission | Entrée | Sortie | Erreurs |
 |---|---|---|---|---|---|
 | `POST` | `/api/v1/stocks/receipts` | `stocks.receive` | `SupplierReceiptWDto` | 201 + `Location`, `SupplierReceiptRDto` | 401, 403, 404 (fournisseur, article ou bon inconnu), 409 (bon déjà reçu), 422 |
 | `GET` | `/api/v1/stocks/receipts?page&size&sortBy&sortDirection` | `stocks.receive` | `PageQuery` ; tri `createdAt` (défaut, `DESC`) ou `number` | `PageResponse<SupplierReceiptRDto>` (lignes incluses) | 401, 403, 422 |
 | `GET` | `/api/v1/stocks/receipts/{id}` | `stocks.receive` | — | `SupplierReceiptRDto` | 401, 403, 404 |
-| `POST` | `/api/v1/stocks/receipts/{id}/reverse` | `stocks.receive` | `SupplierReceiptReversalWDto` `{ reason }` (obligatoire, ≤ 500) | 200, `SupplierReceiptRDto` `REVERSED` | 401, 403, 404, 409 (déjà contre-passée, ou marchandise sortie de l'emplacement), 422 |
+| `POST` | `/api/v1/stocks/receipts/{id}/reverse` | `stocks.reverse` | `SupplierReceiptReversalWDto` `{ reason }` (obligatoire, ≤ 500) | 200, `SupplierReceiptRDto` `REVERSED` | 401, 403, 404, 409 (déjà contre-passée, ou marchandise sortie de l'emplacement), 422 |
 
 - `SupplierReceiptWDto` (`feature/stock/dto/SupplierReceiptWDto.java`) : `supplierId` (obligatoire), `locationId`
   (facultatif : absent = entrepôt), `restockOrderId` (facultatif), `lines` (1 à 100, sans `null`), `note` (≤ 500).
@@ -90,7 +90,7 @@ une contre-passation qui enregistre les mouvements inverses (JNL-02).
 - **Contre-passation** : seule correction possible. Mouvements `RECEIPT` négatifs (même emplacement, mêmes quantités),
   statut `REVERSED`, journal `REVERSE` avec le motif. 409 si déjà contre-passée, ou si le stock de l'emplacement ne
   couvre plus la quantité reçue (contrôle de solde de STK-01) : il faut d'abord ramener la marchandise.
-- **Droits** : `stocks.receive` (ADMIN) pour tout ; la vendeuse et le livreur reçoivent 403.
+- **Droits** : voir « Complément du 23/12/2026 » ; le livreur reçoit 403.
 
 ## Fichiers concernés
 
@@ -161,3 +161,18 @@ inject(StockService).recordReceipt({ supplierId, locationId: null, restockOrderI
   3 décimales. Règle unique : `ArticleUnit.requireValid`, appelée par la vente (`SalePolicy`), la commande à livrer
   (`DeliveryOrderPolicy`) et la réception fournisseur (`SupplierReceiptPolicy`). Refus : 422, message qui nomme l'article.
 - Le formulaire de réception fait le même contrôle avant l'envoi.
+
+## Complément du 23/12/2026 (v1.3.1) : réception par la vendeuse
+
+- **Droits** (migration `2026_12_23-20`) : la vendeuse reçoit `stocks.receive` et `transfers.create`. Elle fait entrer le
+  stock et le déplace, sans pouvoir corriger : contre-passation (`stocks.reverse`, nouvelle permission), inventaire,
+  fiches article et fournisseur restent à l'administrateur.
+- **Coût** : saisi avec `stocks.cost` (administrateur), obligatoire dans ce cas. Sans cette permission, le coût envoyé est
+  ignoré : `ReceiptCosts` prend celui de la fiche article, sinon celui de la dernière réception validée, sinon 422. Raison :
+  sans coût sur la fiche, le dernier coût reçu entre dans la marge, base possible de la commission de la vendeuse.
+- **Fournisseur** : `GET /api/v1/suppliers/names` (`stocks.receive`), page de `SupplierNameRDto` (id et nom des
+  fournisseurs actifs). Les fiches (`suppliers.read`) restent fermées à la vendeuse.
+- **Bons** : `GET /api/v1/stocks/restock-orders` se lit avec `stocks.receive`, pour reprendre un bon ; le créer demande
+  toujours `stocks.restock`.
+- **Écran** : la page Stocks de la vendeuse montre « Nouveau transfert » et « Réception fournisseur » ; la colonne du coût
+  est absente de sa réception.

@@ -104,7 +104,8 @@ export interface RestockOrderRDto {
 export interface SupplierReceiptLineWDto {
   readonly articleId: string;
   readonly quantity: number;
-  readonly unitCost: number;
+  /** `null` sans `stocks.cost` (vendeuse) : le serveur reprend le coût de la fiche article. */
+  readonly unitCost: number | null;
 }
 
 /**

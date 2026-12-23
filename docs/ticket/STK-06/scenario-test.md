@@ -67,7 +67,7 @@ Le contrôle de solde de STK-01 s'applique : si la marchandise a déjà quitté 
 | Cas | Exemple | Résultat attendu | Test | Statut |
 |---|---|---|---|---|
 | Sans jeton | `POST /receipts` `{}` | 401 `UNAUTHENTICATED` | `SupplierReceiptIT.receive_withoutToken_returns401` | ✅ auto |
-| Mauvais rôle (réception) | jeton vendeuse, corps valide | 403 `FORBIDDEN` | `SupplierReceiptIT.receive_withSellerRole_returns403` | ✅ auto |
+| Mauvais rôle (réception) | jeton livreur | 403 `FORBIDDEN` | `SupplierReceiptIT.receive_withDeliveryDriverRole_returns403` | ☐ |
 | Mauvais rôle (contre-passation) | jeton livreur | 403 | `SupplierReceiptIT.reverse_withDeliveryDriverRole_returns403` | ✅ auto |
 | Mass assignment | `{"id":…,"status":"REVERSED","number":"REC-999999",…}` | 201, `id` et `number` du serveur, `status` `VALIDATED` | `SupplierReceiptIT.receive_massAssignmentOfIdStatusAndNumber_isIgnored` | ✅ auto |
 | Données invalides | `lines` vide ; quantité 0 ; coût −1 | 422 `VALIDATION_FAILED` | `SupplierReceiptIT.receive_invalidLines_returns422` | ✅ auto |
@@ -76,7 +76,7 @@ Le contrôle de solde de STK-01 s'applique : si la marchandise a déjà quitté 
 | Emplacement inactif | `locationId` inconnu ou inactif | 422 | `SupplierReceiptPolicyTest.check_inactiveLocation_throwsBusinessException` | ✅ auto |
 | Ressource inconnue | fournisseur aléatoire ; `GET /receipts/<uuid>` | 404 `NOT_FOUND` | `SupplierReceiptIT.receive_unknownSupplier_returns404`, `SupplierReceiptIT.getReceipts_afterReceipt_listsItFirstAndUnknownIdReturns404`, `SupplierReceiptServiceImplTest.getReceiptById_unknownId_throwsNotFound` | ✅ auto |
 | Motif vide | `{"reason":"  "}` | 422 | `SupplierReceiptIT.reverse_blankReason_returns422` | ✅ auto |
-| Écran : vendeuse | `SELLER` sur la page des stocks | bouton « Réception fournisseur » absent ; route gardée par `stocks.receive` | — (garde `permissionGuard('stocks.receive')`, `stocks.routes.ts`) | 🔍 code |
+| Écran : vendeuse | `SELLER` sur la page des stocks | boutons « Réception fournisseur » et « Nouveau transfert » présents (v1.3.1) | `stock-page.spec.ts` « propose à la vendeuse la réception, le transfert et le retour de stock » | ☐ |
 
 ## Cas limites
 
@@ -108,7 +108,7 @@ Le contrôle de solde de STK-01 s'applique : si la marchandise a déjà quitté 
 3. `POST /api/v1/stocks/receipts/{id}/reverse` `{"reason":"Erreur de saisie"}` : statut `REVERSED`, stock revenu à
    l'état d'avant, journal `REVERSE` avec le motif. Un second appel répond 409.
 4. Couper le réseau puis valider une réception : saisie en file ; au retour, une seule réception créée.
-5. En vendeuse : pas de bouton « Réception fournisseur » ; `/stocks/receipt` refusé ; l'API répond 403.
+5. En vendeuse : « Réception fournisseur » sans colonne de coût ; l'annulation d'une réception répond 403.
 
 ## Compléments du 21/12/2026 (décision client)
 
@@ -122,6 +122,21 @@ Le contrôle de solde de STK-01 s'applique : si la marchandise a déjà quitté 
 |---|---|---|---|---|
 | Demi-pièce (serveur) | 12,5 savons | 422 nommant l'article | `SupplierReceiptPolicyTest.check_halfAPiece_throwsBusinessExceptionNamingTheArticle` | ✅ auto |
 | Demi-pièce (écran) | 12,5 savons | rien n'est envoyé, message sous la quantité | `supplier-receipt-page.spec.ts` « refuse une quantité décimale pour un article compté à la pièce » | ✅ auto |
+
+## Complément du 23/12/2026 : réception par la vendeuse (v1.3.1)
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Réception par la vendeuse | 5 savons vers l'entrepôt | 201, entrepôt +5 | `SupplierReceiptIT.receive_withSellerRole_returns201AndEntersTheStock` | ☐ |
+| Coût envoyé par la vendeuse | 1 Ar, fiche à 3 120,50 | 201, ligne à 3 120,50 | `SupplierReceiptIT.receive_costEnteredBySeller_isReplacedByTheCostOfTheArticleSheet` | ☐ |
+| Aucun coût connu | fiche sans coût | 422, stock inchangé ; après une réception de l'administrateur, son coût est repris | `SupplierReceiptIT.receive_bySellerWithoutKnownCost_returns422ThenTakesTheLastReceiptCost` | ☐ |
+| Coût oublié par l'administrateur | sans `unitCost` | 422 | `SupplierReceiptIT.receive_byAdminWithoutCost_returns422` | ☐ |
+| Correction par la vendeuse | contre-passation | 403, stock inchangé | `SupplierReceiptIT.reverse_withSellerRole_returns403AndKeepsTheStock` | ☐ |
+| Bons à reprendre | jeton vendeuse | 200 | `SupplierReceiptIT.getRestockOrders_withSellerRole_returns200` | ☐ |
+| Noms des fournisseurs | jeton vendeuse | id et nom seulement ; les fiches répondent 403 | `SupplierReceiptIT.getSupplierNames_withSellerRole_returnsIdAndNameOnlyWhileTheSheetsStayForbidden`, `supplier-service.spec.ts` | ☐ |
+| Écran sans coût | vendeuse | pas de champ, `unitCost` nul | `supplier-receipt-page.spec.ts` « ne demande pas le coût à la vendeuse… » | ☐ |
+
+Tests automatiques à lancer en CI.
 
 ## Résultat de l'exécution
 
