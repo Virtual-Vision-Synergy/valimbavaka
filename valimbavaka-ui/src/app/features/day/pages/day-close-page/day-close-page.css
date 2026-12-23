@@ -184,34 +184,6 @@ tbody th {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.cash dl {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-}
-.cash-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.cash-row dd {
-  margin: 0;
-  text-align: right;
-}
-.cash-input {
-  width: 150px;
-  text-align: right;
-}
-.cash-row.total {
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border-subtle);
-}
-.cash-row.other {
-  color: var(--gris-moyen);
-  font-size: var(--text-sm);
-}
 .count {
   display: flex;
   flex-direction: column;
@@ -228,13 +200,6 @@ tbody th {
 .count-error [data-status='saved'],
 .count-error [data-status='queued'] {
   color: var(--gris-moyen);
-}
-.cash-row.services {
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border-subtle);
-}
-.cash-input[aria-invalid='true'] {
-  border: 2px solid var(--danger-dark);
 }
 .lock {
   display: flex;

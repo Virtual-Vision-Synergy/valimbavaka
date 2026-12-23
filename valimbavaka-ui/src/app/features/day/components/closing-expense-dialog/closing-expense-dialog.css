@@ -1,0 +1,17 @@
+.dialog {
+  width: min(480px, calc(100vw - 32px));
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--blanc);
+  box-shadow: var(--shadow-lg);
+  color: inherit;
+}
+.dialog::backdrop {
+  background: rgb(15 23 42 / 45%);
+  backdrop-filter: blur(3px);
+}
+.actions {
+  padding: var(--space-3) var(--space-5) var(--space-5);
+}

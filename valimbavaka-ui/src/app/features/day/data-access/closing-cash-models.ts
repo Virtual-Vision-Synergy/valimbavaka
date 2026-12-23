@@ -1,10 +1,11 @@
 import { DayStatus } from './day-models';
 
 /**
- * Caisse d'un emplacement (JR-06), en ariary : espèces attendues d'après les ventes du jour (paiements à la livraison
- * compris, remboursements et dépenses en espèces déduits), autres moyens de paiement, et `cashExpenses`, les dépenses
- * déjà déduites (DEP-01). Tout vaut `null` pour une journée clôturée avant l'enregistrement de la caisse ; `counted`,
- * `gap` et `countedAt` valent `null` tant que rien n'est compté.
+ * Caisse d'un emplacement (JR-06), en ariary. Espèces attendues = `openingFloat` (fond laissé par la dernière clôture)
+ * + ventes du jour (paiements à la livraison compris, remboursements déduits) − `cashExpenses` (dépenses, DEP-01).
+ * `otherMethods` : autres moyens de paiement. Tout vaut `null` pour une journée clôturée avant l'enregistrement de la
+ * caisse ; `counted`, `gap` et `countedAt` valent `null` tant que rien n'est compté ; `floatLeft` est la part du
+ * compté laissée en caisse pour le lendemain.
  */
 export interface ClosingCashLineRDto {
   readonly locationId: string;
@@ -13,7 +14,9 @@ export interface ClosingCashLineRDto {
   readonly expected: number | null;
   readonly otherMethods: number | null;
   readonly cashExpenses: number | null;
+  readonly openingFloat: number | null;
   readonly counted: number | null;
+  readonly floatLeft: number | null;
   readonly gap: number | null;
   readonly countedAt: string | null;
 }
@@ -34,6 +37,8 @@ export interface ClosingCashRDto {
 export interface ClosingCashCountWDto {
   readonly locationId: string;
   readonly counted: number;
+  /** Fond laissé en caisse, au plus le montant compté ; `null` s'il n'est pas dit. */
+  readonly floatLeft: number | null;
 }
 
 export interface ClosingCashWDto {

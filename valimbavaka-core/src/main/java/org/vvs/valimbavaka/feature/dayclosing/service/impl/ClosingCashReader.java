@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.dayclosing.service.impl;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
@@ -9,6 +10,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
+import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CashTotals;
 import org.vvs.valimbavaka.feature.dayclosing.domain.DayClosingCash;
 import org.vvs.valimbavaka.feature.dayclosing.repository.DayClosingCashRepository;
@@ -20,20 +22,23 @@ import org.vvs.valimbavaka.feature.sale.service.SalePaymentService;
 @Component
 class ClosingCashReader {
 
+    private final BusinessDayService businessDayService;
     private final SalePaymentService salePaymentService;
     private final ExpenseService expenseService;
     private final DayClosingCashRepository cashRepository;
 
     ClosingCashReader(
+            BusinessDayService businessDayService,
             SalePaymentService salePaymentService,
             ExpenseService expenseService,
             DayClosingCashRepository cashRepository) {
+        this.businessDayService = businessDayService;
         this.salePaymentService = salePaymentService;
         this.expenseService = expenseService;
         this.cashRepository = cashRepository;
     }
 
-    /** A location without payment nor cash expense is absent. */
+    /** A location without opening float, payment nor cash expense is absent. */
     Map<UUID, CashTotals> totals(LocalDate day) {
         var totals = new HashMap<UUID, CashTotals>();
         for (var payment : salePaymentService.getPaymentTotals(day)) {
@@ -43,7 +48,25 @@ class ClosingCashReader {
                 .getCashTotals(day)
                 .forEach((locationId, amount) ->
                         totals.merge(locationId, CashTotals.ofExpenses(amount), CashTotals::plus));
+        openingFloats(day)
+                .forEach((locationId, amount) ->
+                        totals.merge(locationId, CashTotals.ofOpeningFloat(amount), CashTotals::plus));
         return totals;
+    }
+
+    /** Change the last closing left in each till; a location where nobody said it starts from nothing. */
+    private Map<UUID, BigDecimal> openingFloats(LocalDate day) {
+        var floats = new HashMap<UUID, BigDecimal>();
+        var previous = businessDayService.findLastClosedDayBefore(day);
+        if (previous != null) {
+            for (var line : cashRepository.findByBusinessDayId(previous.id())) {
+                var left = line.getFloatLeftAmount();
+                if (left != null && left.signum() > 0) {
+                    floats.put(line.getLocationId(), left);
+                }
+            }
+        }
+        return floats;
     }
 
     /** Lines saved for the day, by location. */

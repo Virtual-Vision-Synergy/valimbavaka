@@ -44,6 +44,10 @@ public interface BusinessDayService {
     @Nullable
     LocalDate findForgottenDate();
 
+    /** Last closed day before the date (JR-06), the days nobody closed being skipped; {@code null} without any. */
+    @Nullable
+    BusinessDayRDto findLastClosedDayBefore(LocalDate date);
+
     /** Time today was closed (DSH-01), {@code null} while it is open or not opened yet. */
     @Nullable
     Instant findTodayClosingTime();

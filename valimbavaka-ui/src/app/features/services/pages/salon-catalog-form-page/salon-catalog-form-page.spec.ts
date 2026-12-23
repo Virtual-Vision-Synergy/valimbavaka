@@ -8,6 +8,7 @@ import { buildUser } from '../../../../core/auth/auth-testing';
 import { errorInterceptor } from '../../../../core/http/error-interceptor';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { SalonServiceRDto } from '../../data-access/salon-catalog-models';
+import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { SalonCatalogFormPage } from './salon-catalog-form-page';
 
 const SERVICES_URL = '/api/v1/salon-services';
@@ -160,9 +161,11 @@ describe('SalonCatalogFormPage', () => {
         products: [{ articleId: CLAY_MASK, quantity: 1 }],
         version: null,
       });
+      const show = vi.spyOn(TestBed.inject(ToastService), 'show');
       request.flush({ ...service, name: 'Gommage corps café' });
       await fixture.whenStable();
       expect(navigate).toHaveBeenCalledWith(['/services/catalog']);
+      expect(show).toHaveBeenCalledWith('salonCatalog.form.saved', { name: 'Gommage corps café' });
     });
 
     it('should send a null commission rate when the field is left empty', async () => {

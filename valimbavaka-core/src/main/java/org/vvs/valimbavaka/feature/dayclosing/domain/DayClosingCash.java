@@ -44,8 +44,16 @@ public class DayClosingCash extends BaseEntity {
     @Column(name = "expenses_amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal expensesAmount;
 
+    /** Change found in the till in the morning, part of the expected amount. */
+    @Column(name = "opening_float_amount", nullable = false, precision = 19, scale = 2)
+    private BigDecimal openingFloatAmount;
+
     @Column(name = "counted_amount", precision = 19, scale = 2)
     private @Nullable BigDecimal countedAmount;
+
+    /** Part of the counted amount that stays in the till: the opening float of the next day. */
+    @Column(name = "float_left_amount", precision = 19, scale = 2)
+    private @Nullable BigDecimal floatLeftAmount;
 
     @Column(name = "counted_at")
     private @Nullable Instant countedAt;
@@ -65,16 +73,21 @@ public class DayClosingCash extends BaseEntity {
     /**
      * A new count replaces the previous one, author and time included.
      *
-     * @return false when the same amount is sent again (offline replay): nothing changes
+     * @return false when the same amounts are sent again (offline replay): nothing changes
      */
     public boolean count(CashCount count) {
-        if (countedAmount != null && countedAmount.compareTo(count.amount()) == 0) {
+        if (sameAmount(countedAmount, count.amount()) && sameAmount(floatLeftAmount, count.floatLeft())) {
             return false;
         }
         countedAmount = count.amount();
+        floatLeftAmount = count.floatLeft();
         countedAt = count.at();
         countedBy = count.by();
         return true;
+    }
+
+    private static boolean sameAmount(@Nullable BigDecimal saved, @Nullable BigDecimal sent) {
+        return saved == null || sent == null ? saved == sent : saved.compareTo(sent) == 0;
     }
 
     /** Amounts computed from the sales and the expenses at this moment; the lock of the day is the last call. */
@@ -82,10 +95,12 @@ public class DayClosingCash extends BaseEntity {
         expectedAmount = totals.expected();
         otherMethodsAmount = totals.otherMethods();
         expensesAmount = totals.expenses();
+        openingFloatAmount = totals.openingFloat();
     }
 
-    /** The three amounts as saved. */
+    /** The amounts as saved. */
     public CashTotals totals() {
-        return new CashTotals(expectedAmount.add(expensesAmount), otherMethodsAmount, expensesAmount);
+        var received = expectedAmount.add(expensesAmount).subtract(openingFloatAmount);
+        return new CashTotals(openingFloatAmount, received, otherMethodsAmount, expensesAmount);
     }
 }

@@ -96,10 +96,12 @@ class ClosingFileWriter {
         return data.cash().locations().stream()
                 .map(line -> new ClosingCashRowRDto(
                         line.label(),
+                        line.openingFloat(),
                         line.cashExpenses(),
                         line.expected(),
                         line.counted(),
                         line.gap(),
+                        line.floatLeft(),
                         line.otherMethods()));
     }
 

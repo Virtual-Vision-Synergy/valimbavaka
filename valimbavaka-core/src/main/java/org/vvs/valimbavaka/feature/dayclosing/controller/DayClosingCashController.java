@@ -50,7 +50,8 @@ public class DayClosingCashController {
     @GetMapping("/closing/cash")
     @Operation(
             summary = "Evening cash of a day, today by default",
-            description = "Per location: cash expected from the sales minus the cash expenses, other payment methods, "
+            description = "Per location: cash expected (float left by the last closing plus the sales minus the cash "
+                    + "expenses), other payment methods, "
                     + "counted cash and gap. The salon services are given apart, their payment method is not recorded.")
     @ApiResponse(responseCode = "200", description = "Cash of the day")
     @ApiResponse(responseCode = "409", description = "The day is not opened (CONFLICT)")
@@ -63,12 +64,15 @@ public class DayClosingCashController {
     @PutMapping("/closing/cash")
     @Operation(
             summary = "Saves the counted cash of a day, today by default",
-            description = "One amount per location, all or nothing; a new count replaces the previous one and the"
-                    + " locations left out keep theirs.")
+            description =
+                    "One amount per location and the part left in the till for the next day, all or nothing; a new"
+                            + " count replaces the previous one and the locations left out keep theirs.")
     @ApiResponse(responseCode = "200", description = "Cash of the day with the saved counts")
     @ApiResponse(responseCode = "404", description = "Location not part of the closing (NOT_FOUND)")
     @ApiResponse(responseCode = "409", description = "The day is not open (CONFLICT)")
-    @ApiResponse(responseCode = "422", description = "Invalid amount or location sent twice (VALIDATION_FAILED)")
+    @ApiResponse(
+            responseCode = "422",
+            description = "Invalid amount, float above it or location sent twice (VALIDATION_FAILED)")
     @HasPermission("days.close")
     public ClosingCashRDto saveCash(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate date,

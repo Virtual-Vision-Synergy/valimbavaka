@@ -85,6 +85,12 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 |---|---|---|---|---|
 | Taux daté à la création | service à 12,5 %, service sans taux | le taux (ou son absence) est daté du jour | `SalonCatalogServiceImplTest.createService_validRequest_savesNormalizedActiveServiceAndTracesInJournal`, `createService_withoutProductsNorRate_savesEmptyRecipe` ; `CommissionRateHistoryTest.recordSalonServiceRate_newServiceWithoutRate_recordsTheAbsenceOfRate` | ✅ auto |
 
+## Complément du 23/12/2026 (v1.3.0)
+
+| Cas | Exemple | Résultat attendu | Test | Statut |
+|---|---|---|---|---|
+| Confirmation après l'enregistrement | « Gommage corps café » | message « Service « Gommage corps café » enregistré. » | `salon-catalog-form-page.spec.ts` › should create the service with its consumed products then go back to the catalogue | ☐ à lancer en CI |
+
 ## Résultat de l'exécution
 
 - Date : 2026-11-08.

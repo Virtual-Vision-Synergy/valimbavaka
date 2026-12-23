@@ -112,6 +112,14 @@ public class BusinessDayServiceImpl implements BusinessDayService {
                 .orElse(null);
     }
 
+    @Override
+    public @Nullable BusinessDayRDto findLastClosedDayBefore(LocalDate date) {
+        return dayRepository
+                .findFirstByStatusAndBusinessDateLessThanOrderByBusinessDateDesc(DayStatus.CLOSED, date)
+                .map(dayMapper::toRDto)
+                .orElse(null);
+    }
+
     /** Nothing changes a day once it is closed: its last modification is the closing. */
     @Override
     public @Nullable Instant findTodayClosingTime() {

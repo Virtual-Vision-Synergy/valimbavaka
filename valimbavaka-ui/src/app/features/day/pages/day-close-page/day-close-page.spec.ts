@@ -85,7 +85,9 @@ function till(code: string, label: string, expected: number): ClosingCashLineRDt
     expected,
     otherMethods: 7000,
     cashExpenses: 0,
+    openingFloat: 0,
     counted: null,
+    floatLeft: null,
     gap: null,
     countedAt: null,
   };

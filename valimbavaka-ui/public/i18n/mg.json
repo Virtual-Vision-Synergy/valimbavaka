@@ -1336,6 +1336,8 @@
         "saved": "Voatahiry ny isa ({{count}} andalana)",
         "missing": "{{count}} elanelana tsy misy antony : mifidiana antony vao afaka mitahiry.",
         "missingCash": "Vola mbola hisaina : {{locations}}.",
+        "missingFloat": "Soraty ny vola avela ao anaty kesy : {{locations}} (0 raha alaina daholo).",
+        "savedFloatMissing": "Voatahiry ny fanisana, fa soraty koa ny vola avela ao anaty kesy : {{locations}}",
         "invalidCash": "Tsy azo vakina ny vola iray ao amin'ny kesy : ahitsio vao tehirizina.",
         "savedCashMissing": "Voatahiry ny isa, fa mbola misy vola hisaina : {{locations}}",
         "ready": "Misy antony ny elanelana ary voasoratra ny vola : azo tahirina ny isa.",
@@ -1353,6 +1355,12 @@
         }
       },
       "cash": {
+        "openingFloat": "Vola tao anaty kesy maraina",
+        "floatLeft": "Vola avela ho an'ny ampitso",
+        "withdrawn": "Vola esorina ao anaty kesy",
+        "floatHint": "Vola avela : ny vola madinika mijanona ao anaty kesy hanombohana ny ampitso. Soraty 0 raha alaina daholo.",
+        "floatInvalid": "Vola avela : tsy latsaky ny aotra, tsy mihoatra ny vola nisaina.",
+        "addExpense": "Hampiditra fandaniana",
         "title": "Kesy {{location}}",
         "expected": "Vola andrasana",
         "expenses": "Fandaniana vola an-tanana nahena",
@@ -2004,6 +2012,7 @@
       "durationInvalid": "Isa feno 1 ka hatramin'ny 600 minitra ny faharetana.",
       "priceInvalid": "Tsy maintsy tsara ny vidiny, desimaly 2 farafahabetsany.",
       "rateInvalid": "Eo anelanelan'ny 0 sy 100 ny taha, desimaly 2 farafahabetsany.",
+      "saved": "Voatahiry ny asa « {{name}} ».",
       "productInvalid": "Entana iray isaky ny andalana ary habetsahana mihoatra ny aotra (desimaly 3 farafahabetsany).",
       "cancel": "Hanafoana",
       "save": "Hitahiry"
