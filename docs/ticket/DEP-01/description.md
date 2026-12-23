@@ -1,6 +1,6 @@
 # DEP-01 · Dépenses internes
 
-> Demandé par And-Matia le 22/12/2026, pour la mise en service du 23/12/2026 · Version visée : v1.3.0
+> Ticket GitHub [#265](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/265) · Demandé par And-Matia le 22/12/2026, pour la mise en service du 23/12/2026 · Version visée : v1.3.0
 
 Dossier : [scénario de test](scenario-test.md) · [guide d'intégration](guide.md) · [index des tickets](../README.md)
 
