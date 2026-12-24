@@ -26,4 +26,10 @@ public record ArticleRDto(
         boolean active,
         Instant createdAt,
         Instant updatedAt,
-        long version) {}
+        long version) {
+
+    /** 422 for a fraction of an article counted by the piece. */
+    public void requireValidQuantity(BigDecimal quantity) {
+        unit.requireValid(quantity, code + " · " + name);
+    }
+}

@@ -1,4 +1,8 @@
 <div class="page">
+  <a class="link-arrow back" routerLink="/inventory">
+    <svg [vvsIcon]="icons.ChevronLeft" [size]="16"></svg>
+    {{ 'inventory.history.back' | translate }}
+  </a>
   <vvs-page-header
     [heading]="'inventory.history.title' | translate"
     [subtitle]="
@@ -6,9 +10,7 @@
         ? ('inventory.history.subtitle' | translate: { count: sessions.value().totalCount })
         : ''
     "
-  >
-    <a class="btn btn-ghost" routerLink="/inventory">{{ 'inventory.history.back' | translate }}</a>
-  </vvs-page-header>
+  />
 
   <section class="card list" [attr.aria-label]="'inventory.history.listLabel' | translate">
     <div class="filters">
@@ -27,7 +29,7 @@
       <vvs-list-state kind="empty" titleKey="inventory.history.empty" />
     } @else {
       <div class="table-wrap">
-        <table class="table">
+        <table class="table table-cards">
           <thead>
             <tr>
               <th scope="col">{{ 'inventory.history.col.session' | translate }}</th>
@@ -49,18 +51,31 @@
                     >{{ session.number }} · {{ session.responsibleName }}</span
                   >
                 </th>
-                <td class="c-date num">{{ session.countDate | shortDate }}</td>
-                <td class="c-date num">
+                <td
+                  class="c-date num"
+                  [attr.data-label]="'inventory.history.col.countDate' | translate"
+                >
+                  {{ session.countDate | shortDate }}
+                </td>
+                <td
+                  class="c-date num"
+                  [attr.data-label]="'inventory.history.col.closedOn' | translate"
+                >
                   {{ session.status === 'CLOSED' ? (closedOn(session) | shortDate) : '—' }}
                 </td>
-                <td>
+                <td [attr.data-label]="'inventory.history.col.status' | translate">
                   <vvs-status-badge
                     [tone]="tones[session.status]"
                     [label]="'inventory.status.' + session.status | translate"
                   />
                 </td>
-                <td class="cell-num num">{{ session.lineCount }}</td>
-                <td class="cell-num">
+                <td
+                  class="cell-num num"
+                  [attr.data-label]="'inventory.history.col.lines' | translate"
+                >
+                  {{ session.lineCount }}
+                </td>
+                <td class="cell-num" [attr.data-label]="'inventory.history.col.gaps' | translate">
                   <strong class="num gaps" [class.has-gaps]="session.gapCount > 0">{{
                     session.gapCount
                   }}</strong>
@@ -70,7 +85,7 @@
           </tbody>
         </table>
       </div>
-      <vvs-pagination [(page)]="page" [size]="pageSize" [total]="sessions.value().totalCount" />
+      <vvs-pagination [(page)]="page" [(size)]="pageSize" [total]="sessions.value().totalCount" />
     }
   </section>
 </div>

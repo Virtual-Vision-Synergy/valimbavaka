@@ -111,6 +111,6 @@ Le dossier `feature/dashboard` côté backend n'est **pas** créé par ce ticket
   fiche n'affichera les vraies données qu'avec ART-06.
 - **Le raccourci « Générer le bon de réappro. »** ouvre la page des stocks ; il n'ouvre pas directement le brouillon
   de STK-05 (pas de paramètre d'URL pour cela).
-- **100 alertes au plus** sont chargées (`StockService.alerts()`) ; le sous-titre affiche quand même le total réel.
+- Toutes les alertes sont chargées, par pages de 100 (`StockService.alerts()`, [SYS-15](../SYS-15/guide.md)).
 - Le reste du cockpit (KPI, CA, activité) est toujours simulé : la route garde `underConstruction: true`.
 - Tests automatiques verts en CI le 08/11/2026 ; la recette manuelle reste à passer (voir le scénario).

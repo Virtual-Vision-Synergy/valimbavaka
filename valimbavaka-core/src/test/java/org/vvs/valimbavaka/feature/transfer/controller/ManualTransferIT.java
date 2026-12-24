@@ -34,6 +34,7 @@ class ManualTransferIT extends StockApiTestSupport {
     void createTransfer_warehouseToStore_returns201AndMovesTheStock() throws Exception {
         // Arrange
         var articleId = createArticle(uniqueName());
+        weighInKilograms(articleId);
         move(articleId, "WAREHOUSE", StockMovementType.RECEIPT, "10");
 
         // Act

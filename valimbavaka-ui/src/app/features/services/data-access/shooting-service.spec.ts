@@ -22,7 +22,7 @@ describe('ShootingService', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('lit les 100 sorties les plus récentes et les convertit en lignes affichables', () => {
+  it('lit toutes les sorties, la plus récente d’abord, et les convertit en lignes affichables', () => {
     let rows: readonly ShootingRowRDto[] = [];
     service.list().subscribe((value) => (rows = value));
 
@@ -37,7 +37,15 @@ describe('ShootingService', () => {
           number: 'SHO-0001',
           locationId: 'loc-store',
           items: [
-            { articleId: 'a', articleCode: 'ART-0001', articleName: 'Savon noir', quantity: 2 },
+            {
+              articleId: 'a',
+              articleCode: 'ART-0001',
+              articleName: 'Savon noir',
+              quantity: 2,
+              returnedQuantity: 0,
+              brokenQuantity: 0,
+              lostQuantity: 0,
+            },
           ],
           takenById: 'u',
           takenBy: 'Miora Andria',
@@ -101,12 +109,13 @@ describe('ShootingService', () => {
     request.flush({});
   });
 
-  it('réintègre une sortie par POST /{id}/return, sans corps et avec une clé d’idempotence (SHO-02)', () => {
-    service.returnShooting('sho-1').subscribe();
+  it('réintègre une sortie par POST /{id}/return, article par article et avec une clé d’idempotence (SRV-05)', () => {
+    const body = { items: [{ articleId: 'a', returned: 1, broken: 1, lost: 0 }] };
+    service.returnShooting('sho-1', body).subscribe();
 
     const request = httpMock.expectOne('/api/v1/shootings/sho-1/return');
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toBeNull();
+    expect(request.request.body).toEqual(body);
     expect(request.request.headers.has('Idempotency-Key')).toBe(true);
     request.flush({});
   });

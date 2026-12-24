@@ -88,6 +88,15 @@ public class Article extends BaseEntity {
         return true;
     }
 
+    /** Purchase cost alone (STK-07); reports whether anything changed. */
+    public boolean changeCost(BigDecimal newCost) {
+        if (cost != null && cost.compareTo(newCost) == 0) {
+            return false;
+        }
+        this.cost = scaled(newCost, MONEY_SCALE);
+        return true;
+    }
+
     /** Name of the article in the journal and in the messages. */
     public String label() {
         return code + " · " + name;

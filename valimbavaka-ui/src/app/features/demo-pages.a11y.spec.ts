@@ -11,15 +11,21 @@ import { DEMO_LATENCY_MS } from '../shared/data-access/demo';
 import {
   DASHBOARD_TEST_VIEW,
   OVERVIEW_TEST_VIEW,
-  REVENUE_TREND_TEST_VIEW,
+  PERIOD_TEST_VIEW,
 } from './dashboard/data-access/dashboard-testing';
-import { REVENUE_SPLIT_TEST_VIEW } from './dashboard/data-access/revenue-split-testing';
 
 /** Pages alimentées par des données de démonstration : chacune se charge puis ne doit violer aucune règle axe. */
 const PAGES: readonly (readonly [string, () => Promise<Type<unknown>>])[] = [
   [
     'dashboard',
     () => import('./dashboard/pages/dashboard-page/dashboard-page').then((m) => m.DashboardPage),
+  ],
+  [
+    'dashboard-period',
+    () =>
+      import('./dashboard/components/period-analysis/period-analysis').then(
+        (m) => m.PeriodAnalysis,
+      ),
   ],
   [
     'commissions',
@@ -59,8 +65,7 @@ const settle = (): Promise<void> =>
 const DASHBOARD_ANSWERS: Readonly<Record<string, object>> = {
   '/api/v1/dashboard': DASHBOARD_TEST_VIEW,
   '/api/v1/dashboard/overview': OVERVIEW_TEST_VIEW,
-  '/api/v1/dashboard/revenue-trend': REVENUE_TREND_TEST_VIEW,
-  '/api/v1/dashboard/revenue-split': REVENUE_SPLIT_TEST_VIEW,
+  '/api/v1/dashboard/period': PERIOD_TEST_VIEW,
   '/api/v1/days/live': { generatedAt: '2026-11-11T10:05:00Z', feed: [] },
 };
 
@@ -109,8 +114,10 @@ describe('Demo pages accessibility', () => {
       }).compileComponents();
       TestBed.inject(AuthStore).signIn('jeton', buildUser('ADMIN'));
       const fixture = TestBed.createComponent(component);
+      // Une réponse peut en demander une autre : la page n'est stable qu'une fois toutes données.
       await answerApiCalls();
-      await fixture.whenStable();
+      await settle();
+      await answerApiCalls();
       await settle();
       await answerApiCalls();
       await fixture.whenStable();

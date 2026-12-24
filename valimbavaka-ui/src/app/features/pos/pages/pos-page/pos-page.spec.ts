@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
@@ -7,6 +8,7 @@ import { SubmitResult } from '../../../../core/offline/outbox-models';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { formatAriary } from '../../../../shared/pipes/ariary-pipe';
 import { InvoiceService } from '../../../sales/data-access/invoice-service';
+import { PosCatalog } from '../../components/pos-catalog/pos-catalog';
 import { PosCart } from '../../data-access/pos-cart';
 import { PosArticleRDto, PosContextRDto, SaleRDto } from '../../data-access/pos-models';
 import { PosService } from '../../data-access/pos-service';
@@ -63,14 +65,22 @@ describe('PosPage', () => {
   const record = vi.fn<() => Observable<SubmitResult<SaleRDto>>>();
   const show = vi.fn();
 
+  const root = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  const settle = async (): Promise<void> => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+  const click = async (selector: string): Promise<void> => {
+    root().querySelector<HTMLButtonElement>(selector)?.click();
+    await settle();
+  };
   const checkoutOneSoap = async (): Promise<void> => {
     cart.add(SAVON);
     cart.payment.set('MVOLA');
-    fixture.detectChanges();
-    await fixture.whenStable();
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button.pay')?.click();
-    fixture.detectChanges();
-    await fixture.whenStable();
+    await settle();
+    await click('button.next');
+    await click('button.pay');
   };
 
   beforeEach(async () => {
@@ -102,38 +112,37 @@ describe('PosPage', () => {
     await checkoutOneSoap();
 
     expect(record).toHaveBeenCalledTimes(1);
-    expect(show).toHaveBeenCalledWith(
-      'pos.toast.totalAdjusted',
-      { ticket: 'VTE-0042', amount: formatAriary(9000), displayed: formatAriary(8500) },
-      'warning',
-    );
+    const warning = root().querySelector('vvs-pos-done .warning')?.textContent;
+    expect(warning).toContain(formatAriary(9000));
+    expect(warning).toContain(formatAriary(8500));
   });
 
-  it("confirme l'encaissement et remet les totaux à zéro quand le serveur confirme le net affiché", async () => {
+  it("montre la vente terminée et vide le ticket quand le serveur confirme l'encaissement", async () => {
     record.mockReturnValue(of({ queued: false, body: sale(8500) }));
 
     await checkoutOneSoap();
 
-    expect(show).toHaveBeenCalledWith('pos.toast.paid', {
-      ticket: 'VTE-0042',
-      amount: formatAriary(8500),
-    });
-    expect(cart.total()).toBe(0);
+    expect(root().querySelector('vvs-pos-done .last-sale')?.textContent).toContain('VTE-0042');
+    expect(root().querySelector('vvs-pos-done .warning')).toBeNull();
     expect(cart.isEmpty()).toBe(true);
+    expect(cart.total()).toBe(0);
   });
 
-  it('propose le reçu de la vente encaissée, puis laisse la place au ticket suivant', async () => {
-    const lastSale = () => (fixture.nativeElement as HTMLElement).querySelector('.last-sale');
+  it('« Nouvelle vente » revient aux articles, au stock diminué, le reçu précédent encore là', async () => {
     record.mockReturnValue(of({ queued: false, body: sale(8500) }));
-    expect(lastSale()).toBeNull();
-
     await checkoutOneSoap();
-    expect(lastSale()?.textContent).toContain('VTE-0042');
+
+    await click('vvs-pos-done button.next');
+
+    const catalog = fixture.debugElement.query(By.directive(PosCatalog))
+      .componentInstance as PosCatalog;
+    expect(catalog.articles()[0].stock).toBe(9);
+    expect(root().querySelector('.last-sale')?.textContent).toContain('VTE-0042');
+    expect(root().textContent).toContain('n° prévu VTE-0043');
 
     cart.add(SAVON);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(lastSale()).toBeNull();
+    await settle();
+    expect(root().querySelector('.last-sale')).toBeNull();
   });
 
   it("ne propose aucun reçu pour une vente mise en file hors connexion : elle n'a pas de facture", async () => {
@@ -141,7 +150,36 @@ describe('PosPage', () => {
 
     await checkoutOneSoap();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('.last-sale')).toBeNull();
+    expect(root().querySelector('vvs-pos-done')?.textContent).toContain(
+      'Vente gardée sur ce poste',
+    );
+    expect(root().querySelector('.last-sale')).toBeNull();
+  });
+
+  it('un refus du serveur reste affiché avec le ticket intact, et un second essai aboutit (VTE-11)', async () => {
+    record.mockReturnValueOnce(throwError(() => new Error('refus')));
+    await checkoutOneSoap();
+
+    expect(root().querySelector('vvs-pos-payment [role="alert"]')).not.toBeNull();
+    expect(cart.quantities().get(SAVON.id)).toBe(1);
+
+    record.mockReturnValue(of({ queued: false, body: sale(8500) }));
+    await click('button.pay');
+    expect(root().querySelector('vvs-pos-done')).not.toBeNull();
+  });
+
+  it('« Modifier les articles » garde le ticket et le mode de règlement (VTE-11)', async () => {
+    cart.add(SAVON);
+    cart.payment.set('CARD');
+    await settle();
+    await click('button.next');
+    expect(root().querySelector('vvs-pos-catalog')).toBeNull();
+
+    await click('button.return');
+
+    expect(root().querySelector('vvs-pos-catalog')).not.toBeNull();
+    expect(cart.quantities().get(SAVON.id)).toBe(1);
+    expect(cart.payment()).toBe('CARD');
   });
 
   it.each(['MVOLA', 'ORANGE_MONEY', 'CARD'] as const)(
@@ -150,14 +188,10 @@ describe('PosPage', () => {
       record.mockReturnValue(of({ queued: false, body: sale(8500) }));
       cart.add(SAVON);
       cart.payment.set(method);
-      fixture.detectChanges();
-      await fixture.whenStable();
+      await settle();
 
-      (fixture.nativeElement as HTMLElement)
-        .querySelector<HTMLButtonElement>('button.pay')
-        ?.click();
-      fixture.detectChanges();
-      await fixture.whenStable();
+      await click('button.next');
+      await click('button.pay');
 
       expect(record).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: method }));
     },
@@ -167,32 +201,19 @@ describe('PosPage', () => {
     record.mockReturnValue(of({ queued: false, body: sale(8500) }));
     cart.add(SAVON);
     cart.received.set(10000);
-    fixture.detectChanges();
-    await fixture.whenStable();
+    await settle();
 
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button.pay')?.click();
-    fixture.detectChanges();
-    await fixture.whenStable();
+    await click('button.next');
+    await click('button.pay');
 
     expect(record).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: 'CASH' }));
   });
 
-  it("ne compare pas les montants d'une vente mise en file hors connexion", async () => {
-    record.mockReturnValue(of({ queued: true }));
-
-    await checkoutOneSoap();
-
-    expect(show).toHaveBeenCalledWith('common.queuedSaved', {}, 'info');
-    expect(show).not.toHaveBeenCalledWith('pos.toast.totalAdjusted', expect.anything(), 'warning');
-  });
-
   describe('raccourcis clavier (VTE-03)', () => {
-    const root = (): HTMLElement => fixture.nativeElement as HTMLElement;
     const press = async (key: string, init: KeyboardEventInit = {}): Promise<KeyboardEvent> => {
       const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
       document.dispatchEvent(event);
-      fixture.detectChanges();
-      await fixture.whenStable();
+      await settle();
       return event;
     };
 
@@ -236,33 +257,63 @@ describe('PosPage', () => {
       expect(document.activeElement).toBe(root().querySelector('input'));
     });
 
-    it('F12 encaisse la vente comme le bouton', async () => {
+    it('F12 passe au paiement, encaisse, puis ouvre la vente suivante', async () => {
       record.mockReturnValue(of({ queued: false, body: sale(8500) }));
       cart.add(SAVON);
       cart.payment.set('MVOLA');
 
       await press('F12');
+      expect(root().querySelector('vvs-pos-payment')).not.toBeNull();
+      expect(record).not.toHaveBeenCalled();
 
+      await press('F12');
       expect(record).toHaveBeenCalledTimes(1);
-      expect(cart.isEmpty()).toBe(true);
+      expect(root().querySelector('vvs-pos-done')).not.toBeNull();
+
+      await press('F12');
+      expect(root().querySelector('vvs-pos-catalog')).not.toBeNull();
+      expect(record).toHaveBeenCalledTimes(1);
     });
 
-    it('F12 maintenu enfoncé n’encaisse qu’une fois', async () => {
-      record.mockReturnValue(of({ queued: false, body: sale(8500) }));
+    it('F12 maintenu enfoncé n’avance que d’une étape', async () => {
       cart.add(SAVON);
       cart.payment.set('MVOLA');
 
       await press('F12');
       await press('F12', { repeat: true });
 
-      expect(record).toHaveBeenCalledTimes(1);
+      expect(root().querySelector('vvs-pos-payment')).not.toBeNull();
+      expect(record).not.toHaveBeenCalled();
     });
 
-    it('F12 sur un ticket vide n’enregistre rien et prévient la caissière', async () => {
+    it('F12 sur un ticket vide reste sur les articles et prévient', async () => {
       await press('F12');
 
-      expect(record).not.toHaveBeenCalled();
-      expect(show).toHaveBeenCalledWith('pos.toast.cannotCheckout', {}, 'warning');
+      expect(root().querySelector('vvs-pos-payment')).toBeNull();
+      expect(show).toHaveBeenCalledWith('pos.toast.ticketEmpty', {}, 'warning');
+    });
+
+    it('Échap revient aux articles pendant le paiement, et reste au navigateur ailleurs', async () => {
+      expect((await press('Escape')).defaultPrevented).toBe(false);
+      cart.add(SAVON);
+      await press('F12');
+
+      expect((await press('Escape')).defaultPrevented).toBe(true);
+
+      expect(root().querySelector('vvs-pos-catalog')).not.toBeNull();
+      expect(cart.isEmpty()).toBe(false);
+    });
+
+    it('+ et − ne changent pas le ticket pendant le paiement', async () => {
+      cart.add(SAVON);
+      cart.payment.set('MVOLA');
+      await press('F12');
+
+      await press('+');
+      await press('-');
+      await press('-');
+
+      expect(cart.quantities().get(SAVON.id)).toBe(1);
     });
 
     it('Ctrl − reste le zoom du navigateur : le ticket ne change pas', async () => {

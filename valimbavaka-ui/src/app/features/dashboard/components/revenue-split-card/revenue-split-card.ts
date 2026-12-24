@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ListState } from '../../../../shared/components/list-state/list-state';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
-import { RevenueSplitRDto } from '../../data-access/revenue-split-models';
+import { DashboardPeriodRDto } from '../../data-access/dashboard-period-models';
 
 /** Parts affichées avec une décimale et la virgule française (« 43,8 »). */
 const PERCENT = new Intl.NumberFormat('fr-FR', {
@@ -14,9 +14,8 @@ const PERCENT = new Intl.NumberFormat('fr-FR', {
 const CHANNEL_SLOTS = 3;
 
 /**
- * Répartition du chiffre d'affaires du jour par gamme puis par canal (DSH-04), lue sur l'API : chaque ligne montre
- * sa valeur et sa part relative. Sans chiffre d'affaires (aucune vente validée aujourd'hui), un état vide remplace
- * les barres.
+ * Répartition du chiffre d'affaires de la période par gamme puis par canal (DSH-04, DSH-05) : chaque ligne montre sa
+ * valeur et sa part relative. Sans chiffre d'affaires, un état vide remplace les barres.
  */
 @Component({
   selector: 'vvs-revenue-split-card',
@@ -26,25 +25,22 @@ const CHANNEL_SLOTS = 3;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RevenueSplitCard {
-  /** `undefined` tant que la lecture n'est pas arrivée. */
-  readonly split = input<RevenueSplitRDto | undefined>();
-  readonly failed = input(false);
-  readonly retry = output();
+  readonly data = input.required<DashboardPeriodRDto>();
 
   protected readonly ranges = computed(() =>
-    (this.split()?.byRange ?? []).map((range) => ({
+    this.data().byRange.map((range) => ({
       ...range,
       percent: PERCENT.format(range.sharePercent),
     })),
   );
   protected readonly channels = computed(() =>
-    (this.split()?.byChannel ?? []).map((channel, index) => ({
+    this.data().byChannel.map((channel, index) => ({
       ...channel,
       slot: index % CHANNEL_SLOTS,
       percent: PERCENT.format(channel.sharePercent),
     })),
   );
-  /** Aucun chiffre d'affaires validé aujourd'hui, ni par gamme ni par canal. */
+  /** Aucun chiffre d'affaires sur la période, ni par gamme ni par canal. */
   protected readonly empty = computed(
     () =>
       this.ranges().every((range) => range.revenue === 0) &&

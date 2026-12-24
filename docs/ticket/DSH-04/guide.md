@@ -2,6 +2,8 @@
 
 Statut : ✅ CI verte · Ticket : [#97](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/97) · [description](description.md) · [scénario de test](scenario-test.md)
 
+> Depuis [DSH-05](../DSH-05/guide.md) (24/12/2026) : la carte suit la période choisie ; l’endpoint `/revenue-split` reste, l’écran ne l’appelle plus.
+
 ## En bref
 
 Le cockpit (`/dashboard`, onglet « Analyse ») montre le chiffre d'affaires du jour réparti par gamme (barres) et par canal (barre empilée et légende) : chaque ligne affiche sa valeur et sa part relative en pourcentage. Les données viennent d'un endpoint dédié de `feature/dashboard`, lu à part de l'agrégat de DSH-01 : un échec de la carte ne casse pas les indicateurs.

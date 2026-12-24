@@ -11,6 +11,12 @@
     <span class="time num">{{ d.time }}</span>
   </span>
   <span class="customer">{{ d.customerName }}</span>
+  @if (d.late) {
+    <vvs-status-badge
+      tone="danger"
+      [label]="'deliveries.late' | translate: { date: (d.scheduledDate | shortDate) }"
+    />
+  }
   <span class="district">
     <svg [vvsIcon]="icons.MapPin" [size]="14"></svg>
     {{ d.district }}

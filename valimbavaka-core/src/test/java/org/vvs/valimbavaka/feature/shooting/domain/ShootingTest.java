@@ -10,11 +10,13 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.ConflictException;
 
 class ShootingTest {
 
     private static final Instant EXPECTED_RETURN = Instant.parse("2026-11-08T16:00:00Z");
+    private static final UUID SOAP_ID = UUID.randomUUID();
 
     @Test
     void open_newExit_isOutWithItsItems() {
@@ -91,6 +93,52 @@ class ShootingTest {
 
         // Act + Assert
         assertThat(sut.isLateAt(EXPECTED_RETURN.plusSeconds(7200))).isFalse();
+    }
+
+    @Test
+    void settle_inTwoTimes_isSettledOnceNothingIsOut() {
+        // Arrange
+        var sut = Shooting.open("SHO-0001", draftOf("5"));
+
+        // Act + Assert
+        sut.settle(List.of(settlement("3", "0", "0")));
+        assertThat(sut.isSettled()).isFalse();
+        assertThat(sut.getItems().getFirst().remaining()).isEqualByComparingTo("2");
+        sut.settle(List.of(settlement("0", "1", "1")));
+        assertThat(sut.isSettled()).isTrue();
+        assertThat(sut.getItems().getFirst().getBrokenQuantity()).isEqualByComparingTo("1");
+        assertThat(sut.getItems().getFirst().getLostQuantity()).isEqualByComparingTo("1");
+    }
+
+    @Test
+    void settle_moreThanWhatIsStillOut_throwsBusinessExceptionNamingTheArticle() {
+        // Arrange
+        var sut = Shooting.open("SHO-0001", draftOf("5"));
+        sut.settle(List.of(settlement("3", "0", "0")));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.settle(List.of(settlement("1", "1", "1"))))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Savon noir 100 g : 2 encore dehors");
+    }
+
+    @Test
+    void settle_articleOutsideTheExit_throwsBusinessException() {
+        // Arrange
+        var sut = Shooting.open("SHO-0001", draftOf("5"));
+        var other = ShootingSettlement.allReturned(UUID.randomUUID(), BigDecimal.ONE);
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.settle(List.of(other))).isInstanceOf(BusinessException.class);
+    }
+
+    private static ShootingSettlement settlement(String returned, String broken, String lost) {
+        return new ShootingSettlement(SOAP_ID, new BigDecimal(returned), new BigDecimal(broken), new BigDecimal(lost));
+    }
+
+    private static ShootingDraft draftOf(String quantity) {
+        var item = ShootingItem.of(SOAP_ID, "ART-0001", "Savon noir 100 g", new BigDecimal(quantity));
+        return new ShootingDraft(UUID.randomUUID(), "Miora Andria", EXPECTED_RETURN, null, List.of(item));
     }
 
     private static ShootingDraft draftReturningAt(Instant expectedReturnAt) {

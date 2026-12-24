@@ -99,6 +99,14 @@ public class DeliveryOrder extends BaseEntity {
     @Column(name = "return_transfer_id")
     private @Nullable UUID returnTransferId;
 
+    /** How the customer paid, as told by the driver (LIV-09); {@code null} when he did not say. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_method", length = 20)
+    private @Nullable DeliveryPayment paymentMethod;
+
+    @Column(name = "cancellation_reason", length = 280)
+    private @Nullable String cancellationReason;
+
     @ElementCollection
     @CollectionTable(name = "delivery_order_lines", joinColumns = @JoinColumn(name = "delivery_order_id"))
     @OrderColumn(name = "line_number")
@@ -142,9 +150,10 @@ public class DeliveryOrder extends BaseEntity {
      * Delivered (LIV-03): {@link DeliveryStatus#DELIVERED} with the sale of the delivery channel that the order
      * became (decision of the product owner, 07/11/2026); 409 if the order is already delivered, failed or cancelled.
      */
-    public void deliver(UUID saleId) {
+    public void deliver(UUID saleId, @Nullable DeliveryPayment paymentMethod) {
         moveTo(DeliveryStatus.DELIVERED);
         this.saleId = saleId;
+        this.paymentMethod = paymentMethod;
     }
 
     /** Status change of the following tickets (LIV-02 to LIV-04); 409 if the transition is not allowed. */
@@ -170,6 +179,7 @@ public class DeliveryOrder extends BaseEntity {
         status = statusToRestore(now, window);
         previousStatus = null;
         saleId = null;
+        paymentMethod = null;
         failureReason = null;
         failureNote = null;
         returnTransferId = null;
@@ -190,12 +200,44 @@ public class DeliveryOrder extends BaseEntity {
 
     /**
      * Failure of the delivery (LIV-04): {@link DeliveryStatus#FAILED} with its reason, the driver's comment and the
-     * stock return that brought the articles back; 409 if the order is already delivered, failed or cancelled.
+     * stock return that brought the articles back, if they had left; 409 if the order is
+     * already delivered, failed or cancelled.
      */
-    public void fail(DeliveryFailure failure, UUID returnTransferId) {
+    public void fail(DeliveryFailure failure, @Nullable UUID returnTransferId) {
         moveTo(DeliveryStatus.FAILED);
         this.failureReason = failure.reason();
         this.failureNote = failure.note();
+        this.returnTransferId = returnTransferId;
+    }
+
+    /** 409 unless the order is still {@link DeliveryStatus#TO_PREPARE}: once it left, its round is what happened. */
+    public void ensureCanChange() {
+        if (status != DeliveryStatus.TO_PREPARE) {
+            throw new ConflictException("Seule une commande « à préparer » peut être modifiée : celle-ci est « %s »."
+                    .formatted(status.label()));
+        }
+    }
+
+    /** New round, address or phone before the departure (LIV-09); {@code stopNumber} is the position in the round. */
+    public void change(DeliveryOrderChange change, int stopNumber) {
+        ensureCanChange();
+        this.driverId = change.driverId();
+        this.scheduledDate = change.scheduledDate();
+        this.customerPhone = change.customerPhone();
+        this.address = change.address();
+        this.district = change.district();
+        this.stopNumber = stopNumber;
+    }
+
+    /** True when the change sends the order to the round of another driver or of another day. */
+    public boolean changesRound(DeliveryOrderChange change) {
+        return !driverId.equals(change.driverId()) || !scheduledDate.equals(change.scheduledDate());
+    }
+
+    /** Cancelled before the departure (LIV-09) with its reason and the stock return, if the articles had moved. */
+    public void cancel(String reason, @Nullable UUID returnTransferId) {
+        moveTo(DeliveryStatus.CANCELLED);
+        this.cancellationReason = reason;
         this.returnTransferId = returnTransferId;
     }
 

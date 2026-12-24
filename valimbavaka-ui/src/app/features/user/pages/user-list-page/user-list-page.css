@@ -50,3 +50,9 @@ th.actions {
     white-space: normal;
   }
 }
+@media (max-width: 640px) {
+  td .badge {
+    margin: var(--space-1) 0 0;
+    white-space: normal;
+  }
+}

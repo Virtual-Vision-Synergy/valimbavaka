@@ -30,6 +30,7 @@ const LOT_STATUSES: Readonly<Record<ProductionBatchStatus, LotStatus>> = {
   PLANNED: 'DRAFT',
   IN_PROGRESS: 'CURING',
   COMPLETED: 'VALIDATED',
+  CANCELLED: 'CANCELLED',
 };
 
 export function toLotStatus(status: ProductionBatchStatus): LotStatus {
@@ -65,7 +66,7 @@ export function toOperator(operator: ProductionOperatorRDto): OperatorOption {
   return { id: operator.id, name: `${operator.firstName} ${operator.lastName}` };
 }
 
-/** Ligne « Lots récents » ; un article ou une vendeuse hors des listes chargées s'affiche « — ». */
+/** Ligne de la liste des lots ; un article ou une vendeuse hors des listes chargées s'affiche « — ». */
 export function toLot(
   batch: ProductionBatchRDto,
   products: readonly ProducibleArticleRDto[],

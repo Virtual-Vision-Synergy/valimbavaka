@@ -2,6 +2,8 @@ package org.vvs.valimbavaka.feature.articleoverview.controller;
 
 import java.util.UUID;
 
+import jakarta.validation.Valid;
+
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,7 +17,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.vvs.valimbavaka.feature.articleoverview.dto.ArticleOverviewRDto;
 import org.vvs.valimbavaka.feature.articleoverview.service.ArticleOverviewService;
+import org.vvs.valimbavaka.feature.stock.dto.StockMovementRDto;
 import org.vvs.valimbavaka.security.annotation.HasPermission;
+import org.vvs.valimbavaka.shared.dto.PageQuery;
+import org.vvs.valimbavaka.shared.dto.PageResponse;
 
 /** Article sheet at 360° (ART-06): read only, one call for the whole screen. */
 @Tag(name = "Articles")
@@ -43,5 +48,15 @@ public class ArticleOverviewController {
     @HasPermission("articles.read")
     public ArticleOverviewRDto getOverview(@PathVariable UUID articleId) {
         return articleOverviewService.getOverview(articleId);
+    }
+
+    @GetMapping("/{articleId}/movements")
+    @Operation(summary = "Paged stock movements of one article, all locations, most recent first")
+    @ApiResponse(responseCode = "200", description = "Page of movements")
+    @ApiResponse(responseCode = "404", description = "Unknown article (NOT_FOUND)")
+    @ApiResponse(responseCode = "422", description = "Invalid paging (VALIDATION_FAILED)")
+    @HasPermission("articles.read")
+    public PageResponse<StockMovementRDto> getMovements(@PathVariable UUID articleId, @Valid PageQuery query) {
+        return articleOverviewService.getMovements(articleId, query);
     }
 }

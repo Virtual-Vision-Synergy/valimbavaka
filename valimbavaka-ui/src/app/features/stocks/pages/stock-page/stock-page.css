@@ -70,13 +70,43 @@ tr.selected {
 .muted {
   color: var(--gris-moyen);
 }
-@container (max-width: 1000px) {
-  .c-value {
-    display: none;
+@media (min-width: 641px) {
+  @container (max-width: 1000px) {
+    .c-value {
+      display: none;
+    }
+  }
+  @container (max-width: 760px) {
+    .c-location:not(.focus) {
+      display: none;
+    }
   }
 }
-@container (max-width: 760px) {
-  .c-location:not(.focus) {
-    display: none;
+/* Téléphone : une fiche par article, les quatre emplacements sur une ligne. */
+@media (max-width: 640px) {
+  .table-cards tbody tr {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .table-cards tbody .c-level {
+    grid-column: 1 / -1;
+  }
+  .table-cards tbody .c-value {
+    grid-column: 1 / -1;
+  }
+  .table-cards tbody .check {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+  }
+  .check input {
+    width: 24px;
+    height: 24px;
+  }
+  .table-cards tbody td:nth-child(2) {
+    padding-right: 48px;
   }
 }

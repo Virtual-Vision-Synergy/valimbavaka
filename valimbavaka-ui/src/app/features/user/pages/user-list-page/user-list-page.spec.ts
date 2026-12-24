@@ -60,6 +60,7 @@ describe('UserListPage', () => {
 
   afterEach(() => {
     httpMock.verify();
+    localStorage.clear();
     vi.restoreAllMocks();
   });
 
@@ -72,6 +73,20 @@ describe('UserListPage', () => {
     const rows = element.querySelectorAll('tbody tr');
     expect(rows[0].textContent).toContain('Actif');
     expect(rows[1].textContent).toContain('Désactivé');
+  });
+
+  it('should reload once with the chosen number of rows', async () => {
+    httpMock.expectOne(isListRequest).flush({ ...pageOf([user()]), totalCount: 35, totalPages: 4 });
+    await fixture.whenStable();
+
+    const select = element.querySelector('vvs-pagination select') as HTMLSelectElement;
+    select.value = '20';
+    select.dispatchEvent(new Event('change'));
+
+    const reload = httpMock.expectOne(isListRequest);
+    expect(reload.request.params.get('page')).toBe('1');
+    expect(reload.request.params.get('size')).toBe('20');
+    reload.flush(pageOf([user()]));
   });
 
   it('should offer no way to delete an account, only to deactivate it', async () => {

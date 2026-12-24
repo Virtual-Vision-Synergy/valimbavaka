@@ -25,10 +25,10 @@ public class SupplierReceiptLine {
     @Column(name = "article_name", nullable = false, updatable = false, length = 120)
     private String articleName;
 
-    @Column(name = "quantity", nullable = false, updatable = false, precision = 12, scale = 3)
+    @Column(name = "quantity", nullable = false, precision = 12, scale = 3)
     private BigDecimal quantity;
 
-    @Column(name = "unit_cost", nullable = false, updatable = false, precision = 14, scale = 2)
+    @Column(name = "unit_cost", nullable = false, precision = 14, scale = 2)
     private BigDecimal unitCost;
 
     static SupplierReceiptLine of(SupplierReceiptLineCommand command) {
@@ -39,5 +39,14 @@ public class SupplierReceiptLine {
         line.quantity = command.quantity();
         line.unitCost = command.unitCost();
         return line;
+    }
+
+    /** Same article with the corrected quantity and cost (STK-07). */
+    SupplierReceiptLine corrected(BigDecimal newQuantity, BigDecimal newUnitCost) {
+        return of(new SupplierReceiptLineCommand(articleId, articleCode, articleName, newQuantity, newUnitCost));
+    }
+
+    boolean holds(BigDecimal otherQuantity, BigDecimal otherUnitCost) {
+        return quantity.compareTo(otherQuantity) == 0 && unitCost.compareTo(otherUnitCost) == 0;
     }
 }

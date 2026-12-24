@@ -1,3 +1,6 @@
+.back {
+  align-self: flex-start;
+}
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -6,7 +9,7 @@
 }
 .form {
   padding: 0;
-  overflow: hidden;
+  overflow: clip;
   container-type: inline-size;
 }
 .form-head {
@@ -158,12 +161,17 @@
   color: var(--gris-moyen);
   transform: translateY(-50%);
 }
+/* Le formulaire est long : « Enregistrer » reste sous la main sans aller en bas de page. */
 .form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-3);
-  padding: var(--space-5) var(--space-8);
+  padding: var(--space-4) var(--space-8);
+  border-top: 1px solid var(--border-subtle);
   background: var(--gris-fond);
 }
 .aside {
@@ -196,7 +204,6 @@
   }
   .aside {
     position: static;
-    order: -1;
   }
 }
 /* Formulaire étroit : l'intitulé de section passe au-dessus des champs. */
@@ -218,5 +225,11 @@
   .fields,
   .choices.three {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Téléphone : la barre, sur plusieurs lignes, cacherait les champs. */
+@media (max-width: 640px) {
+  .form-actions {
+    position: static;
   }
 }

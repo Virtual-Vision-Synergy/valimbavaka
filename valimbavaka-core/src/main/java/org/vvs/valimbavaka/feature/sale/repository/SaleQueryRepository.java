@@ -52,8 +52,26 @@ public interface SaleQueryRepository extends Repository<Sale, UUID> {
             """)
     List<SoldArticleTotal> soldArticles(LocalDate businessDate, @Nullable UUID salesChannelId, @Nullable UUID sellerId);
 
-    /** Sellers credited with a sale of the day, whatever its status. */
-    @Query("select distinct s.sellerId from Sale s where s.businessDate = :businessDate and s.sellerId is not null")
+    /**
+     * Quantity and net amount per article given back on a day by the credit notes on sales of earlier days (VTE-12);
+     * {@code null} = all. A sale credited on its own day is cancelled: it is neither sold nor given back.
+     */
+    @Query("""
+            select new org.vvs.valimbavaka.feature.sale.repository.SoldArticleTotal(
+                l.articleId, sum(l.quantity), sum(l.netTotal))
+            from Sale s join s.lines l
+            where s.reversedOn = :day
+              and (:salesChannelId is null or s.salesChannelId = :salesChannelId)
+              and (:sellerId is null or s.sellerId = :sellerId)
+            group by l.articleId
+            """)
+    List<SoldArticleTotal> returnedArticles(LocalDate day, @Nullable UUID salesChannelId, @Nullable UUID sellerId);
+
+    /** Sellers credited with a sale of the day, whatever its status, or with a sale given back that day. */
+    @Query("""
+            select distinct s.sellerId from Sale s
+            where (s.businessDate = :businessDate or s.reversedOn = :businessDate) and s.sellerId is not null
+            """)
     List<UUID> sellerIds(LocalDate businessDate);
 
     /**

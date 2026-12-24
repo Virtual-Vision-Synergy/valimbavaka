@@ -26,6 +26,7 @@ import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryCustomer;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryFailureReason;
+import org.vvs.valimbavaka.feature.delivery.domain.DeliveryGoodsReturn;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrder;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderCommand;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderLineCommand;
@@ -43,6 +44,8 @@ class DeliveryFailureServiceImplTest {
     private static final UUID ORDER_ID = UUID.randomUUID();
     private static final UUID DRIVER_ID = UUID.randomUUID();
     private static final UUID RETURN_ID = UUID.randomUUID();
+    private static final DeliveryGoodsReturn RETURNED =
+            new DeliveryGoodsReturn(RETURN_ID, DeliveryGoodsReturn.Extent.COMPLETE);
 
     @Mock
     private DeliveryOrderRepository orderRepository;
@@ -76,10 +79,10 @@ class DeliveryFailureServiceImplTest {
         var order = order();
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(DRIVER_ID));
-        when(deliveryReturn.record(order)).thenReturn(RETURN_ID);
+        when(deliveryReturn.record(order)).thenReturn(RETURNED);
 
         // Act
-        sut.reportFailure(ORDER_ID, new DeliveryFailureWDto(DeliveryFailureReason.ABSENT, "  Portail fermé  "));
+        sut.reportFailure(ORDER_ID, new DeliveryFailureWDto(DeliveryFailureReason.ABSENT, "  Portail fermé  ", null));
 
         // Assert
         assertThat(order.getStatus()).isEqualTo(DeliveryStatus.FAILED);
@@ -100,10 +103,10 @@ class DeliveryFailureServiceImplTest {
         var order = order();
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(DRIVER_ID));
-        when(deliveryReturn.record(order)).thenReturn(RETURN_ID);
+        when(deliveryReturn.record(order)).thenReturn(RETURNED);
 
         // Act
-        sut.reportFailure(ORDER_ID, new DeliveryFailureWDto(DeliveryFailureReason.OTHER, "   "));
+        sut.reportFailure(ORDER_ID, new DeliveryFailureWDto(DeliveryFailureReason.OTHER, "   ", null));
 
         // Assert
         assertThat(order.getFailureNote()).isNull();
@@ -117,10 +120,10 @@ class DeliveryFailureServiceImplTest {
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(adminId));
         when(userService.isDriver(adminId)).thenReturn(false);
-        when(deliveryReturn.record(order)).thenReturn(RETURN_ID);
+        when(deliveryReturn.record(order)).thenReturn(RETURNED);
 
         // Act
-        sut.reportFailure(ORDER_ID, new DeliveryFailureWDto(DeliveryFailureReason.REFUSED, null));
+        sut.reportFailure(ORDER_ID, new DeliveryFailureWDto(DeliveryFailureReason.REFUSED, null, null));
 
         // Assert
         assertThat(order.getStatus()).isEqualTo(DeliveryStatus.FAILED);
@@ -134,7 +137,7 @@ class DeliveryFailureServiceImplTest {
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(otherDriverId));
         when(userService.isDriver(otherDriverId)).thenReturn(true);
-        var request = new DeliveryFailureWDto(DeliveryFailureReason.ABSENT, null);
+        var request = new DeliveryFailureWDto(DeliveryFailureReason.ABSENT, null, null);
 
         // Act + Assert
         assertThatThrownBy(() -> sut.reportFailure(ORDER_ID, request)).isInstanceOf(NotFoundException.class);
@@ -147,7 +150,7 @@ class DeliveryFailureServiceImplTest {
     void reportFailure_unknownOrder_throwsNotFound() {
         // Arrange
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.empty());
-        var request = new DeliveryFailureWDto(DeliveryFailureReason.ABSENT, null);
+        var request = new DeliveryFailureWDto(DeliveryFailureReason.ABSENT, null, null);
 
         // Act + Assert
         assertThatThrownBy(() -> sut.reportFailure(ORDER_ID, request)).isInstanceOf(NotFoundException.class);
@@ -160,7 +163,7 @@ class DeliveryFailureServiceImplTest {
         order.moveTo(DeliveryStatus.DELIVERED);
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(DRIVER_ID));
-        var request = new DeliveryFailureWDto(DeliveryFailureReason.ABSENT, null);
+        var request = new DeliveryFailureWDto(DeliveryFailureReason.ABSENT, null, null);
 
         // Act + Assert
         assertThatThrownBy(() -> sut.reportFailure(ORDER_ID, request)).isInstanceOf(ConflictException.class);
@@ -175,12 +178,34 @@ class DeliveryFailureServiceImplTest {
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(DRIVER_ID));
         when(deliveryReturn.record(order)).thenThrow(new ConflictException("Stock insuffisant à Livraison."));
-        var request = new DeliveryFailureWDto(DeliveryFailureReason.ABSENT, null);
+        var request = new DeliveryFailureWDto(DeliveryFailureReason.ABSENT, null, null);
 
         // Act + Assert
         assertThatThrownBy(() -> sut.reportFailure(ORDER_ID, request)).isInstanceOf(ConflictException.class);
         assertThat(order.getStatus()).isEqualTo(DeliveryStatus.TO_PREPARE);
         verify(journalService, never()).record(any(), any(), any(), any());
+    }
+
+    @Test
+    void reportFailure_goodsNeverLeft_failsTheOrderWithoutTouchingTheStock() {
+        // Arrange
+        var order = order();
+        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
+        when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(DRIVER_ID));
+
+        // Act
+        sut.reportFailure(ORDER_ID, new DeliveryFailureWDto(DeliveryFailureReason.REFUSED, null, false));
+
+        // Assert
+        assertThat(order.getStatus()).isEqualTo(DeliveryStatus.FAILED);
+        assertThat(order.getReturnTransferId()).isNull();
+        verify(deliveryReturn, never()).record(any());
+        verify(journalService)
+                .record(
+                        eq(JournalAction.UPDATE),
+                        eq("DELIVERY_ORDER"),
+                        isNull(),
+                        eq("Commande LIV-0042 en échec : refusée par le client, articles non partis, stock inchangé"));
     }
 
     private static DeliveryOrder order() {

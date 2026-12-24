@@ -3,6 +3,7 @@ package org.vvs.valimbavaka.feature.day.service.impl;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -27,6 +28,8 @@ import org.vvs.valimbavaka.feature.day.repository.BusinessDayRepository;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
+import org.vvs.valimbavaka.feature.stock.domain.StockKey;
+import org.vvs.valimbavaka.feature.stock.service.StockLockService;
 import org.vvs.valimbavaka.feature.transfer.domain.TransferCommand;
 import org.vvs.valimbavaka.feature.transfer.domain.TransferLineCommand;
 import org.vvs.valimbavaka.feature.transfer.domain.TransferOrigin;
@@ -44,6 +47,7 @@ public class BusinessDayServiceImpl implements BusinessDayService {
     private final BusinessDayMapper dayMapper;
     private final DayOpeningPolicy policy;
     private final DayOpeningGrid grid;
+    private final StockLockService stockLockService;
     private final TransferService transferService;
     private final JournalService journalService;
 
@@ -52,12 +56,14 @@ public class BusinessDayServiceImpl implements BusinessDayService {
             BusinessDayMapper dayMapper,
             DayOpeningPolicy policy,
             DayOpeningGrid grid,
+            StockLockService stockLockService,
             TransferService transferService,
             JournalService journalService) {
         this.dayRepository = dayRepository;
         this.dayMapper = dayMapper;
         this.policy = policy;
         this.grid = grid;
+        this.stockLockService = stockLockService;
         this.transferService = transferService;
         this.journalService = journalService;
     }
@@ -79,6 +85,7 @@ public class BusinessDayServiceImpl implements BusinessDayService {
         var plan = policy.check(date, request);
         var day = BusinessDay.open(date);
         var note = morningNote(date);
+        stockLockService.lockAll(movedStocks(plan));
         plan.byDestination().forEach((destinationId, quantities) -> {
             var command = morningTransfer(plan.warehouseId(), destinationId, quantities, note);
             var transfer = transferService.record(command);
@@ -179,6 +186,18 @@ public class BusinessDayServiceImpl implements BusinessDayService {
             throw new ConflictException("La journée du %s est déjà clôturée.".formatted(format(date)));
         }
         return found;
+    }
+
+    /** Every stock moved this morning, all destinations together. */
+    private static List<StockKey> movedStocks(DispatchPlan plan) {
+        var keys = new ArrayList<StockKey>();
+        plan.byDestination().forEach((destinationId, quantities) -> {
+            for (var articleId : quantities.keySet()) {
+                keys.add(new StockKey(articleId, plan.warehouseId()));
+                keys.add(new StockKey(articleId, destinationId));
+            }
+        });
+        return keys;
     }
 
     private static TransferCommand morningTransfer(

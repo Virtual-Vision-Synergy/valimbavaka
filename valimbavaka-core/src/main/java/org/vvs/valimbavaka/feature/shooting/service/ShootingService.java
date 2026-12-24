@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 import org.vvs.valimbavaka.feature.shooting.domain.ShootingStatus;
 import org.vvs.valimbavaka.feature.shooting.dto.ShootingRDto;
+import org.vvs.valimbavaka.feature.shooting.dto.ShootingReturnWDto;
 import org.vvs.valimbavaka.feature.shooting.dto.ShootingWDto;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
@@ -29,9 +30,13 @@ public interface ShootingService {
     ShootingRDto createShooting(ShootingWDto request);
 
     /**
-     * Returns the products (SHO-02): status {@code RETURNED} and one positive {@code RETURN} stock movement per
-     * article into the location the exit was taken from, in one transaction. 404 if the exit is unknown, 409 if it is
-     * already returned, 422 if its location has become inactive.
+     * Returns the products article by article (SHO-02, SRV-05), in one transaction: one positive {@code RETURN} stock
+     * movement per returned article, into the location the exit was taken from. What is broken or lost left the stock
+     * with the exit and never comes back: the reason is kept on the exit and in the journal. The status becomes {@code
+     * RETURNED} once nothing is out any more. 404 if the exit is unknown, 409 if it is already returned, 422 if an
+     * article is not part of it, comes back in excess or if the location has become inactive.
+     *
+     * @param request {@code null} = everything still out comes back
      */
-    ShootingRDto returnShooting(UUID shootingId);
+    ShootingRDto returnShooting(UUID shootingId, @Nullable ShootingReturnWDto request);
 }

@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.stock.domain;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -21,13 +22,16 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import org.vvs.valimbavaka.core.exception.BusinessException;
+import org.vvs.valimbavaka.core.exception.NotFoundException;
 import org.vvs.valimbavaka.shared.domain.BaseEntity;
 import org.vvs.valimbavaka.shared.operation.OperationStatus;
 
 /**
  * Receipt of a supplier delivery (STK-06): the stock enters through one {@code RECEIPT} movement per line,
  * referencing this receipt. A validated receipt is never deleted (JNL-02): an error is corrected by a reversal,
- * which records the inverse movements and marks it {@link OperationStatus#REVERSED}.
+ * which records the inverse movements and marks it {@link OperationStatus#REVERSED}, or by the correction of one line
+ * (STK-07).
  */
 @Entity
 @Table(name = "supplier_receipts")
@@ -88,7 +92,30 @@ public class SupplierReceipt extends BaseEntity {
         this.status = OperationStatus.REVERSED;
     }
 
-    /** Lines in the order they were entered; they never change once recorded. */
+    /**
+     * Corrects the quantity or the unit cost of one line (STK-07); the service moves the difference of quantity.
+     *
+     * @return the line as it was before
+     * @throws org.vvs.valimbavaka.core.exception.ConflictException if the receipt is reversed
+     * @throws NotFoundException if the article is not in the receipt
+     * @throws BusinessException if nothing changes
+     */
+    public SupplierReceiptLine correct(UUID articleId, BigDecimal quantity, BigDecimal unitCost) {
+        status.ensureCanCorrect();
+        for (var i = 0; i < lines.size(); i++) {
+            var line = lines.get(i);
+            if (line.getArticleId().equals(articleId)) {
+                if (line.holds(quantity, unitCost)) {
+                    throw new BusinessException("La quantité et le coût sont déjà ceux de la réception.");
+                }
+                lines.set(i, line.corrected(quantity, unitCost));
+                return line;
+            }
+        }
+        throw new NotFoundException("Article absent de la réception %s : %s".formatted(number, articleId));
+    }
+
+    /** Lines in the order they were entered; only a correction (STK-07) changes them. */
     public List<SupplierReceiptLine> getLines() {
         return List.copyOf(lines);
     }

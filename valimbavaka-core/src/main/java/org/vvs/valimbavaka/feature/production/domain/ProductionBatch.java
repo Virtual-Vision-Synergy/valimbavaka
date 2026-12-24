@@ -102,6 +102,19 @@ public class ProductionBatch extends BaseEntity {
         this.completedAt = completedAt;
     }
 
+    /**
+     * Cancellation (STK-07): {@link ProductionBatchStatus#COMPLETED} to {@link ProductionBatchStatus#CANCELLED}. The
+     * completion date goes, so the batch leaves the indicators of its month; the frozen costs stay. The reverse
+     * movements are recorded by the service in the same transaction.
+     *
+     * @throws org.vvs.valimbavaka.core.exception.ConflictException if the batch is not completed
+     */
+    public void cancel() {
+        status.ensureCanCancel();
+        this.status = ProductionBatchStatus.CANCELLED;
+        this.completedAt = null;
+    }
+
     public List<ProductionInput> getInputs() {
         return List.copyOf(inputs);
     }

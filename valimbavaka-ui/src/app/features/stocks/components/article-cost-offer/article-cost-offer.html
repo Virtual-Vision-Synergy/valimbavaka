@@ -1,0 +1,49 @@
+<dialog
+  #dialog
+  class="dialog"
+  aria-labelledby="cost-offer-title"
+  aria-describedby="cost-offer-text"
+  (cancel)="$event.preventDefault(); done.emit()"
+>
+  <h2 id="cost-offer-title">{{ 'stocks.costOffer.title' | translate }}</h2>
+  <p id="cost-offer-text">{{ 'stocks.costOffer.text' | translate }}</p>
+  <ul>
+    @for (line of lines(); track line.articleId) {
+      <li>
+        <label>
+          <input
+            #box
+            type="checkbox"
+            checked
+            [disabled]="saving()"
+            (change)="toggle(line.articleId, box.checked)"
+          />
+          <span>
+            <strong>{{ line.articleName }}</strong>
+            <span class="num">
+              {{
+                line.articleCost === null
+                  ? ('stocks.costOffer.none' | translate)
+                  : (line.articleCost | ariary)
+              }}
+              → {{ line.unitCost | ariary }}
+            </span>
+          </span>
+        </label>
+      </li>
+    }
+  </ul>
+  <div class="actions">
+    <button class="btn btn-secondary" type="button" [disabled]="saving()" (click)="done.emit()">
+      {{ 'stocks.costOffer.keep' | translate }}
+    </button>
+    <button
+      class="btn btn-primary"
+      type="button"
+      [disabled]="saving() || !accepted().length"
+      (click)="apply()"
+    >
+      {{ 'stocks.costOffer.apply' | translate }}
+    </button>
+  </div>
+</dialog>

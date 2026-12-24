@@ -34,7 +34,8 @@
           </ul>
           <vvs-pagination
             [(page)]="page"
-            [size]="pageSize"
+            [(size)]="pageSize"
+            [sizes]="cardSizes"
             [total]="promotions.value().totalCount"
           />
         } @else {

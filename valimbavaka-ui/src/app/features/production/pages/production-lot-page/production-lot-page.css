@@ -56,3 +56,15 @@
 .costs .margin.loss {
   color: var(--danger-dark);
 }
+.cancel {
+  margin: 0 var(--space-6) var(--space-6);
+}
+.cancel form {
+  display: grid;
+  gap: var(--space-3);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

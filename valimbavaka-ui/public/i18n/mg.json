@@ -182,7 +182,7 @@
     "empty": "Tsy misy asa voasoratra.",
     "search": {
       "label": "Hikaroka",
-      "placeholder": "Hikaroka araka ny mpanao, ny loharano na ny filazana",
+      "placeholder": "Mpanao, karazany na filazana",
       "submit": "Hikaroka"
     },
     "day": {
@@ -193,7 +193,7 @@
       "date": "Daty",
       "author": "Mpanao",
       "action": "Hetsika",
-      "resource": "Loharano",
+      "resource": "Karazany",
       "description": "Filazana"
     },
     "action": {
@@ -226,15 +226,9 @@
       "TRANSFER": "Famindrana",
       "USER": "Mpampiasa"
     },
-    "pagination": {
-      "label": "Pejy",
-      "previous": "Teo aloha",
-      "next": "Manaraka",
-      "status": "Pejy {{page}} / {{total}}"
-    },
     "subtitle": "Ny fihetsiky ny tahiry, varotra na fanitsiana rehetra, araka ny filaharana nitrangany.",
     "appendOnly": {
-      "title": "Gazety fanampiana ihany.",
+      "title": "Tsy misy voafafa.",
       "text": "Tsy azo ovaina na fafana ny asa voamarina : ny fanitsiana dia mamorona asa mifanohitra mifandray amin'ny tany am-boalohany."
     }
   },
@@ -248,7 +242,7 @@
       "confirmDeactivate": "Atsahatra ny mpampiasa {{name}} ?"
     },
     "title": "Mpampiasa",
-    "subtitle": "Kaonty, andraikitra ary fidirana amin'ny back-office.",
+    "subtitle": "Kaonty, andraikitra ary fidirana amin'ny rindranasa.",
     "new": "Mpampiasa vaovao",
     "search": "Hikaroka mpampiasa",
     "searchPlaceholder": "Anarana, fanampin'anarana na mailaka…",
@@ -278,6 +272,30 @@
       "tooShort": "Litera {{min}} farafahakeliny.",
       "submit": "Hanolo ny teny miafina",
       "done": "Voatahiry ny teny miafina vonjimaika : omeo an'ilay olona"
+    },
+    "form": {
+      "back": "← Hiverina amin'ny lisitra",
+      "editTitle": "Hanova ny mpampiasa",
+      "lastName": "Anarana",
+      "firstName": "Fanampin'anarana",
+      "email": "Mailaka",
+      "chooseRole": "Mifidiana andraikitra",
+      "salesChannel": "Fomba fivarotana",
+      "chooseChannel": "Mifidiana fomba fivarotana",
+      "commissionRate": "Tahan'ny komisiona (%)",
+      "monthlyTarget": "Tanjona varotra isam-bolana (Ar)",
+      "monthlyTargetHint": "Tsy voatery. Ny mpitantana ihany no mametraka azy ; hitan'ny mpivarotra ao amin'ny komisionany izany.",
+      "active": "Kaonty mandeha",
+      "passwordHint": "Litera {{min}} farafahakeliny. Soraty ary omeo an'ilay olona : hisafidy hafa izy rehefa miditra voalohany.",
+      "save": "Tehirizo",
+      "saving": "Eo am-pitahirizana…",
+      "lastNameError": "Tsy maintsy asiana ny anarana (litera 100 farafahabetsany).",
+      "firstNameError": "Tsy maintsy asiana ny fanampin'anarana (litera 100 farafahabetsany).",
+      "emailError": "Tsy maintsy asiana mailaka marina.",
+      "roleError": "Tsy maintsy misafidy andraikitra.",
+      "salesChannelError": "Tsy maintsy misafidy fomba fivarotana.",
+      "commissionRateError": "Tokony ho eo anelanelan'ny 0 sy 100 ny tahany.",
+      "monthlyTargetError": "Tokony hihoatra ny 0 ny tanjona."
     }
   },
   "common": {
@@ -360,7 +378,7 @@
     "tab": {
       "label": "Fijery ny tabilao",
       "overview": "Topy maso ankapobeny",
-      "analysis": "Fandalinana amin'ny antsipiriany"
+      "analysis": "Fandalinana araka ny daty"
     },
     "hero": {
       "morning": "Manao ahoana {{name}} !",
@@ -429,18 +447,20 @@
     },
     "chart": {
       "today": "Androany",
-      "titleWeek": "Vola niditra · 7 andro farany",
-      "summary": "Totaliny {{total}} · salany {{average}}",
-      "previous": "Andro teo aloha",
-      "tooltip": "{{date}} : {{amount}} · {{count}} varotra"
+      "titleDay": "Vola niditra isan'andro",
+      "titleMonth": "Vola niditra isam-bolana",
+      "summary": "Totaliny {{total}} · salany isan'andro {{average}}",
+      "previous": "Andro hafa",
+      "tooltip": "{{date}} : {{amount}}",
+      "tooltipMonth": "{{from}} hatramin'ny {{to}} : {{amount}}"
     },
     "split": {
       "title": "Fizarana ny vola niditra",
-      "subtitle": "Isaky ny karazany sy fantsona, androany",
+      "subtitle": "Isaky ny karazany sy fantsona",
       "byChannel": "Isaky ny fantsona",
       "empty": {
-        "title": "Tsy mbola misy varotra nekena androany",
-        "message": "Hiseho eto ny fizarana isaky ny karazany sy fantsona rehefa misy ny varotra voalohany."
+        "title": "Tsy nisy varotra tamin'io fe-potoana io",
+        "message": "Hiseho eto ny fizarana isaky ny karazany sy fantsona rehefa misy varotra nekena voalohany."
       }
     },
     "stockAlerts": {
@@ -461,15 +481,15 @@
       "openLive": "Sokafy ny fanaraha-maso ny andro"
     },
     "top": {
-      "title": "Entana tsara indrindra tamin'ity volana ity",
+      "title": "Entana tsara indrindra",
       "subtitle": "Araka ny vola niditra, nesorina ny naverina",
       "units": "{{count}} lafo",
-      "emptyTitle": "Tsy nisy entana lafo tamin'ity volana ity",
-      "emptyMessage": "Hiseho ny filaharana rehefa misy ny varotra voalohany amin'ity volana ity."
+      "emptyTitle": "Tsy nisy entana lafo tamin'io fe-potoana io",
+      "emptyMessage": "Hiseho ny filaharana rehefa misy varotra nekena voalohany."
     },
     "sellers": {
       "title": "Vokatry ny mpivarotra",
-      "subtitle": "Vola niditra tamin'ity volana ity sy ny tanjona",
+      "subtitle": "Vola niditra sy varotra tamin'ny fe-potoana",
       "tickets": "Varotra {{count}}",
       "progress": "Tanjon'i {{name}}",
       "emptyTitle": "Tsy misy mpivarotra mavitrika",
@@ -481,11 +501,34 @@
       "goal": "Tanjona amin'ity volana ity : {{amount}}",
       "noGoal": "Tsy misy tanjona napetraky ny mpitantana",
       "open": "Jereo ny antsipiriany"
+    },
+    "period": {
+      "label": "Fe-potoana dinihina",
+      "from": "Manomboka",
+      "to": "Hatramin'ny",
+      "shortcuts": "Fe-potoana haingana",
+      "today": "Androany",
+      "yesterday": "Omaly",
+      "last7": "7 andro farany",
+      "thisMonth": "Ity volana ity",
+      "lastMonth": "Volana lasa",
+      "compare": "Ampitahaina amin'ny fe-potoana teo aloha, {{from}} hatramin'ny {{to}}.",
+      "compareDay": "Ampitahaina amin'ny {{from}}.",
+      "before": "Teo aloha : {{value}}",
+      "basket": "Salan'ny harona {{amount}} · teo aloha {{previous}}",
+      "expenses": "Fandaniana",
+      "net": "Sisa",
+      "problem": {
+        "missing": "Ampidiro ny daty fanombohana sy ny daty farany.",
+        "reversed": "Tsy maintsy alohan'ny daty farany ny daty fanombohana.",
+        "tooLong": "Tsy azo mihoatra ny 366 andro ny fe-potoana."
+      }
     }
   },
   "pagination": {
     "label": "Fizarana pejy",
     "range": "{{from}}–{{to}} amin'ny {{total}}",
+    "size": "Andalana isaky ny pejy",
     "previous": "Pejy teo aloha",
     "next": "Pejy manaraka"
   },
@@ -525,7 +568,6 @@
       "decrease": "Hanala iray : {{name}}",
       "remove": "Hanala {{name}} amin'ny tapakila",
       "increase": "Hanampy iray : {{name}}",
-      "quantity": "Isa",
       "lineDiscount": "−{{rate}} % · −{{amount}}",
       "lineDiscountFree": "Maimaimpoana · −{{amount}}",
       "lineDiscountAmount": "Fihenam-bidy · −{{amount}}",
@@ -556,21 +598,17 @@
         "rest": "Ambiny : {{method}}",
         "close": "Fomba iray ihany"
       },
-      "received": "Voaray",
-      "exact": "Vola marina ({{amount}})",
       "blocked": {
-        "SELLER": "Safidio ny mpivarotra vao mandray vola.",
+        "SELLER": "Safidio ny mpivarotra vao manohy.",
         "SPLIT_TOO_HIGH": "Mihoatra ny tokony haloa ny ampahany voasoratra.",
         "NO_CASH": "Soraty ny vola voaray, na tsindrio ny « Vola marina ».",
         "MISSING_CASH": "Tsy ampy ny vola voaray : mbola ilaina {{amount}}."
       },
-      "change": "Famerenana",
       "missing": "Mbola tsy ampy {{amount}}",
       "keypad": "Kitendry isa ho an'ny vola voaray",
       "backspace": "Hamafa ny isa farany",
       "hold": "Miandry",
       "checkout": "Handray {{amount}}",
-      "invoiceNote": "Misy faktiora misy laharana mivoaka rehefa voaray ny vola.",
       "added": "{{name}} nampidirina · isa {{quantity}} · tokony haloa {{total}}",
       "decreased": "{{name}} · isa {{quantity}} · tokony haloa {{total}}",
       "removed": "{{name}} nesorina tamin'ny tapakila · tokony haloa {{total}}",
@@ -581,7 +619,14 @@
       "offerCancel": "Tsy omena intsony",
       "offerCancelOf": "Tsy omena maimaim-poana intsony: {{name}}",
       "lineGift": "{{quantity}} maimaim-poana · −{{amount}}",
-      "offeredChanged": "{{name}} · {{quantity}} maimaim-poana · tokony haloa {{total}}"
+      "offeredChanged": "{{name}} · {{quantity}} maimaim-poana · tokony haloa {{total}}",
+      "next": "Handoa vola",
+      "clear": "Foanana",
+      "clearTitle": "Hofoanana ve ity tapakila ity?",
+      "clearMessage": "Hesorina ny entana rehetra ao aminy. Tsy misy varotra voakasika.",
+      "quantityOf": "Isa: {{name}}",
+      "quantitySet": "{{name}} · isa {{quantity}} · tokony haloa {{total}}",
+      "shortage": "{{stock}} sisa"
     },
     "lastSale": {
       "title": "Voatahiry ny varotra {{number}}",
@@ -595,11 +640,9 @@
       "quantity": "isa",
       "promo": "kaody promo",
       "hold": "hampiandry",
-      "checkout": "handray vola"
+      "next": "handoa"
     },
     "toast": {
-      "paid": "Voaray ny varotra {{ticket}} · {{amount}}",
-      "totalAdjusted": "Voaray ny varotra {{ticket}} amin'ny vidin'ny mpizara : {{amount}} ({{displayed}} no naseho). Hamarino ny famerenana.",
       "held": "Nampiandrasina eto amin'ity solosaina ity ny tapakila · tsy misy varotra voatahiry",
       "heldMemoryOnly": "Miandry ny tapakila, saingy tsy voatahiry : ho very izy raha mihidy ny pejy",
       "resumed": "Naverina ny tapakila · vidiny sy tahiry ankehitriny",
@@ -613,7 +656,8 @@
       "promoCodeApplied": "Kaody {{code}} nampiharina : {{name}}",
       "promoCodeNoGain": "Voatahiry ny kaody {{code}}, saingy tsy mampihena ny tokony haloa amin'ity tapakila ity",
       "promoCodeRefused": "Nolavina ny kaody promo : {{message}}",
-      "failed": "Nolavina ny varotra : {{message}}"
+      "ticketEmpty": "Ampidiro aloha ny entana",
+      "quantityLimited": "{{name}}: {{stock}} sisa, io no isa farany ambony"
     },
     "heldTickets": {
       "title": "Tapakila miandry",
@@ -628,6 +672,46 @@
       "removeOne": "Hofafana ny tapakila tamin'ny {{time}}",
       "confirmTitle": "Hofafana ve ity tapakila ity ?",
       "confirmMessage": "Hesorina eto amin'ity solosaina ity ny entana ao aminy. Tsy misy varotra voakasika."
+    },
+    "step": {
+      "label": "Dingan'ny varotra",
+      "ITEMS": "Entana",
+      "PAYMENT": "Fandoavana",
+      "DONE": "Vita"
+    },
+    "payment": {
+      "title": "Tokony haloa",
+      "back": "Hanova ny entana",
+      "received": "Vola voaray",
+      "change": "Averina",
+      "notes": "Vola aroso",
+      "exact": "Vola marina",
+      "nothing": "Maimaim-poana avokoa: tsy misy haloa.",
+      "check": {
+        "MVOLA": "Hamarino fa tonga ao amin'ny telefaonina MVola ny vola vao mandray.",
+        "ORANGE_MONEY": "Hamarino fa tonga ao amin'ny telefaonina Orange Money ny vola vao mandray.",
+        "CARD": "Andraso ny fanekena ny karatra vao mandray."
+      },
+      "sending": "Mitahiry…",
+      "failed": "Tsy voatahiry ny varotra.",
+      "failedNext": "Voatazona ny tapakila: ahitsio dia andramo indray.",
+      "shortage": "{{name}}: {{stock}} ao amin'ny tahiry, {{wanted}} ao amin'ny tapakila."
+    },
+    "done": {
+      "title": "Voatahiry ny varotra",
+      "queued": "Voatazona eto ny varotra",
+      "queuedHelp": "Tsy misy tambajotra: handeha ho azy ny varotra rehefa miverina izany. Ao amin'ny varotra sy faktiora ny rosia.",
+      "giveBack": "Vola averina",
+      "askMore": "Mbola tsy ampy",
+      "exact": "Marina ny vola, tsy misy averina.",
+      "adjusted": "Niova ny vidiny nandritra ny varotra: {{amount}} ny totaly fa tsy {{displayed}}.",
+      "next": "Varotra vaovao",
+      "mistakeSeller": "Misy diso ve? Aza averina ny varotra: ilazao ny mpitantana hanafoana azy.",
+      "mistakeAdmin": "Misy diso ve? Sokafy ny varotra dia mamoaha « avoir »: miverina ao amin'ny tahiry ny entana."
+    },
+    "recap": {
+      "title": "Entana {{count}} haloa",
+      "offered": "{{count}} maimaim-poana"
     }
   },
   "sales": {
@@ -796,11 +880,18 @@
       "expenses": "Fandaniana anatiny",
       "net": "Sisa androany"
     },
+    "returned": {
+      "title": "Entana naverina",
+      "total": "{{quantity}} naverina ·",
+      "help": "Lafo tamin'ny andro hafa, naverina vola tamin'io andro io: esorina amin'ny sisa ny vidiny.",
+      "deducted": "Vola naverina"
+    },
     "saleStatus": {
       "VALIDATED": "Voamarina",
       "CANCELLED": "Nofoanana",
       "REVERSED": "Nahazo avoir"
-    }
+    },
+    "empty": "Tsy misy varotra mifanaraka amin'ireo safidy ireo"
   },
   "stocks": {
     "location": {
@@ -830,7 +921,6 @@
     "thresholdLegend": "Fetra ambany indrindra",
     "thresholdAlerts": {
       "title": "Entana {{count}} ambanin'ny fetra ambany indrindra",
-      "partial": "Ireo {{shown}} maika indrindra no aseho.",
       "label": "Entana ambanin'ny fetra ambany indrindra, ny lany aloha",
       "col": {
         "quantity": "Tahiry ankehitriny",
@@ -868,7 +958,7 @@
     },
     "receipt": {
       "title": "Fandraisana avy amin'ny mpamatsy",
-      "subtitle": "Miditra ao amin'ny tahiry amin'ny toerana voafidy ny entana voaray. Tsy azo ovaina intsony ny fandraisana voamarina : hamarino ny isa alohan'ny hanamarinana.",
+      "subtitle": "Miditra ao amin'ny tahiry amin'ny toerana voafidy ny entana voaray. Hamarino ny isa alohan'ny hanamarinana : ny mpitantana ihany no afaka manitsy andalana na manafoana ny fandraisana aorian'izay.",
       "back": "← Hiverina any amin'ny tahiry",
       "order": "Baiko famenoana",
       "freeEntry": "Fampidirana malalaka (tsy misy baiko)",
@@ -892,7 +982,10 @@
       "addLine": "Hanampy entana",
       "note": "Fanamarihana",
       "submit": "Hanamarina ny fandraisana",
-      "saved": "Voatahiry ny fandraisana {{number}} : vaovao ny tahiry."
+      "saved": "Voatahiry ny fandraisana {{number}} : vaovao ny tahiry.",
+      "shortTitle": "Tsy feno ny entana tonga",
+      "shortLine": "{{name}} : {{received}} amin'ny {{ordered}}, tsy ampy {{missing}}",
+      "shortHint": "Hikatona miaraka amin'ireo tsy ampy ireo ny baiko. Hiverina ao amin'ny fampandrenesana ny entana mbola ambanin'ny fetra."
     },
     "receipts": {
       "title": "Fandraisana farany",
@@ -901,15 +994,41 @@
       "reverse": "Hanafoana ny fandraisana",
       "reverseOf": "Hanafoana ny fandraisana {{number}}",
       "reversed": "Nofoanana",
-      "hint": "Mivoaka ny tahiry ny isa noraisina. Mbola hita ny fandraisana, voamarika hoe « Nofoanana ».",
+      "hint": "Mivoaka ny tahiry ny isa noraisina ary miverina miandry ny baiko. Mbola hita ny fandraisana, voamarika hoe « Nofoanana ».",
       "reason": "Antony hanafoanana",
       "reasonRequired": "Lazao ny antony.",
       "keep": "Hitazona ny fandraisana",
       "done": "Nofoanana ny fandraisana {{number}} : manara-potoana ny tahiry",
-      "failed": "Tsy nekena ny fanafoanana ny fandraisana {{number}} : {{reason}}"
+      "failed": "Tsy nekena ny fanafoanana ny fandraisana {{number}} : {{reason}}",
+      "correct": "Hanitsy",
+      "correctOf": "Hanitsy ny fandraisana {{number}}",
+      "short": "{{name}} : {{received}} voaray amin'ny {{ordered}} nobaikoina"
     },
     "exportPdfShort": "PDF",
-    "exportXlsxShort": "Excel"
+    "exportXlsxShort": "Excel",
+    "correction": {
+      "hint": "Ampidiro izay tena voaray sy naloa. Ny elanelana ihany no miova ao amin'ny tahiry.",
+      "quantity": "Isa voaray",
+      "quantityInvalid": "Isa tsy latsaky ny aotra, desimaly 3 farafahabetsany.",
+      "enters": "Miampy {{count}} ao amin'ny tahiry",
+      "leaves": "Mihena {{count}} ao amin'ny tahiry",
+      "location": "Toerana hahitsy",
+      "locationOption": "{{label}} · {{count}} ao",
+      "tooLittle": "{{count}} sisa ao amin'ny {{label}} : mifidiana toerana hafa, na ahitsio tsikelikely.",
+      "reason": "Antony hanitsiana",
+      "submit": "Tehirizo ny fanitsiana",
+      "saved": "Voahitsy ny fandraisana {{number}} : vaovao ny tahiry",
+      "failed": "Tsy nekena ny fanitsiana : {{reason}}"
+    },
+    "costOffer": {
+      "title": "Havaozina ve ny vidim-pividianana ?",
+      "text": "Tsy mitovy amin'ny ao amin'ny taratasin'ny entana ny vidiny voaray. Ny vidiny ao amin'ny taratasy no ampiasain'ny varotra manaraka sy ny tombony ; tsy miova ny varotra efa vita.",
+      "none": "Tsy misy vidiny",
+      "keep": "Tazomy ny taratasy",
+      "apply": "Havaozy",
+      "saved": "Taratasin-entana {{count}} nohavaozina",
+      "failed": "Tsy voahavao ny vidiny : {{reason}}"
+    }
   },
   "articles": {
     "title": "Entana",
@@ -1095,7 +1214,8 @@
       "batchStatus": {
         "PLANNED": "Voalahatra",
         "IN_PROGRESS": "Eo am-panaovana",
-        "COMPLETED": "Vita"
+        "COMPLETED": "Vita",
+        "CANCELLED": "Nofoanana"
       },
       "promoCode": "kaody {{code}}",
       "noPromotion": "Tsy misy fihenam-bidy mandeha ho an'ity entana ity.",
@@ -1143,7 +1263,7 @@
       "CANCELLED": "Nofoanana"
     },
     "card": {
-      "stop": "Fijanonana {{stop}}/{{count}}",
+      "stop": "Fijanonana {{stop}}",
       "prepaid": "Voaloa MVola",
       "collected": "Voaray ny vola"
     },
@@ -1155,7 +1275,7 @@
     },
     "event": {
       "CREATE": "Noforonina ny baiko",
-      "UPDATE": "Novaina ny sata",
+      "UPDATE": "Fanavaozana",
       "DELETE": "Famafana",
       "CANCEL": "Fanafoanana",
       "REVERSE": "Fanafoanana asa"
@@ -1165,12 +1285,13 @@
       "prepaid": "efa voaloa",
       "toCollect": "mbola horaisina",
       "discount": "Fihenam-bidy efa nesorina : {{amount}}",
-      "history": "Tantaran'ny sata",
+      "history": "Tantara",
       "callCustomer": "Antsoy ny mpanjifa",
       "seeSales": "Jereo ao amin'ny varotra",
       "label": "Antsipirian'ny fanaterana {{number}}",
       "round": "Fihodinana {{date}} · fijanonana {{stop}}",
-      "noHistory": "Tsy misy dingana voarakitra."
+      "noHistory": "Tsy misy dingana voarakitra.",
+      "cancelled": "Nofoanana ny baiko : {{reason}}"
     },
     "driver": {
       "title": "Ny fihodinako",
@@ -1198,7 +1319,7 @@
       "delivered": "Tonga",
       "deliveredPaid": "Tonga sy voaloa",
       "finished": "Vita ny fihodinana",
-      "finishedHint": "{{amount}} voaray. Ento any amin'ny fivarotana ny vola.",
+      "finishedHint": "{{amount}} vola an-tanana hoentina any amin'ny fivarotana.",
       "noStops": "Tsy misy fijanonana anio",
       "noStopsHint": "Tsy misy baiko nankinina aminao anio. Hiseho eto ny baiko vaovao.",
       "later": "Manaraka",
@@ -1217,11 +1338,47 @@
       "historyTitle": "Tantaran'ny andro",
       "historyHint": "Fijanonana vita, avy amin'ny farany.",
       "historyEmpty": "Mbola tsy misy fijanonana vita",
-      "settings": "Fikirana"
+      "settings": "Fikirana",
+      "mobileMoneyHint": "{{amount}} voaray tamin'ny MVola na Orange Money.",
+      "stayedInStore": "Tsy niala tao amin'ny fivarotana ny entana"
+    },
+    "late": "Tara · tokony ho tamin'ny {{date}}",
+    "paidBy": {
+      "CASH": "Voaloa vola an-tanana",
+      "MVOLA": "Voaloa tamin'ny MVola",
+      "ORANGE_MONEY": "Voaloa tamin'ny Orange Money"
+    },
+    "payment": {
+      "title": "Ahoana no nandoavan'ny mpanjifa ?",
+      "hint": {
+        "CASH": "Hoentina any amin'ny fivarotana",
+        "MVOLA": "Tonga ao amin'ny kaonty MVola",
+        "ORANGE_MONEY": "Tonga ao amin'ny kaonty Orange Money"
+      },
+      "back": "Hiverina, mbola tsy tonga"
+    },
+    "edit": {
+      "action": "Hanova",
+      "title": "Hanova ny baiko {{number}}",
+      "intro": "Raha ovaina ny mpanatitra na ny andro, dia miova ho any amin'ny faran'ny fihodinana vaovao ny baiko.",
+      "confirm": "Raketo",
+      "done": "Novaina ny baiko {{number}} (fijanonana {{stop}})."
+    },
+    "cancel": {
+      "action": "Foanana ny baiko",
+      "title": "Foanana ve ny baiko {{number}} ?",
+      "intro": "Miala amin'ny fihodinana ny baiko ary mbola hita amin'ny sivana « Nofoanana ». Tsy azo averina io fanafoanana io.",
+      "reason": "Antony anafoanana",
+      "reasonInvalid": "Tsy maintsy misy antony, {{max}} litera farafahabetsany.",
+      "goodsLeft": "Efa tafiditra ao amin'ny tahirin'ny Fanaterana ny entana",
+      "goodsLeftHint": "Mariho raha efa nafindra ihany izy ireo : hiverina any amin'ny trano fitehirizana.",
+      "keep": "Tazonina ny baiko",
+      "confirm": "Foanana ny baiko",
+      "done": "Nofoanana ny baiko {{number}}."
     },
     "form": {
       "title": "Baiko vaovao hatao",
-      "subtitle": "Ny mpizara no mamaky ny vidin'ny entana ary manampy ny baiko eo amin'ny faran'ny fihodinan'ny mpanatitra voafidy.",
+      "subtitle": "Ny vidiny dia araka ny kisarisarin'ny entana. Ampiana eo amin'ny faran'ny fihodinan'ny mpanatitra voafidy ny baiko.",
       "back": "← Hiverina amin'ny fanaterana",
       "customer": "Mpanjifa",
       "customerName": "Anaran'ny mpanjifa",
@@ -1437,7 +1594,7 @@
         "counted": "Vola nisaina",
         "gap": "Elanelan'ny kesy",
         "other": "MVola / Orange / Karatra",
-        "services": "Asa natao androany (tsy voasoratra ny fomba nandoavana) · {{count}}",
+        "services": "Asa natao androany (ankoatra ny varotra) · {{count}}",
         "invalid": "Vola tsy latsaky ny aotra, desimaly 2 farafahabetsany.",
         "daySales": "Varotra androany, vata rehetra",
         "dayExpenses": "Fandaniana anatiny androany",
@@ -1548,11 +1705,13 @@
     },
     "saveDraft": "Tehirizo ho drafitra",
     "validate": "Hamarino ny andiany",
-    "recent": "Andiany vao haingana",
+    "recent": "Andiany novokarina",
+    "noLot": "Mbola tsy misy andiany.",
     "status": {
       "DRAFT": "Drafitra",
       "CURING": "Eo am-panaovana",
-      "VALIDATED": "Vita"
+      "VALIDATED": "Vita",
+      "CANCELLED": "Nofoanana"
     },
     "draftToast": "Voatahiry ho drafitra ny andiany {{number}}",
     "saveError": "Tsy voatahiry ny andiany : {{message}}",
@@ -1575,6 +1734,20 @@
       "unitCost": "Vidiny isaky ny iray",
       "uncosted": "Akora {{count}} tsy misy vidin'ny fividianana : tsy azo kajiana ny vidin'ny famokarana, fenoy ny vidin'ilay entana.",
       "margin": "Tombony amin'ny vidin'ny varotra"
+    },
+    "cancel": {
+      "submit": "Hanafoana ny andiany",
+      "keep": "Hitazona ny andiany",
+      "hint": "Mivoaka ny trano fitehirizana ny vokatra vita ary miverina ao ny akora. Tsy azo atao raha efa nivoaka ny ampahany amin'ny andiany.",
+      "reason": "Antony hanafoanana",
+      "reasonRequired": "Lazao ny antony.",
+      "done": "Nofoanana ny andiany {{number}} : vaovao ny tahiry",
+      "failed": "Tsy nekena ny fanafoanana ny andiany {{number}} : {{reason}}"
+    },
+    "finishConfirm": {
+      "title": "Hamarana ny andiany {{number}} ?",
+      "message": "Miditra ao amin'ny tahiry ny {{article}} {{quantity}} ary mivoaka ny akora. Raikitra ny vidin'ny andiany ; ny mpitantana ihany no afaka manafoana azy avy eo.",
+      "confirm": "Hamarana ny andiany"
     }
   },
   "transfers": {
@@ -1668,7 +1841,7 @@
     "closeHint": "Azo atao rehefa voaisa daholo ary voazava ny elanelana rehetra.",
     "closeReady": "Voaisa daholo : azonao akatona.",
     "closedAt": "Voakatona tamin'ny {{time}} ny fotoana.",
-    "closedToast": "Voakatona ny fotoana {{number}} : nampifanarahina tamin'ny isa voaisa ny tahiry",
+    "closedToast": "Voakatona ny fotoana {{number}} : nampiharina tamin'ny tahiry ny elanelan'ny fanisana",
     "closeFailed": "Tsy nekena ny fanakatonana ny fotoana {{number}} : {{reason}}",
     "listLabel": "Entana hosaina",
     "filterLabel": "Sivano ny entana",
@@ -1678,7 +1851,7 @@
       "GAP": "Misy elanelana",
       "NO_REASON": "Tsy misy antony"
     },
-    "scan": "Scanneo ny code-barres mba handehanana any amin'ny andalana",
+    "scan": "Scanneo ny entana",
     "scanUnknown": "Tsy fantatra ao amin'ity fotoana ity ny code-barres {{code}}",
     "col": {
       "article": "Entana",
@@ -1711,7 +1884,7 @@
     "history": {
       "title": "Tantaran'ny fotoam-panisana entana",
       "subtitle": "Fotoana {{count}}",
-      "back": "← Hiverina amin'ny fanisana entana",
+      "back": "Hiverina amin'ny fanisana entana",
       "listLabel": "Fotoam-panisana entana",
       "statusFilter": "Sivanina araka ny sata",
       "allStatuses": "Rehetra",
@@ -1726,7 +1899,7 @@
       }
     },
     "confirmTitle": "Hakatona ve ny fotoana ?",
-    "confirmText": "Hampitoviana amin'ny fanisana ny tahiry ({{count}} entana misy elanelana). Tsy azo averina io hetsika io.",
+    "confirmText": "Hampiharina amin'ny tahiry ny elanelana hita tamin'ny fanisana ({{count}} entana misy elanelana). Voatazona ny fidirana sy famindrana natao taorian'ny fanisana. Tsy azo averina io hetsika io.",
     "scope": {
       "ALL": "Ny toerana manontolo",
       "RANGE": "Karazana vokatra iray"
@@ -1735,10 +1908,10 @@
       "link": "Hanokatra fotoam-panisana",
       "back": "← Hiverina amin'ny fanisana entana",
       "title": "Hanokatra fotoam-panisana entana",
-      "hint": "Raikitra amin'ny fanokafana ny lahatahiry ao anatin'ny sehatra ; fotoana iray monja mandeha isaky ny toerana.",
+      "hint": "Raikitra amin'ny fanokafana ny lisitry ny entana hisaina ; fotoana iray monja mandeha isaky ny toerana.",
       "location": "Toerana",
       "countDate": "Daty fanisana",
-      "scope": "Sehatra",
+      "scope": "Entana hisaina",
       "range": "Karazana vokatra",
       "responsible": "Tompon'andraikitra amin'ny fanisana",
       "choose": "Mifidiana…",
@@ -1746,7 +1919,8 @@
       "rangeRequired": "Fidio ny karazana vokatra hisaina.",
       "pastDate": "Tsy azo atao amin'ny daty efa lasa ny fanisana.",
       "submit": "Sokafy ny fotoana",
-      "opened": "Voasokatra ny fotoana {{number}}"
+      "opened": "Voasokatra ny fotoana {{number}}",
+      "responsibleHint": "Ny mpitantana ihany no afaka manokatra ny takelaka fanisana."
     },
     "sessionsLabel": "Toerana isaina amin'izao",
     "cancel": {
@@ -1891,10 +2065,6 @@
       "CANCELLED": "Nofoanana"
     },
     "noGoal": "varotra {{sales}} Ar ity volana ity · tsy mbola misy lasibatra napetraky ny mpitantana",
-    "pickSeller": {
-      "title": "Safidio ny mpivarotra",
-      "message": "Safidio ao amin'ny lisitra etsy ambony izy raha hijery ny komisiony sy ny lasibany amin'ity volana ity."
-    },
     "noSeller": {
       "title": "Tsy misy mpivarotra nahazo komisiona ity volana ity",
       "message": "Misafidiana volana hafa."
@@ -2141,6 +2311,27 @@
     "noCustomer": "Tsy voalaza ny mpanjifa",
     "withoutProduct": "Tsy nisy vokatra lany",
     "noServiceToday": "Tsy mbola nisy asa voarakitra androany.",
+    "payment": "Fandoavam-bola",
+    "paymentUnknown": "Tsy voasoratra ny fomba nandoavana",
+    "team": "Asa vita tamin'ny andro",
+    "day": "Andro",
+    "noServiceThatDay": "Tsy nisy asa tamin'io andro io.",
+    "aboveRecipe": "Mihoatra ny voafaritra",
+    "recipeWas": "(voafaritra : {{quantity}} {{unit}})",
+    "offRecipe": "(tsy ao anatin'ny voafaritra)",
+    "cancelled": "Nofoanana",
+    "cancelledBecause": "Antony : {{reason}}",
+    "cancel": {
+      "action": "Foanana",
+      "title": "Hanafoana ny asa {{number}}",
+      "intro": "Miverina ao amin'ny tahiry salon ny vokatra, foana ny komisiona ary esorina amin'ny vola andrasana ny vola. Mbola hita miaraka amin'ny antony ny asa.",
+      "reason": "Antony anafoanana",
+      "reasonHint": "{{max}} litera farafahabetsany.",
+      "reasonInvalid": "Soraty ny antony ({{max}} litera farafahabetsany).",
+      "keep": "Tazomy ny asa",
+      "confirm": "Foanana ny asa",
+      "doneToast": "Nofoanana ny asa {{number}} : nohavaozina ny tahiry, ny komisiona ary ny kesy"
+    },
     "shooting": {
       "title": "Fampiasana shooting",
       "hint": "Vokatra nalaina tao amin'ny tahiry ho an'ny sary, averina rehefa tapitra.",
@@ -2148,8 +2339,7 @@
       "expected": "{{who}} · averina {{when}}",
       "return": "Averina",
       "none": "Tsy misy mbola any ivelany.",
-      "returnedToast": "Naverina tao amin'ny tahiry ny {{number}}",
-      "returnFailed": "Tsy nekena ny famerenana ny {{number}} : {{message}}",
+      "returnedToast": "Vita ny famoahana {{number}} : nohavaozina ny tahiry",
       "kpi": {
         "label": "Fanaraha-maso ny vokatra mbola any ivelany",
         "out": "Mbola any ivelany",
@@ -2181,8 +2371,23 @@
         "note": "Fanamarihana",
         "save": "Raketo ny famoahana",
         "savedToast": "Voaraketa ny famoahana {{number}} : Nivoaka"
+      },
+      "partialToast": "Voaraketa ny famerenana ny {{number}} : mbola misy entana any ivelany",
+      "outcome": "{{name}} : naverina {{returned}}, vaky {{broken}}, very {{lost}}",
+      "stillOut": "mbola any ivelany {{quantity}}",
+      "back": {
+        "title": "Famerenana ny famoahana {{number}}",
+        "intro": "Miverina ao amin'ny tahiry ny naverina. Esorina tanteraka ny vaky sy ny very.",
+        "out": "any ivelany : {{quantity}}",
+        "returned": "Naverina",
+        "broken": "Vaky",
+        "lost": "Very",
+        "left": "Mbola any ivelany : {{quantity}}",
+        "tooMany": "Mihoatra ny mbola any ivelany ny fitambarany.",
+        "confirm": "Raketo ny famerenana"
       }
-    }
+    },
+    "subtitle": "Asa vita tao amin'ny salon sy vokatra nivoaka ho an'ny fakana sary."
   },
   "reports": {
     "title": "Tatitra",
@@ -2202,7 +2407,7 @@
       "previousPeriod": "Vanim-potoana teo aloha : manomboka ny {{from}} ka hatramin'ny {{to}}"
     },
     "variation": {
-      "none": "tsy misy"
+      "none": "Tsy misy fampitahana"
     },
     "channel": "Lalana",
     "allChannels": "Lalana rehetra",
@@ -2403,7 +2608,8 @@
       "keep": "Tazonina ny fandaniana",
       "confirm": "Foanana ny fandaniana",
       "done": "Nofoanana ny fandaniana {{number}}."
-    }
+    },
+    "empty": "Tsy misy fandaniana mifanaraka amin'ireo safidy ireo"
   },
   "dateInput": {
     "placeholder": "JJ/MM/AAAA",

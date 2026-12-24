@@ -29,7 +29,7 @@
 
     @if (rules().length > 0) {
       <div class="table-wrapper">
-        <table class="table">
+        <table class="table table-cards">
           <thead>
             <tr>
               <th scope="col">{{ 'commissionRule.field.name' | translate }}</th>
@@ -47,10 +47,16 @@
                 <td>
                   <strong>{{ rule.name }}</strong>
                 </td>
-                <td>{{ channelLabel(rule) }}</td>
-                <td class="num">{{ rule.rate | decimal }} %</td>
-                <td>{{ 'commissionRule.base.' + rule.base | translate }}</td>
-                <td>
+                <td [attr.data-label]="'commissionRule.field.salesChannel' | translate">
+                  {{ channelLabel(rule) }}
+                </td>
+                <td class="num" [attr.data-label]="'commissionRule.field.rate' | translate">
+                  {{ rule.rate | decimal }} %
+                </td>
+                <td [attr.data-label]="'commissionRule.field.base' | translate">
+                  {{ 'commissionRule.base.' + rule.base | translate }}
+                </td>
+                <td [attr.data-label]="'commissionRule.col.effectiveFrom' | translate">
                   @if (!rule.active) {
                     —
                   } @else if (rule.effectiveFrom) {
@@ -59,7 +65,7 @@
                     {{ 'commissionRule.sinceOrigin' | translate }}
                   }
                 </td>
-                <td>
+                <td [attr.data-label]="'commissionRule.col.status' | translate">
                   <vvs-status-badge
                     [tone]="rule.active ? 'success' : 'muted'"
                     [label]="
@@ -98,10 +104,10 @@
         </table>
       </div>
       <vvs-pagination
-        [page]="page()"
-        [size]="pageSize"
+        [(page)]="page"
+        [(size)]="pageSize"
         [total]="totalCount()"
-        (pageChange)="goToPage($event)"
+        (changed)="loadRules()"
       />
     } @else if (isLoading()) {
       <vvs-list-state kind="loading" [rows]="4" />

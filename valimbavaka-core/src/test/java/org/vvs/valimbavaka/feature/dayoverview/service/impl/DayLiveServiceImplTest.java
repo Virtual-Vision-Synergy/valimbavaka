@@ -37,6 +37,8 @@ import org.vvs.valimbavaka.feature.sale.dto.ChannelSalesRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleSummaryRDto;
 import org.vvs.valimbavaka.feature.sale.service.ChannelDashboardService;
 import org.vvs.valimbavaka.feature.sale.service.SaleQueryService;
+import org.vvs.valimbavaka.feature.salonservice.domain.ServicePayment;
+import org.vvs.valimbavaka.feature.salonservice.domain.ServiceRecordStatus;
 import org.vvs.valimbavaka.feature.salonservice.dto.ServiceRecordRDto;
 import org.vvs.valimbavaka.feature.salonservice.service.ServiceRecordService;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
@@ -276,7 +278,12 @@ class DayLiveServiceImplTest {
                 UUID.randomUUID(),
                 List.of(),
                 null,
-                Instant.parse(at));
+                Instant.parse(at),
+                ServicePayment.CASH,
+                ServiceRecordStatus.VALIDATED,
+                false,
+                null,
+                null);
     }
 
     private static DeliveryOrderRDto delivery(String number, DeliveryStatus status, String at) {
@@ -293,6 +300,8 @@ class DayLiveServiceImplTest {
                 1,
                 new BigDecimal("8500"),
                 BigDecimal.ZERO,
+                null,
+                null,
                 null,
                 null,
                 null,

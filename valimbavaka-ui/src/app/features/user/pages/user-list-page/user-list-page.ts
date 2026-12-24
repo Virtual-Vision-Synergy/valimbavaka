@@ -18,8 +18,7 @@ import { ToastService } from '../../../../shared/components/toast/toast-service'
 import { Tone } from '../../../../shared/models/tone';
 import { UserService } from '../../data-access/user-service';
 import { RoleName, UserRDto, roleLabel } from '../../data-access/user-models';
-
-const PAGE_SIZE = 10;
+import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
 const ROLE_TONES: Readonly<Record<RoleName, Tone>> = {
   ADMIN: 'secondary',
@@ -59,7 +58,7 @@ export class UserListPage {
   protected readonly icons = { Plus };
   protected readonly roleLabel = roleLabel;
   protected readonly roleTones = ROLE_TONES;
-  protected readonly pageSize = PAGE_SIZE;
+  protected readonly pageSize = rememberedPageSize('users', 10);
   protected readonly users = signal<UserRDto[]>([]);
   /** Page courante en base 1, comme le contrat de l'API. */
   protected readonly page = signal(1);
@@ -78,11 +77,6 @@ export class UserListPage {
   protected onSearch(term: string): void {
     this.search.set(term.trim());
     this.page.set(1);
-    this.loadUsers();
-  }
-
-  protected goToPage(page: number): void {
-    this.page.set(page);
     this.loadUsers();
   }
 
@@ -140,7 +134,7 @@ export class UserListPage {
     this.isLoading.set(true);
     this.errorMessage.set(null);
     this.userService
-      .list({ search: this.search(), page: this.page(), size: PAGE_SIZE })
+      .list({ search: this.search(), page: this.page(), size: this.pageSize() })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isLoading.set(false)),

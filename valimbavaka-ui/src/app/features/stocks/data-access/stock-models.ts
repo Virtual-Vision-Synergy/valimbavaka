@@ -128,6 +128,26 @@ export interface SupplierReceiptLineRDto {
   readonly unitCost: number;
   /** Quantité × coût unitaire, arrondi au centime. */
   readonly lineCost: number;
+  /** Coût d'achat actuel de la fiche article ; null sans coût (STK-07). */
+  readonly articleCost: number | null;
+}
+
+/** Article d'un bon livré en moins (STK-07) ; `receivedQuantity` à zéro quand rien n'est arrivé. */
+export interface ReceiptShortageRDto {
+  readonly articleId: string;
+  readonly articleCode: string;
+  readonly articleName: string;
+  readonly orderedQuantity: number;
+  readonly receivedQuantity: number;
+}
+
+/** Correction d'une ligne de réception (STK-07) ; `locationId` : où la différence entre ou sort. */
+export interface SupplierReceiptCorrectionWDto {
+  readonly articleId: string;
+  readonly quantity: number;
+  readonly unitCost: number;
+  readonly locationId: string | null;
+  readonly reason: string;
 }
 
 /** Réception enregistrée (`REC-000001`) ; `REVERSED` une fois contre-passée (mouvements inverses). */
@@ -143,6 +163,7 @@ export interface SupplierReceiptRDto {
   readonly createdAt: string;
   readonly totalCost: number;
   readonly lines: readonly SupplierReceiptLineRDto[];
+  readonly shortages: readonly ReceiptShortageRDto[];
 }
 
 /** Stock d'un emplacement, tous articles confondus : valeur au coût d'achat en ariary (STK-03). */

@@ -1,8 +1,10 @@
 package org.vvs.valimbavaka.feature.salonservice.service.impl;
 
+import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.AuditorAware;
@@ -12,11 +14,13 @@ import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.UnauthorizedException;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
+import org.vvs.valimbavaka.feature.salonservice.domain.ServicePayment;
 import org.vvs.valimbavaka.feature.salonservice.domain.ServiceRecordDraft;
 import org.vvs.valimbavaka.feature.salonservice.domain.ServiceRecordDraft.Place;
 import org.vvs.valimbavaka.feature.salonservice.domain.ServiceRecordDraft.Seller;
 import org.vvs.valimbavaka.feature.salonservice.domain.ServiceRecordDraft.ServiceCopy;
 import org.vvs.valimbavaka.feature.salonservice.domain.ServiceRecordProduct;
+import org.vvs.valimbavaka.feature.salonservice.dto.ConsumedProductRDto;
 import org.vvs.valimbavaka.feature.salonservice.dto.ConsumedProductWDto;
 import org.vvs.valimbavaka.feature.salonservice.dto.SalonServiceRDto;
 import org.vvs.valimbavaka.feature.salonservice.dto.ServiceRecordWDto;
@@ -68,7 +72,11 @@ class ServiceRecordPolicy {
         if (!lines.stream().map(ConsumedProductWDto::articleId).allMatch(articleIds::add)) {
             throw new BusinessException("Un produit ne peut figurer qu'une fois dans une prestation.");
         }
-        List<ServiceRecordProduct> products = lines.stream().map(this::product).toList();
+        var recipe = service.products().stream()
+                .collect(Collectors.toMap(ConsumedProductRDto::articleId, ConsumedProductRDto::quantity));
+        List<ServiceRecordProduct> products = lines.stream()
+                .map(line -> product(line).withRecipe(recipe.getOrDefault(line.articleId(), BigDecimal.ZERO)))
+                .toList();
         var copy = new ServiceCopy(service.name(), service.durationMinutes(), service.price());
         return new ServiceRecordDraft(
                 service.id(),
@@ -77,6 +85,7 @@ class ServiceRecordPolicy {
                 place(),
                 text(request.customerName()),
                 text(request.note()),
+                request.paymentMethod() == null ? ServicePayment.CASH : request.paymentMethod(),
                 products);
     }
 

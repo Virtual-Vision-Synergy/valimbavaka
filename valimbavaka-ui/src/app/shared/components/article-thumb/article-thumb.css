@@ -20,6 +20,6 @@
   font-size: 34px;
 }
 .thumb {
-  background: var(--range-bg);
-  color: var(--range-fg);
+  background: var(--range-bg, var(--gris-fond));
+  color: var(--range-fg, var(--gris-moyen));
 }

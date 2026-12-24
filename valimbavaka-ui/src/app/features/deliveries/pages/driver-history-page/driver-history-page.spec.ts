@@ -42,6 +42,8 @@ function order(
     failureReason: status === 'FAILED' ? 'ABSENT' : null,
     failureNote: null,
     returnTransferId: null,
+    paymentMethod: null,
+    cancellationReason: null,
     lines: [{ articleId: 'soap', quantity: 1, unitPrice: 8500, amount: 8500 }],
     createdAt: '2026-11-11T05:32:00Z',
     createdBy: 'seller',

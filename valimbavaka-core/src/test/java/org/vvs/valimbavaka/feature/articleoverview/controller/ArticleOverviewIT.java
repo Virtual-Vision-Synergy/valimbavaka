@@ -104,6 +104,61 @@ class ArticleOverviewIT {
     }
 
     @Test
+    void getMovements_withoutToken_returns401() throws Exception {
+        mockMvc.perform(get(movementsUrl(UUID.randomUUID())))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+    }
+
+    @Test
+    void getMovements_byDeliveryDriver_returns403() throws Exception {
+        // Arrange
+        var token = accessToken(createUser(RoleName.DELIVERY_DRIVER).getEmail(), PASSWORD);
+
+        // Act + Assert
+        mockMvc.perform(movements(UUID.randomUUID(), token, "10"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    void getMovements_unknownArticle_returns404() throws Exception {
+        mockMvc.perform(movements(UUID.randomUUID(), adminToken(), "10"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    void getMovements_sizeAbove100_returns422() throws Exception {
+        mockMvc.perform(movements(UUID.randomUUID(), adminToken(), "101"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    @Test
+    void getMovements_moreThanOnePage_countsAllAndStartsWithTheMostRecent() throws Exception {
+        // Arrange
+        var seller = createUser(RoleName.SELLER);
+        var oil = createArticle("RAW_MATERIAL");
+        for (var quantity = 1; quantity <= 12; quantity++) {
+            move(oil, "WAREHOUSE", StockMovementType.RECEIPT, String.valueOf(quantity));
+        }
+        var token = accessToken(seller.getEmail(), PASSWORD);
+
+        // Act + Assert
+        mockMvc.perform(movements(oil, token, "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalCount").value(12))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.items.length()").value(10))
+                .andExpect(jsonPath("$.items[0].quantity").value(12.0));
+        mockMvc.perform(movements(oil, token, "10").param("page", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[1].quantity").value(1.0));
+    }
+
+    @Test
     void getOverview_finishedProductBySeller_showsStockBatchPromotionsAndMovements() throws Exception {
         // Arrange
         var seller = createUser(RoleName.SELLER);
@@ -184,6 +239,14 @@ class ArticleOverviewIT {
                 .andExpect(jsonPath("$.stock.locations.length()").value(4))
                 .andExpect(jsonPath("$.productionBatches.length()").value(0))
                 .andExpect(jsonPath("$.recentMovements.length()").value(0));
+    }
+
+    private static String movementsUrl(UUID articleId) {
+        return "/api/v1/articles/" + articleId + "/movements";
+    }
+
+    private static MockHttpServletRequestBuilder movements(UUID articleId, String token, String size) {
+        return get(movementsUrl(articleId)).param("size", size).header(HttpHeaders.AUTHORIZATION, bearer(token));
     }
 
     private static String overviewUrl(UUID articleId) {

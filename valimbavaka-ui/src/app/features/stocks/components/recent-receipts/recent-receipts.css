@@ -41,3 +41,11 @@
   flex-wrap: wrap;
   gap: var(--space-3);
 }
+.short {
+  color: var(--danger-dark);
+  font-size: var(--text-sm);
+}
+vvs-pagination {
+  display: block;
+  margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
+}

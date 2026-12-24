@@ -20,7 +20,7 @@ planifié peut aussi être terminé directement (PRD-02).
 
 | # | Cas | Exemple | Résultat attendu | Test | Statut |
 |---|---|---|---|---|---|
-| 1 | Le statut est visible | lots `LOT-00001` planifié, `LOT-00002` en cours, `LOT-00003` terminé dans « Lots récents » | badges « Planifié », « En cours », « Terminé » | `production-page-status.spec.ts` « affiche le statut de chaque lot : Planifié, En cours, Terminé » | ✅ auto |
+| 1 | Le statut est visible | lots `LOT-00001` planifié, `LOT-00002` en cours, `LOT-00003` terminé dans « Lots de production » | badges « Planifié », « En cours », « Terminé » | `production-page-status.spec.ts` « affiche le statut de chaque lot : Planifié, En cours, Terminé » | ✅ auto |
 | 1b | Le statut est consultable par filtre | `GET /batches?status=IN_PROGRESS&search=LOT-…` | seul le lot démarré est listé, le lot planifié n'apparaît pas | `ProductionStatusIT.getBatches_statusInProgress_listsTheStartedBatchOnly` | ✅ auto |
 | 1c | Modifiable : démarrer un lot planifié | vendeuse, `POST /batches/{id}/start` sur un lot de 10 savons | 200, `status` `IN_PROGRESS`, `completedAt` null ; aucun mouvement de stock ; 1 ligne de journal `UPDATE` « Démarrage du lot LOT-xxxxx : planifié → en cours » | `ProductionStatusIT.startBatch_plannedBatchBySeller_returns200InProgressAndMovesNothing`, `ProductionBatchServiceImplTest.startBatch_plannedBatch_savesItInProgressAndTracesTheStart`, `ProductionBatchTest.start_plannedBatch_becomesInProgressWithoutCompletionDate` | ✅ auto |
 | 1d | Modifiable jusqu'à Terminé : terminer un lot en cours | vendeuse, lot démarré, 5 kg de base en stock pour 2 consommés ; `POST /batches/{id}/completion` | 200 `COMPLETED`, `completedAt` renseigné ; 2 mouvements `PRODUCTION` ; journal : démarrage + validation | `ProductionStatusIT.completeBatch_inProgressBatchBySeller_returns200CompletedAndMovesTheStock`, `ProductionBatchTest.complete_inProgressBatch_becomesCompleted` | ✅ auto |
@@ -65,7 +65,7 @@ planifié peut aussi être terminé directement (PRD-02).
 
 ## Recette manuelle (🧪)
 
-1. En vendeuse, créer un lot « Enregistrer en brouillon », puis « Démarrer » dans « Lots récents » : badge « En cours », stock inchangé (écran Stocks).
+1. En vendeuse, créer un lot « Enregistrer en brouillon », puis « Démarrer » dans « Lots de production » : badge « En cours », stock inchangé (écran Stocks).
 2. Sur le même lot, « Terminer » : badge « Terminé », matières sorties et produit fini entré à l'entrepôt.
 3. Recharger la page : les statuts sont conservés ; un lot terminé n'a plus de bouton.
 4. Couper le réseau, « Démarrer » un lot planifié : toast « hors connexion », puis synchro au retour du réseau.

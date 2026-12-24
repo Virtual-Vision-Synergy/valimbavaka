@@ -15,9 +15,8 @@ import {
   InventorySessionRDto,
   InventorySessionWDto,
 } from './inventory-models';
+import { allPages } from '../../../shared/data-access/all-pages';
 
-/** Taille de page maximale du serveur : les lignes d'une session sont lues par pages de 100. */
-const LINE_PAGE_SIZE = 100;
 /** Une session en cours au plus par emplacement : une page suffit largement. */
 const IN_PROGRESS_SIZE = 20;
 /** Sessions clôturées affichées à côté de la feuille de comptage (INV-05) ; l'historique complet a sa page. */
@@ -108,7 +107,7 @@ export class InventoryService {
   }
 
   /**
-   * Clôture la session (INV-04) : le serveur ajuste le stock de l'emplacement aux quantités comptées et renvoie la
+   * Clôture la session (INV-04) : le serveur applique au stock les écarts constatés et renvoie la
    * session `CLOSED` ; `queued` si la clôture attend le réseau.
    */
   close(sessionId: string): Observable<SubmitResult<InventorySessionRDto>> {
@@ -120,21 +119,8 @@ export class InventoryService {
     return this.outbox.submit<InventorySessionRDto>('POST', `${this.baseUrl}/${sessionId}/cancel`);
   }
 
-  /** Toutes les lignes d'une session, triées par code article : première page, puis les suivantes en parallèle. */
+  /** Toutes les lignes d'une session, triées par code article. */
   private allLines(id: string): Observable<readonly InventoryLineRDto[]> {
-    const query = { page: 1, size: LINE_PAGE_SIZE };
-    return this.lines(id, query).pipe(
-      switchMap((first) => {
-        if (first.totalPages <= 1) {
-          return of(first.items);
-        }
-        const next = Array.from({ length: first.totalPages - 1 }, (_, index) =>
-          this.lines(id, { ...query, page: index + 2 }),
-        );
-        return forkJoin(next).pipe(
-          map((pages) => [...first.items, ...pages.flatMap((page) => page.items)]),
-        );
-      }),
-    );
+    return allPages({}, (query) => this.lines(id, query)).pipe(map((page) => page.items));
   }
 }

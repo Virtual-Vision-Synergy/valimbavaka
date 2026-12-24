@@ -117,6 +117,7 @@ describe('production-mapping', () => {
     expect(toLotStatus('PLANNED')).toBe('DRAFT');
     expect(toLotStatus('IN_PROGRESS')).toBe('CURING');
     expect(toLotStatus('COMPLETED')).toBe('VALIDATED');
+    expect(toLotStatus('CANCELLED')).toBe('CANCELLED');
   });
 
   it("envoie les entrants au format du serveur, sans les lignes à zéro ni l'indicateur de validation", () => {

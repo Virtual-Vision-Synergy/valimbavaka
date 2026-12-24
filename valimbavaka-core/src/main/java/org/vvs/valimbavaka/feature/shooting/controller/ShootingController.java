@@ -23,6 +23,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.vvs.valimbavaka.feature.shooting.domain.ShootingStatus;
 import org.vvs.valimbavaka.feature.shooting.dto.ShootingRDto;
+import org.vvs.valimbavaka.feature.shooting.dto.ShootingReturnWDto;
 import org.vvs.valimbavaka.feature.shooting.dto.ShootingSummaryRDto;
 import org.vvs.valimbavaka.feature.shooting.dto.ShootingWDto;
 import org.vvs.valimbavaka.feature.shooting.service.ShootingService;
@@ -95,13 +96,17 @@ public class ShootingController {
     }
 
     @PostMapping("/{id}/return")
-    @Operation(summary = "Returns the products of a shooting exit to the stock of the location they came from")
-    @ApiResponse(responseCode = "200", description = "Shooting exit returned, status RETURNED")
+    @Operation(
+            summary = "Returns the products of a shooting exit, article by article",
+            description = "Returned quantities go back to the location they came from; broken and lost ones never do. "
+                    + "Without body, everything still out comes back.")
+    @ApiResponse(responseCode = "200", description = "Return recorded; status RETURNED once nothing is out any more")
     @ApiResponse(responseCode = "404", description = "Shooting exit not found (NOT_FOUND)")
     @ApiResponse(responseCode = "409", description = "Shooting exit already returned (CONFLICT)")
-    @ApiResponse(responseCode = "422", description = "Location of the exit inactive (VALIDATION_FAILED)")
+    @ApiResponse(responseCode = "422", description = "Invalid quantities or inactive location (VALIDATION_FAILED)")
     @HasPermission("shootings.return")
-    public ShootingRDto returnShooting(@PathVariable UUID id) {
-        return shootingService.returnShooting(id);
+    public ShootingRDto returnShooting(
+            @PathVariable UUID id, @Valid @RequestBody(required = false) @Nullable ShootingReturnWDto request) {
+        return shootingService.returnShooting(id, request);
     }
 }

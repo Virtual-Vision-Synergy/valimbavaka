@@ -19,6 +19,7 @@ import {
   ProductionUsage,
   SellableArticleCountRDto,
 } from './article-models';
+import { StockMovementRDto } from '../../stocks/data-access/stock-models';
 
 /**
  * Pas de suppression : un article se désactive (JNL-02). Lectures par `HttpClient`, écritures par la file
@@ -70,12 +71,24 @@ export class ArticleService {
     return this.http.get<ArticleOverviewRDto>(`${this.baseUrl}/${id}/overview`);
   }
 
+  /** Mouvements de stock d'un article, le plus récent d'abord (`articles.read`, SYS-15). */
+  movements(id: string, query: PageQuery): Observable<PageResponse<StockMovementRDto>> {
+    return this.http.get<PageResponse<StockMovementRDto>>(`${this.baseUrl}/${id}/movements`, {
+      params: toHttpParams(query),
+    });
+  }
+
   create(body: ArticleWDto): Observable<SubmitResult<ArticleRDto>> {
     return this.outbox.submit<ArticleRDto>('POST', this.baseUrl, body);
   }
 
   update(id: string, body: ArticleWDto): Observable<SubmitResult<ArticleRDto>> {
     return this.outbox.submit<ArticleRDto>('PUT', `${this.baseUrl}/${id}`, body);
+  }
+
+  /** Coût d'achat seul (STK-07) : le reste de la fiche ne change pas. */
+  changeCost(id: string, cost: number): Observable<SubmitResult<ArticleRDto>> {
+    return this.outbox.submit<ArticleRDto>('PATCH', `${this.baseUrl}/${id}/cost`, { cost });
   }
 
   setActive(id: string, active: boolean): Observable<SubmitResult<ArticleRDto>> {

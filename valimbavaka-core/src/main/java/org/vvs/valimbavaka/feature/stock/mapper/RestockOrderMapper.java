@@ -69,11 +69,11 @@ public class RestockOrderMapper {
     /** @param lines lines of this order, already sorted by line number */
     public RestockOrderRDto toRDto(RestockOrder order, List<RestockOrderLine> lines) {
         return new RestockOrderRDto(
-                order.getId(),
-                order.getReference(),
-                order.getStatus(),
-                order.getCreatedAt(),
-                lines.stream().map(RestockOrderMapper::toLineRDto).toList());
+                order.getId(), order.getReference(), order.getStatus(), order.getCreatedAt(), toLineRDtos(lines));
+    }
+
+    public List<RestockOrderLineRDto> toLineRDtos(List<RestockOrderLine> lines) {
+        return lines.stream().map(RestockOrderMapper::toLineRDto).toList();
     }
 
     private static RestockOrderLineRDto toLineRDto(RestockOrderLine line) {

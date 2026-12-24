@@ -51,7 +51,14 @@ export function toServiceRow(
       name: product.articleName,
       quantity: product.quantity,
       unit: units.get(product.articleId) ?? '',
+      recipeQuantity: product.recipeQuantity,
+      aboveRecipe: product.aboveRecipe,
     })),
     price: record.price,
+    sellerName: record.sellerName,
+    paymentMethod: record.paymentMethod,
+    aboveRecipe: record.aboveRecipe,
+    cancelled: record.status === 'CANCELLED',
+    cancelReason: record.cancelReason,
   };
 }

@@ -191,7 +191,7 @@ describe('DayClosePage cash', () => {
     expect(textOf('.cash-expected')).toBe('486 500 Ar');
     expect(cashInput().value).toBe('');
     expect(textOf('.cash-gap')).toBe('—');
-    expect(textOf('.services')).toContain('moyen de paiement non saisi');
+    expect(textOf('.services')).toContain('en plus des ventes');
     expect(textOf('.services')).toContain('60 000 Ar');
 
     typeCash('485 000');

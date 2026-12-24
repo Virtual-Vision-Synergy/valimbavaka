@@ -4,7 +4,9 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 import org.springframework.stereotype.Component;
 
@@ -19,7 +21,7 @@ import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
 /**
  * Completion of a batch (PRD-02): freezes the input costs, then records in the caller's transaction one outgoing
  * PRODUCTION movement per input and one incoming movement for the output, all in the warehouse. A refused movement
- * (insufficient stock: 409) rolls back the whole completion: never one movement without the other.
+ * (insufficient stock: 409) rolls back the whole completion: never one movement without the other. The cancellation (STK-07) mirrors it.
  */
 @Component
 class ProductionCompletion {
@@ -48,8 +50,18 @@ class ProductionCompletion {
         var inputIds =
                 batch.getInputs().stream().map(ProductionInput::getArticleId).toList();
         batch.complete(articleService.getCosts(inputIds), clock.instant());
+        stockMovementService.recordAll(movements(batch, UnaryOperator.identity()));
+    }
+
+    /** Reverse movements of a completed batch (STK-07); 409 when the output already left the warehouse. */
+    void cancel(ProductionBatch batch) {
+        batch.cancel();
+        stockMovementService.recordAll(movements(batch, BigDecimal::negate));
+    }
+
+    /** Inputs in a stable order, output last: two batches never take the stock locks in opposite orders. */
+    private List<StockMovementCommand> movements(ProductionBatch batch, UnaryOperator<BigDecimal> sign) {
         var warehouseId = referentialService.requireActiveStockLocationId(PRODUCTION_LOCATION);
-        // Inputs in a stable order, output last: two completions never take the stock locks in opposite orders.
         var movements = new ArrayList<StockMovementCommand>();
         batch.getInputs().stream()
                 .sorted(Comparator.comparing(ProductionInput::getArticleId))
@@ -57,9 +69,9 @@ class ProductionCompletion {
                         batch,
                         input.getArticleId(),
                         warehouseId,
-                        input.getQuantity().negate())));
-        movements.add(movement(batch, batch.getOutputArticleId(), warehouseId, batch.getQuantity()));
-        stockMovementService.recordAll(movements);
+                        sign.apply(input.getQuantity().negate()))));
+        movements.add(movement(batch, batch.getOutputArticleId(), warehouseId, sign.apply(batch.getQuantity())));
+        return movements;
     }
 
     private static StockMovementCommand movement(
