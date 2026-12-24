@@ -1,0 +1,111 @@
+# Sauvegarde de la base, commune au staging et a la prod (service repris par « extends »).
+# Le script est ici, et non dans un fichier a part : le conteneur redemarre seul avec le poste, sans
+# dependre du dossier de travail du runner, qui est vide a chaque deploiement.
+#
+# Fichiers ecrits dans /backups (seuls ceux-la sont supprimes un jour) :
+#   auto-AAAAMMJJ-HHMM.sql.gz  toutes les 30 min, les 48 dernieres
+#   jour-AAAAMMJJ.sql.gz       derniere copie de chaque jour, 30 jours
+#   mois-AAAAMM.sql.gz         derniere copie de chaque mois, 12 mois
+services:
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      # Heure de Madagascar (UTC+3) : une journee de sauvegarde est une journee de la boutique.
+      TZ: EAT-3
+      PGHOST: db
+      PGUSER: ${DB_USERNAME}
+      PGPASSWORD: ${DB_PASSWORD}
+      PGDATABASE: ${DB_NAME}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-1800}
+      BACKUP_KEEP: ${BACKUP_KEEP:-48}
+      # Vide = pas de deuxieme dossier (rien n'est ecrit dans /copie).
+      BACKUP_SECOND_DIR: ${BACKUP_SECOND_DIR:-}
+    # Dernier fichier de plus de 2 h (ou aucun) : « unhealthy » dans docker ps.
+    healthcheck:
+      test: ["CMD-SHELL", "find /backups -maxdepth 1 -name 'auto-*.sql.gz' -mmin -120 | grep -q ."]
+      interval: 5m
+      timeout: 10s
+      retries: 1
+      start_period: 5m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -u
+        # Sans pipefail, un pg_dump en echec passerait pour une sauvegarde reussie (code retour de gzip).
+        set -o pipefail
+        JOURS=30
+        MOIS=12
+        entier() { case "$$1" in ''|*[!0-9]*|0*) echo "$$2" ;; *) echo "$$1" ;; esac; }
+        RECENTES="$$(entier "$$BACKUP_KEEP" 48)"
+        PAUSE="$$(entier "$$BACKUP_INTERVAL_SECONDS" 1800)"
+
+        # Lisible de bout en bout et terminee : pg_dump signe la fin de son fichier.
+        lisible() { gunzip -c "$$1" 2>/dev/null | tail -n 20 | grep 'PostgreSQL database dump complete' >/dev/null; }
+
+        # remplacer SOURCE CIBLE : la cible reste l'ancienne copie tant que la nouvelle n'est pas entiere.
+        remplacer() {
+          rm -f "$$2.tmp"
+          if { ln "$$1" "$$2.tmp" 2>/dev/null || cp "$$1" "$$2.tmp"; } && cmp -s "$$1" "$$2.tmp" \
+            && mv -f "$$2.tmp" "$$2"; then
+            return 0
+          fi
+          rm -f "$$2.tmp"
+          return 1
+        }
+
+        # elaguer DOSSIER MOTIF DERNIER NOMBRE : ne voit que les noms de ce script, jamais un autre fichier.
+        # DERNIER vient d'etre ecrit : il est toujours garde, et un fichier date apres lui (horloge
+        # dereglee) n'est ni compte ni supprime.
+        elaguer() {
+          ls -1 "$$1" | grep -E "^$$2\.sql\.gz$$" | awk -v d="$$3" '$$0 <= d' | sort -r \
+            | tail -n +"$$(($$4 + 1))" | while read -r ancien; do rm -f "$$1/$$ancien"; done
+        }
+
+        elaguer_jours_et_mois() {
+          elaguer "$$1" 'jour-[0-9]{8}' "$$jour" "$$JOURS"
+          elaguer "$$1" 'mois-[0-9]{6}' "$$mois" "$$MOIS"
+        }
+
+        deuxieme_dossier() {
+          [ -n "$$BACKUP_SECOND_DIR" ] || return 0
+          if remplacer "/backups/$$jour" "/copie/$$jour" && remplacer "/backups/$$mois" "/copie/$$mois"; then
+            elaguer_jours_et_mois /copie
+          else
+            echo "ECHEC de la copie dans le deuxieme dossier ($$BACKUP_SECOND_DIR)" >&2
+          fi
+        }
+
+        sauvegarder() {
+          quand="$$(date +%Y%m%d-%H%M)"
+          fichier="auto-$$quand.sql.gz"
+          jour="jour-$${quand%-*}.sql.gz"
+          mois="mois-$$(echo "$$quand" | cut -c1-6).sql.gz"
+          if ! pg_dump --no-owner | gzip > "/backups/$$fichier.tmp" || ! lisible "/backups/$$fichier.tmp"; then
+            rm -f "/backups/$$fichier.tmp"
+            echo "ECHEC de la sauvegarde : rien n'est supprime" >&2
+            return 1
+          fi
+          mv -f "/backups/$$fichier.tmp" "/backups/$$fichier"
+          echo "Sauvegarde OK : /backups/$$fichier"
+          if remplacer "/backups/$$fichier" "/backups/$$jour" && remplacer "/backups/$$fichier" "/backups/$$mois"; then
+            elaguer /backups 'auto-[0-9]{8}-[0-9]{4}' "$$fichier" "$$RECENTES"
+            elaguer_jours_et_mois /backups
+            deuxieme_dossier
+          else
+            echo "ECHEC de la copie du jour ou du mois : rien n'est supprime" >&2
+          fi
+        }
+
+        while true; do
+          # Restes d'une sauvegarde coupee par l'arret du poste.
+          rm -f /backups/auto-[0-9]*.sql.gz.tmp
+          sauvegarder
+          sleep "$$PAUSE"
+        done
+    mem_limit: 128m

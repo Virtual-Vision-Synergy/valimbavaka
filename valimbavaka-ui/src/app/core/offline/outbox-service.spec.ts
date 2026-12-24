@@ -9,6 +9,8 @@ import { ConnectivityService } from './connectivity-service';
 import { OutboxService } from './outbox-service';
 import { SubmitResult } from './outbox-models';
 
+const TRACE = '/api/v1/sync/discards';
+
 describe('OutboxService', () => {
   const online = signal(true);
   let sut: OutboxService;
@@ -202,7 +204,7 @@ describe('OutboxService', () => {
     expect(sut.failedCount()).toBe(0);
   });
 
-  it('should retry transient failures with exponential backoff then fail and continue FIFO', async () => {
+  it('should keep an entry pending however long the network stays down, trying every 30 seconds', async () => {
     vi.useFakeTimers();
     online.set(false);
     await submit('/api/v1/first');
@@ -213,9 +215,8 @@ describe('OutboxService', () => {
     await vi.advanceTimersByTimeAsync(0);
     let request = httpMock.expectOne('/api/v1/first');
     const idempotencyKey = request.request.headers.get('Idempotency-Key');
-    const backoffDelays = [1_000, 2_000, 4_000, 8_000];
 
-    for (const delayMs of backoffDelays) {
+    for (const delayMs of [1_000, 2_000, 4_000, 8_000, 16_000, 30_000, 30_000, 30_000]) {
       request.error(new ProgressEvent('error'));
       await vi.advanceTimersByTimeAsync(0);
       await vi.advanceTimersByTimeAsync(delayMs - 1);
@@ -224,15 +225,14 @@ describe('OutboxService', () => {
       request = httpMock.expectOne('/api/v1/first');
       expect(request.request.headers.get('Idempotency-Key')).toBe(idempotencyKey);
     }
-    request.error(new ProgressEvent('error'));
+    expect(sut.failedCount()).toBe(0);
+    httpMock.expectNone('/api/v1/second');
+    request.flush({});
     await vi.advanceTimersByTimeAsync(0);
-
-    const nextRequest = httpMock.expectOne('/api/v1/second');
-    nextRequest.flush({});
+    httpMock.expectOne('/api/v1/second').flush({});
     await vi.advanceTimersByTimeAsync(0);
     await flushing;
 
-    expect(sut.failed()).toMatchObject([{ url: '/api/v1/first', attempts: 5, status: 'FAILED' }]);
     expect(sut.pendingCount()).toBe(0);
   });
 
@@ -278,7 +278,9 @@ describe('OutboxService', () => {
     const retrying = sut.retry(first.id);
     await answer('/api/v1/first', 200);
     await retrying;
-    await sut.discard(second.id);
+    await sut.discard(second.id, 'Seconde');
+    await answer(TRACE, 200);
+    await vi.waitFor(() => expect(sut.pendingCount()).toBe(0));
 
     expect(sut.failedCount()).toBe(0);
     expect(sut.pendingCount()).toBe(0);

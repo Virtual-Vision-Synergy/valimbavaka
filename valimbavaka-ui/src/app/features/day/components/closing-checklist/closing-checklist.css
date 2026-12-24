@@ -42,10 +42,19 @@
 .label {
   flex: 1;
 }
+.help {
+  display: block;
+  color: var(--gris-moyen);
+  font-size: var(--text-sm);
+}
 .value {
   color: var(--gris-moyen);
   font-size: var(--text-sm);
   text-align: right;
+}
+a.action {
+  display: inline-flex;
+  align-items: center;
 }
 .action {
   min-height: 32px;

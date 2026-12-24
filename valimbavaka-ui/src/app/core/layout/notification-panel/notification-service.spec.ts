@@ -8,7 +8,7 @@ import { NotificationService } from './notification-service';
 
 const ALERTS_URL = '/api/v1/stocks/alerts';
 const DELIVERIES_URL = '/api/v1/deliveries';
-const DAY_URL = '/api/v1/days/opening';
+const DAY_URL = '/api/v1/days/status';
 const FIVE_MINUTES = 5 * 60_000;
 
 const page = <T>(...items: T[]) => ({
@@ -29,14 +29,14 @@ const PREVIOUS_DAY_OPEN = {
   businessDate: '2026-12-21',
   previousDay: '2026-12-20',
   previousDayStatus: 'OPEN',
-  day: { status: 'OPEN' },
+  status: 'OPEN',
 };
 
 const DAY_UP_TO_DATE = {
   businessDate: '2026-12-21',
   previousDay: null,
   previousDayStatus: null,
-  day: { status: 'OPEN' },
+  status: 'OPEN',
 };
 
 /** Notifications de la cloche : déduites des API permises au compte, jamais inventées. */

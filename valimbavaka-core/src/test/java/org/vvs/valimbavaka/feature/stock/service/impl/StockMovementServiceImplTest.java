@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -13,18 +13,21 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import java.util.TreeSet;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.vvs.valimbavaka.core.exception.ConflictException;
+import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
+import org.vvs.valimbavaka.feature.journal.domain.JournalEntry.Subject;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovement;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
@@ -51,6 +54,9 @@ class StockMovementServiceImplTest {
     @Mock
     private StockMovementPolicy policy;
 
+    @Captor
+    private ArgumentCaptor<List<Subject>> subjects;
+
     private StockMovementServiceImpl sut;
 
     @BeforeEach
@@ -72,7 +78,7 @@ class StockMovementServiceImplTest {
                 new BigDecimal("12"),
                 null,
                 Instant.parse("2026-10-29T08:00:00Z"));
-        when(policy.check(command)).thenReturn(StockTestData.article(ARTICLE_ID, "ART-0031"));
+        when(policy.check(List.of(command))).thenReturn(sheets());
         when(stockMovementRepository.save(any(StockMovement.class))).thenReturn(saved);
         when(stockMovementMapper.toRDto(saved)).thenReturn(expected);
 
@@ -81,9 +87,13 @@ class StockMovementServiceImplTest {
 
         // Assert
         assertThat(result).isSameAs(expected);
-        var description = ArgumentCaptor.forClass(String.class);
-        verify(journalService).record(eq(JournalAction.CREATE), eq("STOCK_MOVEMENT"), any(), description.capture());
-        assertThat(description.getValue()).isEqualTo("Réception de l'article ART-0031 · Savon noir 100 g : 12");
+        verify(journalService)
+                .recordAll(
+                        JournalAction.CREATE,
+                        List.of(new Subject(
+                                "STOCK_MOVEMENT",
+                                saved.getId(),
+                                "Réception de l'article ART-0031 · Savon noir 100 g : 12")));
     }
 
     @Test
@@ -91,7 +101,7 @@ class StockMovementServiceImplTest {
         // Arrange
         var command =
                 new StockMovementCommand(ARTICLE_ID, LOCATION_ID, StockMovementType.SALE, new BigDecimal("-5"), null);
-        when(policy.check(command)).thenThrow(new ConflictException("Stock insuffisant"));
+        when(policy.check(List.of(command))).thenThrow(new ConflictException("Stock insuffisant"));
 
         // Act + Assert
         assertThatThrownBy(() -> sut.record(command)).isInstanceOf(ConflictException.class);
@@ -100,24 +110,35 @@ class StockMovementServiceImplTest {
     }
 
     @Test
-    void recordAll_crossedMovements_locksEveryArticleAndLocationInSortedOrderBeforeRecording() {
+    void recordAll_twoLegs_savesBothInOrderAndTracesThemInOneCall() {
         // Arrange
-        var otherLocation = UUID.randomUUID();
-        var out = transferLeg(otherLocation, "-2");
+        var out = transferLeg(UUID.randomUUID(), "-2");
         var in = transferLeg(LOCATION_ID, "2");
-        when(policy.check(any())).thenReturn(StockTestData.article(ARTICLE_ID, "ART-0031"));
+        when(policy.check(List.of(out, in))).thenReturn(sheets());
         when(stockMovementRepository.save(any(StockMovement.class))).thenAnswer(call -> call.getArgument(0));
-        var keys = new TreeSet<>(List.of(ARTICLE_ID + ":" + otherLocation, ARTICLE_ID + ":" + LOCATION_ID));
 
         // Act
         sut.recordAll(List.of(out, in));
 
         // Assert
-        var order = inOrder(stockMovementRepository, policy);
-        order.verify(stockMovementRepository).lock(keys.first());
-        order.verify(stockMovementRepository).lock(keys.last());
-        order.verify(policy).check(out);
-        order.verify(policy).check(in);
+        verify(stockMovementRepository, times(2)).save(any());
+        verify(journalService).recordAll(eq(JournalAction.CREATE), subjects.capture());
+        assertThat(subjects.getValue())
+                .extracting(Subject::description)
+                .containsExactly(
+                        "Mouvement TRANSFER de l'article ART-0031 · Savon noir 100 g : -2",
+                        "Mouvement TRANSFER de l'article ART-0031 · Savon noir 100 g : 2");
+    }
+
+    @Test
+    void recordAll_nothingToMove_readsAndTracesNothing() {
+        // Act + Assert
+        assertThat(sut.recordAll(List.of())).isEmpty();
+        verifyNoInteractions(policy, stockMovementRepository, journalService);
+    }
+
+    private static Map<UUID, ArticleRDto> sheets() {
+        return Map.of(ARTICLE_ID, StockTestData.article(ARTICLE_ID, "ART-0031"));
     }
 
     private static StockMovementCommand transferLeg(UUID locationId, String quantity) {

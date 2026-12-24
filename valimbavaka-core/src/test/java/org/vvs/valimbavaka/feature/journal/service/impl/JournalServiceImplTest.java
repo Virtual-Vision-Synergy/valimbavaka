@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -29,6 +30,7 @@ import org.springframework.data.domain.Sort;
 
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.domain.JournalEntry;
+import org.vvs.valimbavaka.feature.journal.domain.JournalEntry.Subject;
 import org.vvs.valimbavaka.feature.journal.mapper.JournalMapper;
 import org.vvs.valimbavaka.feature.journal.repository.JournalEntryRepository;
 import org.vvs.valimbavaka.security.AuthenticatedUser;
@@ -85,6 +87,25 @@ class JournalServiceImplTest {
         assertThat(saved.getResourceType()).isEqualTo("USER");
         assertThat(saved.getResourceId()).isEqualTo(resourceId);
         assertThat(saved.getDescription()).isEqualTo("Création de l'utilisateur x");
+    }
+
+    @Test
+    void recordAll_severalSubjects_readsTheAuthorOnceAndKeepsOneLineEach() {
+        // given
+        var authorId = UUID.randomUUID();
+        when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(authorId));
+        when(authenticatedUserLoader.findById(authorId)).thenReturn(Optional.of(author));
+        var first = new Subject("STOCK_MOVEMENT", UUID.randomUUID(), "Premier");
+        var second = new Subject("STOCK_MOVEMENT", UUID.randomUUID(), "Second");
+        // when
+        sut.recordAll(JournalAction.CREATE, List.of(first, second));
+        // then
+        var lines = ArgumentCaptor.forClass(JournalEntry.class);
+        verify(journalEntryRepository, times(2)).save(lines.capture());
+        assertThat(lines.getAllValues())
+                .extracting(JournalEntry::getDescription)
+                .containsExactly("Premier", "Second");
+        verify(authenticatedUserLoader, times(1)).findById(authorId);
     }
 
     @Test

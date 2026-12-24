@@ -1,10 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Check, WifiOff } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ConnectivityService } from './connectivity-service';
 import { OutboxService } from './outbox-service';
 import { Icon } from '../../shared/components/icon/icon';
+import { ToastService } from '../../shared/components/toast/toast-service';
 
 /** Indicateur discret de l'état du réseau et des saisies en attente de synchronisation (SYS-02). */
 @Component({
@@ -21,4 +29,15 @@ export class SyncStatus {
 
   protected readonly pendingCount = this.outbox.pendingCount;
   protected readonly failedCount = this.outbox.failedCount;
+  protected readonly othersCount = computed(() => this.outbox.fromOthers().length);
+
+  /** La saisie part en arrière-plan : son refus est annoncé, où que soit la personne (SYS-17). */
+  constructor() {
+    const toast = inject(ToastService);
+    effect(() => {
+      if (this.outbox.lastRefusal()) {
+        untracked(() => toast.show('sync.refusedToast', {}, 'warning'));
+      }
+    });
+  }
 }

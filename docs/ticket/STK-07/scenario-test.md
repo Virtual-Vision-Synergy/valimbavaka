@@ -47,7 +47,7 @@ Statut : tests automatiques écrits, ☐ à lancer en CI · Vérifié à la main
 |---|---|---|---|---|---|---|
 | 9 | Fraction de pièce | 0,5 au transfert ; 2,5 au comptage ; 1,5 en production | 422 | `TransferPolicyTest.check_fractionOfAPiece_throwsBusinessException`, `InventoryCountServiceImplTest.countLine_fractionOfAPiece_throwsBusinessExceptionAndKeepsTheLine`, `ProductionBatchPolicyTest.check_fractionOf*` | ☐ | ✅ main |
 | 9b | Passer à la pièce | 2,5 kg en stock, puis 10 kg | 422, puis accepté | `ArticleServiceImplTest.updateArticle_toPiece*`, `ArticleStockCheckImplTest` | ☐ | ✅ main |
-| 10 | Ouverture et transferts simultanés | 14 articles, 2 destinations, 12 transferts en même temps | tout passe, aucun blocage | `BusinessDayServiceImplTest.openDay_twoDestinations_locksEveryStockBeforeTheFirstTransfer`, `StockLockServiceImplTest` | ☐ | ✅ main |
+| 10 | Ouverture et transferts simultanés | 14 articles, 2 destinations, 12 transferts en même temps | tout passe, aucun blocage | `StockMovementPolicyTest.check_validMovement_returnsTheArticleAndLocksBeforeReadingTheBalance` (SRV-06) | ☐ | ✅ main |
 
 ## Résultat de l'exécution
 

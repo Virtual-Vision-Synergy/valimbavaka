@@ -123,3 +123,8 @@ h1 {
     padding-bottom: var(--space-6);
   }
 }
+
+.wait {
+  margin-top: var(--space-2);
+  font-weight: 400;
+}

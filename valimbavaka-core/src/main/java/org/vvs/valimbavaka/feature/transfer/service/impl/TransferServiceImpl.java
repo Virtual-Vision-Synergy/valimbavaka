@@ -70,6 +70,13 @@ public class TransferServiceImpl implements TransferService {
 
     @Override
     @Transactional
+    public List<TransferRDto> recordAll(List<TransferCommand> commands) {
+        ledger.lock(commands);
+        return commands.stream().map(this::record).toList();
+    }
+
+    @Override
+    @Transactional
     public TransferRDto recordReturn(StockReturnWDto request) {
         var lines = toCommands(request.lines());
         return record(new TransferCommand(

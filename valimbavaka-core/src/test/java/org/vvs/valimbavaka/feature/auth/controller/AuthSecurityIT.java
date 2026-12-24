@@ -7,7 +7,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.servlet.http.Cookie;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -100,8 +104,11 @@ class AuthSecurityIT {
             login(email, "mauvais-mot-de-passe").andExpect(status().isUnauthorized());
         }
 
-        // Act + Assert
+        var lockedUntil = lockedUntil(email);
+
+        // Act + Assert : même refus, et l'attente ne s'allonge pas
         login(email, PASSWORD).andExpect(status().isUnauthorized());
+        assertThat(lockedUntil(email)).isEqualTo(lockedUntil).isNotNull();
     }
 
     @Test
@@ -147,19 +154,54 @@ class AuthSecurityIT {
     }
 
     @Test
-    void refresh_reusedCookie_isRejectedAndRevokesTheWholeSession() throws Exception {
+    void refresh_cookieReusedAfterTheGraceWindow_isRejectedAndRevokesTheWholeSession() throws Exception {
         // Arrange
-        var firstCookie =
+        var first = login(ADMIN_EMAIL, ADMIN_PASSWORD).andReturn().getResponse().getCookie("vvs_refresh");
+        var rotated = refresh(first)
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getCookie("vvs_refresh");
+        jdbcTemplate.update(
+                "update refresh_tokens set rotated_at = now() - interval '31 seconds' where rotated_at is not null");
+
+        // Act + Assert : l'ancien cookie est rejeté, puis le nouveau l'est aussi (famille révoquée)
+        refresh(first).andExpect(status().isUnauthorized());
+        refresh(rotated).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refresh_sameCookieFromTwoTabs_keepsBothSignedIn() throws Exception {
+        // Arrange
+        var shared =
                 login(ADMIN_EMAIL, ADMIN_PASSWORD).andReturn().getResponse().getCookie("vvs_refresh");
-        var rotated = mockMvc.perform(post("/api/v1/auth/refresh").cookie(firstCookie))
+
+        // Act
+        var firstTab = refresh(shared)
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getCookie("vvs_refresh");
+        var secondTab = refresh(shared)
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()
                 .getCookie("vvs_refresh");
 
-        // Act + Assert : l'ancien cookie est rejeté, puis le nouveau l'est aussi (famille révoquée)
-        mockMvc.perform(post("/api/v1/auth/refresh").cookie(firstCookie)).andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/api/v1/auth/refresh").cookie(rotated)).andExpect(status().isUnauthorized());
+        // Assert
+        refresh(firstTab).andExpect(status().isOk());
+        refresh(secondTab).andExpect(status().isOk());
+    }
+
+    @Test
+    void refresh_rotatedCookieAfterLogout_returns401EvenInTheGraceWindow() throws Exception {
+        // Arrange
+        var first = login(ADMIN_EMAIL, ADMIN_PASSWORD).andReturn().getResponse().getCookie("vvs_refresh");
+        var rotated = refresh(first).andReturn().getResponse().getCookie("vvs_refresh");
+        mockMvc.perform(post("/api/v1/auth/logout").cookie(rotated)).andExpect(status().isNoContent());
+
+        // Act + Assert
+        refresh(first).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -242,7 +284,18 @@ class AuthSecurityIT {
         assertThat(userRepository.findByEmailWithRoleAndPermissions(email)).isEmpty();
     }
 
-    private org.springframework.test.web.servlet.ResultActions login(String email, String password) throws Exception {
+    private ResultActions refresh(Cookie cookie) throws Exception {
+        return mockMvc.perform(post("/api/v1/auth/refresh").cookie(cookie));
+    }
+
+    private Instant lockedUntil(String email) {
+        return jdbcTemplate.queryForObject(
+                "select locked_until from users where email = ?",
+                (row, index) -> row.getTimestamp(1).toInstant(),
+                email);
+    }
+
+    private ResultActions login(String email, String password) throws Exception {
         var body = "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password);
         return mockMvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)

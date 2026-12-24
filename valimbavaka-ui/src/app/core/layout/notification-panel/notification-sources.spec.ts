@@ -1,5 +1,5 @@
 import {
-  DayStateView,
+  DayStatusRDto,
   StockAlertView,
   dayNotifications,
   stockNotifications,
@@ -17,11 +17,11 @@ const alerts = (totalCount: number, ...quantities: number[]) => ({
   totalPages: 1,
 });
 
-const DAY: DayStateView = {
+const DAY: DayStatusRDto = {
   businessDate: '2026-12-21',
   previousDay: '2026-12-20',
   previousDayStatus: 'CLOSED',
-  day: { status: 'OPEN' },
+  status: 'OPEN',
 };
 /** 18:00 à Antananarivo (UTC+3). */
 const SIX_PM = new Date('2026-12-21T15:00:00Z');
@@ -67,9 +67,12 @@ describe('dayNotifications', () => {
   });
 
   it("ne dit rien d'une journée clôturée, pas encore ouverte, ou sans journée précédente", () => {
-    expect(dayNotifications({ ...DAY, day: { status: 'CLOSED' } }, SIX_PM)).toEqual([]);
+    expect(dayNotifications({ ...DAY, status: 'CLOSED' }, SIX_PM)).toEqual([]);
     expect(
-      dayNotifications({ ...DAY, day: null, previousDay: null, previousDayStatus: null }, SIX_PM),
+      dayNotifications(
+        { ...DAY, status: null, previousDay: null, previousDayStatus: null },
+        SIX_PM,
+      ),
     ).toEqual([]);
   });
 });

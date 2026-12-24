@@ -48,6 +48,8 @@ class AuthServiceImplTest {
     private static final String ACCESS_TOKEN = "access.jwt.token";
     private static final LockPolicy LOCK_POLICY = new LockPolicy(5, Duration.ofMinutes(5), Duration.ofHours(1));
 
+    private static final Duration GRACE = Duration.ofSeconds(30);
+
     @Mock
     private AuthenticatedUserLoader users;
 
@@ -70,7 +72,7 @@ class AuthServiceImplTest {
                 Duration.ofMinutes(15),
                 Duration.ofDays(7),
                 Duration.ofSeconds(30));
-        var authProperties = new AuthProperties(5, Duration.ofMinutes(5), Duration.ofHours(1), false);
+        var authProperties = new AuthProperties(5, Duration.ofMinutes(5), Duration.ofHours(1), GRACE, false);
         var clock = Clock.fixed(NOW, ZoneOffset.UTC);
         var tokenIssuer = new TokenIssuer(jwtService, refreshTokens, jwtProperties, clock);
         sut = new AuthServiceImpl(users, refreshTokens, passwordEncoder, tokenIssuer, authProperties, clock);
@@ -139,8 +141,23 @@ class AuthServiceImplTest {
         when(passwordEncoder.matches(RAW_PASSWORD, PASSWORD_HASH)).thenReturn(true);
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.login(EMAIL, RAW_PASSWORD)).isInstanceOf(BadCredentialsException.class);
+        assertThatThrownBy(() -> sut.login(EMAIL, RAW_PASSWORD))
+                .isInstanceOf(BadCredentialsException.class)
+                .hasMessage("Identifiants invalides");
         verify(jwtService, never()).issueAccessToken(any());
+        verify(users, never()).recordFailure(any(), any());
+    }
+
+    @Test
+    void login_wrongPasswordOnLockedAccount_stillCountsAsAFailure() {
+        // Arrange
+        var user = user(true, NOW.plusSeconds(60));
+        when(users.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches(RAW_PASSWORD, PASSWORD_HASH)).thenReturn(false);
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.login(EMAIL, RAW_PASSWORD)).isInstanceOf(BadCredentialsException.class);
+        verify(users).recordFailure(user.id(), LOCK_POLICY);
     }
 
     @Test
@@ -148,26 +165,88 @@ class AuthServiceImplTest {
         // Arrange
         var user = user(true, null);
         var familyId = UUID.randomUUID();
-        var stored = new StoredRefreshToken(UUID.randomUUID(), user.id(), familyId, NOW.plusSeconds(3600), false);
+        var stored = new StoredRefreshToken(UUID.randomUUID(), user.id(), familyId, NOW.plusSeconds(3600), false, null);
         when(refreshTokens.findByHash(anyString())).thenReturn(Optional.of(stored));
         when(users.findById(user.id())).thenReturn(Optional.of(user));
         when(jwtService.issueAccessToken(user)).thenReturn(ACCESS_TOKEN);
+        when(refreshTokens.rotate(stored.id(), NOW)).thenReturn(true);
 
         // Act
         var tokens = sut.refresh("raw-refresh-token");
 
         // Assert
         assertThat(tokens.accessToken()).isEqualTo(ACCESS_TOKEN);
-        verify(refreshTokens).revoke(stored.id());
+        verify(refreshTokens).rotate(stored.id(), NOW);
         verify(refreshTokens).save(eq(user.id()), eq(familyId), anyString(), any(Instant.class));
+    }
+
+    @Test
+    void refresh_tokenRotatedAFewSecondsAgo_opensANewTokenInTheSameFamily() {
+        // Arrange
+        var user = user(true, null);
+        var stored = rotated(user.id(), NOW.minusSeconds(29));
+        when(refreshTokens.findByHash(anyString())).thenReturn(Optional.of(stored));
+        when(refreshTokens.hasActiveToken(stored.familyId())).thenReturn(true);
+        when(users.findById(user.id())).thenReturn(Optional.of(user));
+        when(jwtService.issueAccessToken(user)).thenReturn(ACCESS_TOKEN);
+
+        // Act
+        var tokens = sut.refresh("token");
+
+        // Assert
+        assertThat(tokens.accessToken()).isEqualTo(ACCESS_TOKEN);
+        verify(refreshTokens).save(eq(user.id()), eq(stored.familyId()), anyString(), any(Instant.class));
+        verify(refreshTokens, never()).revokeFamily(any());
+    }
+
+    @Test
+    void refresh_tokenRotatedByAnotherTabMeanwhile_opensANewTokenInsteadOfAConflict() {
+        // Arrange
+        var user = user(true, null);
+        var after = rotated(user.id(), NOW);
+        var before = new StoredRefreshToken(after.id(), user.id(), after.familyId(), after.expiresAt(), false, null);
+        when(refreshTokens.findByHash(anyString()))
+                .thenReturn(Optional.of(before))
+                .thenReturn(Optional.of(after));
+        when(refreshTokens.rotate(before.id(), NOW)).thenReturn(false);
+        when(refreshTokens.hasActiveToken(after.familyId())).thenReturn(true);
+        when(users.findById(user.id())).thenReturn(Optional.of(user));
+        when(jwtService.issueAccessToken(user)).thenReturn(ACCESS_TOKEN);
+
+        // Act + Assert
+        assertThat(sut.refresh("token").accessToken()).isEqualTo(ACCESS_TOKEN);
+        verify(refreshTokens, never()).revokeFamily(any());
+    }
+
+    @Test
+    void refresh_tokenRotatedBeforeTheGraceWindow_revokesWholeFamily() {
+        // Arrange
+        var stored = rotated(UUID.randomUUID(), NOW.minus(GRACE));
+        when(refreshTokens.findByHash(anyString())).thenReturn(Optional.of(stored));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.refresh("reused-token")).isInstanceOf(UnauthorizedException.class);
+        verify(refreshTokens).revokeFamily(stored.familyId());
+    }
+
+    @Test
+    void refresh_tokenJustRotatedInAClosedSession_isRejected() {
+        // Arrange
+        var stored = rotated(UUID.randomUUID(), NOW.minusSeconds(5));
+        when(refreshTokens.findByHash(anyString())).thenReturn(Optional.of(stored));
+        when(refreshTokens.hasActiveToken(stored.familyId())).thenReturn(false);
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.refresh("token")).isInstanceOf(UnauthorizedException.class);
+        verify(refreshTokens, never()).save(any(), any(), anyString(), any());
     }
 
     @Test
     void refresh_revokedToken_revokesWholeFamilyAndThrowsUnauthorized() {
         // Arrange
         var familyId = UUID.randomUUID();
-        var stored =
-                new StoredRefreshToken(UUID.randomUUID(), UUID.randomUUID(), familyId, NOW.plusSeconds(3600), true);
+        var stored = new StoredRefreshToken(
+                UUID.randomUUID(), UUID.randomUUID(), familyId, NOW.plusSeconds(3600), true, null);
         when(refreshTokens.findByHash(anyString())).thenReturn(Optional.of(stored));
 
         // Act + Assert
@@ -179,14 +258,14 @@ class AuthServiceImplTest {
     void refresh_expiredToken_throwsUnauthorized() {
         // Arrange
         var user = user(true, null);
-        var stored =
-                new StoredRefreshToken(UUID.randomUUID(), user.id(), UUID.randomUUID(), NOW.minusSeconds(1), false);
+        var stored = new StoredRefreshToken(
+                UUID.randomUUID(), user.id(), UUID.randomUUID(), NOW.minusSeconds(1), false, null);
         when(refreshTokens.findByHash(anyString())).thenReturn(Optional.of(stored));
         when(users.findById(user.id())).thenReturn(Optional.of(user));
 
         // Act + Assert
         assertThatThrownBy(() -> sut.refresh("expired-token")).isInstanceOf(UnauthorizedException.class);
-        verify(refreshTokens, never()).revoke(any());
+        verify(refreshTokens, never()).rotate(any(), any());
     }
 
     @Test
@@ -194,7 +273,7 @@ class AuthServiceImplTest {
         // Arrange
         var user = user(false, null);
         var familyId = UUID.randomUUID();
-        var stored = new StoredRefreshToken(UUID.randomUUID(), user.id(), familyId, NOW.plusSeconds(3600), false);
+        var stored = new StoredRefreshToken(UUID.randomUUID(), user.id(), familyId, NOW.plusSeconds(3600), false, null);
         when(refreshTokens.findByHash(anyString())).thenReturn(Optional.of(stored));
         when(users.findById(user.id())).thenReturn(Optional.of(user));
 
@@ -207,7 +286,8 @@ class AuthServiceImplTest {
     void logout_knownToken_revokesItsFamily() {
         // Arrange
         var familyId = UUID.randomUUID();
-        var stored = new StoredRefreshToken(UUID.randomUUID(), UUID.randomUUID(), familyId, NOW.plusSeconds(60), false);
+        var stored = new StoredRefreshToken(
+                UUID.randomUUID(), UUID.randomUUID(), familyId, NOW.plusSeconds(60), false, null);
         when(refreshTokens.findByHash(anyString())).thenReturn(Optional.of(stored));
 
         // Act
@@ -222,7 +302,7 @@ class AuthServiceImplTest {
         // Arrange
         var userId = UUID.randomUUID();
         var familyId = UUID.randomUUID();
-        var stored = new StoredRefreshToken(UUID.randomUUID(), userId, familyId, NOW.plusSeconds(60), false);
+        var stored = new StoredRefreshToken(UUID.randomUUID(), userId, familyId, NOW.plusSeconds(60), false, null);
         when(refreshTokens.findByHash(anyString())).thenReturn(Optional.of(stored));
 
         // Act
@@ -237,7 +317,7 @@ class AuthServiceImplTest {
         // Arrange
         var userId = UUID.randomUUID();
         var foreign = new StoredRefreshToken(
-                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), NOW.plusSeconds(60), false);
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), NOW.plusSeconds(60), false, null);
         when(refreshTokens.findByHash(anyString())).thenReturn(Optional.of(foreign));
 
         // Act
@@ -261,5 +341,11 @@ class AuthServiceImplTest {
                 enabled,
                 false,
                 lockedUntil);
+    }
+
+    /** Jeton remplacé à {@code rotatedAt}, encore loin de son expiration. */
+    private static StoredRefreshToken rotated(UUID userId, Instant rotatedAt) {
+        return new StoredRefreshToken(
+                UUID.randomUUID(), userId, UUID.randomUUID(), NOW.plusSeconds(3600), true, rotatedAt);
     }
 }

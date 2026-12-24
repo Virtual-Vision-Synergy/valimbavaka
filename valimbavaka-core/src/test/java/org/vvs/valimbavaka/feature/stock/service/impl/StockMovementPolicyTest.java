@@ -2,14 +2,18 @@ package org.vvs.valimbavaka.feature.stock.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,10 +24,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
+import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
+import org.vvs.valimbavaka.feature.stock.repository.StockBalance;
 import org.vvs.valimbavaka.feature.stock.repository.StockMovementRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -52,39 +58,82 @@ class StockMovementPolicyTest {
     void check_validMovement_returnsTheArticleAndLocksBeforeReadingTheBalance() {
         // Arrange
         var article = StockTestData.article(ARTICLE_ID, "ART-0031");
-        when(articleService.getArticleById(ARTICLE_ID)).thenReturn(article);
+        when(articleService.getArticlesByIds(Set.of(ARTICLE_ID))).thenReturn(List.of(article));
         when(referentialService.isActiveStockLocation(LOCATION_ID)).thenReturn(true);
-        when(stockMovementRepository.balance(ARTICLE_ID, LOCATION_ID)).thenReturn(BigDecimal.ZERO);
 
         // Act
-        var result = sut.check(command(StockMovementType.RECEIPT, "12"));
+        var result = check(command(StockMovementType.RECEIPT, "12"));
 
         // Assert
-        assertThat(result).isSameAs(article);
+        assertThat(result).containsExactly(entry(ARTICLE_ID, article));
         var order = inOrder(stockMovementRepository);
-        order.verify(stockMovementRepository).lock(ARTICLE_ID + ":" + LOCATION_ID);
-        order.verify(stockMovementRepository).balance(ARTICLE_ID, LOCATION_ID);
+        order.verify(stockMovementRepository).lockInOrder(new String[] {ARTICLE_ID + ":" + LOCATION_ID});
+        order.verify(stockMovementRepository).balances(Set.of(ARTICLE_ID));
     }
 
     @Test
-    void check_unknownArticle_propagatesNotFound() {
+    void check_crossedMovements_locksEveryArticleAndLocationOnceInSortedOrder() {
         // Arrange
-        when(articleService.getArticleById(ARTICLE_ID)).thenThrow(new NotFoundException("Article introuvable"));
+        arrangeKnownArticleAndLocation();
+        var other = UUID.randomUUID();
+        when(referentialService.isActiveStockLocation(other)).thenReturn(true);
+        var keys = Stream.of(ARTICLE_ID + ":" + LOCATION_ID, ARTICLE_ID + ":" + other)
+                .sorted()
+                .toArray(String[]::new);
+
+        // Act
+        sut.check(List.of(movement(other, "2"), movement(LOCATION_ID, "2"), movement(other, "-2")));
+
+        // Assert
+        verify(stockMovementRepository).lockInOrder(keys);
+        verify(stockMovementRepository).balances(Set.of(ARTICLE_ID));
+        verify(referentialService).isActiveStockLocation(other);
+    }
+
+    @Test
+    void check_sameArticleTwice_theSecondMovementSeesWhatTheFirstLeft() {
+        // Arrange
+        arrangeKnownArticleAndLocation();
+        arrangeBalance("5");
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.check(command(StockMovementType.RECEIPT, "1")))
-                .isInstanceOf(NotFoundException.class);
-        verify(stockMovementRepository, never()).lock(anyString());
+        assertThatThrownBy(() -> sut.check(
+                        List.of(command(StockMovementType.SALE, "-3"), command(StockMovementType.SALE, "-3"))))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("2 disponible");
+        assertThat(sut.check(List.of(command(StockMovementType.RECEIPT, "1"), command(StockMovementType.SALE, "-6"))))
+                .hasSize(1);
+    }
+
+    @Test
+    void check_unknownArticle_throwsNotFound() {
+        // Arrange
+        when(articleService.getArticlesByIds(Set.of(ARTICLE_ID))).thenReturn(List.of());
+
+        // Act + Assert
+        assertThatThrownBy(() -> check(command(StockMovementType.RECEIPT, "1")))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining(ARTICLE_ID.toString());
+    }
+
+    @Test
+    void lock_nothing_asksNoLock() {
+        // Act
+        sut.lock(List.of());
+
+        // Assert
+        verifyNoInteractions(stockMovementRepository);
     }
 
     @Test
     void check_inactiveLocation_throwsBusinessException() {
         // Arrange
-        when(articleService.getArticleById(ARTICLE_ID)).thenReturn(StockTestData.article(ARTICLE_ID, "ART-0031"));
+        when(articleService.getArticlesByIds(Set.of(ARTICLE_ID)))
+                .thenReturn(List.of(StockTestData.article(ARTICLE_ID, "ART-0031")));
         when(referentialService.isActiveStockLocation(LOCATION_ID)).thenReturn(false);
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.check(command(StockMovementType.RECEIPT, "1")))
+        assertThatThrownBy(() -> check(command(StockMovementType.RECEIPT, "1")))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("emplacement");
     }
@@ -95,7 +144,7 @@ class StockMovementPolicyTest {
         arrangeKnownArticleAndLocation();
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.check(command(StockMovementType.INVENTORY, "0")))
+        assertThatThrownBy(() -> check(command(StockMovementType.INVENTORY, "0")))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("nulle");
     }
@@ -106,7 +155,7 @@ class StockMovementPolicyTest {
         arrangeKnownArticleAndLocation();
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.check(command(StockMovementType.SALE, "2")))
+        assertThatThrownBy(() -> check(command(StockMovementType.SALE, "2")))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("SALE");
     }
@@ -117,7 +166,7 @@ class StockMovementPolicyTest {
         arrangeKnownArticleAndLocation();
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.check(command(StockMovementType.RECEIPT, "0.1234")))
+        assertThatThrownBy(() -> check(command(StockMovementType.RECEIPT, "0.1234")))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("3 décimales");
     }
@@ -126,20 +175,19 @@ class StockMovementPolicyTest {
     void check_threeDecimals_isAccepted() {
         // Arrange
         arrangeKnownArticleAndLocation();
-        when(stockMovementRepository.balance(ARTICLE_ID, LOCATION_ID)).thenReturn(BigDecimal.ZERO);
 
         // Act + Assert
-        assertThat(sut.check(command(StockMovementType.RECEIPT, "0.125"))).isNotNull();
+        assertThat(check(command(StockMovementType.RECEIPT, "0.125"))).isNotNull();
     }
 
     @Test
     void check_withdrawalAboveBalance_throwsConflict() {
         // Arrange
         arrangeKnownArticleAndLocation();
-        when(stockMovementRepository.balance(ARTICLE_ID, LOCATION_ID)).thenReturn(new BigDecimal("3.000"));
+        arrangeBalance("3.000");
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.check(command(StockMovementType.SALE, "-4")))
+        assertThatThrownBy(() -> check(command(StockMovementType.SALE, "-4")))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("3 disponible");
     }
@@ -148,15 +196,30 @@ class StockMovementPolicyTest {
     void check_withdrawalOfTheWholeBalance_isAccepted() {
         // Arrange
         arrangeKnownArticleAndLocation();
-        when(stockMovementRepository.balance(ARTICLE_ID, LOCATION_ID)).thenReturn(new BigDecimal("3.000"));
+        arrangeBalance("3.000");
 
         // Act + Assert
-        assertThat(sut.check(command(StockMovementType.SALE, "-3"))).isNotNull();
+        assertThat(check(command(StockMovementType.SALE, "-3"))).isNotNull();
     }
 
     private void arrangeKnownArticleAndLocation() {
-        when(articleService.getArticleById(ARTICLE_ID)).thenReturn(StockTestData.article(ARTICLE_ID, "ART-0031"));
+        when(articleService.getArticlesByIds(Set.of(ARTICLE_ID)))
+                .thenReturn(List.of(StockTestData.article(ARTICLE_ID, "ART-0031")));
         when(referentialService.isActiveStockLocation(LOCATION_ID)).thenReturn(true);
+    }
+
+    private void arrangeBalance(String quantity) {
+        when(stockMovementRepository.balances(Set.of(ARTICLE_ID)))
+                .thenReturn(List.of(new StockBalance(ARTICLE_ID, LOCATION_ID, new BigDecimal(quantity))));
+    }
+
+    private Map<UUID, ArticleRDto> check(StockMovementCommand command) {
+        return sut.check(List.of(command));
+    }
+
+    private static StockMovementCommand movement(UUID locationId, String quantity) {
+        return new StockMovementCommand(
+                ARTICLE_ID, locationId, StockMovementType.TRANSFER, new BigDecimal(quantity), null);
     }
 
     private static StockMovementCommand command(StockMovementType type, String quantity) {

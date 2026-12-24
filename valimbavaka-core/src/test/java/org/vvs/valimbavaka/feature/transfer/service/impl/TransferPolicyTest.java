@@ -10,7 +10,9 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
@@ -59,8 +61,11 @@ class TransferPolicyTest {
         var locations = List.of(
                 new StockLocationRDto(STORE, "STORE", "Boutique"),
                 new StockLocationRDto(WAREHOUSE, "WAREHOUSE", "Entrepôt"));
-        lenient().when(articleService.getArticleById(any())).thenReturn(article(ArticleUnit.PIECE));
         when(referentialService.getStockLocations(any())).thenReturn(new PageResponse<>(locations, 1, 100, 2, 1));
+        lenient().when(articleService.getArticlesByIds(any())).thenAnswer(call -> {
+            Collection<UUID> ids = call.getArgument(0);
+            return ids.stream().map(TransferPolicyTest::article).toList();
+        });
     }
 
     @Test
@@ -91,14 +96,15 @@ class TransferPolicyTest {
         // Act + Assert
         assertThatThrownBy(() -> sut.check(command))
                 .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("ART-0031");
+                .hasMessageContaining("ART-0001");
     }
 
     @Test
     void check_fractionOfAWeighedArticle_isAccepted() {
         // Arrange
         var line = line("0.5");
-        when(articleService.getArticleById(line.articleId())).thenReturn(article(ArticleUnit.KILOGRAM));
+        when(articleService.getArticlesByIds(Set.of(line.articleId())))
+                .thenReturn(List.of(article(line.articleId(), ArticleUnit.KILOGRAM)));
 
         // Act + Assert
         assertThatCode(() -> sut.check(command(STORE, WAREHOUSE, line))).doesNotThrowAnyException();
@@ -168,30 +174,37 @@ class TransferPolicyTest {
     }
 
     @Test
-    void check_unknownArticle_propagatesNotFound() {
-        var line = line("1");
-        when(articleService.getArticleById(line.articleId())).thenThrow(new NotFoundException("Article introuvable"));
+    void check_unknownArticle_throwsNotFoundNamingIt() {
+        var known = line("1");
+        var unknown = line("1");
+        when(articleService.getArticlesByIds(Set.of(known.articleId(), unknown.articleId())))
+                .thenReturn(List.of(article(known.articleId())));
 
-        assertThatThrownBy(() -> sut.check(command(STORE, WAREHOUSE, line))).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> sut.check(command(STORE, WAREHOUSE, known, unknown)))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining(unknown.articleId().toString());
     }
 
-    private static ArticleRDto article(ArticleUnit unit) {
-        var now = Instant.parse("2026-11-08T08:00:00Z");
+    private static ArticleRDto article(UUID id) {
+        return article(id, ArticleUnit.PIECE);
+    }
+
+    private static ArticleRDto article(UUID id, ArticleUnit unit) {
         return new ArticleRDto(
-                UUID.randomUUID(),
-                "ART-0031",
-                "Savon noir",
+                id,
+                "ART-0001",
+                "Savon noir 100 g",
                 null,
                 ArticleType.FINISHED,
                 null,
                 unit,
                 null,
                 null,
-                BigDecimal.TEN,
+                BigDecimal.ZERO,
                 null,
                 true,
-                now,
-                now,
+                Instant.EPOCH,
+                Instant.EPOCH,
                 0);
     }
 

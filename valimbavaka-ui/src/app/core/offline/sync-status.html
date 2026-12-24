@@ -4,7 +4,7 @@
       <svg [vvsIcon]="icons.WifiOff" [size]="16"></svg>
       {{ 'sync.offline' | translate }}
     </p>
-  } @else if (pendingCount() === 0 && failedCount() === 0) {
+  } @else if (pendingCount() + failedCount() + othersCount() === 0) {
     <p class="pill synced">
       <svg [vvsIcon]="icons.Check" [size]="16" [strokeWidth]="2.5"></svg>
       {{ 'sync.synced' | translate }}
@@ -13,6 +13,11 @@
   @if (pendingCount() > 0) {
     <a class="pill pending" routerLink="/synchronisation">{{
       'sync.pending' | translate: { count: pendingCount() }
+    }}</a>
+  }
+  @if (othersCount() > 0) {
+    <a class="pill pending" routerLink="/synchronisation">{{
+      'sync.others' | translate: { count: othersCount() }
     }}</a>
   }
   @if (failedCount() > 0) {

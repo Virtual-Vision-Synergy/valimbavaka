@@ -9,6 +9,7 @@ import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
 import org.vvs.valimbavaka.feature.day.dto.DayClosureRDto;
 import org.vvs.valimbavaka.feature.day.dto.DayOpeningRDto;
 import org.vvs.valimbavaka.feature.day.dto.DayOpeningWDto;
+import org.vvs.valimbavaka.feature.day.dto.DayStatusRDto;
 
 /**
  * Business day (JR-01): opened once a day by the morning dispatch, it is the frame of the day's operations. The
@@ -22,6 +23,9 @@ public interface BusinessDayService {
      * (all of them once today is opened), and today's day if opened.
      */
     DayOpeningRDto getOpening();
+
+    /** Status of today and of the last day opened before it (SRV-06), without the stock of the grid. */
+    DayStatusRDto getStatus();
 
     /**
      * Opens today: records one morning transfer (origin {@code MORNING}, status {@code VALIDATED}) per destination
