@@ -15,6 +15,8 @@ import org.vvs.valimbavaka.feature.stock.dto.StockMovementRDto;
 import org.vvs.valimbavaka.feature.stock.mapper.StockMovementMapper;
 import org.vvs.valimbavaka.feature.stock.repository.StockMovementRepository;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
+import org.vvs.valimbavaka.shared.dto.PageQuery;
+import org.vvs.valimbavaka.shared.dto.PageResponse;
 
 @Service
 @Transactional(readOnly = true)
@@ -68,5 +70,13 @@ public class StockMovementServiceImpl implements StockMovementService {
         var page = PageRequest.of(0, limit);
         var movements = stockMovementRepository.findByArticleIdOrderByOccurredAtDescIdDesc(articleId, page);
         return movements.stream().map(stockMovementMapper::toRDto).toList();
+    }
+
+    @Override
+    public PageResponse<StockMovementRDto> getMovements(UUID articleId, PageQuery query) {
+        var page = PageRequest.of(query.page() - 1, query.size());
+        return PageResponse.from(stockMovementRepository
+                .findAllByArticleIdOrderByOccurredAtDescIdDesc(articleId, page)
+                .map(stockMovementMapper::toRDto));
     }
 }
