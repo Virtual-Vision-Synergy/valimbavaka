@@ -38,12 +38,12 @@ export interface FailedDeliveryView {
   readonly updatedAt: string;
 }
 
-/** Champs lus de `DayOpeningRDto` (JR-01) : la journée d'aujourd'hui et l'état de la précédente. */
-export interface DayStateView {
+/** `DayStatusRDto` (SRV-06) : la journée d'aujourd'hui et la précédente, sans la grille d'ouverture. */
+export interface DayStatusRDto {
   readonly businessDate: string;
+  readonly status: 'OPEN' | 'CLOSED' | null;
   readonly previousDay: string | null;
   readonly previousDayStatus: 'OPEN' | 'CLOSED' | null;
-  readonly day: { readonly status: 'OPEN' | 'CLOSED' } | null;
 }
 
 const BUSINESS_TIME_ZONE = 'Indian/Antananarivo';
@@ -87,14 +87,14 @@ export function deliveryNotifications(
 }
 
 /** Journée précédente restée ouverte, et journée du jour encore ouverte après 18 h (heure de la boutique). */
-export function dayNotifications(state: DayStateView, now: Date): AppNotification[] {
+export function dayNotifications(state: DayStatusRDto, now: Date): AppNotification[] {
   const notifications: AppNotification[] = [];
   if (state.previousDay && state.previousDayStatus === 'OPEN') {
     notifications.push(
       dayNotification('previous', state.previousDay, 'notifications.item.previousDayOpen'),
     );
   }
-  if (state.day?.status === 'OPEN' && businessHour(now) >= CLOSING_HOUR) {
+  if (state.status === 'OPEN' && businessHour(now) >= CLOSING_HOUR) {
     notifications.push(
       dayNotification('closing', state.businessDate, 'notifications.item.closingDue'),
     );
@@ -149,7 +149,7 @@ export const NOTIFICATION_SOURCES: readonly NotificationSource[] = [
     permissions: ['days.open', 'days.close'],
     load: (http, now) =>
       http
-        .get<DayStateView>('/api/v1/days/opening')
+        .get<DayStatusRDto>('/api/v1/days/status')
         .pipe(map((state) => dayNotifications(state, now))),
   },
   {

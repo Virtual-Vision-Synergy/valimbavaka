@@ -25,6 +25,7 @@ import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
+import org.vvs.valimbavaka.feature.stock.domain.StockPlace;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
 import org.vvs.valimbavaka.feature.transfer.domain.Transfer;
 import org.vvs.valimbavaka.feature.transfer.domain.TransferCommand;
@@ -36,6 +37,7 @@ class TransferLedgerTest {
 
     private static final UUID STORE = UUID.randomUUID();
     private static final UUID WAREHOUSE = UUID.randomUUID();
+    private static final UUID DELIVERY = UUID.randomUUID();
     private static final UUID SOAP = UUID.randomUUID();
     private static final UUID OIL = UUID.randomUUID();
 
@@ -86,6 +88,24 @@ class TransferLedgerTest {
     }
 
     @Test
+    void lock_twoTransfers_asksBothEndsOfEveryLineAtOnce() {
+        // Arrange
+        var toStore = morning(STORE, SOAP);
+        var toDelivery = morning(DELIVERY, OIL);
+
+        // Act
+        sut.lock(List.of(toStore, toDelivery));
+
+        // Assert
+        verify(stockMovementService)
+                .lock(List.of(
+                        new StockPlace(SOAP, WAREHOUSE),
+                        new StockPlace(SOAP, STORE),
+                        new StockPlace(OIL, WAREHOUSE),
+                        new StockPlace(OIL, DELIVERY)));
+    }
+
+    @Test
     void post_stockRefused_tracesNothing() {
         // Arrange
         var transfer = returnOf(new TransferLineCommand(SOAP, BigDecimal.TEN));
@@ -94,6 +114,11 @@ class TransferLedgerTest {
         // Act + Assert
         assertThatThrownBy(() -> sut.post(transfer, "Boutique → Entrepôt")).isInstanceOf(ConflictException.class);
         verifyNoInteractions(journalService);
+    }
+
+    private static TransferCommand morning(UUID destination, UUID articleId) {
+        var line = new TransferLineCommand(articleId, BigDecimal.ONE);
+        return new TransferCommand(TransferOrigin.MORNING, WAREHOUSE, destination, List.of(line), null);
     }
 
     private static Transfer returnOf(TransferLineCommand... lines) {

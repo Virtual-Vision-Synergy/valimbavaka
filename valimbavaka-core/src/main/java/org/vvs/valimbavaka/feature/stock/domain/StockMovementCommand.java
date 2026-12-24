@@ -16,4 +16,9 @@ public record StockMovementCommand(
         UUID locationId,
         StockMovementType type,
         BigDecimal quantity,
-        @Nullable UUID referenceId) {}
+        @Nullable UUID referenceId) {
+
+    public StockPlace place() {
+        return new StockPlace(articleId, locationId);
+    }
+}

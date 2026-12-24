@@ -30,6 +30,13 @@ public interface TransferService {
      */
     TransferRDto record(TransferCommand command);
 
+    /**
+     * Records several transfers of one operation (JR-01: one per destination), in order, all or nothing. The stock
+     * of all of them is locked first, so that it never deadlocks with a transfer entered at the same time. Same
+     * errors as {@link #record}. Must be called in a transaction.
+     */
+    List<TransferRDto> recordAll(List<TransferCommand> commands);
+
     /** Records a stock return (origin {@code RETURN}, status {@code RETURN}, number {@code RET-0001}...). */
     TransferRDto recordReturn(StockReturnWDto request);
 

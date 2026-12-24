@@ -2,7 +2,9 @@ package org.vvs.valimbavaka.feature.transfer.service.impl;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Component;
 
@@ -10,8 +12,10 @@ import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
+import org.vvs.valimbavaka.feature.stock.domain.StockPlace;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
 import org.vvs.valimbavaka.feature.transfer.domain.Transfer;
+import org.vvs.valimbavaka.feature.transfer.domain.TransferCommand;
 import org.vvs.valimbavaka.feature.transfer.domain.TransferLine;
 
 /**
@@ -29,6 +33,16 @@ class TransferLedger {
     TransferLedger(StockMovementService stockMovementService, JournalService journalService) {
         this.stockMovementService = stockMovementService;
         this.journalService = journalService;
+    }
+
+    /** Locks both ends of every line of the given transfers. */
+    void lock(List<TransferCommand> commands) {
+        stockMovementService.lock(commands.stream()
+                .flatMap(command -> command.lines().stream()
+                        .flatMap(line -> Stream.of(
+                                new StockPlace(line.articleId(), command.fromLocationId()),
+                                new StockPlace(line.articleId(), command.toLocationId()))))
+                .toList());
     }
 
     void post(Transfer transfer, String route) {

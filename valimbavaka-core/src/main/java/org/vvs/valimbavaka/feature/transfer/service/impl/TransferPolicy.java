@@ -3,6 +3,7 @@ package org.vvs.valimbavaka.feature.transfer.service.impl;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -10,6 +11,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
 import org.vvs.valimbavaka.core.exception.BusinessException;
+import org.vvs.valimbavaka.core.exception.NotFoundException;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.referential.dto.StockLocationRDto;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
@@ -88,7 +90,17 @@ class TransferPolicy {
             if (line.quantity().signum() <= 0) {
                 throw new BusinessException("La quantité d'une ligne doit être supérieure à zéro.");
             }
-            articleService.getArticleById(line.articleId());
+        }
+        requireKnown(articleIds);
+    }
+
+    /** One read for all the lines: the opening of a day sends up to 100 articles to each destination. */
+    private void requireKnown(Set<UUID> articleIds) {
+        var missing = new HashSet<>(articleIds);
+        articleService.getArticlesByIds(articleIds).forEach(article -> missing.remove(article.id()));
+        if (!missing.isEmpty()) {
+            throw new NotFoundException(
+                    "Article introuvable : " + missing.iterator().next());
         }
     }
 }

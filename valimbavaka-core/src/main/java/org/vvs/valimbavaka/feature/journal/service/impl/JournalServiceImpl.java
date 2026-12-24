@@ -3,6 +3,7 @@ package org.vvs.valimbavaka.feature.journal.service.impl;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -59,8 +60,19 @@ public class JournalServiceImpl implements JournalService {
     @Override
     @Transactional
     public void record(JournalAction action, String resourceType, UUID resourceId, String description) {
-        var subject = new Subject(resourceType, resourceId, description);
-        journalEntryRepository.save(JournalEntry.of(clock.instant(), currentActor(), action, subject));
+        recordAll(action, List.of(new Subject(resourceType, resourceId, description)));
+    }
+
+    @Override
+    @Transactional
+    public void recordAll(JournalAction action, List<Subject> subjects) {
+        if (subjects.isEmpty()) {
+            return;
+        }
+        var actor = currentActor();
+        for (var subject : subjects) {
+            journalEntryRepository.save(JournalEntry.of(clock.instant(), actor, action, subject));
+        }
     }
 
     @Override

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 import org.vvs.valimbavaka.feature.stock.domain.StockMovement;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
@@ -57,8 +58,20 @@ class StockMovementRepositoryIT {
     }
 
     @Test
-    void balance_neverMoved_returnsZero() {
-        assertThat(sut.balance(insertArticle(), location("WAREHOUSE"))).isEqualByComparingTo("0");
+    void balances_neverMoved_hasNoRow() {
+        assertThat(sut.balances(List.of(insertArticle()))).isEmpty();
+    }
+
+    @Test
+    @Transactional
+    void lockInOrder_severalKeys_takesOneLockEachUntilTheEndOfTheTransaction() {
+        // Act
+        var taken = sut.lockInOrder(new String[] {"a:1", "a:2", "b:1"});
+
+        // Assert
+        assertThat(taken).isEqualTo(3);
+        var held = "select count(*) from pg_locks where locktype = 'advisory' and pid = pg_backend_pid()";
+        assertThat(jdbcTemplate.queryForObject(held, Long.class)).isEqualTo(3);
     }
 
     @Test

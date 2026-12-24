@@ -21,6 +21,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 
+import org.hibernate.annotations.BatchSize;
 import org.jspecify.annotations.Nullable;
 
 import lombok.AccessLevel;
@@ -102,6 +103,7 @@ public class DeliveryOrder extends BaseEntity {
     @ElementCollection
     @CollectionTable(name = "delivery_order_lines", joinColumns = @JoinColumn(name = "delivery_order_id"))
     @OrderColumn(name = "line_number")
+    @BatchSize(size = 100)
     private List<DeliveryOrderLine> lines = new ArrayList<>();
 
     /**
