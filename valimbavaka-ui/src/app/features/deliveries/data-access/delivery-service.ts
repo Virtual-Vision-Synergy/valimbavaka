@@ -10,11 +10,14 @@ import { businessToday, toBoard, toDriverRound } from './delivery-mapping';
 import { withQueuedActions } from './delivery-queue';
 import {
   DeliveryBoardRDto,
+  DeliveryCancellationWDto,
   DeliveryDriverRDto,
   DeliveryEventRDto,
   DeliveryFailureWDto,
   DeliveryOrderRDto,
+  DeliveryOrderUpdateWDto,
   DeliveryOrderWDto,
+  DeliveryPayment,
   DeliveryStatusWDto,
   DriverRoundRDto,
 } from './delivery-models';
@@ -22,13 +25,13 @@ import {
 /** Taille de page maximale du serveur : une journée tient sur une page. */
 const MAX_PAGE_SIZE = 100;
 
-/** Une journée sur une page, dans l'ordre des arrêts. */
-function dayParams(day: string): HttpParams {
+/** Une journée sur une page, dans l'ordre des arrêts (ou des jours, pour la tournée et ses retards). */
+function dayParams(day: string, sortBy: 'stopNumber' | 'scheduledDate'): HttpParams {
   return new HttpParams()
     .set('date', day)
     .set('page', 1)
     .set('size', MAX_PAGE_SIZE)
-    .set('sortBy', 'stopNumber')
+    .set('sortBy', sortBy)
     .set('sortDirection', 'ASC');
 }
 
@@ -47,19 +50,23 @@ export class DeliveryService {
 
   /**
    * Commandes d'un jour (Antananarivo, aujourd'hui par défaut) dans l'ordre des arrêts, regroupées par tournée de
-   * livreur ; un jour passé donne l'historique de ce jour (LIV-06).
+   * livreur ; un jour passé donne l'historique de ce jour (LIV-06). Aujourd'hui, les commandes non terminées des
+   * jours précédents y figurent aussi (`/round`, LIV-09).
    */
   board(day: string = businessToday()): Observable<DeliveryBoardRDto> {
+    const today = day === businessToday();
     return forkJoin({
-      orders: this.http.get<PageResponse<DeliveryOrderRDto>>(this.baseUrl, {
-        params: dayParams(day),
-      }),
+      orders: this.http.get<PageResponse<DeliveryOrderRDto>>(
+        today ? `${this.baseUrl}/round` : this.baseUrl,
+        { params: dayParams(day, today ? 'scheduledDate' : 'stopNumber') },
+      ),
       drivers: this.drivers(),
     }).pipe(map(({ orders, drivers }) => toBoard(orders.items, drivers)));
   }
 
   /**
-   * Tournée du jour du livreur connecté (LIV-02) : ses commandes, arrêt par arrêt. Le serveur limite déjà un
+   * Tournée du jour du livreur connecté (LIV-02) : ses commandes, arrêt par arrêt, avec celles des jours précédents
+   * encore à faire ou terminées ce jour (LIV-09). Le serveur limite déjà un
    * livreur à ses commandes ; `driverId` évite qu'un administrateur voie toutes les tournées mélangées.
    */
   myRound(day: string = businessToday()): Observable<DriverRoundRDto> {
@@ -69,9 +76,9 @@ export class DeliveryService {
       firstName: user?.firstName ?? '',
       lastName: user?.lastName ?? '',
     };
-    const params = dayParams(day).set('driverId', driver.id);
+    const params = dayParams(day, 'scheduledDate').set('driverId', driver.id);
     return this.http
-      .get<PageResponse<DeliveryOrderRDto>>(this.baseUrl, { params })
+      .get<PageResponse<DeliveryOrderRDto>>(`${this.baseUrl}/round`, { params })
       .pipe(map((page) => this.withQueue(toDriverRound(page.items, driver, day))));
   }
 
@@ -116,15 +123,29 @@ export class DeliveryService {
     return this.outbox.submit<DeliveryOrderRDto>('POST', this.baseUrl, body);
   }
 
+  /** Modifie une commande à préparer (LIV-09, `deliveries.update`) : livreur, jour, adresse et téléphone. */
+  updateOrder(orderId: string, body: DeliveryOrderUpdateWDto): Observable<DeliveryOrderRDto> {
+    return this.http.put<DeliveryOrderRDto>(this.orderUrl(orderId), body);
+  }
+
+  /** Annule une commande à préparer avec son motif (LIV-09, `deliveries.cancel`). */
+  cancelOrder(orderId: string, body: DeliveryCancellationWDto): Observable<DeliveryOrderRDto> {
+    return this.http.post<DeliveryOrderRDto>(`${this.orderUrl(orderId)}/cancel`, body);
+  }
+
   /**
-   * Marque la livraison livrée d'un geste, sans saisie (LIV-03) : la commande passe `DELIVERED` et devient une
-   * vente canal Livraison ; `queued` si elle attend le réseau (rejouée une seule fois grâce à `Idempotency-Key`).
+   * Marque la livraison livrée (LIV-03), avec la façon dont le client a payé (LIV-09) : la commande passe `DELIVERED`
+   * et devient une vente canal Livraison ; `queued` si elle attend le réseau (rejouée une seule fois grâce à
+   * `Idempotency-Key`).
    */
-  markDelivered(deliveryId: string): Observable<SubmitResult<DeliveryOrderRDto>> {
-    return this.outbox.submit<DeliveryOrderRDto>(
-      'POST',
-      `${this.baseUrl}/${encodeURIComponent(deliveryId)}/deliver`,
-    );
+  markDelivered(
+    deliveryId: string,
+    paymentMethod?: DeliveryPayment,
+  ): Observable<SubmitResult<DeliveryOrderRDto>> {
+    const url = `${this.orderUrl(deliveryId)}/deliver`;
+    return paymentMethod
+      ? this.outbox.submit<DeliveryOrderRDto>('POST', url, { paymentMethod })
+      : this.outbox.submit<DeliveryOrderRDto>('POST', url);
   }
 
   /**
@@ -137,7 +158,7 @@ export class DeliveryService {
   ): Observable<SubmitResult<DeliveryOrderRDto>> {
     return this.outbox.submit<DeliveryOrderRDto>(
       'POST',
-      `${this.baseUrl}/${encodeURIComponent(deliveryId)}/failure`,
+      `${this.orderUrl(deliveryId)}/failure`,
       body,
     );
   }
@@ -147,18 +168,23 @@ export class DeliveryService {
    * d'avant, la vente ou le retour de stock est annulé ; `queued` si l'annulation attend le réseau.
    */
   undoLastAction(deliveryId: string): Observable<SubmitResult<DeliveryOrderRDto>> {
-    return this.outbox.submit<DeliveryOrderRDto>(
-      'POST',
-      `${this.baseUrl}/${encodeURIComponent(deliveryId)}/undo`,
-    );
+    return this.outbox.submit<DeliveryOrderRDto>('POST', `${this.orderUrl(deliveryId)}/undo`);
   }
 
   /** Saisie du livreur : « livrée » (LIV-03) et l'échec (LIV-04) partent vers l'API par la file hors ligne. */
   updateStatus(deliveryId: string, change: DeliveryStatusWDto): Observable<string> {
     if (change.status === 'DELIVERED') {
-      return this.markDelivered(deliveryId).pipe(map(() => deliveryId));
+      return this.markDelivered(deliveryId, change.paymentMethod).pipe(map(() => deliveryId));
     }
-    const body = { reason: change.failureReason ?? 'OTHER', note: change.note };
+    const reason = change.failureReason ?? 'OTHER';
+    const body: DeliveryFailureWDto =
+      change.goodsLeft === undefined
+        ? { reason, note: change.note }
+        : { reason, note: change.note, goodsLeft: change.goodsLeft };
     return this.reportFailure(deliveryId, body).pipe(map(() => deliveryId));
+  }
+
+  private orderUrl(orderId: string): string {
+    return `${this.baseUrl}/${encodeURIComponent(orderId)}`;
   }
 }

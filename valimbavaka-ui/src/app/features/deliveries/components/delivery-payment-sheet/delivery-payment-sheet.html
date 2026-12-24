@@ -1,0 +1,22 @@
+<dialog
+  #dialog
+  class="sheet"
+  aria-labelledby="payment-title"
+  (cancel)="$event.preventDefault(); dismissed.emit()"
+>
+  <h2 id="payment-title">{{ 'deliveries.payment.title' | translate }}</h2>
+  <p class="intro">
+    {{ delivery().customerName }} · <strong class="num">{{ delivery().amount | ariary }}</strong>
+  </p>
+  <div class="choices">
+    @for (payment of payments; track payment) {
+      <button class="choice" type="button" (click)="chosen.emit(payment)">
+        <strong>{{ 'sales.payment.' + payment | translate }}</strong>
+        <span>{{ 'deliveries.payment.hint.' + payment | translate }}</span>
+      </button>
+    }
+  </div>
+  <button class="btn btn-secondary back" type="button" (click)="dismissed.emit()">
+    {{ 'deliveries.payment.back' | translate }}
+  </button>
+</dialog>

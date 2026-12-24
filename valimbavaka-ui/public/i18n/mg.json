@@ -1099,7 +1099,7 @@
       "CANCELLED": "Nofoanana"
     },
     "card": {
-      "stop": "Fijanonana {{stop}}/{{count}}",
+      "stop": "Fijanonana {{stop}}",
       "prepaid": "Voaloa MVola",
       "collected": "Voaray ny vola"
     },
@@ -1111,7 +1111,7 @@
     },
     "event": {
       "CREATE": "Noforonina ny baiko",
-      "UPDATE": "Novaina ny sata",
+      "UPDATE": "Fanavaozana",
       "DELETE": "Famafana",
       "CANCEL": "Fanafoanana",
       "REVERSE": "Fanafoanana asa"
@@ -1121,12 +1121,13 @@
       "prepaid": "efa voaloa",
       "toCollect": "mbola horaisina",
       "discount": "Fihenam-bidy efa nesorina : {{amount}}",
-      "history": "Tantaran'ny sata",
+      "history": "Tantara",
       "callCustomer": "Antsoy ny mpanjifa",
       "seeSales": "Jereo ao amin'ny varotra",
       "label": "Antsipirian'ny fanaterana {{number}}",
       "round": "Fihodinana {{date}} · fijanonana {{stop}}",
-      "noHistory": "Tsy misy dingana voarakitra."
+      "noHistory": "Tsy misy dingana voarakitra.",
+      "cancelled": "Nofoanana ny baiko : {{reason}}"
     },
     "driver": {
       "title": "Ny fihodinako",
@@ -1154,7 +1155,7 @@
       "delivered": "Tonga",
       "deliveredPaid": "Tonga sy voaloa",
       "finished": "Vita ny fihodinana",
-      "finishedHint": "{{amount}} voaray. Ento any amin'ny fivarotana ny vola.",
+      "finishedHint": "{{amount}} vola an-tanana hoentina any amin'ny fivarotana.",
       "noStops": "Tsy misy fijanonana anio",
       "noStopsHint": "Tsy misy baiko nankinina aminao anio. Hiseho eto ny baiko vaovao.",
       "later": "Manaraka",
@@ -1173,7 +1174,43 @@
       "historyTitle": "Tantaran'ny andro",
       "historyHint": "Fijanonana vita, avy amin'ny farany.",
       "historyEmpty": "Mbola tsy misy fijanonana vita",
-      "settings": "Fikirana"
+      "settings": "Fikirana",
+      "mobileMoneyHint": "{{amount}} voaray tamin'ny MVola na Orange Money.",
+      "stayedInStore": "Tsy niala tao amin'ny fivarotana ny entana"
+    },
+    "late": "Tara · tokony ho tamin'ny {{date}}",
+    "paidBy": {
+      "CASH": "Voaloa vola an-tanana",
+      "MVOLA": "Voaloa tamin'ny MVola",
+      "ORANGE_MONEY": "Voaloa tamin'ny Orange Money"
+    },
+    "payment": {
+      "title": "Ahoana no nandoavan'ny mpanjifa ?",
+      "hint": {
+        "CASH": "Hoentina any amin'ny fivarotana",
+        "MVOLA": "Tonga ao amin'ny kaonty MVola",
+        "ORANGE_MONEY": "Tonga ao amin'ny kaonty Orange Money"
+      },
+      "back": "Hiverina, mbola tsy tonga"
+    },
+    "edit": {
+      "action": "Hanova",
+      "title": "Hanova ny baiko {{number}}",
+      "intro": "Raha ovaina ny mpanatitra na ny andro, dia miova ho any amin'ny faran'ny fihodinana vaovao ny baiko.",
+      "confirm": "Raketo",
+      "done": "Novaina ny baiko {{number}} (fijanonana {{stop}})."
+    },
+    "cancel": {
+      "action": "Foanana ny baiko",
+      "title": "Foanana ve ny baiko {{number}} ?",
+      "intro": "Miala amin'ny fihodinana ny baiko ary mbola hita amin'ny sivana « Nofoanana ». Tsy azo averina io fanafoanana io.",
+      "reason": "Antony anafoanana",
+      "reasonInvalid": "Tsy maintsy misy antony, {{max}} litera farafahabetsany.",
+      "goodsLeft": "Efa tafiditra ao amin'ny tahirin'ny Fanaterana ny entana",
+      "goodsLeftHint": "Mariho raha efa nafindra ihany izy ireo : hiverina any amin'ny trano fitehirizana.",
+      "keep": "Tazonina ny baiko",
+      "confirm": "Foanana ny baiko",
+      "done": "Nofoanana ny baiko {{number}}."
     },
     "form": {
       "title": "Baiko vaovao hatao",

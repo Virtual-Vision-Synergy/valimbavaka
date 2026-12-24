@@ -23,10 +23,18 @@ import { OutboxService } from '../../../../core/offline/outbox-service';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { ListState } from '../../../../shared/components/list-state/list-state';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
+import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
+import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
+import { DeliveryPaymentSheet } from '../../components/delivery-payment-sheet/delivery-payment-sheet';
 import { mapsHref, telHref } from '../../data-access/delivery-links';
 import { isPendingStop } from '../../data-access/delivery-mapping';
-import { DeliveryRDto, DeliveryStatusWDto, FailureReason } from '../../data-access/delivery-models';
+import {
+  DeliveryPayment,
+  DeliveryRDto,
+  DeliveryStatusWDto,
+  FailureReason,
+} from '../../data-access/delivery-models';
 import { DeliveryService } from '../../data-access/delivery-service';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
 import { formatWeekday } from '../../../../shared/utils/format-date';
@@ -51,12 +59,22 @@ interface PendingChange {
 /**
  * Tournée du jour du livreur (LIV-02, LIV-08), pensée pour une main, dehors et parfois hors ligne :
  * un seul arrêt mis en avant, deux grosses actions, annulation possible pendant 5 s.
- * Les arrêts viennent de l'API (LIV-02) ; « Livrée » part vers l'API d'un geste, sans saisie (LIV-03) ;
+ * Les arrêts viennent de l'API (LIV-02), ceux des jours précédents en tête, marqués en retard (LIV-09) ;
+ * « Livré et encaissé » demande seulement comment le client a payé (LIV-03, LIV-09) ;
  * « Échec » part vers l'API avec son motif (LIV-04).
  */
 @Component({
   selector: 'vvs-driver-round-page',
-  imports: [ReactiveFormsModule, TranslatePipe, AriaryPipe, Icon, ListState],
+  imports: [
+    ReactiveFormsModule,
+    TranslatePipe,
+    AriaryPipe,
+    ShortDatePipe,
+    Icon,
+    ListState,
+    StatusBadge,
+    DeliveryPaymentSheet,
+  ],
   templateUrl: './driver-round-page.html',
   styleUrl: './driver-round-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -92,9 +110,12 @@ export class DriverRoundPage {
   );
   protected readonly pending = signal<PendingChange | null>(null);
   protected readonly failing = signal<DeliveryRDto | null>(null);
+  /** Commande livrée dont on attend la façon de payer. */
+  protected readonly paying = signal<DeliveryRDto | null>(null);
   protected readonly failureForm = inject(FormBuilder).nonNullable.group({
     reason: ['ABSENT' as FailureReason],
     note: ['', Validators.maxLength(280)],
+    stayedInStore: [false],
   });
 
   protected readonly firstName = computed(() => this.authStore.currentUser()?.firstName ?? '');
@@ -109,6 +130,15 @@ export class DriverRoundPage {
   protected readonly doneCount = computed(() => this.stops().length - this.upcoming().length);
   protected readonly collected = computed(() =>
     this.sumToCollect(this.stops().filter((stop) => stop.status === 'DELIVERED')),
+  );
+  /** Encaissé par MVola ou Orange Money : le reste est l'argent que le livreur rapporte à la boutique. */
+  protected readonly mobileMoney = computed(() =>
+    this.sumToCollect(
+      this.stops().filter(
+        ({ status, paymentMethod }) =>
+          status === 'DELIVERED' && (paymentMethod === 'MVOLA' || paymentMethod === 'ORANGE_MONEY'),
+      ),
+    ),
   );
   protected readonly remaining = computed(() => this.sumToCollect(this.upcoming()));
 
@@ -126,8 +156,18 @@ export class DriverRoundPage {
     });
   }
 
+  /** Payée d'avance, la commande est livrée d'un geste ; sinon le livreur dit comment le client a payé. */
   protected markDelivered(delivery: DeliveryRDto): void {
-    this.apply(delivery, { status: 'DELIVERED', failureReason: null, note: null });
+    if (delivery.prepaid) {
+      this.apply(delivery, { status: 'DELIVERED', failureReason: null, note: null });
+    } else {
+      this.paying.set(delivery);
+    }
+  }
+
+  protected confirmPayment(delivery: DeliveryRDto, paymentMethod: DeliveryPayment): void {
+    this.paying.set(null);
+    this.apply(delivery, { status: 'DELIVERED', failureReason: null, note: null, paymentMethod });
   }
 
   protected openFailure(delivery: DeliveryRDto): void {
@@ -145,8 +185,13 @@ export class DriverRoundPage {
     if (!delivery || this.failureForm.invalid) {
       return;
     }
-    const { reason, note } = this.failureForm.getRawValue();
-    this.apply(delivery, { status: 'FAILED', failureReason: reason, note: note.trim() || null });
+    const { reason, note, stayedInStore } = this.failureForm.getRawValue();
+    this.apply(delivery, {
+      status: 'FAILED',
+      failureReason: reason,
+      note: note.trim() || null,
+      ...(stayedInStore ? { goodsLeft: false } : {}),
+    });
     this.closeFailure();
   }
 
@@ -165,7 +210,12 @@ export class DriverRoundPage {
     this.stops.update((stops) =>
       stops.map((stop) =>
         stop.id === delivery.id
-          ? { ...stop, status: change.status, failureReason: change.failureReason }
+          ? {
+              ...stop,
+              status: change.status,
+              failureReason: change.failureReason,
+              paymentMethod: change.paymentMethod ?? null,
+            }
           : stop,
       ),
     );

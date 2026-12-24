@@ -28,6 +28,14 @@ export const DELIVERY_STATUS_FILTERS: readonly DeliveryStatusFilter[] = [
 /** Motif d'échec saisi par le livreur, miroir de DeliveryFailureReason (LIV-04). */
 export type FailureReason = 'ABSENT' | 'ADDRESS_NOT_FOUND' | 'REFUSED' | 'OTHER';
 
+/** Façon dont le client a payé à la porte (LIV-09), miroir de DeliveryPayment ; les espèces restent chez le livreur. */
+export type DeliveryPayment = 'CASH' | 'MVOLA' | 'ORANGE_MONEY';
+
+export const DELIVERY_PAYMENTS: readonly DeliveryPayment[] = ['CASH', 'MVOLA', 'ORANGE_MONEY'];
+
+/** Longueur maximale du motif d'annulation d'une commande (`DeliveryCancellationWDto`). */
+export const CANCELLATION_REASON_MAX = 280;
+
 /** Miroir de l'énumération backend JournalAction : nature d'une ligne du journal. */
 export type JournalAction = 'CREATE' | 'UPDATE' | 'DELETE' | 'CANCEL' | 'REVERSE';
 
@@ -56,6 +64,8 @@ export interface DeliveryRDto {
   readonly customerName: string;
   readonly district: string;
   readonly address: string;
+  /** Adresse seule, sans le quartier : celle que l'administrateur modifie (LIV-09). */
+  readonly street: string;
   readonly phone: string;
   /** Canal de prise de commande ; null pour une commande lue sur l'API (le serveur ne le connaît pas). */
   readonly channel: SaleChannel | null;
@@ -70,8 +80,14 @@ export interface DeliveryRDto {
   readonly stop: number | null;
   /** Jour de la tournée (`yyyy-MM-dd`, Antananarivo). */
   readonly scheduledDate: string;
+  /** Encore à faire alors que son jour est passé (LIV-09). */
+  readonly late: boolean;
   readonly note: string | null;
   readonly failureReason: FailureReason | null;
+  /** Paiement dit par le livreur ; null tant qu'elle n'est pas livrée ou s'il n'a rien précisé. */
+  readonly paymentMethod: DeliveryPayment | null;
+  readonly cancellationReason: string | null;
+  readonly version: number;
   /** Instant de la dernière modification côté serveur (ISO) ; sert au délai d'annulation (LIV-05). */
   readonly changedAt: string;
 }
@@ -94,12 +110,32 @@ export interface DeliveryStatusWDto {
   readonly status: Extract<DeliveryStatus, 'DELIVERED' | 'FAILED'>;
   readonly failureReason: FailureReason | null;
   readonly note: string | null;
+  readonly paymentMethod?: DeliveryPayment;
+  readonly goodsLeft?: boolean;
 }
 
 /** Miroir de DeliveryFailureWDto (LIV-04) : motif obligatoire, commentaire facultatif (280 caractères). */
 export interface DeliveryFailureWDto {
   readonly reason: FailureReason;
   readonly note: string | null;
+  /** `false` : les articles n'ont pas quitté le magasin, aucun retour de stock (LIV-09). */
+  readonly goodsLeft?: boolean;
+}
+
+/** Miroir de DeliveryOrderUpdateWDto (LIV-09) : `version` refuse d'écraser le changement d'un autre poste (409). */
+export interface DeliveryOrderUpdateWDto {
+  readonly driverId: string;
+  readonly scheduledDate: string;
+  readonly customerPhone: string;
+  readonly address: string;
+  readonly district: string | null;
+  readonly version: number;
+}
+
+/** Miroir de DeliveryCancellationWDto (LIV-09) : `goodsLeft` remet à l'entrepôt les articles déjà transférés. */
+export interface DeliveryCancellationWDto {
+  readonly reason: string;
+  readonly goodsLeft: boolean;
 }
 
 /** Miroir de DeliveryOrderLineRDto : prix unitaire figé à la création, `amount` = quantité × prix. */
@@ -131,6 +167,8 @@ export interface DeliveryOrderRDto {
   readonly failureReason: FailureReason | null;
   readonly failureNote: string | null;
   readonly returnTransferId: string | null;
+  readonly paymentMethod: DeliveryPayment | null;
+  readonly cancellationReason: string | null;
   readonly lines: readonly DeliveryOrderLineRDto[];
   readonly createdAt: string;
   readonly createdBy: string | null;

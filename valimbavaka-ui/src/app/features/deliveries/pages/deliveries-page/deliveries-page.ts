@@ -18,12 +18,17 @@ import { ListState } from '../../../../shared/components/list-state/list-state';
 import { SidePanel, isPanelDocked } from '../../../../shared/components/side-panel/side-panel';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { formatAriary } from '../../../../shared/pipes/ariary-pipe';
+import { ToastService } from '../../../../shared/components/toast/toast-service';
+import { DeliveryCancelDialog } from '../../components/delivery-cancel-dialog/delivery-cancel-dialog';
 import { DeliveryCard } from '../../components/delivery-card/delivery-card';
 import { DeliveryDetail } from '../../components/delivery-detail/delivery-detail';
+import { DeliveryEditDialog } from '../../components/delivery-edit-dialog/delivery-edit-dialog';
 import { businessToday } from '../../data-access/delivery-mapping';
 import {
   DELIVERY_STATUSES,
   DELIVERY_STATUS_FILTERS,
+  DeliveryBoardRDto,
+  DeliveryOrderRDto,
   DeliveryOrderStatus,
   DeliveryStatusFilter,
 } from '../../data-access/delivery-models';
@@ -33,7 +38,8 @@ import { loadedValue } from '../../../../shared/utils/loaded-value';
 /**
  * Suivi des livraisons (LIV-01, LIV-06) : colonnes par statut pour un jour (aujourd'hui par défaut, un jour passé
  * donne son historique), filtres par tournée et par statut, détail avec l'historique de la commande. Tout vient de
- * l'API ; la vendeuse et l'administrateur créent une commande avec « Nouvelle commande » (LIV-01).
+ * l'API ; la vendeuse et l'administrateur créent une commande avec « Nouvelle commande » (LIV-01), l'administrateur
+ * modifie ou annule une commande à préparer (LIV-09). Le tableau du jour garde les commandes en retard.
  */
 @Component({
   selector: 'vvs-deliveries-page',
@@ -46,6 +52,8 @@ import { loadedValue } from '../../../../shared/utils/loaded-value';
     FilterChips,
     DeliveryCard,
     DeliveryDetail,
+    DeliveryEditDialog,
+    DeliveryCancelDialog,
     SidePanel,
     DateInput,
   ],
@@ -55,6 +63,8 @@ import { loadedValue } from '../../../../shared/utils/loaded-value';
 })
 export class DeliveriesPage {
   private readonly deliveryService = inject(DeliveryService);
+
+  private readonly toast = inject(ToastService);
 
   private readonly docked = isPanelDocked();
 
@@ -117,20 +127,35 @@ export class DeliveriesPage {
       total: formatAriary(all.reduce((sum, delivery) => sum + delivery.amount, 0)),
     };
   });
-  protected readonly selectedId = linkedSignal(() =>
-    this.docked
-      ? (this.loadedBoard()?.deliveries.find((delivery) => delivery.status === 'FAILED')?.id ??
-        null)
-      : null,
+  /** Le tableau relu garde la commande ouverte ; un autre jour ouvre le premier échec (écran large). */
+  protected readonly selectedId = linkedSignal<DeliveryBoardRDto | null | undefined, string | null>(
+    {
+      source: () => this.loadedBoard(),
+      computation: (board, previous) => {
+        const deliveries = board?.deliveries ?? [];
+        const kept = deliveries.find((delivery) => delivery.id === previous?.value);
+        const failed = this.docked && deliveries.find((delivery) => delivery.status === 'FAILED');
+        return (kept ?? (failed || undefined))?.id ?? null;
+      },
+    },
   );
   protected readonly selected = computed(() =>
     this.loadedBoard()?.deliveries.find((delivery) => delivery.id === this.selectedId()),
   );
 
-  protected stopCount(roundId: string | null): number {
-    return (this.loadedBoard()?.deliveries ?? []).filter(
-      (delivery) => delivery.roundId === roundId && delivery.status !== 'CANCELLED',
-    ).length;
+  /** Boîte ouverte sur la commande sélectionnée. */
+  protected readonly dialog = signal<'edit' | 'cancel' | null>(null);
+
+  protected onEdited(order: DeliveryOrderRDto): void {
+    this.dialog.set(null);
+    this.toast.show('deliveries.edit.done', { number: order.number, stop: order.stopNumber });
+    this.board.reload();
+  }
+
+  protected onCancelled(order: DeliveryOrderRDto): void {
+    this.dialog.set(null);
+    this.toast.show('deliveries.cancel.done', { number: order.number });
+    this.board.reload();
   }
 
   /** Un champ date vidé garde le jour affiché. */

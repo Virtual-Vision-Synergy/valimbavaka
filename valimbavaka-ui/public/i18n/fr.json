@@ -1099,7 +1099,7 @@
       "CANCELLED": "Annulée"
     },
     "card": {
-      "stop": "Arrêt {{stop}}/{{count}}",
+      "stop": "Arrêt {{stop}}",
       "prepaid": "Payée MVola",
       "collected": "Encaissée"
     },
@@ -1111,7 +1111,7 @@
     },
     "event": {
       "CREATE": "Commande créée",
-      "UPDATE": "Statut modifié",
+      "UPDATE": "Mise à jour",
       "DELETE": "Suppression",
       "CANCEL": "Annulation",
       "REVERSE": "Contre-passation"
@@ -1121,12 +1121,13 @@
       "prepaid": "déjà payés",
       "toCollect": "à encaisser",
       "discount": "Remise de la promotion déduite : {{amount}}",
-      "history": "Historique de statut",
+      "history": "Historique",
       "callCustomer": "Appeler le client",
       "seeSales": "Voir dans les ventes",
       "label": "Détail de la livraison {{number}}",
       "round": "Tournée du {{date}} · arrêt {{stop}}",
-      "noHistory": "Aucune étape enregistrée."
+      "noHistory": "Aucune étape enregistrée.",
+      "cancelled": "Commande annulée : {{reason}}"
     },
     "driver": {
       "title": "Ma tournée",
@@ -1154,7 +1155,7 @@
       "delivered": "Livrée",
       "deliveredPaid": "Livré et encaissé",
       "finished": "Tournée terminée",
-      "finishedHint": "{{amount}} encaissés. Rapportez la caisse à la boutique.",
+      "finishedHint": "{{amount}} en espèces à rapporter à la boutique.",
       "noStops": "Aucun arrêt aujourd'hui",
       "noStopsHint": "Aucune commande ne vous est confiée pour ce jour. Les nouvelles commandes apparaîtront ici.",
       "later": "Ensuite",
@@ -1173,7 +1174,43 @@
       "historyTitle": "Historique du jour",
       "historyHint": "Arrêts terminés, du plus récent au plus ancien.",
       "historyEmpty": "Aucun arrêt terminé pour l'instant",
-      "settings": "Réglages"
+      "settings": "Réglages",
+      "mobileMoneyHint": "{{amount}} reçus par MVola ou Orange Money.",
+      "stayedInStore": "Les articles ne sont pas partis de la boutique"
+    },
+    "late": "En retard · prévue le {{date}}",
+    "paidBy": {
+      "CASH": "Payée en espèces",
+      "MVOLA": "Payée par MVola",
+      "ORANGE_MONEY": "Payée par Orange Money"
+    },
+    "payment": {
+      "title": "Comment le client a-t-il payé ?",
+      "hint": {
+        "CASH": "À rapporter à la boutique",
+        "MVOLA": "Reçu sur le compte MVola",
+        "ORANGE_MONEY": "Reçu sur le compte Orange Money"
+      },
+      "back": "Retour, pas encore livrée"
+    },
+    "edit": {
+      "action": "Modifier",
+      "title": "Modifier la commande {{number}}",
+      "intro": "Un autre livreur ou un autre jour place la commande en fin de sa nouvelle tournée.",
+      "confirm": "Enregistrer",
+      "done": "Commande {{number}} modifiée (arrêt {{stop}})."
+    },
+    "cancel": {
+      "action": "Annuler la commande",
+      "title": "Annuler la commande {{number}} ?",
+      "intro": "La commande quitte la tournée et reste visible avec le filtre « Annulée ». Cette annulation est définitive.",
+      "reason": "Motif de l'annulation",
+      "reasonInvalid": "Le motif est obligatoire, {{max}} caractères au maximum.",
+      "goodsLeft": "Les articles sont déjà passés au stock Livraison",
+      "goodsLeftHint": "À cocher seulement s'ils ont été transférés : ils reviennent alors à l'entrepôt.",
+      "keep": "Garder la commande",
+      "confirm": "Annuler la commande",
+      "done": "Commande {{number}} annulée."
     },
     "form": {
       "title": "Nouvelle commande à livrer",
