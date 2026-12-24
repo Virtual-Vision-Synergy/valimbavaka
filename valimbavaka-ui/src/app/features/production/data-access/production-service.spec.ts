@@ -226,6 +226,15 @@ describe('ProductionService', () => {
     expect(status).toBe('COMPLETED');
   });
 
+  it('annule un lot terminé par POST sur /batches/{id}/cancellation avec son motif', () => {
+    service.cancelLot('b2', 'Erreur').subscribe();
+
+    const request = httpMock.expectOne('/api/v1/production/batches/b2/cancellation');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ reason: 'Erreur' });
+    request.flush({ id: 'b2', status: 'CANCELLED' });
+  });
+
   it("lit le détail et le coût de revient d'un lot par GET sur /batches/{id}/cost", () => {
     let unitCost: number | null | undefined;
     service.cost('b2').subscribe((lot) => (unitCost = lot.unitCost));

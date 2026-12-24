@@ -16,10 +16,33 @@
               <span class="num">{{ receipt.totalCost | ariary }}</span>
             </span>
             <span>{{ summary(receipt) }}</span>
+            @for (line of receipt.shortages; track line.articleId) {
+              <span class="short">
+                {{
+                  'stocks.receipts.short'
+                    | translate
+                      : {
+                          name: line.articleName,
+                          received: line.receivedQuantity,
+                          ordered: line.orderedQuantity,
+                        }
+                }}
+              </span>
+            }
           </div>
           @if (receipt.status === 'REVERSED') {
             <span class="muted">{{ 'stocks.receipts.reversed' | translate }}</span>
-          } @else if (selectedId() !== receipt.id) {
+          } @else if (selectedId() !== receipt.id && correctedId() !== receipt.id) {
+            <button
+              class="btn btn-secondary"
+              type="button"
+              [attr.aria-label]="
+                'stocks.receipts.correctOf' | translate: { number: receipt.number }
+              "
+              (click)="correct(receipt.id)"
+            >
+              {{ 'stocks.receipts.correct' | translate }}
+            </button>
             <button
               class="btn btn-ghost"
               type="button"
@@ -32,6 +55,13 @@
             </button>
           }
         </div>
+        @if (correctedId() === receipt.id) {
+          <vvs-receipt-correction
+            [receipt]="receipt"
+            (corrected)="onCorrected($event)"
+            (cancelled)="select(null)"
+          />
+        }
         @if (selectedId() === receipt.id) {
           <form class="reverse" [formGroup]="form" (ngSubmit)="reverse(receipt)">
             <p>{{ 'stocks.receipts.hint' | translate }}</p>
@@ -63,4 +93,7 @@
       </li>
     }
   </ul>
+  @if (costOffer(); as receipt) {
+    <vvs-article-cost-offer [receipt]="receipt" (done)="costOffer.set(null)" />
+  }
 </section>

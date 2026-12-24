@@ -14,6 +14,7 @@ import {
   StockRDto,
   StockRowRDto,
   StockValuationRDto,
+  SupplierReceiptCorrectionWDto,
   SupplierReceiptRDto,
   SupplierReceiptWDto,
 } from './stock-models';
@@ -129,5 +130,22 @@ export class StockService {
       `${this.baseUrl}/receipts/${id}/reverse`,
       { reason },
     );
+  }
+
+  /** Corrige une ligne d'une réception : seule la différence bouge dans le stock (`stocks.reverse`, STK-07). */
+  correctReceipt(
+    id: string,
+    body: SupplierReceiptCorrectionWDto,
+  ): Observable<SubmitResult<SupplierReceiptRDto>> {
+    return this.outbox.submit<SupplierReceiptRDto>(
+      'POST',
+      `${this.baseUrl}/receipts/${id}/corrections`,
+      body,
+    );
+  }
+
+  /** Stock d'un article dans chaque emplacement. */
+  stockOf(articleId: string): Observable<StockRDto> {
+    return this.http.get<StockRDto>(`${this.baseUrl}/${articleId}`);
   }
 }

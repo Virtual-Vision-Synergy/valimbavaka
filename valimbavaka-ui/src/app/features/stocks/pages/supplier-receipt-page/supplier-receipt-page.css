@@ -89,3 +89,13 @@
     margin-top: 0;
   }
 }
+
+.shortages {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.shortages ul {
+  margin: 0;
+  padding-left: var(--space-5);
+}

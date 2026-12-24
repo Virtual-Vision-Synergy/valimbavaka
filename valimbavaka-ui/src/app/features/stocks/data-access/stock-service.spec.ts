@@ -199,4 +199,21 @@ describe('StockService', () => {
     expect(result?.queued).toBe(false);
     expect(result?.body?.number).toBe('REC-000001');
   });
+
+  it('corrige une ligne de réception par POST avec une clé d’idempotence', () => {
+    const body = {
+      articleId: 'soap',
+      quantity: 10,
+      unitCost: 3000,
+      locationId: 'store',
+      reason: 'Erreur',
+    };
+    service.correctReceipt('r1', body).subscribe();
+
+    const request = httpMock.expectOne('/api/v1/stocks/receipts/r1/corrections');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(body);
+    expect(request.request.headers.has('Idempotency-Key')).toBe(true);
+    request.flush({});
+  });
 });

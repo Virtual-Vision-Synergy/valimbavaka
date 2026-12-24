@@ -41,3 +41,7 @@
   flex-wrap: wrap;
   gap: var(--space-3);
 }
+.short {
+  color: var(--danger-dark);
+  font-size: var(--text-sm);
+}

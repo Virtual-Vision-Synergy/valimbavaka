@@ -108,7 +108,7 @@ export class InventoryService {
   }
 
   /**
-   * Clôture la session (INV-04) : le serveur ajuste le stock de l'emplacement aux quantités comptées et renvoie la
+   * Clôture la session (INV-04) : le serveur applique au stock les écarts constatés et renvoie la
    * session `CLOSED` ; `queued` si la clôture attend le réseau.
    */
   close(sessionId: string): Observable<SubmitResult<InventorySessionRDto>> {

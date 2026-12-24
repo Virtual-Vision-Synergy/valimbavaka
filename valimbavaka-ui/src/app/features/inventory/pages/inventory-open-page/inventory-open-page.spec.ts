@@ -26,11 +26,12 @@ const page = <T>(items: T[]) => ({
   totalCount: items.length,
   totalPages: 1,
 });
-const user = (id: string, firstName: string, active: boolean) => ({
+const user = (id: string, firstName: string, active: boolean, role = 'ADMIN') => ({
   id,
   firstName,
   lastName: 'Rasolofoson',
   active,
+  role: { id: role, name: role, label: role },
 });
 
 /** INV-01 : le formulaire d'ouverture exige emplacement, périmètre, responsable et date de comptage. */
@@ -66,7 +67,13 @@ describe('InventoryOpenPage', () => {
     httpMock.expectOne((req) => req.url === '/api/v1/product-ranges').flush(page([RANGE]));
     httpMock
       .expectOne((req) => req.url === '/api/v1/users')
-      .flush(page([user(ADMIN_ID, 'Hanta', true), user('inactive-id', 'Ancien', false)]));
+      .flush(
+        page([
+          user(ADMIN_ID, 'Hanta', true),
+          user('inactive-id', 'Ancien', false),
+          user('seller-id', 'Vendeuse', true, 'SELLER'),
+        ]),
+      );
     await fixture.whenStable();
     fixture.detectChanges();
   };
@@ -96,14 +103,17 @@ describe('InventoryOpenPage', () => {
     }
   });
 
-  it('should propose the logged-in admin as responsible, today as date and only active accounts', async () => {
+  it('should propose the logged-in admin as responsible, today as date and only active admins', async () => {
     await open();
 
     expect(element.querySelector<HTMLSelectElement>('#responsibleId')?.value).toBe(ADMIN_ID);
     expect(element.querySelector<HTMLInputElement>('#countDate')?.value).toBe(
       formatDay(businessToday()),
     );
-    expect(element.querySelector('#responsibleId')?.textContent).not.toContain('Ancien');
+    const responsible = element.querySelector('#responsibleId')?.textContent;
+    expect(responsible).not.toContain('Ancien');
+    expect(responsible).not.toContain('Vendeuse');
+    expect(element.querySelector('#responsibleId-hint')?.textContent).toContain('administrateurs');
     expect(element.querySelector('#rangeId')).toBeNull();
   });
 

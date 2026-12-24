@@ -824,7 +824,7 @@
     },
     "receipt": {
       "title": "Fandraisana avy amin'ny mpamatsy",
-      "subtitle": "Miditra ao amin'ny tahiry amin'ny toerana voafidy ny entana voaray. Tsy azo ovaina intsony ny fandraisana voamarina : hamarino ny isa alohan'ny hanamarinana.",
+      "subtitle": "Miditra ao amin'ny tahiry amin'ny toerana voafidy ny entana voaray. Hamarino ny isa alohan'ny hanamarinana : ny mpitantana ihany no afaka manitsy andalana na manafoana ny fandraisana aorian'izay.",
       "back": "← Hiverina any amin'ny tahiry",
       "order": "Baiko famenoana",
       "freeEntry": "Fampidirana malalaka (tsy misy baiko)",
@@ -848,7 +848,10 @@
       "addLine": "Hanampy entana",
       "note": "Fanamarihana",
       "submit": "Hanamarina ny fandraisana",
-      "saved": "Voatahiry ny fandraisana {{number}} : vaovao ny tahiry."
+      "saved": "Voatahiry ny fandraisana {{number}} : vaovao ny tahiry.",
+      "shortTitle": "Tsy feno ny entana tonga",
+      "shortLine": "{{name}} : {{received}} amin'ny {{ordered}}, tsy ampy {{missing}}",
+      "shortHint": "Hikatona miaraka amin'ireo tsy ampy ireo ny baiko. Hiverina ao amin'ny fampandrenesana ny entana mbola ambanin'ny fetra."
     },
     "receipts": {
       "title": "Fandraisana farany",
@@ -857,15 +860,41 @@
       "reverse": "Hanafoana ny fandraisana",
       "reverseOf": "Hanafoana ny fandraisana {{number}}",
       "reversed": "Nofoanana",
-      "hint": "Mivoaka ny tahiry ny isa noraisina. Mbola hita ny fandraisana, voamarika hoe « Nofoanana ».",
+      "hint": "Mivoaka ny tahiry ny isa noraisina ary miverina miandry ny baiko. Mbola hita ny fandraisana, voamarika hoe « Nofoanana ».",
       "reason": "Antony hanafoanana",
       "reasonRequired": "Lazao ny antony.",
       "keep": "Hitazona ny fandraisana",
       "done": "Nofoanana ny fandraisana {{number}} : manara-potoana ny tahiry",
-      "failed": "Tsy nekena ny fanafoanana ny fandraisana {{number}} : {{reason}}"
+      "failed": "Tsy nekena ny fanafoanana ny fandraisana {{number}} : {{reason}}",
+      "correct": "Hanitsy",
+      "correctOf": "Hanitsy ny fandraisana {{number}}",
+      "short": "{{name}} : {{received}} voaray amin'ny {{ordered}} nobaikoina"
     },
     "exportPdfShort": "PDF",
-    "exportXlsxShort": "Excel"
+    "exportXlsxShort": "Excel",
+    "correction": {
+      "hint": "Ampidiro izay tena voaray sy naloa. Ny elanelana ihany no miova ao amin'ny tahiry.",
+      "quantity": "Isa voaray",
+      "quantityInvalid": "Isa tsy latsaky ny aotra, desimaly 3 farafahabetsany.",
+      "enters": "Miampy {{count}} ao amin'ny tahiry",
+      "leaves": "Mihena {{count}} ao amin'ny tahiry",
+      "location": "Toerana hahitsy",
+      "locationOption": "{{label}} · {{count}} ao",
+      "tooLittle": "{{count}} sisa ao amin'ny {{label}} : mifidiana toerana hafa, na ahitsio tsikelikely.",
+      "reason": "Antony hanitsiana",
+      "submit": "Tehirizo ny fanitsiana",
+      "saved": "Voahitsy ny fandraisana {{number}} : vaovao ny tahiry",
+      "failed": "Tsy nekena ny fanitsiana : {{reason}}"
+    },
+    "costOffer": {
+      "title": "Havaozina ve ny vidim-pividianana ?",
+      "text": "Tsy mitovy amin'ny ao amin'ny taratasin'ny entana ny vidiny voaray. Ny vidiny ao amin'ny taratasy no ampiasain'ny varotra manaraka sy ny tombony ; tsy miova ny varotra efa vita.",
+      "none": "Tsy misy vidiny",
+      "keep": "Tazomy ny taratasy",
+      "apply": "Havaozy",
+      "saved": "Taratasin-entana {{count}} nohavaozina",
+      "failed": "Tsy voahavao ny vidiny : {{reason}}"
+    }
   },
   "articles": {
     "title": "Entana",
@@ -1051,7 +1080,8 @@
       "batchStatus": {
         "PLANNED": "Voalahatra",
         "IN_PROGRESS": "Eo am-panaovana",
-        "COMPLETED": "Vita"
+        "COMPLETED": "Vita",
+        "CANCELLED": "Nofoanana"
       },
       "promoCode": "kaody {{code}}",
       "noPromotion": "Tsy misy fihenam-bidy mandeha ho an'ity entana ity.",
@@ -1505,7 +1535,8 @@
     "status": {
       "DRAFT": "Drafitra",
       "CURING": "Eo am-panaovana",
-      "VALIDATED": "Vita"
+      "VALIDATED": "Vita",
+      "CANCELLED": "Nofoanana"
     },
     "draftToast": "Voatahiry ho drafitra ny andiany {{number}}",
     "saveError": "Tsy voatahiry ny andiany : {{message}}",
@@ -1528,6 +1559,15 @@
       "unitCost": "Vidiny isaky ny iray",
       "uncosted": "Akora {{count}} tsy misy vidin'ny fividianana : tsy azo kajiana ny vidin'ny famokarana, fenoy ny vidin'ilay entana.",
       "margin": "Tombony amin'ny vidin'ny varotra"
+    },
+    "cancel": {
+      "submit": "Hanafoana ny andiany",
+      "keep": "Hitazona ny andiany",
+      "hint": "Mivoaka ny trano fitehirizana ny vokatra vita ary miverina ao ny akora. Tsy azo atao raha efa nivoaka ny ampahany amin'ny andiany.",
+      "reason": "Antony hanafoanana",
+      "reasonRequired": "Lazao ny antony.",
+      "done": "Nofoanana ny andiany {{number}} : vaovao ny tahiry",
+      "failed": "Tsy nekena ny fanafoanana ny andiany {{number}} : {{reason}}"
     }
   },
   "transfers": {
@@ -1621,7 +1661,7 @@
     "closeHint": "Azo atao rehefa voaisa daholo ary voazava ny elanelana rehetra.",
     "closeReady": "Voaisa daholo : azonao akatona.",
     "closedAt": "Voakatona tamin'ny {{time}} ny fotoana.",
-    "closedToast": "Voakatona ny fotoana {{number}} : nampifanarahina tamin'ny isa voaisa ny tahiry",
+    "closedToast": "Voakatona ny fotoana {{number}} : nampiharina tamin'ny tahiry ny elanelan'ny fanisana",
     "closeFailed": "Tsy nekena ny fanakatonana ny fotoana {{number}} : {{reason}}",
     "listLabel": "Entana hosaina",
     "filterLabel": "Sivano ny entana",
@@ -1679,7 +1719,7 @@
       }
     },
     "confirmTitle": "Hakatona ve ny fotoana ?",
-    "confirmText": "Hampitoviana amin'ny fanisana ny tahiry ({{count}} entana misy elanelana). Tsy azo averina io hetsika io.",
+    "confirmText": "Hampiharina amin'ny tahiry ny elanelana hita tamin'ny fanisana ({{count}} entana misy elanelana). Voatazona ny fidirana sy famindrana natao taorian'ny fanisana. Tsy azo averina io hetsika io.",
     "scope": {
       "ALL": "Ny toerana manontolo",
       "RANGE": "Karazana vokatra iray"
@@ -1699,7 +1739,8 @@
       "rangeRequired": "Fidio ny karazana vokatra hisaina.",
       "pastDate": "Tsy azo atao amin'ny daty efa lasa ny fanisana.",
       "submit": "Sokafy ny fotoana",
-      "opened": "Voasokatra ny fotoana {{number}}"
+      "opened": "Voasokatra ny fotoana {{number}}",
+      "responsibleHint": "Ny mpitantana ihany no afaka manokatra ny takelaka fanisana."
     },
     "sessionsLabel": "Toerana isaina amin'izao",
     "cancel": {

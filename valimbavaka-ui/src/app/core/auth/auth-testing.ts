@@ -22,6 +22,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'production.create',
     'production.update',
     'production.complete',
+    'production.cancel',
     'transfers.read',
     'transfers.create',
     'transfers.return',

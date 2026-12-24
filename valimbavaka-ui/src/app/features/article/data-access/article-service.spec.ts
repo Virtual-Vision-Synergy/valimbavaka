@@ -160,6 +160,15 @@ describe('ArticleService', () => {
     request.flush({});
   });
 
+  it('change le coût d’achat seul par PATCH /cost', () => {
+    service.changeCost('abc', 3200).subscribe();
+
+    const request = httpMock.expectOne(`${ARTICLES_URL}/abc/cost`);
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ cost: 3200 });
+    request.flush({});
+  });
+
   it("envoie le fichier d'import en multipart avec le mode de conflit, sans passer par la file", () => {
     const file = new File(['name;type;unit;threshold\n'], 'articles.csv', { type: 'text/csv' });
 

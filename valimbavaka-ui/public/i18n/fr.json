@@ -824,7 +824,7 @@
     },
     "receipt": {
       "title": "Réception fournisseur",
-      "subtitle": "Les marchandises reçues entrent en stock à l'emplacement choisi. Une réception validée ne se modifie plus : vérifiez les quantités avant de valider.",
+      "subtitle": "Les marchandises reçues entrent en stock à l'emplacement choisi. Vérifiez les quantités avant de valider : seul l'administrateur peut ensuite corriger une ligne ou annuler la réception.",
       "back": "← Retour aux stocks",
       "order": "Bon de réapprovisionnement",
       "freeEntry": "Saisie libre (sans bon)",
@@ -848,7 +848,10 @@
       "addLine": "Ajouter un article",
       "note": "Note",
       "submit": "Valider la réception",
-      "saved": "Réception {{number}} enregistrée : le stock est à jour."
+      "saved": "Réception {{number}} enregistrée : le stock est à jour.",
+      "shortTitle": "Livraison incomplète",
+      "shortLine": "{{name}} : {{received}} sur {{ordered}}, manque {{missing}}",
+      "shortHint": "Le bon sera clos avec ces manquants. Un article encore sous son seuil reviendra dans les alertes de stock."
     },
     "receipts": {
       "title": "Dernières réceptions",
@@ -857,15 +860,41 @@
       "reverse": "Annuler la réception",
       "reverseOf": "Annuler la réception {{number}}",
       "reversed": "Annulée",
-      "hint": "Les quantités reçues ressortent du stock. La réception reste visible, marquée « Annulée ».",
+      "hint": "Les quantités reçues ressortent du stock et le bon repris revient en attente. La réception reste visible, marquée « Annulée ».",
       "reason": "Motif de l'annulation",
       "reasonRequired": "Indiquez le motif.",
       "keep": "Garder la réception",
       "done": "Réception {{number}} annulée : le stock est à jour",
-      "failed": "Annulation de la réception {{number}} refusée : {{reason}}"
+      "failed": "Annulation de la réception {{number}} refusée : {{reason}}",
+      "correct": "Corriger",
+      "correctOf": "Corriger la réception {{number}}",
+      "short": "{{name}} : {{received}} reçu(s) sur {{ordered}} commandé(s)"
     },
     "exportPdfShort": "PDF",
-    "exportXlsxShort": "Excel"
+    "exportXlsxShort": "Excel",
+    "correction": {
+      "hint": "Saisissez ce qui a vraiment été reçu et payé. Seule la différence bouge dans le stock.",
+      "quantity": "Quantité reçue",
+      "quantityInvalid": "Quantité positive ou nulle, 3 décimales au maximum.",
+      "enters": "{{count}} de plus en stock",
+      "leaves": "{{count}} de moins en stock",
+      "location": "Emplacement à corriger",
+      "locationOption": "{{label}} · {{count}} en stock",
+      "tooLittle": "{{label}} n'en contient plus que {{count}} : choisissez un autre emplacement, ou corrigez en plusieurs fois.",
+      "reason": "Motif de la correction",
+      "submit": "Enregistrer la correction",
+      "saved": "Réception {{number}} corrigée : le stock est à jour",
+      "failed": "Correction refusée : {{reason}}"
+    },
+    "costOffer": {
+      "title": "Mettre à jour le coût d'achat ?",
+      "text": "Le coût reçu n'est pas celui de la fiche article. Les prochaines ventes et leurs bénéfices utilisent le coût de la fiche ; les ventes passées ne changent pas.",
+      "none": "Sans coût",
+      "keep": "Garder les fiches",
+      "apply": "Mettre à jour",
+      "saved": "{{count}} fiche(s) article mise(s) à jour",
+      "failed": "Coût non mis à jour : {{reason}}"
+    }
   },
   "articles": {
     "title": "Articles",
@@ -1051,7 +1080,8 @@
       "batchStatus": {
         "PLANNED": "Planifié",
         "IN_PROGRESS": "En cours",
-        "COMPLETED": "Terminé"
+        "COMPLETED": "Terminé",
+        "CANCELLED": "Annulé"
       },
       "promoCode": "code {{code}}",
       "noPromotion": "Aucune promotion active ne vise cet article.",
@@ -1505,7 +1535,8 @@
     "status": {
       "DRAFT": "Planifié",
       "CURING": "En cours",
-      "VALIDATED": "Terminé"
+      "VALIDATED": "Terminé",
+      "CANCELLED": "Annulé"
     },
     "draftToast": "Lot {{number}} enregistré : planifié, le stock n'a pas bougé",
     "saveError": "Le lot n'a pas été enregistré : {{message}}",
@@ -1528,6 +1559,15 @@
       "unitCost": "Coût unitaire",
       "uncosted": "{{count}} entrant(s) sans coût d'achat : coût de revient non calculable, renseignez le coût de l'article.",
       "margin": "Marge sur prix de vente"
+    },
+    "cancel": {
+      "submit": "Annuler le lot",
+      "keep": "Garder le lot",
+      "hint": "Le produit fini ressort de l'entrepôt et les matières y reviennent. Impossible si une partie du lot a déjà quitté l'entrepôt.",
+      "reason": "Motif de l'annulation",
+      "reasonRequired": "Indiquez le motif.",
+      "done": "Lot {{number}} annulé : le stock est à jour",
+      "failed": "Annulation du lot {{number}} refusée : {{reason}}"
     }
   },
   "transfers": {
@@ -1621,7 +1661,7 @@
     "closeHint": "Disponible quand tout est compté et chaque écart expliqué.",
     "closeReady": "Tout est compté : vous pouvez clôturer.",
     "closedAt": "Session clôturée à {{time}}.",
-    "closedToast": "Session {{number}} clôturée : stock ajusté aux quantités comptées",
+    "closedToast": "Session {{number}} clôturée : écarts du comptage appliqués au stock",
     "closeFailed": "Clôture de la session {{number}} refusée : {{reason}}",
     "listLabel": "Articles à compter",
     "filterLabel": "Filtrer les articles",
@@ -1679,7 +1719,7 @@
       }
     },
     "confirmTitle": "Clôturer la session ?",
-    "confirmText": "Le stock théorique sera aligné sur le comptage ({{count}} article(s) avec écart). Cette action ne peut pas être annulée.",
+    "confirmText": "L'écart constaté au comptage sera appliqué au stock ({{count}} article(s) avec écart). Les entrées et transferts faits depuis le comptage sont conservés. Cette action ne peut pas être annulée.",
     "scope": {
       "ALL": "Tout l'emplacement",
       "RANGE": "Une gamme"
@@ -1699,7 +1739,8 @@
       "rangeRequired": "Choisissez la gamme à inventorier.",
       "pastDate": "La date du comptage ne peut pas être passée.",
       "submit": "Ouvrir la session",
-      "opened": "Session {{number}} ouverte"
+      "opened": "Session {{number}} ouverte",
+      "responsibleHint": "Seuls les administrateurs peuvent ouvrir la feuille de comptage."
     },
     "sessionsLabel": "Emplacements en cours de comptage",
     "cancel": {
