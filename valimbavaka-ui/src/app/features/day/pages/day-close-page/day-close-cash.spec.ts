@@ -1,9 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ApiError } from '../../../../core/http/problem-detail';
-import { SOAP, TILL_SAVED, cashOf, closingOf } from '../../data-access/closing-testing';
+import {
+  SAVED_LINES,
+  SOAP,
+  TILL_SAVED,
+  cashOf,
+  closingOf,
+} from '../../data-access/closing-testing';
 import { CASH_URL, ClosingPageDriver, SAVE_CASH_URL, countField, saved } from './day-close-testing';
 
 /** Caisse du soir et liste de contrôle (JR-06) : valeurs du serveur, jamais préremplies avec l'attendu. */
@@ -31,38 +37,35 @@ describe('DayClosePage cash', () => {
     expect(page.text('.cash-gap')).toBe('−1 500 Ar');
   });
 
-  it('should hide the expected cash and the sales of the day from a seller who counts blind', async () => {
+  it('should show the expected cash and the sales of the day to a seller', async () => {
     await page.open('SELLER');
-    await page.answer(
-      closingOf(),
-      cashOf({ expected: null }, { salesTotal: null, netTotal: null }),
-    );
+    await page.answer();
 
     page.type('#cash-counted', '485000');
 
-    expect(page.host.querySelector('.cash-expected')).toBeNull();
-    expect(page.host.querySelector('.cash-gap')).toBeNull();
-    expect(page.host.querySelector('.day-sales')).toBeNull();
-    expect(page.host.querySelector('.day-net')).toBeNull();
+    expect(page.text('.cash-expected')).toBe('486 500 Ar');
+    expect(page.text('.cash-gap')).toBe('−1 500 Ar');
+    expect(page.text('.day-sales dd')).toBe('640 000 Ar');
   });
 
-  it('should ask a seller to count the cash again, then to explain the gap', async () => {
+  it('should ask to count the cash again once the till has moved', async () => {
     await page.open('SELLER');
-    const line = { expected: null, status: 'RECOUNT' as const, counted: 485000, floatLeft: 0 };
-    await page.answer(closingOf(), cashOf(line));
+    await page.answer(closingOf(), cashOf({ status: 'MOVED', counted: 485000, floatLeft: 0 }));
 
     expect(page.text('.cash-recount')).toContain('recomptez les espèces');
     expect(counted()).toBe('');
+  });
 
-    const shown = { status: 'UNEXPLAINED' as const, counted: 485000, floatLeft: 0, gap: -1500 };
-    page.submit.mockReturnValue(saved(cashOf(shown)));
-    page.type('#cash-counted', '485000');
-    await page.save();
-    expect(page.text('.cash-gap')).toBe('−1 500 Ar');
+  it('should save the explanation of a cash gap', async () => {
+    await page.open('SELLER');
+    const line = { status: 'UNEXPLAINED' as const, counted: 485000, floatLeft: 0, gap: -1500 };
+    await page.answer(closingOf([]), cashOf(line));
+    page.submit.mockReturnValue(of({ queued: true }));
 
     page.type('#cash-note', 'Monnaie rendue en trop');
     await page.save();
-    expect(page.submit).toHaveBeenLastCalledWith('PUT', SAVE_CASH_URL, {
+
+    expect(page.submit).toHaveBeenCalledWith('PUT', SAVE_CASH_URL, {
       counts: [
         {
           locationId: 'store-id',
@@ -148,9 +151,9 @@ describe('DayClosePage cash', () => {
     expect(page.host.querySelector('.count [role="alert"]')).toBeNull();
   });
 
-  it('should send only the cash when no article was counted since the last save', async () => {
+  it('should send only the cash when no article changed since the last save', async () => {
     await page.open();
-    await page.answer();
+    await page.answer(closingOf(SAVED_LINES));
     page.submit.mockReturnValue(saved(cashOf(TILL_SAVED)));
 
     page.type('#cash-counted', '485000');

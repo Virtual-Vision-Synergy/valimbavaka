@@ -25,22 +25,16 @@ public class DayClosingViewServiceImpl implements DayClosingViewService {
 
     private final DayClosingService dayClosingService;
     private final DayClosingCountRepository countRepository;
-    private final ClosingAuthor closingAuthor;
 
-    DayClosingViewServiceImpl(
-            DayClosingService dayClosingService,
-            DayClosingCountRepository countRepository,
-            ClosingAuthor closingAuthor) {
+    DayClosingViewServiceImpl(DayClosingService dayClosingService, DayClosingCountRepository countRepository) {
         this.dayClosingService = dayClosingService;
         this.countRepository = countRepository;
-        this.closingAuthor = closingAuthor;
     }
 
     @Override
     public DayClosingViewRDto getView(@Nullable LocalDate date) {
         var closing = dayClosingService.getClosing(date);
         var closed = closing.status() == DayStatus.CLOSED;
-        var blind = closingAuthor.current().blind() && !closed;
         var counts = countRepository.findByBusinessDayId(closing.businessDayId()).stream()
                 .collect(Collectors.toMap(
                         count -> new LineKey(count.getLocationId(), count.getArticleId()), Function.identity()));
@@ -52,7 +46,6 @@ public class DayClosingViewServiceImpl implements DayClosingViewService {
                         location.lines().stream()
                                 .map(line -> view(
                                         line, counts.get(new LineKey(location.locationId(), line.articleId())), closed))
-                                .map(line -> blind ? line.blind() : line)
                                 .toList()))
                 .toList();
         return new DayClosingViewRDto(closing.businessDayId(), closing.businessDate(), closing.status(), locations);

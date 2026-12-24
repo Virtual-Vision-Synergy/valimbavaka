@@ -25,7 +25,6 @@ const MVOLA: DayPaymentRDto = {
 };
 const TOTALS: DayPaymentsRDto = {
   businessDate: '2026-12-24',
-  cashHidden: false,
   payments: [CASH, MVOLA],
 };
 
@@ -93,18 +92,6 @@ describe('DayPayments', () => {
     expect(texts()[2]).toBe('MVola0 Ar 0 vente');
   });
 
-  it('dit pourquoi les espèces sont masquées et ne donne pas le total', async () => {
-    const hidden = { sold: null, refunded: null, services: null, net: null };
-    await render({ ...TOTALS, cashHidden: true, payments: [{ ...CASH, ...hidden }, MVOLA] });
-
-    expect(texts()).toEqual([
-      'Total encaisséMasquéToutes les ventes',
-      'EspècesMasqué 2 ventes',
-      'MVola15 500 Ar 1 vente',
-    ]);
-    expect(element.querySelector('.help')?.textContent).toContain('après la clôture');
-  });
-
   it('montre toujours espèces et MVola, même un jour sans vente', async () => {
     await render({ ...TOTALS, payments: [] });
 
@@ -118,14 +105,5 @@ describe('DayPayments', () => {
     await fixture.whenStable();
 
     expect(net()).toBe('30 000 Ar');
-  });
-
-  it('masque aussi le net tant que les espèces le sont', async () => {
-    await render({ ...TOTALS, cashHidden: true });
-    fixture.componentRef.setInput('summary', SUMMARY);
-    await fixture.whenStable();
-
-    expect(net()).toBe('Masqué');
-    expect(element.querySelector('.day-net')).toBeNull();
   });
 });

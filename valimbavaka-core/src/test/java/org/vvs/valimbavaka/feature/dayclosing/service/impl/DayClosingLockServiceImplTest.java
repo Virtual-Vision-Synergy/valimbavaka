@@ -30,7 +30,6 @@ import org.vvs.valimbavaka.feature.day.domain.DayStatus;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.dayclosing.domain.ClosedDay;
 import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingGapReason;
-import org.vvs.valimbavaka.feature.dayclosing.domain.CountAuthor;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CountResult;
 import org.vvs.valimbavaka.feature.dayclosing.domain.DayClosingCount;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingLineRDto;
@@ -192,21 +191,6 @@ class DayClosingLockServiceImplTest {
                 .hasMessage("Le stock a bougé depuis le comptage, recomptez : ART-0031.");
         verify(businessDayService, never()).closeDay(null);
         verifyNoInteractions(stockCorrector, gapRecorder, journalService);
-    }
-
-    @Test
-    void lock_blindCountNotRepeated_asksToCountAgain() {
-        // Arrange
-        stubClosing(line(SOAP_ID, "ART-0031", "10"));
-        var author = new CountAuthor(UUID.randomUUID(), true);
-        var first = new CountResult(new BigDecimal("8"), BigDecimal.TEN, null, null, EARLIER, author);
-        stubSaved(DayClosingCount.create(DAY_ID, STORE_ID, SOAP_ID, first));
-
-        // Act + Assert
-        assertThatThrownBy(() -> sut.lock(null))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage("Articles à recompter avant le verrouillage : ART-0031.");
-        verify(businessDayService, never()).closeDay(null);
     }
 
     @Test

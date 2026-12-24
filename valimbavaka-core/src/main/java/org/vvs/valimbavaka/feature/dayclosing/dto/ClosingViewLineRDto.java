@@ -10,29 +10,26 @@ import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingGapReason;
 import org.vvs.valimbavaka.feature.dayclosing.domain.DayClosingCount;
 
 /**
- * Line of the closing as the signed-in user may see it (JR-09): the quantities of {@link ClosingLineRDto}, all
- * {@code null} while the user counts blind, and the saved count with where it stands.
- * {@code seenGap}, for the administrator only, is the gap shown before a new count.
+ * Line of the closing: the quantities of {@link ClosingLineRDto}, and the saved count with where it stands.
  */
 public record ClosingViewLineRDto(
         UUID articleId,
         String reference,
         String name,
-        @Nullable BigDecimal opening,
-        @Nullable BigDecimal received,
-        @Nullable BigDecimal transferred,
-        @Nullable BigDecimal returned,
-        @Nullable BigDecimal sold,
-        @Nullable BigDecimal delivered,
-        @Nullable BigDecimal salon,
-        @Nullable BigDecimal shooting,
-        @Nullable BigDecimal theoretical,
-        @Nullable BigDecimal systemStock,
+        BigDecimal opening,
+        BigDecimal received,
+        BigDecimal transferred,
+        BigDecimal returned,
+        BigDecimal sold,
+        BigDecimal delivered,
+        BigDecimal salon,
+        BigDecimal shooting,
+        BigDecimal theoretical,
+        BigDecimal systemStock,
         ClosingCountStatus status,
         @Nullable BigDecimal counted,
         @Nullable ClosingGapReason reason,
-        @Nullable String note,
-        @Nullable BigDecimal seenGap) {
+        @Nullable String note) {
 
     /** Before any count. */
     public static ClosingViewLineRDto of(ClosingLineRDto line) {
@@ -51,7 +48,6 @@ public record ClosingViewLineRDto(
                 line.theoretical(),
                 line.systemStock(),
                 ClosingCountStatus.NOT_COUNTED,
-                null,
                 null,
                 null,
                 null);
@@ -76,31 +72,6 @@ public record ClosingViewLineRDto(
                 count.status(expected),
                 count.getCountedQuantity(),
                 count.getReason(),
-                count.getNote(),
-                count.getSeenGap());
-    }
-
-    /** For a user who counts blind: the quantities only once the status reveals them, never the gap seen before. */
-    public ClosingViewLineRDto blind() {
-        var shown = status.revealsExpected();
-        return new ClosingViewLineRDto(
-                articleId,
-                reference,
-                name,
-                shown ? opening : null,
-                shown ? received : null,
-                shown ? transferred : null,
-                shown ? returned : null,
-                shown ? sold : null,
-                shown ? delivered : null,
-                shown ? salon : null,
-                shown ? shooting : null,
-                shown ? theoretical : null,
-                shown ? systemStock : null,
-                status,
-                counted,
-                reason,
-                note,
-                null);
+                count.getNote());
     }
 }

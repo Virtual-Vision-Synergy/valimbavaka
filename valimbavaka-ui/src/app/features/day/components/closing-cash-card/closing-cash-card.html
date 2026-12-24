@@ -61,12 +61,6 @@
       </dd>
     </div>
   }
-  @if (c.line.seenGap !== null && c.line.seenGap !== c.gap) {
-    <div class="cash-row other">
-      <dt>{{ 'day.close.cash.seenGap' | translate }}</dt>
-      <dd class="num">{{ signedAmount(c.line.seenGap) }}</dd>
-    </div>
-  }
   @if (c.gap && locked() && c.line.note) {
     <p class="cash-note-text">{{ c.line.note }}</p>
   } @else if (c.gap && !locked()) {
@@ -80,7 +74,6 @@
         autocomplete="off"
         [value]="c.note"
         [readOnly]="saving()"
-        [attr.aria-invalid]="c.noteMissing"
         (input)="cashState.setNote(c.line.locationId, noteInput.value)"
       />
     </div>
@@ -127,22 +120,18 @@
       </dt>
       <dd class="num">{{ amount(total.servicesTotal) }}</dd>
     </div>
-    @if (total.salesTotal !== null) {
-      <div class="cash-row day-sales">
-        <dt>{{ 'day.close.cash.daySales' | translate }}</dt>
-        <dd class="num">{{ amount(total.salesTotal) }}</dd>
-      </div>
-    }
+    <div class="cash-row day-sales">
+      <dt>{{ 'day.close.cash.daySales' | translate }}</dt>
+      <dd class="num">{{ amount(total.salesTotal) }}</dd>
+    </div>
     <div class="cash-row day-expenses">
       <dt>{{ 'day.close.cash.dayExpenses' | translate }}</dt>
       <dd class="num">{{ signedAmount(-total.expensesTotal) }}</dd>
     </div>
-    @if (total.netTotal !== null) {
-      <div class="cash-row total day-net">
-        <dt>{{ 'day.close.cash.dayNet' | translate }}</dt>
-        <dd class="num strong">{{ amount(total.netTotal) }}</dd>
-      </div>
-    }
+    <div class="cash-row total day-net">
+      <dt>{{ 'day.close.cash.dayNet' | translate }}</dt>
+      <dd class="num strong">{{ amount(total.netTotal) }}</dd>
+    </div>
   }
 </dl>
 <p id="cash-error" class="count-error" aria-live="polite">

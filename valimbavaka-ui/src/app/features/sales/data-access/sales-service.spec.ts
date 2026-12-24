@@ -71,7 +71,7 @@ describe('SalesService', () => {
 
     const request = httpMock.expectOne((req) => req.url === '/api/v1/days/payments');
     expect(request.request.params.toString()).toBe('date=2026-12-24&sellerId=miora');
-    request.flush({ businessDate: '2026-12-24', cashHidden: false, payments: [] });
+    request.flush({ businessDate: '2026-12-24', payments: [] });
   });
 
   it("lit le détail d'une vente par son identifiant", () => {

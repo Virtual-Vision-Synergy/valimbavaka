@@ -144,10 +144,8 @@ export class DayClosePage {
   protected readonly cashRow = computed(() =>
     this.cashState.rows().find((row) => row.location === this.location()),
   );
-  /** Caisses à compter, à recompter ou dont l'écart n'est pas expliqué. */
-  protected readonly cashMissing = computed(
-    () => this.cashState.missing().length + this.cashState.noteMissing().length,
-  );
+  /** Caisses à compter ou à recompter. */
+  protected readonly cashMissing = computed(() => this.cashState.missing().length);
   /**
    * Verrouillage possible : tout est compté, chaque écart est expliqué et l'écran montre ce que le serveur a
    * enregistré (il le relit), stock et caisse. La liste de contrôle avertit sans bloquer.
@@ -210,11 +208,10 @@ export class DayClosePage {
   }
 
   private showMissingCash(): void {
-    const missing = this.cashState.missing().at(0);
-    const row = missing ?? this.cashState.noteMissing().at(0);
+    const row = this.cashState.missing().at(0);
     if (row) {
       this.location.set(row.location);
-      this.focus(missing ? '#cash-counted' : '#cash-note');
+      this.focus('#cash-counted');
     }
   }
 
@@ -287,15 +284,7 @@ export class DayClosePage {
       this.toast.show('common.queuedSaved', {}, 'info');
       return;
     }
-    // Lu dans la réponse du serveur : l'écran la reprend juste après.
-    const lines = this.data()?.locations.flatMap((location) => location.lines) ?? [];
-    const cash = this.cash.hasValue() ? this.cash.value().locations : [];
-    const count = [...lines, ...cash].filter((line) => line.status === 'RECOUNT').length;
-    if (count) {
-      this.toast.show('day.close.count.savedRecount', { count }, 'info');
-    } else {
-      this.toast.show('day.close.count.saved');
-    }
+    this.toast.show('day.close.count.saved');
   }
 
   protected openLock(): void {

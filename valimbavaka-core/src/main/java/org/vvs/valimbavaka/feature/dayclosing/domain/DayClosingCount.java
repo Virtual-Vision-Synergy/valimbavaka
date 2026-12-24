@@ -21,8 +21,7 @@ import org.vvs.valimbavaka.shared.domain.BaseEntity;
 
 /**
  * Evening count of one article in one location for a business day (JR-05). The theoretical quantity is frozen at the
- * count, so that a later sale does not rewrite what was seen. Only a gap has a reason; a user who counts blind gets to
- * see the gap, then explains it, once a second count confirms it (JR-09). The day, the location and the article are
+ * count, so that a later sale does not rewrite what was seen. Only a gap has a reason. The day, the location and the article are
  * referenced by id (no association between features); JR-06 locks the day on these lines.
  */
 @Entity
@@ -50,17 +49,9 @@ public class DayClosingCount extends BaseEntity {
     @Column(name = "reason", length = 30)
     private @Nullable ClosingGapReason reason;
 
-    /** Written with the reason, required from a user who counts blind (JR-09). */
+    /** Written with the reason; required from a seller with {@link ClosingGapReason#OTHER} (JR-11). */
     @Column(name = "note", length = 300)
     private @Nullable String note;
-
-    /** False while a blind count with a gap waits for the second count. */
-    @Column(name = "confirmed", nullable = false)
-    private boolean confirmed;
-
-    /** First gap shown to a user who counts blind; kept even when a later count removes it. */
-    @Column(name = "seen_gap", precision = 14, scale = 3)
-    private @Nullable BigDecimal seenGap;
 
     @Column(name = "counted_at", nullable = false)
     private Instant countedAt;
@@ -74,31 +65,20 @@ public class DayClosingCount extends BaseEntity {
         count.businessDayId = businessDayId;
         count.locationId = locationId;
         count.articleId = articleId;
-        count.start(result);
+        count.apply(result);
         return count;
     }
 
     /**
-     * A recount replaces the quantities and the explanation; without gap, there is none. When the stock moved since
-     * the last count, it is a first count again.
+     * A recount replaces the quantities and the explanation; without gap, there is none.
      *
      * @return false when the same count is sent again (offline replay): nothing changes
      */
     public boolean recount(CountResult result) {
-        if (movedFrom(result.theoretical())) {
-            start(result);
-            return true;
-        }
-        var confirms = result.author().blind() && status(theoreticalQuantity) == ClosingCountStatus.RECOUNT;
-        if (!confirms && sameAs(result)) {
+        if (!movedFrom(result.theoretical()) && sameAs(result)) {
             return false;
         }
-        // The gap was not shown yet: an explanation sent with the confirmation would be a guess
-        apply(result, !confirms);
-        confirmed = true;
-        if (result.author().blind() && result.hasGap() && seenGap == null) {
-            seenGap = result.gap();
-        }
+        apply(result);
         return true;
     }
 
@@ -110,10 +90,7 @@ public class DayClosingCount extends BaseEntity {
         if (!hasGap()) {
             return ClosingCountStatus.MATCHED;
         }
-        if (reason != null) {
-            return ClosingCountStatus.EXPLAINED;
-        }
-        return confirmed ? ClosingCountStatus.UNEXPLAINED : ClosingCountStatus.RECOUNT;
+        return reason == null ? ClosingCountStatus.UNEXPLAINED : ClosingCountStatus.EXPLAINED;
     }
 
     /** True when the counted quantity differs from the theoretical quantity frozen at the count. */
@@ -132,17 +109,11 @@ public class DayClosingCount extends BaseEntity {
                 && Objects.equals(note, explained == null ? null : explained.note());
     }
 
-    private void start(CountResult result) {
-        confirmed = !result.author().blind();
-        apply(result, confirmed);
-    }
-
-    private void apply(CountResult result, boolean mayExplain) {
+    private void apply(CountResult result) {
         theoreticalQuantity = result.theoretical();
         countedQuantity = result.counted();
-        var explains = result.hasGap() && mayExplain;
-        reason = explains ? result.reason() : null;
-        note = explains ? result.note() : null;
+        reason = result.hasGap() ? result.reason() : null;
+        note = result.hasGap() ? result.note() : null;
         countedAt = result.countedAt();
         countedBy = result.author().userId();
     }

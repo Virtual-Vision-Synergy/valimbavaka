@@ -1,5 +1,4 @@
-import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
-import { AuthStore } from '../../../core/auth/auth-store';
+import { Injectable, computed, linkedSignal, signal } from '@angular/core';
 import { ClosingCashLineRDto, ClosingCashRDto, ClosingCashWDto } from './closing-cash-models';
 import { DESTINATION_BY_LOCATION_CODE, DispatchDestination, needsCount } from './day-models';
 
@@ -28,9 +27,7 @@ export interface ClosingCashRow {
   /** Des espèces sont comptées, mais on ne sait pas combien restent dans la caisse. */
   readonly floatMissing: boolean;
   readonly note: string;
-  /** Une vendeuse explique son écart, une fois qu'il lui est montré. */
-  readonly noteMissing: boolean;
-  /** Montant obligatoire absent : espèces attendues, comptage effacé, périmé ou à refaire. */
+  /** Montant obligatoire absent : espèces attendues, comptage effacé ou périmé. */
   readonly missing: boolean;
   readonly unsaved: boolean;
 }
@@ -64,14 +61,12 @@ interface CashTexts {
 const NO_TEXT: CashTexts = { counted: '', floatLeft: '', note: '' };
 
 /**
- * Saisie des espèces comptées par emplacement (JR-06). Le champ ne part jamais de l'attendu, et se vide quand le
- * serveur demande de recompter : premier comptage différent, ou caisse qui a bougé depuis (JR-09).
+ * Saisie des espèces comptées par emplacement (JR-06). Le champ ne part jamais de l'attendu, et se vide quand
+ * la caisse a bougé depuis le comptage (JR-09).
  */
 @Injectable()
 export class ClosingCashState {
   readonly data = signal<ClosingCashRDto | undefined>(undefined);
-  /** Sans la revue des écarts, la caisse se compte à l'aveugle et un écart s'explique. */
-  private readonly blind = !inject(AuthStore).hasPermission('days.review-gaps');
 
   /** Une relecture (dépense saisie, verrou refusé) garde le texte tapé tant que le comptage enregistré est le même. */
   private readonly texts = linkedSignal<
@@ -95,18 +90,16 @@ export class ClosingCashState {
     (this.data()?.locations ?? []).flatMap((line) => {
       const location = DESTINATION_BY_LOCATION_CODE[line.code];
       const texts = this.texts()[line.locationId] ?? NO_TEXT;
-      return location ? [toRow(location, line, texts, this.blind)] : [];
+      return location ? [toRow(location, line, texts)] : [];
     }),
   );
   readonly missing = computed(() => this.rows().filter((row) => row.missing));
   readonly floatMissing = computed(() => this.rows().filter((row) => row.floatMissing));
-  readonly noteMissing = computed(() => this.rows().filter((row) => row.noteMissing));
   /** Ce qui reste à saisir, avec les caisses concernées ; `null` quand tout est dit. */
   readonly pending = computed(() => {
     const parts = [
       { part: 'Cash', rows: this.missing() },
       { part: 'Float', rows: this.floatMissing() },
-      { part: 'Note', rows: this.noteMissing() },
     ];
     const first = parts.find(({ rows }) => rows.length);
     return first
@@ -185,7 +178,6 @@ function toRow(
   location: DispatchDestination,
   line: ClosingCashLineRDto,
   texts: CashTexts,
-  blind: boolean,
 ): ClosingCashRow {
   const empty = texts.counted.trim() === '';
   const counted = toAmount(texts.counted);
@@ -198,7 +190,6 @@ function toRow(
     gap,
     invalid: !empty && counted === null,
     note: texts.note,
-    noteMissing: blind && !!gap && !texts.note.trim(),
     missing: empty && (line.required || line.counted !== null),
     ...toFloat(counted, texts.floatLeft),
     unsaved:

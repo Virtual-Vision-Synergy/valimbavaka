@@ -1,14 +1,7 @@
 import axe from 'axe-core';
 import { of, throwError } from 'rxjs';
 import { ApiError } from '../../../../core/http/problem-detail';
-import {
-  OIL,
-  SAVED_LINES,
-  SOAP,
-  blind,
-  cashOf,
-  closingOf,
-} from '../../data-access/closing-testing';
+import { OIL, SAVED_LINES, SOAP, closingOf } from '../../data-access/closing-testing';
 import {
   CASH_URL,
   CHECKLIST_URL,
@@ -21,9 +14,10 @@ import {
   saved,
 } from './day-close-testing';
 
-const RESULT = 'tbody tr:first-child .result';
+const GAP = 'tbody tr:first-child .gap';
+const EXPLANATION = 'tbody tr:first-child .explanation';
 
-/** Comptage du soir (JR-05, JR-09) : champs vides, comptage à l'aveugle des vendeuses, écart expliqué. */
+/** Comptage du soir (JR-05, JR-11) : tout est montré à tous, seuls les motifs d'une vendeuse sont limités. */
 describe('DayClosePage', () => {
   let page: ClosingPageDriver;
 
@@ -31,88 +25,81 @@ describe('DayClosePage', () => {
 
   afterEach(() => page.httpMock.verify());
 
-  it('should leave every count empty and say how many remain', async () => {
-    await page.open();
-    await page.answer();
+  it.each(['ADMIN', 'SELLER'] as const)(
+    'should show the movements and propose what is expected to the %s',
+    async (role) => {
+      await page.open(role);
+      await page.answer();
 
-    expect(page.find<HTMLInputElement>(countField('soap')).value).toBe('');
-    expect(page.text('.progress')).toBe('0 comptés sur 2');
-    expect(page.text(RESULT)).toBe('À compter');
-    expect(page.saveButton.disabled).toBe(true);
-  });
+      const cells = Array.from(page.host.querySelectorAll('tbody tr:first-child td.cell-num'));
+      expect(cells.slice(0, 9).map((cell) => cell.textContent?.trim())).toEqual([
+        '4',
+        '0',
+        '30',
+        '1',
+        '19',
+        '0',
+        '0',
+        '2',
+        '14',
+      ]);
+      expect(page.find<HTMLInputElement>(countField('soap')).value).toBe('14');
+      expect(page.text('.progress')).toBe('0 comptés sur 2');
+      expect(page.text(EXPLANATION)).toBe('À compter');
+      expect(page.saveButton.disabled).toBe(false);
+    },
+  );
 
-  it('should show the calculation of the expected quantity to the administrator on demand', async () => {
-    await page.open();
-    await page.answer();
-    expect(page.text('tbody th')).not.toContain('Théorique');
-
-    page.find('.table-head .btn-ghost').click();
-    await page.settle();
-
-    expect(page.text('tbody th')).toContain(
-      'Report veille 4 · Transféré +30 · Retour +1 · Vendu −19 · Shooting −2 · Théorique 14',
-    );
-  });
-
-  it('should let a seller count without showing what is expected', async () => {
+  it('should save what is expected when nothing differs', async () => {
     await page.open('SELLER');
-    await page.answer(closingOf([blind(SOAP), blind(OIL)]), cashOf({ expected: null }));
+    await page.answer(closingOf([SOAP]));
+    page.submit.mockReturnValue(saved(closingOf([{ ...SOAP, status: 'MATCHED', counted: 14 }])));
 
-    page.type(countField('soap'), '12');
-
-    expect(page.text(RESULT)).toBe('À enregistrer');
-    expect(page.host.querySelector('.table-head .btn-ghost')).toBeNull();
-    expect(page.host.querySelector('tbody select')).toBeNull();
-    expect(page.host.textContent).not.toContain('attendu');
-  });
-
-  it('should ask a seller to count again, with an empty field, when the first count differs', async () => {
-    await page.open('SELLER');
-    await page.answer(closingOf([blind(SOAP)]), cashOf({ expected: null }));
-    const recount = { ...blind(SOAP), status: 'RECOUNT' as const, counted: 12 };
-    page.submit.mockReturnValue(saved(closingOf([recount])));
-
-    page.type(countField('soap'), '12');
     await page.save();
 
     expect(page.submit).toHaveBeenCalledWith('PUT', SAVE_COUNTS_URL, {
       counts: [
-        { locationId: 'store-id', articleId: 'soap', counted: 12, reason: null, note: null },
+        { locationId: 'store-id', articleId: 'soap', counted: 14, reason: null, note: null },
       ],
     });
-    expect(page.find<HTMLInputElement>(countField('soap')).value).toBe('');
-    expect(page.text(RESULT)).toBe('À recompter');
+    expect(page.text('.progress')).toBe('1 comptés sur 1');
+    expect(page.text(EXPLANATION)).toBe('Juste');
   });
 
-  it('should ask a seller for one of her reasons and a written explanation', async () => {
+  it('should offer a seller a breakage or a loss for a missing article, without a note', async () => {
     await page.open('SELLER');
-    await page.answer(closingOf([{ ...SOAP, status: 'UNEXPLAINED', counted: 12 }]));
+    await page.answer(closingOf([SOAP]));
 
+    page.type(countField('soap'), '12');
+
+    expect(page.text(GAP)).toBe('−2');
     const options = page.find(reasonField('soap')).querySelectorAll('option');
     expect(Array.from(options).map((option) => option.textContent?.trim())).toEqual([
       'Choisir un motif…',
       'Casse',
       'Vol ou perte',
-      'Autre',
     ]);
-    page.choose(reasonField('soap'), 'OTHER');
-    expect(page.saveButton.disabled).toBe(true);
-    page.type(noteField('soap'), 'Donnés à une cliente');
-    expect(page.saveButton.disabled).toBe(false);
+    page.choose(reasonField('soap'), 'LOSS');
+    expect(page.host.querySelector(noteField('soap'))).toBeNull();
 
     page.submit.mockReturnValue(of({ queued: true }));
     await page.save();
     expect(page.submit.mock.calls[0][2]).toEqual({
       counts: [
-        {
-          locationId: 'store-id',
-          articleId: 'soap',
-          counted: 12,
-          reason: 'OTHER',
-          note: 'Donnés à une cliente',
-        },
+        { locationId: 'store-id', articleId: 'soap', counted: 12, reason: 'LOSS', note: null },
       ],
     });
+  });
+
+  it('should ask a seller why there is one article too many', async () => {
+    await page.open('SELLER');
+    await page.answer(closingOf([{ ...SOAP, status: 'UNEXPLAINED', counted: 15 }]));
+
+    page.choose(reasonField('soap'), 'OTHER');
+    expect(page.saveButton.disabled).toBe(true);
+
+    page.type(noteField('soap'), 'Retrouvé en réserve');
+    expect(page.saveButton.disabled).toBe(false);
   });
 
   it('should compute the gap as the administrator types', async () => {
@@ -121,7 +108,7 @@ describe('DayClosePage', () => {
 
     page.type(countField('soap'), '13');
 
-    expect(page.text(RESULT)).toBe('−1 attendu 14');
+    expect(page.text(GAP)).toBe('−1');
     expect(page.text('tbody a.link-arrow')).toContain('Vente oubliée');
   });
 

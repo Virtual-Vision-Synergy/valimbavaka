@@ -29,31 +29,28 @@ class ClosingCashFreezer {
     private final ReferentialService referentialService;
     private final ClosingCashReader reader;
     private final DayClosingCashRepository cashRepository;
-    private final ClosingAuthor closingAuthor;
     private final JournalService journalService;
 
     ClosingCashFreezer(
             ReferentialService referentialService,
             ClosingCashReader reader,
             DayClosingCashRepository cashRepository,
-            ClosingAuthor closingAuthor,
             JournalService journalService) {
         this.referentialService = referentialService;
         this.reader = reader;
         this.cashRepository = cashRepository;
-        this.closingAuthor = closingAuthor;
         this.journalService = journalService;
     }
 
     /**
      * Freezes and returns the cash of every location. 422 naming the locations that still need a count: never counted
-     * though cash is expected, changed since the count, or with a gap that a user who counts blind has not explained.
+     * though cash is expected, or changed since the count.
      */
     List<DayClosingCash> freeze(UUID dayId, LocalDate date) {
         var totals = reader.totals(date);
         var saved = reader.saved(dayId);
         var lines = new ArrayList<DayClosingCash>();
-        var problems = new CashProblems(closingAuthor.current().blind());
+        var problems = new CashProblems();
         var counted = new ArrayList<String>();
         for (var location : ClosingLocations.active(referentialService)) {
             var expected = totals.getOrDefault(location.id(), CashTotals.NONE);

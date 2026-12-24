@@ -49,6 +49,7 @@ public class ClosingGap extends BaseEntity {
     @Column(name = "counted", nullable = false, updatable = false, precision = 19, scale = 3)
     private BigDecimal counted;
 
+    /** Only on the gaps of the blind counts of 24/12/2026 (JR-09); no longer written since JR-11. */
     @Column(name = "seen_gap", updatable = false, precision = 19, scale = 3)
     private @Nullable BigDecimal seenGap;
 
@@ -87,7 +88,6 @@ public class ClosingGap extends BaseEntity {
     public static ClosingGap ofArticle(ClosedDay day, DayClosingCount count, BigDecimal price) {
         var gap = of(day, count.getLocationId(), count.getTheoreticalQuantity(), count.getCountedQuantity());
         gap.articleId = count.getArticleId();
-        gap.seenGap = count.getSeenGap();
         gap.valueAmount = gap.units().multiply(price);
         gap.reason = count.getReason();
         gap.note = count.getNote();
@@ -99,7 +99,6 @@ public class ClosingGap extends BaseEntity {
     public static ClosingGap ofCash(ClosedDay day, DayClosingCash cash) {
         var counted = Objects.requireNonNull(cash.getCountedAmount());
         var gap = of(day, cash.getLocationId(), cash.getExpectedAmount(), counted);
-        gap.seenGap = cash.getSeenGap();
         gap.valueAmount = gap.units();
         gap.note = cash.getNote();
         gap.countedBy = cash.getCountedBy();

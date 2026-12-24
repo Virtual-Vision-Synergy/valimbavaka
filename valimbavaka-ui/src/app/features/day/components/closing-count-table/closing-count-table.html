@@ -12,16 +12,7 @@
       }}
     </p>
   }
-  @if (canDetail()) {
-    <button
-      class="btn btn-ghost btn-sm"
-      type="button"
-      [attr.aria-pressed]="detail()"
-      (click)="showDetail.set(!showDetail())"
-    >
-      {{ (detail() ? 'day.close.hideDetail' : 'day.close.showDetail') | translate }}
-    </button>
-  }
+  <p class="help">{{ 'day.close.formula' | translate }}</p>
   <div class="views">
     <vvs-filter-chips
       [label]="'day.close.viewFilter' | translate"
@@ -31,7 +22,7 @@
   </div>
   @if (!locked()) {
     <p class="help">
-      {{ (state.blind ? 'day.close.helpBlind' : 'day.close.helpAdmin') | translate }}
+      {{ 'day.close.help' | translate }}
     </p>
   }
 </header>
@@ -41,9 +32,13 @@
     <thead>
       <tr>
         <th scope="col">{{ 'day.col.article' | translate }}</th>
-        <th scope="col">{{ 'day.col.counted' | translate }}</th>
-        <th scope="col">{{ 'day.col.result' | translate }}</th>
-        <th scope="col">{{ 'day.col.explanation' | translate }}</th>
+        @for (movement of movements; track movement) {
+          <th scope="col" class="cell-num">{{ 'day.col.' + movement | translate }}</th>
+        }
+        <th scope="col" class="cell-num accent">{{ 'day.col.theoretical' | translate }}</th>
+        <th scope="col" class="cell-num">{{ 'day.col.counted' | translate }}</th>
+        <th scope="col" class="cell-num">{{ 'day.col.gap' | translate }}</th>
+        <th scope="col">{{ 'day.col.reason' | translate }}</th>
       </tr>
     </thead>
     <tbody>
@@ -53,18 +48,20 @@
           <th scope="row">
             <span class="name">{{ l.name }}</span>
             <span class="mono ref">{{ l.reference }}</span>
-            @if (detail()) {
-              <span class="muted num">
-                @for (term of calculation(l); track term.key) {
-                  {{ 'day.col.' + term.key | translate }} {{ term.quantity }} ·
-                }
-                <strong>
-                  {{ 'day.col.theoretical' | translate }} {{ l.theoretical ?? 0 | decimal }}
-                </strong>
-              </span>
-            }
           </th>
-          <td [attr.data-label]="'day.col.counted' | translate">
+          @for (movement of movements; track movement) {
+            <td
+              class="cell-num movement"
+              [class.zero]="!l[movement]"
+              [attr.data-label]="'day.col.' + movement | translate"
+            >
+              {{ l[movement] | decimal }}
+            </td>
+          }
+          <td class="cell-num accent strong" [attr.data-label]="'day.col.theoretical' | translate">
+            {{ l.theoretical | decimal }}
+          </td>
+          <td class="cell-num" [attr.data-label]="'day.col.counted' | translate">
             @if (locked()) {
               <span class="num strong">{{ row.text || '—' }}</span>
             } @else {
@@ -78,33 +75,23 @@
                 [readOnly]="saving()"
                 [attr.aria-label]="('day.col.counted' | translate) + ' — ' + l.name"
                 [attr.aria-invalid]="row.state === 'INVALID'"
-                [attr.aria-describedby]="'result-' + row.key"
+                [attr.aria-describedby]="'gap-' + row.key"
                 (focus)="count.select()"
                 (keydown.enter)="next($event)"
                 (input)="state.setCount(row.key, count.value)"
               />
             }
           </td>
-          <td class="result" [attr.data-label]="'day.col.result' | translate">
-            <span [id]="'result-' + row.key">
-              @if (row.gap) {
-                <strong class="gap num"> {{ sign(row.gap) }}{{ abs(row.gap) | decimal }} </strong>
-                @if (l.theoretical !== null) {
-                  <span class="muted">
-                    {{ 'day.close.expected' | translate: { quantity: (l.theoretical | decimal) } }}
-                  </span>
-                }
-              } @else {
-                {{ 'day.close.state.' + row.state | translate }}
-              }
-            </span>
-            @if (l.seenGap !== null && l.seenGap !== row.gap) {
-              <span class="muted">
-                {{
-                  'day.close.seenGap'
-                    | translate: { gap: sign(l.seenGap) + (abs(l.seenGap) | decimal) }
-                }}
-              </span>
+          <td
+            class="cell-num gap num"
+            [id]="'gap-' + row.key"
+            [attr.data-sign]="row.gap === null ? null : row.gap ? sign(row.gap) : 'zero'"
+            [attr.data-label]="'day.col.gap' | translate"
+          >
+            @if (row.gap === null) {
+              —
+            } @else {
+              {{ row.gap ? sign(row.gap) : '' }}{{ abs(row.gap) | decimal }}
             }
           </td>
           <td class="full explanation">
@@ -132,31 +119,35 @@
                   </option>
                 }
               </select>
-              <input
-                #note
-                class="input"
-                maxlength="300"
-                autocomplete="off"
-                [value]="row.note"
-                [readOnly]="saving()"
-                [placeholder]="
-                  (state.blind ? 'day.close.noteRequired' : 'day.close.noteOptional') | translate
-                "
-                [attr.aria-label]="('day.close.note' | translate) + ' — ' + l.name"
-                [attr.aria-invalid]="state.blind && !!row.reason && !row.note.trim()"
-                (input)="state.setNote(row.key, note.value)"
-              />
+              @if (row.reason === 'OTHER' || row.note) {
+                <input
+                  #note
+                  class="input"
+                  maxlength="300"
+                  autocomplete="off"
+                  [value]="row.note"
+                  [readOnly]="saving()"
+                  [placeholder]="
+                    (state.seller ? 'day.close.noteRequired' : 'day.close.noteOptional') | translate
+                  "
+                  [attr.aria-label]="('day.close.note' | translate) + ' — ' + l.name"
+                  [attr.aria-invalid]="state.seller && !row.note.trim()"
+                  (input)="state.setNote(row.key, note.value)"
+                />
+              }
               @if (row.gap < 0 && canSell()) {
                 <a class="link-arrow" routerLink="/pos">{{
                   'day.close.forgottenSale' | translate
                 }}</a>
               }
+            } @else {
+              <span class="state">{{ 'day.close.state.' + row.state | translate }}</span>
             }
           </td>
         </tr>
       } @empty {
         <tr>
-          <td colspan="4" class="empty">
+          <td colspan="13" class="empty">
             {{ 'day.close.empty.' + view() | translate }}
           </td>
         </tr>

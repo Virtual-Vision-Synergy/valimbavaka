@@ -151,28 +151,24 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
     private ClosingCashRDto read(BusinessDayRDto day) {
         var saved = reader.saved(day.id());
         var totals = day.status() == DayStatus.CLOSED ? null : reader.totals(day.businessDate());
-        var blind = totals != null && closingAuthor.current().blind();
         var lines = new ArrayList<ClosingCashLineRDto>();
         for (var location : ClosingLocations.active(referentialService)) {
             var line = saved.get(location.id());
             var amounts = totals == null ? frozen(line) : totals.getOrDefault(location.id(), CashTotals.NONE);
-            var view = toRDto(location, line, amounts);
-            lines.add(blind ? hidden(view) : view);
+            lines.add(toRDto(location, line, amounts));
         }
         var services = servicesOf(day.businessDate());
         var servicesTotal = services.stream().map(ServiceRecordRDto::price).reduce(BigDecimal.ZERO, BigDecimal::add);
         var net = reader.net(day.businessDate());
-        // The total of the sales would give the expected cash away
-        var hidden = blind && lines.stream().anyMatch(line -> line.required() && line.expected() == null);
         return new ClosingCashRDto(
                 day.businessDate(),
                 day.status(),
                 lines,
                 services.size(),
                 servicesTotal,
-                hidden ? null : net.sales(),
+                net.sales(),
                 net.expenses(),
-                hidden ? null : net.net());
+                net.net());
     }
 
     /** Amounts frozen by the lock; {@code null} for a day closed before the cash was recorded. */
@@ -198,29 +194,7 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
                 saved == null ? null : saved.getCountedAt(),
                 saved == null || totals == null ? ClosingCountStatus.NOT_COUNTED : saved.status(totals),
                 expected != null && expected.signum() != 0,
-                saved == null ? null : saved.getNote(),
-                saved == null ? null : saved.getSeenGap());
-    }
-
-    /** What a user who counts blind may see (JR-09). */
-    private static ClosingCashLineRDto hidden(ClosingCashLineRDto line) {
-        var shown = line.status().revealsExpected();
-        return new ClosingCashLineRDto(
-                line.locationId(),
-                line.code(),
-                line.label(),
-                shown ? line.expected() : null,
-                line.otherMethods(),
-                line.cashExpenses(),
-                line.openingFloat(),
-                line.counted(),
-                line.floatLeft(),
-                shown ? line.gap() : null,
-                line.countedAt(),
-                line.status(),
-                line.required(),
-                line.note(),
-                null);
+                saved == null ? null : saved.getNote());
     }
 
     private List<ServiceRecordRDto> servicesOf(LocalDate date) {

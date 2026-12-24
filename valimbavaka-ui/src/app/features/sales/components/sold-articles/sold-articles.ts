@@ -18,8 +18,6 @@ import { SaleDaySummaryRDto } from '../../data-access/sales-models';
 })
 export class SoldArticles {
   readonly summary = input.required<SaleDaySummaryRDto>();
-  /** Le total donnerait les espèces par soustraction tant que la caisse se compte à l'aveugle (JR-09). */
-  readonly amountHidden = input(false);
 
   protected readonly roomy = !isPhone();
 

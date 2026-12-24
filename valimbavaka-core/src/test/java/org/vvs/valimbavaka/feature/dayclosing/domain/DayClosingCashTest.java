@@ -84,39 +84,33 @@ class DayClosingCashTest {
     }
 
     @Test
-    void count_blindGap_isShownAfterTheSecondCountThenExplained() {
-        // Act + Assert: the first count hides the gap and drops the explanation
-        blind("500", "je ne sais pas");
-        assertThat(sut.status(TOTALS)).isEqualTo(ClosingCountStatus.RECOUNT);
-        assertThat(sut.getNote()).isNull();
-
-        // The same amount counted again confirms it
-        blind("500", null);
+    void count_gapThenItsExplanation_keepsTheExplanation() {
+        // Arrange
+        count("500", null);
         assertThat(sut.status(TOTALS)).isEqualTo(ClosingCountStatus.UNEXPLAINED);
-        assertThat(sut.getSeenGap()).isEqualByComparingTo("-50");
 
-        blind("500", "monnaie rendue en trop");
+        // Act
+        count("500", "monnaie rendue en trop");
+
+        // Assert
         assertThat(sut.status(TOTALS)).isEqualTo(ClosingCountStatus.EXPLAINED);
+        assertThat(sut.getNote()).isEqualTo("monnaie rendue en trop");
     }
 
     @Test
-    void count_amountChangedAfterTheGapWasShown_keepsTheGapThatWasShown() {
-        // Arrange
-        blind("500", null);
-        blind("500", null);
-
+    void count_withoutGap_dropsTheExplanationSent() {
         // Act
-        blind("550", null);
+        count("550", "je ne sais pas");
 
         // Assert
         assertThat(sut.status(TOTALS)).isEqualTo(ClosingCountStatus.MATCHED);
-        assertThat(sut.getSeenGap()).isEqualByComparingTo("-50");
+        assertThat(sut.getNote()).isNull();
     }
 
     @Test
     void status_saleAfterTheCount_isMoved() {
         // Arrange
-        blind("550", null);
+        count("550", null);
 
         // Act
         var status = sut.status(TOTALS.plus(CashTotals.ofCash(BigDecimal.TEN)));
@@ -125,7 +119,7 @@ class DayClosingCashTest {
         assertThat(status).isEqualTo(ClosingCountStatus.MOVED);
     }
 
-    private void blind(String amount, String note) {
-        sut.count(new CashCount(new BigDecimal(amount), null, note, FIRST, new CountAuthor(HANTA, true)), TOTALS);
+    private void count(String amount, String note) {
+        sut.count(new CashCount(new BigDecimal(amount), null, note, FIRST, new CountAuthor(HANTA, false)), TOTALS);
     }
 }

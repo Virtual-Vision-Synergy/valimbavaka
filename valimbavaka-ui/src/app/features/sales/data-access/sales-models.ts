@@ -57,21 +57,20 @@ export type SaleDayQuery = Pick<SalesQuery, 'date' | 'salesChannelId' | 'sellerI
 
 /**
  * Argent d'un jour pour un moyen de paiement (miroir de `DayPaymentRDto`, VTE-13) : `net` = ventes + prestations −
- * remboursements. Les montants sont `null` tant qu'ils doivent rester masqués.
+ * remboursements.
  */
 export interface DayPaymentRDto {
   readonly paymentMethod: PaymentMethod;
   readonly salesCount: number;
-  readonly sold: number | null;
-  readonly refunded: number | null;
-  readonly services: number | null;
-  readonly net: number | null;
+  readonly sold: number;
+  readonly refunded: number;
+  readonly services: number;
+  readonly net: number;
 }
 
-/** Moyens utilisés un jour (miroir de `DayPaymentsRDto`) ; `cashHidden` : espèces masquées jusqu'à la clôture. */
+/** Moyens utilisés un jour (miroir de `DayPaymentsRDto`). */
 export interface DayPaymentsRDto {
   readonly businessDate: string;
-  readonly cashHidden: boolean;
   readonly payments: readonly DayPaymentRDto[];
 }
 

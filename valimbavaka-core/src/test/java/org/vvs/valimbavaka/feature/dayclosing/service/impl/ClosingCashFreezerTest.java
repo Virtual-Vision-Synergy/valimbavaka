@@ -3,7 +3,6 @@ package org.vvs.valimbavaka.feature.dayclosing.service.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -25,7 +24,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CashCount;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CashTotals;
-import org.vvs.valimbavaka.feature.dayclosing.domain.CountAuthor;
 import org.vvs.valimbavaka.feature.dayclosing.domain.DayClosingCash;
 import org.vvs.valimbavaka.feature.dayclosing.repository.DayClosingCashRepository;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
@@ -52,17 +50,13 @@ class ClosingCashFreezerTest {
     private DayClosingCashRepository cashRepository;
 
     @Mock
-    private ClosingAuthor closingAuthor;
-
-    @Mock
     private JournalService journalService;
 
     private ClosingCashFreezer sut;
 
     @BeforeEach
     void setUp() {
-        sut = new ClosingCashFreezer(referentialService, reader, cashRepository, closingAuthor, journalService);
-        lenient().when(closingAuthor.current()).thenReturn(new CountAuthor(null, false));
+        sut = new ClosingCashFreezer(referentialService, reader, cashRepository, journalService);
         when(referentialService.getStockLocations(any()))
                 .thenReturn(new PageResponse<>(List.of(DELIVERY, STORE), 1, 100, 2, 1));
     }
@@ -95,7 +89,7 @@ class ClosingCashFreezerTest {
     }
 
     @Test
-    void freeze_gapCountedByTheAdministrator_isTracedWithoutAskingWhy() {
+    void freeze_gap_isTracedWithoutAskingWhy() {
         // Arrange
         var store = counted(STORE, "486500", "485000");
         when(reader.totals(TODAY)).thenReturn(Map.of(STORE.id(), totals("486500.00", "20000")));
@@ -114,18 +108,6 @@ class ClosingCashFreezerTest {
                         DAY_ID,
                         "Caisse de la journée du 21/12/2026 : "
                                 + "Boutique attendu 486500 Ar, compté 485000 Ar, écart -1500 Ar");
-    }
-
-    @Test
-    void freeze_blindUserWithAnUnexplainedGap_isRefused() {
-        // Arrange
-        when(closingAuthor.current()).thenReturn(new CountAuthor(UUID.randomUUID(), true));
-        when(reader.totals(TODAY)).thenReturn(Map.of(STORE.id(), totals("486500", "0")));
-        when(reader.saved(DAY_ID)).thenReturn(Map.of(STORE.id(), counted(STORE, "486500", "485000")));
-
-        // Act + Assert
-        assertThatThrownBy(() -> sut.freeze(DAY_ID, TODAY))
-                .hasMessage("Expliquez l'écart de caisse avant le verrouillage : Boutique.");
     }
 
     @Test

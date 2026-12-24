@@ -5,8 +5,7 @@ import { ClosingCountStatus, DayStatus } from './day-models';
  * + ventes du jour (paiements à la livraison compris, remboursements déduits) − `cashExpenses` (dépenses, DEP-01).
  * `otherMethods` : autres moyens de paiement. Tout vaut `null` pour une journée clôturée avant l'enregistrement de la
  * caisse ; `counted`, `gap` et `countedAt` valent `null` tant que rien n'est compté ; `floatLeft` est la part du
- * compté laissée en caisse pour le lendemain. La vendeuse compte à l'aveugle (JR-09) : `expected` et `gap` lui sont
- * cachés jusqu'à son second comptage ; `required` dit qu'il y a des espèces à compter.
+ * compté laissée en caisse pour le lendemain ; `required` dit qu'il y a des espèces à compter.
  */
 export interface ClosingCashLineRDto {
   readonly locationId: string;
@@ -23,7 +22,6 @@ export interface ClosingCashLineRDto {
   readonly status: ClosingCountStatus;
   readonly required: boolean;
   readonly note: string | null;
-  readonly seenGap: number | null;
 }
 
 /**
@@ -36,12 +34,12 @@ export interface ClosingCashRDto {
   readonly locations: readonly ClosingCashLineRDto[];
   readonly servicesCount: number;
   readonly servicesTotal: number;
-  /** Ventes du jour, toutes caisses, remboursements déduits ; caché tant que la caisse se compte à l'aveugle. */
-  readonly salesTotal: number | null;
+  /** Ventes du jour, toutes caisses, remboursements déduits. */
+  readonly salesTotal: number;
   /** Dépenses internes du jour (DEP-01), tous moyens de paiement. */
   readonly expensesTotal: number;
   /** Ventes moins dépenses ; négatif si la journée a plus coûté que rapporté. */
-  readonly netTotal: number | null;
+  readonly netTotal: number;
 }
 
 /** Espèces comptées d'un emplacement, envoyées à `PUT /api/v1/days/closing/cash` (2 décimales au maximum). */

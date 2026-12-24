@@ -45,18 +45,16 @@ class ClosingGapRecorder {
         this.clock = clock;
     }
 
-    /** Gaps of the counts and of the cash, and those a user saw before counting again. */
+    /** Gaps of the counts and of the cash. */
     void record(ClosedDay day, List<DayClosingCount> counts, List<DayClosingCash> cash) {
-        var kept = counts.stream()
-                .filter(count -> count.hasGap() || count.getSeenGap() != null)
-                .toList();
+        var kept = counts.stream().filter(DayClosingCount::hasGap).toList();
         var prices = prices(kept.stream().map(DayClosingCount::getArticleId).collect(Collectors.toSet()));
         var gaps = new ArrayList<ClosingGap>();
         for (var count : kept) {
             gaps.add(ClosingGap.ofArticle(day, count, prices.getOrDefault(count.getArticleId(), BigDecimal.ZERO)));
         }
         for (var line : cash) {
-            if (line.hasGap() || line.getSeenGap() != null) {
+            if (line.hasGap()) {
                 gaps.add(ClosingGap.ofCash(day, line));
             }
         }
@@ -69,7 +67,7 @@ class ClosingGapRecorder {
     }
 
     private static boolean isOwn(ClosingGap gap, CountAuthor author) {
-        return !author.blind() && (gap.getCountedBy() == null || Objects.equals(gap.getCountedBy(), author.userId()));
+        return author.reviewer() && (gap.getCountedBy() == null || Objects.equals(gap.getCountedBy(), author.userId()));
     }
 
     /** An article without price is absent. */

@@ -4,8 +4,5 @@ import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
-/** Who counts (JR-09): {@code blind} when the expected amount is hidden from this user until a second count. */
-public record CountAuthor(@Nullable UUID userId, boolean blind) {
-
-    static final CountAuthor SIGHTED = new CountAuthor(null, false);
-}
+/** Who counts: {@code reviewer} for the administrator, whose own gaps need no review and who gives any reason (JR-11). */
+public record CountAuthor(@Nullable UUID userId, boolean reviewer) {}

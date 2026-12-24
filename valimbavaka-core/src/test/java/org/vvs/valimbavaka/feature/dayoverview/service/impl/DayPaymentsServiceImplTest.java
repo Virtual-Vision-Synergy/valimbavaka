@@ -12,18 +12,12 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.authentication.TestingAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
 
-import org.vvs.valimbavaka.feature.day.domain.DayStatus;
-import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
-import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.dayoverview.dto.DayPaymentRDto;
 import org.vvs.valimbavaka.feature.sale.domain.PaymentMethod;
 import org.vvs.valimbavaka.feature.sale.domain.SaleFilter;
@@ -43,9 +37,6 @@ class DayPaymentsServiceImplTest {
     private static final SaleFilter NO_FILTER = new SaleFilter(null, null, null);
 
     @Mock
-    private BusinessDayService businessDayService;
-
-    @Mock
     private SalePaymentService salePaymentService;
 
     @Mock
@@ -55,18 +46,12 @@ class DayPaymentsServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        sut = new DayPaymentsServiceImpl(businessDayService, salePaymentService, servicePaymentService, CLOCK);
-    }
-
-    @AfterEach
-    void signOut() {
-        SecurityContextHolder.clearContext();
+        sut = new DayPaymentsServiceImpl(salePaymentService, servicePaymentService, CLOCK);
     }
 
     @Test
-    void getPayments_administrator_addsTheServicesAndTakesTheRefundsOff() {
+    void getPayments_salesServicesAndRefunds_addsTheServicesAndTakesTheRefundsOff() {
         // Arrange
-        signInWith(DayPaymentsServiceImpl.SEES_EXPECTED_CASH);
         when(salePaymentService.getMethodSummary(TODAY, null, null))
                 .thenReturn(List.of(sales(PaymentMethod.CASH, 2, "22000", "3000")));
         when(servicePaymentService.getPaymentTotals(TODAY))
@@ -77,7 +62,6 @@ class DayPaymentsServiceImplTest {
 
         // Assert
         assertThat(result.businessDate()).isEqualTo(TODAY);
-        assertThat(result.cashHidden()).isFalse();
         assertThat(result.payments())
                 .containsExactly(
                         line(PaymentMethod.CASH, 2, "22000", "3000", "1000", "20000"),
@@ -85,43 +69,8 @@ class DayPaymentsServiceImplTest {
     }
 
     @Test
-    void getPayments_sellerWhileTheDayIsOpen_hidesOnlyWhatGoesToTheTill() {
-        // Arrange
-        signInWith("sales.read");
-        stubDay(DayStatus.OPEN);
-        stubThreeMethods();
-
-        // Act
-        var result = sut.getPayments(NO_FILTER);
-
-        // Assert
-        assertThat(result.cashHidden()).isTrue();
-        assertThat(result.payments())
-                .containsExactly(
-                        new DayPaymentRDto(PaymentMethod.CASH, 2, null, null, null, null),
-                        line(PaymentMethod.MVOLA, 1, "8000", "0", "0", "8000"),
-                        new DayPaymentRDto(PaymentMethod.ON_DELIVERY, 1, null, null, null, null));
-    }
-
-    @Test
-    void getPayments_sellerOnceTheDayIsClosed_showsTheCash() {
-        // Arrange
-        signInWith("sales.read");
-        stubDay(DayStatus.CLOSED);
-        stubThreeMethods();
-
-        // Act
-        var result = sut.getPayments(NO_FILTER);
-
-        // Assert
-        assertThat(result.cashHidden()).isFalse();
-        assertThat(result.payments().getFirst().net()).isEqualByComparingTo("22000");
-    }
-
-    @Test
     void getPayments_oneSeller_leavesTheSalonServicesOut() {
         // Arrange
-        signInWith(DayPaymentsServiceImpl.SEES_EXPECTED_CASH);
         var seller = UUID.randomUUID();
         when(salePaymentService.getMethodSummary(TODAY, null, seller)).thenReturn(List.of());
 
@@ -129,25 +78,6 @@ class DayPaymentsServiceImplTest {
         assertThat(sut.getPayments(new SaleFilter(TODAY, null, seller)).payments())
                 .isEmpty();
         verifyNoInteractions(servicePaymentService);
-    }
-
-    private void stubThreeMethods() {
-        when(salePaymentService.getMethodSummary(TODAY, null, null))
-                .thenReturn(List.of(
-                        sales(PaymentMethod.CASH, 2, "22000", "0"),
-                        sales(PaymentMethod.MVOLA, 1, "8000", "0"),
-                        sales(PaymentMethod.ON_DELIVERY, 1, "5000", "0")));
-        when(servicePaymentService.getPaymentTotals(TODAY)).thenReturn(List.of());
-    }
-
-    private void stubDay(DayStatus status) {
-        var day = new BusinessDayRDto(UUID.randomUUID(), TODAY, status, List.of(), Instant.EPOCH, null);
-        when(businessDayService.findDay(TODAY)).thenReturn(day);
-    }
-
-    private static void signInWith(String permission) {
-        SecurityContextHolder.getContext()
-                .setAuthentication(new TestingAuthenticationToken("compte", null, permission));
     }
 
     private static SaleMethodSummaryRDto sales(PaymentMethod method, long count, String sold, String refunded) {

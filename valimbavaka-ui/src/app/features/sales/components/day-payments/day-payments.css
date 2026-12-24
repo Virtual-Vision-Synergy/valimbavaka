@@ -56,10 +56,6 @@ button.tile:hover {
 strong {
   font-size: var(--text-lg);
 }
-.hidden {
-  color: var(--gris-ardoise);
-  font-weight: 500;
-}
 .note {
   display: flex;
   flex-wrap: wrap;
@@ -67,10 +63,6 @@ strong {
   column-gap: var(--space-2);
   color: var(--gris-ardoise);
   font-size: var(--text-sm);
-}
-.help {
-  margin: var(--space-2) 0 0;
-  color: var(--gris-ardoise);
 }
 @media (max-width: 640px) {
   .tiles {

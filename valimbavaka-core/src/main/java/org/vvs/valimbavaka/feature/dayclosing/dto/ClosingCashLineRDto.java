@@ -14,9 +14,8 @@ import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingCountStatus;
  * deducted), minus {@code cashExpenses}, the cash expenses of the day (DEP-01). {@code otherMethods} holds the mobile
  * money and card payments. All are {@code null} for a day closed before the cash was recorded. {@code counted}, {@code
  * gap} ({@code counted - expected}) and {@code countedAt} are {@code null} until the cash is counted; {@code floatLeft}
- * is the part of it that stays in the till for the next day, {@code null} when it was not said. {@code expected} and
- * {@code gap} are also {@code null} while a user counts blind (JR-09): {@code required} says that some cash is
- * expected. {@code seenGap}, for the administrator only, is the gap shown before a new count.
+ * is the part of it that stays in the till for the next day, {@code null} when it was not said. {@code required} says that some
+ * cash is expected.
  */
 public record ClosingCashLineRDto(
         UUID locationId,
@@ -32,5 +31,4 @@ public record ClosingCashLineRDto(
         @Nullable Instant countedAt,
         ClosingCountStatus status,
         boolean required,
-        @Nullable String note,
-        @Nullable BigDecimal seenGap) {}
+        @Nullable String note) {}
