@@ -24,7 +24,7 @@ public interface JournalService {
     void record(JournalAction action, String resourceType, UUID resourceId, String description);
 
     /**
-     * @param date jour UTC à lister ; null = tout le journal. Avec un jour, l'ordre par défaut est chronologique.
+     * @param date jour de Madagascar à lister ; null = tout le journal. Avec un jour, l'ordre par défaut est chronologique.
      */
     PageResponse<JournalEntryRDto> getEntries(PageQuery query, @Nullable LocalDate date);
 

@@ -9,14 +9,12 @@ import { DateInput } from '../../../../shared/components/date-input/date-input';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
+import { businessToday } from '../../../../shared/models/iso-day';
 import { Tone } from '../../../../shared/models/tone';
 import { JournalAction, JournalEntryRDto } from '../../data-access/journal-models';
 import { JournalService } from '../../data-access/journal-service';
 
 const PAGE_SIZE = 20;
-
-/** Jour UTC courant au format yyyy-MM-dd, comme le contrat de l'API. */
-const todayUtc = (): string => new Date().toISOString().slice(0, 10);
 
 const ACTION_TONES: Readonly<Record<JournalAction, Tone>> = {
   CREATE: 'success',
@@ -26,7 +24,7 @@ const ACTION_TONES: Readonly<Record<JournalAction, Tone>> = {
   REVERSE: 'danger',
 };
 
-/** Consultation du journal des opérations (JNL-01) : par défaut les opérations du jour UTC en ordre chronologique (JNL-03). */
+/** Consultation du journal (JNL-01) : par défaut les opérations du jour en ordre chronologique (JNL-03). */
 @Component({
   selector: 'vvs-journal-list-page',
   imports: [DatePipe, TranslatePipe, Icon, PageHeader, StatusBadge, DateInput],
@@ -46,8 +44,8 @@ export class JournalListPage {
   protected readonly totalPages = signal(0);
   protected readonly totalCount = signal(0);
   protected readonly search = signal('');
-  /** Jour affiché (yyyy-MM-dd, UTC) ; vide = tout le journal, du plus récent au plus ancien. */
-  protected readonly day = signal(todayUtc());
+  /** Jour affiché (yyyy-MM-dd, heure de Madagascar) ; vide = tout le journal, du plus récent au plus ancien. */
+  protected readonly day = signal(businessToday());
   protected readonly isLoading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 

@@ -102,7 +102,7 @@ class DeliveryOrderServiceImplTest {
         verify(journalService).record(eq(JournalAction.CREATE), eq("DELIVERY_ORDER"), isNull(), description.capture());
         assertThat(description.getValue())
                 .startsWith("Création de la commande à livrer LIV-0042 : 1 article(s), 17000.00 Ar")
-                .endsWith("tournée du 2026-11-09 (arrêt 3)");
+                .endsWith("tournée du 09/11/2026 (arrêt 3)");
     }
 
     @Test

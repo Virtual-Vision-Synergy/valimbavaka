@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.delivery.service.impl;
 
+import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -36,6 +37,7 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
     private static final Logger log = LoggerFactory.getLogger(DeliveryOrderServiceImpl.class);
     private static final Set<String> SORT_FIELDS =
             Set.of("createdAt", "number", "scheduledDate", "stopNumber", "status");
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String NOT_FOUND = "La commande à livrer est introuvable.";
 
     private final DeliveryOrderRepository orderRepository;
@@ -135,7 +137,7 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
                         order.getLines().size(),
                         order.getAmount().toPlainString(),
                         discount,
-                        order.getScheduledDate(),
+                        DATE_FORMAT.format(order.getScheduledDate()),
                         order.getStopNumber());
     }
 }

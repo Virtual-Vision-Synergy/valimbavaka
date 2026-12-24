@@ -223,6 +223,7 @@ docs/ticket/<ID>/
 | Ticket | Titre | SP | Assigné(e) | GitHub | Dépend de | Scénario | Guide |
 |---|---|---|---|---|---|---|---|
 | [JNL-03](JNL-03/description.md) | Accès au journal complet | 1 | Kei-Shiro | [#104](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/104) 🟡 | [JNL-01](JNL-01/description.md) | [☐](JNL-03/scenario-test.md) | [✅](JNL-03/guide.md) |
+| [JNL-04](JNL-04/description.md) | Journal à l'heure de Madagascar | 1 | And-Matia | [#285](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/285) 🟡 | [JNL-03](JNL-03/description.md) | [☐](JNL-04/scenario-test.md) | [☐](JNL-04/guide.md) |
 | [SYS-03](SYS-03/description.md) | Recherche globale (palette de commandes) | 1 | ManaJudy | [#106](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/106) 🟡 | [ART-01](ART-01/description.md) | [☐](SYS-03/scenario-test.md) | [☐](SYS-03/guide.md) |
 | [SYS-04](SYS-04/description.md) | Bascule thème clair/sombre | 1 | And-Matia | [#107](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/107) 🟡 | [AUTH-01](AUTH-01/description.md) | [☐](SYS-04/scenario-test.md) | [☐](SYS-04/guide.md) |
 | [SYS-13](SYS-13/description.md) | Interface plus sobre, caisse sans défilement et coûts d'achat réservés | 5 | And-Matia | [#276](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/276) 🟡 | [VTE-10](VTE-10/description.md), [STK-03](STK-03/description.md), [STK-06](STK-06/description.md) | [☐](SYS-13/scenario-test.md) | [☐](SYS-13/guide.md) |

@@ -129,7 +129,7 @@ class JournalServiceImplTest {
     }
 
     @Test
-    void getEntries_withDate_queriesTheUtcDayOldestFirst() {
+    void getEntries_withDate_queriesTheDayOfTheStoreOldestFirst() {
         // given
         var query = new PageQuery(null, null, null, null, null);
         when(journalEntryRepository.searchBetween(eq(""), any(), any(), any(Pageable.class)))
@@ -141,8 +141,8 @@ class JournalServiceImplTest {
         verify(journalEntryRepository)
                 .searchBetween(
                         eq(""),
-                        eq(Instant.parse("2026-10-29T00:00:00Z")),
-                        eq(Instant.parse("2026-10-30T00:00:00Z")),
+                        eq(Instant.parse("2026-10-28T21:00:00Z")),
+                        eq(Instant.parse("2026-10-29T21:00:00Z")),
                         pageable.capture());
         assertThat(pageable.getValue().getSort().getOrderFor("occurredAt").getDirection())
                 .isEqualTo(Sort.Direction.ASC);

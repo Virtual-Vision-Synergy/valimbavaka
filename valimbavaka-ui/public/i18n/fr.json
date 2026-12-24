@@ -143,11 +143,11 @@
       "submit": "Rechercher"
     },
     "day": {
-      "label": "Jour affiché (UTC)",
+      "label": "Jour affiché",
       "all": "Tout le journal"
     },
     "column": {
-      "date": "Date (UTC)",
+      "date": "Date",
       "author": "Auteur",
       "action": "Action",
       "resource": "Ressource",

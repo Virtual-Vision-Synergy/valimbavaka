@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -67,10 +67,10 @@ class JournalSecurityIT {
     }
 
     @Test
-    void getEntries_withTodayUtcDate_listsTodaysOperationsOldestFirst() throws Exception {
+    void getEntries_withTodaysDate_listsTodaysOperationsOldestFirst() throws Exception {
         // Arrange
         var token = accessToken(ADMIN_EMAIL, ADMIN_PASSWORD);
-        var today = LocalDate.now(ZoneOffset.UTC).toString();
+        var today = LocalDate.now(ZoneId.of("Indian/Antananarivo")).toString();
 
         // Act + Assert
         mockMvc.perform(get("/api/v1/journal").param("date", today).header(HttpHeaders.AUTHORIZATION, bearer(token)))

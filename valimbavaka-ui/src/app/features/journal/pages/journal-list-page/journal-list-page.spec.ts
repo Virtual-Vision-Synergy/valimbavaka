@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { errorInterceptor } from '../../../../core/http/error-interceptor';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { PageResponse } from '../../../../shared/models/page-response';
+import { businessToday } from '../../../../shared/models/iso-day';
 import { JournalEntryRDto } from '../../data-access/journal-models';
 import { JournalListPage } from './journal-list-page';
 
@@ -62,6 +63,7 @@ describe('JournalListPage', () => {
     expect(row).toContain('Utilisateur');
     expect(row).toContain("Création de l'utilisateur hanta@valimbavaka.mg");
     expect(element.querySelector('time')?.getAttribute('datetime')).toBe('2026-10-19T08:30:00Z');
+    expect(element.querySelector('time')?.textContent).toContain('19/10/2026 11:30:00');
   });
 
   it('should offer no way to edit or delete an entry', async () => {
@@ -92,9 +94,9 @@ describe('JournalListPage', () => {
     request.flush(pageOf([]));
   });
 
-  it("should list today's UTC operations by default", async () => {
+  it("should list today's operations of the store by default", async () => {
     const request = httpMock.expectOne(isJournalRequest);
-    expect(request.request.params.get('date')).toBe(new Date().toISOString().slice(0, 10));
+    expect(request.request.params.get('date')).toBe(businessToday());
     request.flush(pageOf([]));
     await fixture.whenStable();
   });

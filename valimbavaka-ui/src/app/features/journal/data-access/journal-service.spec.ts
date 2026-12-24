@@ -26,7 +26,7 @@ describe('JournalService', () => {
     request.flush({ items: [], page: 3, pageSize: 20, totalCount: 0, totalPages: 0 });
   });
 
-  it('should send the UTC day when a date is given', () => {
+  it('should send the day when a date is given', () => {
     TestBed.inject(JournalService).list({ page: 1, size: 20 }, '2026-10-29').subscribe();
 
     const request = httpMock.expectOne((req) => req.url === '/api/v1/journal');

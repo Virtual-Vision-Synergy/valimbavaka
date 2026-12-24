@@ -1,5 +1,7 @@
 package org.vvs.valimbavaka.feature.shooting.service.impl;
 
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Set;
 import java.util.UUID;
 
@@ -33,6 +35,11 @@ public class ShootingServiceImpl implements ShootingService {
     private static final Logger log = LoggerFactory.getLogger(ShootingServiceImpl.class);
 
     static final String RESOURCE_TYPE = "SHOOTING";
+
+    /** Heure de la boutique dans le journal (JNL-04), pas l'instant UTC. */
+    private static final DateTimeFormatter RETURN_FORMAT =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.of("Indian/Antananarivo"));
+
     private static final Set<String> SORT_FIELDS = Set.of("createdAt", "number", "expectedReturnAt", "status");
 
     private final ShootingRepository shootingRepository;
@@ -87,7 +94,10 @@ public class ShootingServiceImpl implements ShootingService {
                 RESOURCE_TYPE,
                 shooting.getId(),
                 "Sortie shooting %s : %d article(s), retour prévu le %s"
-                        .formatted(number, shooting.getItems().size(), shooting.getExpectedReturnAt()));
+                        .formatted(
+                                number,
+                                shooting.getItems().size(),
+                                RETURN_FORMAT.format(shooting.getExpectedReturnAt())));
         log.info("Sortie shooting {} enregistrée", shooting.getId());
         return toRDto(shooting);
     }

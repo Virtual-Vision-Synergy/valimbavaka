@@ -69,7 +69,7 @@ inject(ServiceRecordService).mine({ page: 1, size: 100, sortBy: 'createdAt', sor
 ## Points d'attention
 
 - **Hypothèse : route dédiée `/mine`** plutôt qu'un filtre `sellerId` sur la liste générale : le serveur décide du compte, ce qui évite qu'une vendeuse lise l'historique d'une autre en changeant un paramètre. La liste générale `GET /api/v1/service-records` (SRV-02) reste visible de tout `services.read` ; la restreindre relèverait d'une décision de Randy.
-- **Hypothèse : jour de Madagascar** (`Indian/Antananarivo`) et non UTC. Le journal (JNL-01) filtre, lui, par jour UTC : les deux écrans peuvent différer entre 00:00 et 03:00 heure locale.
+- **Hypothèse : jour de Madagascar** (`Indian/Antananarivo`) et non UTC. Le journal suit la même règle depuis [JNL-04](../JNL-04/guide.md).
 - **Hypothèse : pas de recherche** sur cette route (`search` ignoré, documenté dans Swagger) : une journée compte quelques dizaines de prestations et la règle « ≤ 4 paramètres » de la convention limite la requête à `sellerId`, `from`, `to`, `pageable`.
 - L'écran lit les 100 prestations les plus récentes du jour ; au-delà, le total affiché est tronqué (la pagination serveur existe, l'écran ne pagine pas).
 - L'unité d'un produit vient du stock lu par l'écran (100 articles) : un article désactivé depuis ou hors de ces 100 s'affiche sans unité ; la quantité reste juste.
