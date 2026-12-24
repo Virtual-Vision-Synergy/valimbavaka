@@ -207,7 +207,23 @@ class DayClosingIT extends StockApiTestSupport {
     }
 
     @Test
-    void getClosing_inventoryAdjustment_showsAGapBetweenTheoreticalAndStock() throws Exception {
+    void getClosing_receiptInTheStore_countsItInTheTheoreticalWithoutAnyGap() throws Exception {
+        // Arrange: the stock enters the shop directly, without a morning transfer
+        move(soap, "STORE", StockMovementType.RECEIPT, "10");
+        move(soap, "STORE", StockMovementType.SALE, "-3");
+
+        // Act
+        var line = lineOf(closingJson(), "STORE");
+
+        // Assert
+        assertThat(number(line, "received")).isEqualTo(10.0);
+        assertThat(number(line, "theoretical")).isEqualTo(7.0);
+        assertThat(number(line, "systemStock")).isEqualTo(7.0);
+        assertThat(number(line, "gap")).isZero();
+    }
+
+    @Test
+    void getClosing_inventoryAdjustment_countsTheCorrectionWithoutAnyGap() throws Exception {
         // Arrange
         transfer(soap, "STORE", "10");
         move(soap, "STORE", StockMovementType.INVENTORY, "-2");
@@ -216,9 +232,10 @@ class DayClosingIT extends StockApiTestSupport {
         var line = lineOf(closingJson(), "STORE");
 
         // Assert
-        assertThat(number(line, "theoretical")).isEqualTo(10.0);
+        assertThat(number(line, "received")).isEqualTo(-2.0);
+        assertThat(number(line, "theoretical")).isEqualTo(8.0);
         assertThat(number(line, "systemStock")).isEqualTo(8.0);
-        assertThat(number(line, "gap")).isEqualTo(-2.0);
+        assertThat(number(line, "gap")).isZero();
     }
 
     @Test

@@ -35,6 +35,7 @@ const CLOSING: DayClosingRDto = {
           reference: 'ART-0031',
           name: 'Savon noir',
           opening: 4,
+          received: 0,
           transferred: 30,
           returned: 1,
           sold: 19,
@@ -52,6 +53,7 @@ const CLOSING: DayClosingRDto = {
           reference: 'ART-0087',
           name: 'Huile de coco',
           opening: 0,
+          received: 0,
           transferred: 10,
           returned: 0,
           sold: 4,
@@ -164,7 +166,7 @@ describe('DayClosePage', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('should show the six components, the theoretical, the count and the gap of each article', async () => {
+  it('should show the components of the day, the theoretical, the count and the gap of each article', async () => {
     await open();
 
     await answer(CLOSING);
@@ -172,22 +174,12 @@ describe('DayClosePage', () => {
     const headers = Array.from(host().querySelectorAll('thead th')).map((th) =>
       (th.textContent ?? '').trim(),
     );
-    expect(headers).toEqual(
-      expect.arrayContaining([
-        'Transféré',
-        'Retour',
-        'Vendu',
-        'Livré',
-        'Salon',
-        'Shooting',
-        'Théorique',
-        'Compté',
-        'Écart',
-      ]),
+    expect(headers.join(' ')).toContain(
+      'Reçu Transféré Retour Vendu Livré Salon Shooting Théorique Compté Écart',
     );
-    // report, transféré, retour, vendu, livré, salon, shooting, théorique, compté, écart
-    expect(cells(0).slice(0, 10)).toEqual(['4', '30', '1', '19', '0', '0', '2', '14', '12', '−2']);
-    expect(cells(1).slice(0, 10)).toEqual(['0', '10', '0', '4', '0', '0', '0', '6', '6', '0']);
+    // report, reçu, transféré, retour, vendu, livré, salon, shooting, théorique, compté, écart
+    expect(cells(0).slice(0, 11).join(' ')).toBe('4 0 30 1 19 0 0 2 14 12 −2');
+    expect(cells(1).slice(0, 11).join(' ')).toBe('0 0 10 0 4 0 0 0 6 6 0');
   });
 
   it('should compute the gap again when the administrator changes the count', async () => {
@@ -199,7 +191,7 @@ describe('DayClosePage', () => {
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    expect(cells(1).slice(7, 10)).toEqual(['6', '5', '−1']);
+    expect(cells(1).slice(8, 11)).toEqual(['6', '5', '−1']);
   });
 
   it('should keep the count disabled while a gap has no reason', async () => {

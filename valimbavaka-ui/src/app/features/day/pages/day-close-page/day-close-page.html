@@ -55,6 +55,7 @@
               <tr>
                 <th scope="col">{{ 'day.col.article' | translate }}</th>
                 <th scope="col" class="cell-num">{{ 'day.col.opening' | translate }}</th>
+                <th scope="col" class="cell-num">{{ 'day.col.received' | translate }}</th>
                 <th scope="col" class="cell-num">{{ 'day.col.transferred' | translate }}</th>
                 <th scope="col" class="cell-num">{{ 'day.col.returned' | translate }}</th>
                 <th scope="col" class="cell-num">{{ 'day.col.sold' | translate }}</th>
@@ -76,6 +77,7 @@
                     <span class="mono ref">{{ l.reference }}</span>
                   </th>
                   <td class="cell-num" [class.zero]="!l.opening">{{ l.opening | decimal }}</td>
+                  <td class="cell-num" [class.zero]="!l.received">{{ l.received | decimal }}</td>
                   <td class="cell-num" [class.zero]="!l.transferred">
                     {{ l.transferred | decimal }}
                   </td>
@@ -134,7 +136,7 @@
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="12" class="empty">{{ 'day.close.noGap' | translate }}</td>
+                  <td colspan="13" class="empty">{{ 'day.close.noGap' | translate }}</td>
                 </tr>
               }
             </tbody>

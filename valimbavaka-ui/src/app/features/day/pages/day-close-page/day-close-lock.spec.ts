@@ -20,6 +20,7 @@ const CHECKLIST_URL = '/api/v1/days/closing/checklist';
 
 const LINE = {
   opening: 0,
+  received: 0,
   transferred: 10,
   returned: 0,
   delivered: 0,
@@ -46,6 +47,7 @@ function closing(status: 'OPEN' | 'CLOSED', saved: boolean): DayClosingRDto {
             reference: 'ART-0031',
             name: 'Savon noir',
             opening: 4,
+            received: 0,
             transferred: 30,
             returned: 1,
             sold: 19,

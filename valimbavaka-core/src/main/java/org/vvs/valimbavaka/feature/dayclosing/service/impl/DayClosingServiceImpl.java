@@ -140,6 +140,7 @@ public class DayClosingServiceImpl implements DayClosingService {
                 article.code(),
                 article.name(),
                 tally.opening(),
+                tally.received(),
                 tally.transferred(),
                 tally.returned(),
                 tally.sold(),

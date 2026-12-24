@@ -53,6 +53,7 @@ const CLOSING: DayClosingRDto = {
           reference: 'ART-0031',
           name: 'Savon noir',
           opening: 4,
+          received: 0,
           transferred: 30,
           returned: 1,
           sold: 19,
@@ -285,12 +286,13 @@ describe('DayService', () => {
     expect(result?.body?.status).toBe('CLOSED');
   });
 
-  it('calcule le théorique : report + transféré + retour − vendu − livré − salon − shooting', () => {
+  it('calcule le théorique : report + reçu + transféré + retour − vendu − livré − salon − shooting', () => {
     const line = {
       articleId: 'soap',
       reference: 'ART-0031',
       name: 'Savon noir',
       opening: 4,
+      received: 5,
       transferred: 30,
       returned: 1,
       sold: 19,
@@ -302,7 +304,7 @@ describe('DayService', () => {
       saved: false,
     };
 
-    expect(theoretical(line)).toBe(10);
+    expect(theoretical(line)).toBe(15);
   });
 
   it('ouvre la journée par la file hors ligne (POST /api/v1/days)', () => {

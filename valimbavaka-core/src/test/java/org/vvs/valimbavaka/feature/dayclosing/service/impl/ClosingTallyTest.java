@@ -66,15 +66,37 @@ class ClosingTallyTest {
     }
 
     @Test
-    void gap_movementOutsideTheSixComponents_showsInTheGap() {
-        // Arrange
-        sut.add(StockMovementType.TRANSFER, new BigDecimal("10"), false);
-        sut.add(StockMovementType.INVENTORY, new BigDecimal("-2"), false);
-        sut.setSystemStock(new BigDecimal("8"));
+    void gap_receiptInTheShopThenSales_isZero() {
+        // Arrange: 10 received in the shop during the day, 3 sold
+        sut.add(StockMovementType.RECEIPT, new BigDecimal("10"), false);
+        sut.add(StockMovementType.SALE, new BigDecimal("-3"), false);
+        sut.setSystemStock(new BigDecimal("7"));
 
         // Act + Assert
-        assertThat(sut.theoretical()).isEqualByComparingTo("10");
-        assertThat(sut.gap()).isEqualByComparingTo("-2");
+        assertThat(sut.received()).isEqualByComparingTo("10");
+        assertThat(sut.theoretical()).isEqualByComparingTo("7");
+        assertThat(sut.gap()).isZero();
+    }
+
+    @Test
+    void received_receiptProductionAndInventory_addsTheEntriesAndTheCorrection() {
+        // Act
+        sut.add(StockMovementType.RECEIPT, new BigDecimal("10"), false);
+        sut.add(StockMovementType.PRODUCTION, new BigDecimal("5"), false);
+        sut.add(StockMovementType.INVENTORY, new BigDecimal("-2"), false);
+
+        // Assert
+        assertThat(sut.received()).isEqualByComparingTo("13");
+        assertThat(sut.theoretical()).isEqualByComparingTo("13");
+    }
+
+    @Test
+    void isEmpty_receiptOnly_isFalse() {
+        // Arrange
+        sut.add(StockMovementType.RECEIPT, BigDecimal.ONE, false);
+
+        // Act + Assert
+        assertThat(sut.isEmpty()).isFalse();
     }
 
     @Test

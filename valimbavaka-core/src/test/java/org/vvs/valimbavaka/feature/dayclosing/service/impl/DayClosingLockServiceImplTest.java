@@ -272,6 +272,7 @@ class DayClosingLockServiceImplTest {
                 reference,
                 "Article " + reference,
                 BigDecimal.ZERO,
+                BigDecimal.ZERO,
                 quantity,
                 BigDecimal.ZERO,
                 BigDecimal.ZERO,
