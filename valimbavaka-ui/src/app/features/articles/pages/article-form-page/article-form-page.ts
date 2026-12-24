@@ -20,7 +20,7 @@ import {
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, debounceTime, finalize, of } from 'rxjs';
-import { Check } from 'lucide';
+import { Check, ChevronLeft } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
@@ -89,7 +89,7 @@ export class ArticleFormPage implements OnInit {
   /** Identifiant lié depuis la route (:id/edit) ; absent en création. */
   readonly id = input<string>();
 
-  protected readonly icons = { Check };
+  protected readonly icons = { Check, ChevronLeft };
   protected readonly types = TYPES;
   protected readonly units = UNITS;
   protected readonly maxNameLength = MAX_NAME_LENGTH;

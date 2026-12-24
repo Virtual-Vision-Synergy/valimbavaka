@@ -34,7 +34,7 @@
         <vvs-list-state kind="empty" titleKey="transfers.empty" />
       } @else {
         <div class="table-wrap">
-          <table class="table">
+          <table class="table table-cards">
             <thead>
               <tr>
                 <th scope="col">{{ 'transfers.col.number' | translate }}</th>
@@ -59,7 +59,7 @@
                       {{ transfer.number }}
                     </button>
                   </th>
-                  <td>
+                  <td class="c-route full" [attr.data-label]="'transfers.col.route' | translate">
                     <span class="route">
                       <span class="place">{{
                         transfer.fromLocationLabel ?? ('transfers.locationUnknown' | translate)
@@ -70,23 +70,27 @@
                       }}</span>
                     </span>
                   </td>
-                  <td class="c-origin">{{ 'transfers.origin.' + transfer.origin | translate }}</td>
-                  <td class="cell-num">
+                  <td class="c-origin" [attr.data-label]="'transfers.col.origin' | translate">
+                    {{ 'transfers.origin.' + transfer.origin | translate }}
+                  </td>
+                  <td class="cell-num" [attr.data-label]="'transfers.col.lines' | translate">
                     <strong class="num">{{ transfer.lineCount }}</strong>
                     <span class="units num">· {{ transfer.quantity | decimal }} u.</span>
                   </td>
-                  <td class="c-date num">
+                  <td class="c-date num" [attr.data-label]="'transfers.col.date' | translate">
                     <time [attr.datetime]="transfer.createdAt">{{
                       transfer.createdAt | when
                     }}</time>
                   </td>
-                  <td>
+                  <td [attr.data-label]="'transfers.col.status' | translate">
                     <vvs-status-badge
                       [tone]="tones[transfer.status]"
                       [label]="'transfers.status.' + transfer.status | translate"
                     />
                   </td>
-                  <td class="c-issuer">{{ transfer.createdByName }}</td>
+                  <td class="c-issuer" [attr.data-label]="'transfers.col.issuer' | translate">
+                    {{ transfer.createdByName }}
+                  </td>
                 </tr>
               }
             </tbody>

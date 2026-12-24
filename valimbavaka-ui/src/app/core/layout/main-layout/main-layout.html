@@ -27,9 +27,11 @@
           @for (item of section.items; track item.route) {
             <li>
               <a
+                #entry
                 class="nav-link"
                 [routerLink]="item.route"
                 routerLinkActive="active"
+                (isActiveChange)="reveal(entry, $event)"
                 [routerLinkActiveOptions]="activeOptions(item.route)"
                 ariaCurrentWhenActive="page"
                 [attr.title]="collapsed() ? (item.labelKey | translate) : null"

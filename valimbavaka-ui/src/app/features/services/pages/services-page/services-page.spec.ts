@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { NEVER, of } from 'rxjs';
 import { vi } from 'vitest';
@@ -54,6 +55,7 @@ describe('ServicesPage', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         provideTestTranslations(),
         {
           provide: SalonService,
@@ -73,6 +75,12 @@ describe('ServicesPage', () => {
     Array.from(element.querySelectorAll('.today li')).map((row) =>
       (row.textContent ?? '').replace(/\s+/g, ' ').trim(),
     );
+
+  it('should title the screen like the menu entry', async () => {
+    await render([]);
+
+    expect(element.querySelector('h1')?.textContent?.trim()).toBe('Salon & shooting');
+  });
 
   it("affiche l'heure, le service, la cliente et les produits consommés de chaque prestation", async () => {
     await render([FACIAL, MANICURE]);

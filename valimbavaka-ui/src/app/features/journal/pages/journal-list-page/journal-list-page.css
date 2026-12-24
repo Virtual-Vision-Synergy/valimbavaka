@@ -115,3 +115,8 @@ tbody tr:hover {
   background: var(--warning-light);
   color: var(--warning-dark);
 }
+@media (max-width: 640px) {
+  .description {
+    min-width: 0;
+  }
+}

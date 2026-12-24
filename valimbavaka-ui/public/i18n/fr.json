@@ -42,7 +42,7 @@
   "sync": {
     "offline": "Hors ligne : vos saisies sont conservées",
     "pending": "{{count}} saisie(s) en attente de synchronisation",
-    "failed": "{{count}} saisie(s) refusée(s) par le serveur",
+    "failed": "{{count}} saisie(s) refusée(s)",
     "page": {
       "title": "Synchronisation",
       "empty": "Aucune saisie refusée : tout est synchronisé.",
@@ -57,7 +57,7 @@
       "state": "État",
       "waiting": "En attente",
       "lastError": "Dernière tentative : {{message}}",
-      "noReason": "Motif non communiqué par le serveur.",
+      "noReason": "Motif non communiqué.",
       "retried": "Saisie renvoyée.",
       "retriedOffline": "Saisie remise en file : elle partira au retour du réseau.",
       "discarded": "Saisie abandonnée.",
@@ -139,7 +139,7 @@
     "empty": "Aucune opération enregistrée.",
     "search": {
       "label": "Rechercher",
-      "placeholder": "Rechercher par auteur, ressource ou description",
+      "placeholder": "Auteur, type ou description",
       "submit": "Rechercher"
     },
     "day": {
@@ -150,7 +150,7 @@
       "date": "Date",
       "author": "Auteur",
       "action": "Action",
-      "resource": "Ressource",
+      "resource": "Élément",
       "description": "Description"
     },
     "action": {
@@ -190,8 +190,8 @@
     },
     "subtitle": "Chaque mouvement de stock, vente ou correction, dans l'ordre où il a eu lieu.",
     "appendOnly": {
-      "title": "Journal en ajout seul.",
-      "text": "Une opération validée ne peut être ni modifiée ni supprimée : une correction crée une contre-opération liée à l'originale."
+      "title": "Rien ne s'efface.",
+      "text": "Une opération validée ne peut être ni modifiée ni supprimée : une correction s'ajoute à la suite, liée à l'originale."
     }
   },
   "user": {
@@ -204,7 +204,7 @@
       "confirmDeactivate": "Désactiver l'utilisateur {{name}} ?"
     },
     "title": "Utilisateurs",
-    "subtitle": "Comptes, rôles et accès au back-office.",
+    "subtitle": "Comptes, rôles et accès à l'application.",
     "new": "Nouvel utilisateur",
     "search": "Rechercher un utilisateur",
     "searchPlaceholder": "Nom, prénom ou identifiant…",
@@ -234,6 +234,30 @@
       "tooShort": "Au moins {{min}} caractères.",
       "submit": "Remplacer le mot de passe",
       "done": "Mot de passe provisoire enregistré : donnez-le à la personne"
+    },
+    "form": {
+      "back": "← Retour à la liste",
+      "editTitle": "Modifier l'utilisateur",
+      "lastName": "Nom",
+      "firstName": "Prénom",
+      "email": "E-mail",
+      "chooseRole": "Choisir un rôle",
+      "salesChannel": "Canal de vente",
+      "chooseChannel": "Choisir un canal",
+      "commissionRate": "Taux de commission (%)",
+      "monthlyTarget": "Objectif mensuel de ventes (Ar)",
+      "monthlyTargetHint": "Facultatif. Seul l'administrateur le fixe ; la vendeuse le voit dans « Mes commissions ».",
+      "active": "Compte actif",
+      "passwordHint": "Au moins {{min}} caractères. Notez-le et donnez-le à la personne : elle en choisira un autre à sa première connexion.",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "lastNameError": "Le nom est obligatoire (100 caractères au maximum).",
+      "firstNameError": "Le prénom est obligatoire (100 caractères au maximum).",
+      "emailError": "Une adresse e-mail valide est obligatoire.",
+      "roleError": "Le rôle est obligatoire.",
+      "salesChannelError": "Le canal de vente est obligatoire.",
+      "commissionRateError": "Le taux doit être compris entre 0 et 100.",
+      "monthlyTargetError": "L'objectif doit être supérieur à 0."
     }
   },
   "common": {
@@ -655,7 +679,7 @@
     },
     "statusTotals": {
       "title": "Statuts des factures",
-      "subtitle": "Factures payées, annulées et contre-passées par un avoir, avec le total consolidé.",
+      "subtitle": "Factures payées, annulées ou remboursées par un avoir, avec le total.",
       "link": "Statuts des factures",
       "totalAmount": "Montant facturé",
       "totalCount": "Factures",
@@ -797,7 +821,8 @@
       "VALIDATED": "Validée",
       "CANCELLED": "Annulée",
       "REVERSED": "Avoir émis"
-    }
+    },
+    "empty": "Aucune vente pour ces choix"
   },
   "stocks": {
     "location": {
@@ -1218,7 +1243,7 @@
     },
     "form": {
       "title": "Nouvelle commande à livrer",
-      "subtitle": "Le serveur lit les prix des articles et ajoute la commande en fin de tournée du livreur choisi.",
+      "subtitle": "Les prix sont ceux des fiches articles. La commande s'ajoute en fin de tournée du livreur choisi.",
       "back": "← Retour aux livraisons",
       "customer": "Client",
       "customerName": "Nom du client",
@@ -1569,6 +1594,11 @@
       "unitCost": "Coût unitaire",
       "uncosted": "{{count}} entrant(s) sans coût d'achat : coût de revient non calculable, renseignez le coût de l'article.",
       "margin": "Marge sur prix de vente"
+    },
+    "finishConfirm": {
+      "title": "Terminer le lot {{number}} ?",
+      "message": "{{quantity}} u. de {{article}} entrent en stock et les matières en sortent. Le coût du lot est figé : cette action ne s'annule pas.",
+      "confirm": "Terminer le lot"
     }
   },
   "transfers": {
@@ -1672,7 +1702,7 @@
       "GAP": "Avec écart",
       "NO_REASON": "Sans motif"
     },
-    "scan": "Scanner un code-barres pour aller à la ligne",
+    "scan": "Scanner un article",
     "scanUnknown": "Code-barres {{code}} inconnu dans cette session",
     "col": {
       "article": "Article",
@@ -1705,7 +1735,7 @@
     "history": {
       "title": "Historique des sessions d'inventaire",
       "subtitle": "{{count}} session(s)",
-      "back": "← Retour à l'inventaire",
+      "back": "Retour à l'inventaire",
       "listLabel": "Sessions d'inventaire",
       "statusFilter": "Filtrer par statut",
       "allStatuses": "Toutes",
@@ -1729,10 +1759,10 @@
       "link": "Ouvrir une session",
       "back": "← Retour à l'inventaire",
       "title": "Ouvrir une session d'inventaire",
-      "hint": "Les articles du périmètre sont figés à l'ouverture ; une seule session en cours par emplacement.",
+      "hint": "La liste des articles à compter est fixée à l'ouverture ; une seule session en cours par emplacement.",
       "location": "Emplacement",
       "countDate": "Date du comptage",
-      "scope": "Périmètre",
+      "scope": "Articles à compter",
       "range": "Gamme",
       "responsible": "Responsable du comptage",
       "choose": "Choisir…",
@@ -1885,10 +1915,6 @@
       "CANCELLED": "Annulée"
     },
     "noGoal": "{{sales}} Ar de ventes ce mois · aucun objectif fixé par l'administrateur",
-    "pickSeller": {
-      "title": "Choisissez une vendeuse",
-      "message": "Sélectionnez-la dans la liste ci-dessus pour voir ses commissions et son objectif du mois."
-    },
     "noSeller": {
       "title": "Aucune vendeuse commissionnée ce mois-ci",
       "message": "Choisissez un autre mois."
@@ -2176,7 +2202,8 @@
         "save": "Enregistrer la sortie",
         "savedToast": "Sortie {{number}} enregistrée : statut Sorti"
       }
-    }
+    },
+    "subtitle": "Soins réalisés au salon et produits sortis pour les séances photo."
   },
   "reports": {
     "title": "Rapports",
@@ -2196,7 +2223,7 @@
       "previousPeriod": "Période précédente : du {{from}} au {{to}}"
     },
     "variation": {
-      "none": "n.d."
+      "none": "Pas de comparaison"
     },
     "channel": "Canal",
     "allChannels": "Tous les canaux",
@@ -2397,7 +2424,8 @@
       "keep": "Garder la dépense",
       "confirm": "Annuler la dépense",
       "done": "Dépense {{number}} annulée."
-    }
+    },
+    "empty": "Aucune dépense pour ces choix"
   },
   "dateInput": {
     "placeholder": "JJ/MM/AAAA",

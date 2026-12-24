@@ -41,6 +41,10 @@
 }
 .table tfoot th,
 .table tfoot td {
+  border-top: 1px solid var(--border-subtle);
+  background: var(--gris-fond);
+  color: var(--gris-anthracite);
+  font-size: var(--text-md);
   font-weight: 700;
 }
 .invalid {
@@ -49,5 +53,16 @@
 @media (max-width: 600px) {
   .totals {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Téléphone : « Du » et « Au » tiennent sur la même ligne. */
+@media (max-width: 640px) {
+  .date-field {
+    flex: 1 1 40%;
+  }
+  .date-field vvs-date-input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
   }
 }

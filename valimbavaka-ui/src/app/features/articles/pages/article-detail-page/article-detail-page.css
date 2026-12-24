@@ -208,3 +208,10 @@
     border-left: 0;
   }
 }
+/* Téléphone : numéro, date et statut du lot sur une ligne, le produit en dessous. */
+@media (max-width: 640px) {
+  .rows .mono ~ .grow {
+    flex-basis: 100%;
+    order: 1;
+  }
+}

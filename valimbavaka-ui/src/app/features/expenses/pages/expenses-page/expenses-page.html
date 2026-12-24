@@ -150,7 +150,9 @@
                     </tr>
                   } @empty {
                     <tr>
-                      <td [attr.colspan]="canCancel ? 6 : 5"><vvs-list-state kind="empty" /></td>
+                      <td [attr.colspan]="canCancel ? 6 : 5">
+                        <vvs-list-state kind="empty" titleKey="expenses.empty" />
+                      </td>
                     </tr>
                   }
                 </tbody>

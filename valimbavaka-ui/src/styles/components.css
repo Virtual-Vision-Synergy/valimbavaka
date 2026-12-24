@@ -325,6 +325,71 @@
   color: var(--gris-moyen);
 }
 
+/* Téléphone : `.table-cards` montre chaque ligne en fiche au lieu d'un tableau à faire défiler de côté.
+   La première cellule est le titre, les suivantes portent leur nom de colonne (`data-label`). */
+@media (max-width: 640px) {
+  .table th,
+  .table td {
+    padding-inline: var(--space-3);
+  }
+  .table.table-cards,
+  .table-cards > tbody {
+    display: block;
+  }
+  .table-cards > thead {
+    display: none;
+  }
+  .table-cards > tbody > tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-4);
+    padding: var(--space-4);
+    border-top: 1px solid var(--border-subtle);
+  }
+  .table-cards > tbody > tr:first-child {
+    border-top: 0;
+  }
+  .table.table-cards > tbody > tr > :is(th, td) {
+    display: block;
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .table.table-cards > tbody > tr > [data-label] {
+    grid-column: auto;
+  }
+  .table-cards [data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--gris-moyen);
+    font: 600 var(--text-xs)/1.5 var(--font-body);
+  }
+  .table.table-cards > tbody > tr > .full {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Téléphone : les actions d'en-tête tiennent sur moins de lignes, les liens de retour se touchent du doigt. */
+@media (max-width: 640px) {
+  vvs-page-header .btn:not(.btn-icon) {
+    padding-inline: var(--space-3);
+  }
+  vvs-page-header .btn:not(.btn-icon) > svg {
+    display: none;
+  }
+  a.back,
+  .link-arrow {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-touch);
+  }
+}
+
 /* ── Barre de progression ── */
 .meter {
   position: relative;
