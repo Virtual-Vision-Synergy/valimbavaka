@@ -111,12 +111,14 @@ class ClosingFileWriter {
                 .map(line -> new ClosingCashRowRDto(
                         line.label(),
                         line.openingFloat(),
+                        line.cashReceived(),
                         line.cashExpenses(),
                         line.withdrawals(),
                         line.expected(),
                         line.counted(),
                         line.gap(),
                         line.floatLeft(),
+                        line.toHandOver(),
                         line.otherMethods()));
     }
 

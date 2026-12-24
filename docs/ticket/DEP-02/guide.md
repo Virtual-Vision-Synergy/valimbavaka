@@ -14,7 +14,7 @@ Statut : écrit le 24/12/2026, tests automatiques à lancer en CI · [descriptio
 
 - Les trois permissions sont à l'administrateur seul depuis [DEP-03](../DEP-03/guide.md).
 - `GET /api/v1/days/closing/cash` : `withdrawals` est déjà déduit de `expected` ; `floatLeft` vaut le montant compté.
-- `PUT /api/v1/days/closing/cash` n'attend plus `floatLeft` ; une ancienne page qui l'envoie encore n'est pas refusée.
+- Depuis [JR-12](../JR-12/guide.md), `floatLeft` se saisit de nouveau : vide, il vaut encore le montant compté.
 - Migration `2026_12_24-95-changelog.sql` : table `withdrawals`, numéros `DEC-0001`, trois permissions, colonne
   `day_closing_cash.withdrawals_amount` figée au verrouillage.
 

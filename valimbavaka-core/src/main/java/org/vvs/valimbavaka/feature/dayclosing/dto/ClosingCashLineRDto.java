@@ -14,8 +14,10 @@ import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingCountStatus;
  * deducted), minus {@code cashExpenses}, the cash expenses of the day (DEP-01), and {@code withdrawals}, the cash
  * handed over (DEP-02). {@code otherMethods} holds the mobile money and card payments. All are {@code null} for a day
  * closed before the cash was recorded. {@code counted}, {@code gap} ({@code counted - expected}) and {@code countedAt}
- * are {@code null} until the cash is counted; {@code floatLeft} is what stays in the till for the next day: all the
- * counted cash, or less for a day counted before DEP-02. {@code required} says that some cash is expected.
+ * are {@code null} until the cash is counted; {@code floatLeft} is the part kept in the till and {@code toHandOver}
+ * the rest, to hand over (JR-12); {@code carriedOver} is the part of {@code openingFloat} that the last closing still
+ * had to hand over. {@code cashReceived} is the cash of the sales and services. {@code required} says that some cash is
+ * expected.
  */
 public record ClosingCashLineRDto(
         UUID locationId,
@@ -26,8 +28,11 @@ public record ClosingCashLineRDto(
         @Nullable BigDecimal cashExpenses,
         @Nullable BigDecimal withdrawals,
         @Nullable BigDecimal openingFloat,
+        @Nullable BigDecimal carriedOver,
+        @Nullable BigDecimal cashReceived,
         @Nullable BigDecimal counted,
         @Nullable BigDecimal floatLeft,
+        @Nullable BigDecimal toHandOver,
         @Nullable BigDecimal gap,
         @Nullable Instant countedAt,
         ClosingCountStatus status,

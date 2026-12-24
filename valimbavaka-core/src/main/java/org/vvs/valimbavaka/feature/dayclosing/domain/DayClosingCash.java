@@ -56,12 +56,13 @@ public class DayClosingCash extends BaseEntity {
     @Column(name = "counted_amount", precision = 19, scale = 2)
     private @Nullable BigDecimal countedAmount;
 
-    /**
-     * Cash that stays in the till, the opening float of the next day: all that was counted (DEP-02). Days counted
-     * before may have left less.
-     */
+    /** Part of the counted cash kept in the till as float (JR-12): all of it unless the seller said otherwise. */
     @Column(name = "float_left_amount", precision = 19, scale = 2)
     private @Nullable BigDecimal floatLeftAmount;
+
+    /** Rest of the counted cash, to hand over (JR-12). It belongs to the till until a withdrawal records it. */
+    @Column(name = "to_hand_over_amount", nullable = false, precision = 19, scale = 2)
+    private BigDecimal toHandOverAmount = BigDecimal.ZERO;
 
     /** Explanation of the gap. */
     @Column(name = "note", length = 300)
@@ -89,17 +90,47 @@ public class DayClosingCash extends BaseEntity {
      * @return false when the same count is sent again (offline replay): nothing changes
      */
     public boolean count(CashCount count, CashTotals totals) {
+        settle(totals);
         var text = count.amount().compareTo(totals.expected()) == 0 ? null : count.note();
         if (countedAmount != null && !movedFrom(totals) && sameAs(count, text)) {
             return false;
         }
         countedAmount = count.amount();
-        floatLeftAmount = count.amount();
+        floatLeftAmount = count.kept();
+        toHandOverAmount = count.amount().subtract(count.kept());
         note = text;
         countedAt = count.at();
         countedBy = count.author().userId();
         freeze(totals);
         return true;
+    }
+
+    /**
+     * Takes the cash handed over since the count off the counted amount, first from what was to hand over: the till is
+     * not counted again. A count already short of that much was made after the cash had left: it is left as is, and
+     * reads as moved.
+     */
+    public void settle(CashTotals totals) {
+        var handedOver = totals.withdrawals().subtract(withdrawalsAmount);
+        if (countedAmount == null
+                || handedOver.signum() <= 0
+                || !sameAmount(expectedAmount.subtract(handedOver), totals.expected())) {
+            return;
+        }
+        var left = countedAmount.subtract(handedOver);
+        if (left.signum() < 0
+                || left.compareTo(expectedAmount.subtract(handedOver).subtract(handedOver)) <= 0) {
+            return;
+        }
+        countedAmount = left;
+        toHandOverAmount = toHandOverAmount.subtract(handedOver).max(BigDecimal.ZERO);
+        floatLeftAmount = left.subtract(toHandOverAmount);
+        freeze(totals);
+    }
+
+    /** Cash the next day starts with: the float, and what was not handed over yet. */
+    public BigDecimal leftForTheNextDay() {
+        return floatLeftAmount == null ? BigDecimal.ZERO : floatLeftAmount.add(toHandOverAmount);
     }
 
     /** State of the till against what it should hold now. */
@@ -126,7 +157,9 @@ public class DayClosingCash extends BaseEntity {
     }
 
     private boolean sameAs(CashCount count, @Nullable String text) {
-        return sameAmount(countedAmount, count.amount()) && Objects.equals(note, text);
+        return sameAmount(countedAmount, count.amount())
+                && sameAmount(floatLeftAmount, count.kept())
+                && Objects.equals(note, text);
     }
 
     private static boolean sameAmount(@Nullable BigDecimal saved, @Nullable BigDecimal sent) {

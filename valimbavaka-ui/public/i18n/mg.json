@@ -1609,9 +1609,9 @@
       },
       "cash": {
         "openingFloat": "Vola tao anaty kesy maraina",
-        "floatLeft": "Vola ao anaty kesy (sisa amin'ny varotra)",
-        "floatHint": "Mijanona ao anaty kesy io vola io ka hanombohana ny ampitso. Raha maka vola ny lehibe, ampidiro aloha ny vola nalaina, dia isao izay sisa.",
-        "floatHintSeller": "Mijanona ao anaty kesy io vola io ka hanombohana ny ampitso. Raha maka vola ny lehibe, ny mpitantana no mampiditra ny vola nalaina alohan'ny fanisana.",
+        "floatLeft": "Vola avela ao anaty kesy",
+        "floatHint": "Vola avela : ny mijanona ao anaty kesy ho an'ny ampitso. Avelao ho banga raha mijanona daholo. Rehefa alain'ny lehibe ny sisa, ampidiro ny vola nalaina : miova ho azy ny vola, tsy mila manisa indray.",
+        "floatHintSeller": "Vola avela : ny mijanona ao anaty kesy ho an'ny ampitso. Avelao ho banga raha mijanona daholo. Rehefa alain'ny lehibe ny sisa, ny mpitantana no mampiditra ny vola nalaina.",
         "addExpense": "Hampiditra fandaniana",
         "addWithdrawal": "Hampiditra vola nalaina",
         "title": "Kesy {{location}}",
@@ -1627,7 +1627,11 @@
         "dayExpenses": "Fandaniana anatiny androany",
         "dayNet": "Sisa androany",
         "MOVED": "Nihetsika ny kesy taorian'ny fanisana : isao indray ny vola.",
-        "note": "Fanazavana ny elanelana"
+        "note": "Fanazavana ny elanelana",
+        "carriedOver": "Tsy mbola nomena omaly",
+        "received": "Vola an-tanana voaray",
+        "toHandOver": "Homena ny lehibe",
+        "floatInvalid": "Vola avela : tsy latsaky ny aotra, tsy mihoatra ny vola nisaina."
       },
       "lockWarning": "Rehefa voahidy, tsy azo ampidirana fandidiana intsony ny {{date}}. Ny fanitsiana dia atao amin'ny fandidiana mifanohitra rahampitso.",
       "stockCorrected": "Elanelana {{count}} : handray ny isa voaisa ny tahiry.",

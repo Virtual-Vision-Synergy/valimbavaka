@@ -82,17 +82,21 @@ class ClosingCashReader {
 
     /** Cash the last closing left in each till; a location that was not counted starts from nothing. */
     private Map<UUID, BigDecimal> openingFloats(LocalDate day) {
-        var floats = new HashMap<UUID, BigDecimal>();
+        return lastClosing(day, DayClosingCash::leftForTheNextDay);
+    }
+
+    /** Part of the opening float that the last closing still had to hand over (JR-12). */
+    Map<UUID, BigDecimal> carriedOver(LocalDate day) {
+        return lastClosing(day, DayClosingCash::getToHandOverAmount);
+    }
+
+    private Map<UUID, BigDecimal> lastClosing(LocalDate day, Function<DayClosingCash, BigDecimal> amount) {
         var previous = businessDayService.findLastClosedDayBefore(day);
-        if (previous != null) {
-            for (var line : cashRepository.findByBusinessDayId(previous.id())) {
-                var left = line.getFloatLeftAmount();
-                if (left != null && left.signum() > 0) {
-                    floats.put(line.getLocationId(), left);
-                }
-            }
-        }
-        return floats;
+        return previous == null
+                ? Map.of()
+                : cashRepository.findByBusinessDayId(previous.id()).stream()
+                        .filter(line -> amount.apply(line).signum() > 0)
+                        .collect(Collectors.toMap(DayClosingCash::getLocationId, amount));
     }
 
     /** Lines saved for the day, by location. */

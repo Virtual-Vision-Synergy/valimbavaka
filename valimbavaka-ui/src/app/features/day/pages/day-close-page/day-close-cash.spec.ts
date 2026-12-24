@@ -58,7 +58,12 @@ describe('DayClosePage cash', () => {
 
   it('should save the explanation of a cash gap', async () => {
     await page.open('SELLER');
-    const line = { status: 'UNEXPLAINED' as const, counted: 485000, gap: -1500 };
+    const line = {
+      status: 'UNEXPLAINED' as const,
+      counted: 485000,
+      floatLeft: 485000,
+      gap: -1500,
+    };
     await page.answer(closingOf([]), cashOf(line));
     page.submit.mockReturnValue(of({ queued: true }));
 
@@ -70,6 +75,7 @@ describe('DayClosePage cash', () => {
         {
           locationId: 'store-id',
           counted: 485000,
+          floatLeft: null,
           note: 'Monnaie rendue en trop',
         },
       ],
@@ -88,12 +94,61 @@ describe('DayClosePage cash', () => {
   it('should keep the counted cash in the till for the next day', async () => {
     await page.open('SELLER');
     await page.answer();
-    expect(page.text('.cash-float dd')).toBe('—');
+    expect(page.text('.cash-hand-over dd')).toBe('—');
 
-    page.type('#cash-counted', '485000');
+    page.type('#cash-counted', '486500');
 
-    expect(page.text('.cash-float')).toContain('Fond de caisse (reste de vente)');
-    expect(page.text('.cash-float dd')).toBe('485 000 Ar');
+    expect(page.find<HTMLInputElement>('#cash-float').placeholder).toBe('486500');
+    expect(page.text('.cash-hand-over dd')).toBe('0 Ar');
+  });
+
+  it('should say what is to hand over once a float is kept (JR-12)', async () => {
+    await page.open('SELLER');
+    await page.answer();
+
+    page.type('#cash-counted', '486500');
+    page.type('#cash-float', '50000');
+    expect(page.text('.cash-hand-over')).toContain('À remettre au chef');
+    expect(page.text('.cash-hand-over dd')).toBe('436 500 Ar');
+
+    page.type('#cash-float', '500000');
+    expect(page.text('#float-error')).toContain('au plus égal aux espèces comptées');
+  });
+
+  it('should show how the expected cash is made (JR-12)', async () => {
+    await page.open('SELLER');
+    const till = {
+      openingFloat: 350000,
+      carriedOver: 300000,
+      cashReceived: 486500,
+      withdrawals: 300000,
+      expected: 536500,
+    };
+    await page.answer(closingOf(), cashOf(till));
+
+    expect(page.text('.cash-opening dd')).toBe('50 000 Ar');
+    expect(page.text('.cash-carried dd')).toBe('300 000 Ar');
+    expect(page.text('.cash-received dd')).toBe('486 500 Ar');
+    expect(page.text('.cash-withdrawals dd')).toBe('−300 000 Ar');
+    expect(page.text('.cash-expected')).toBe('536 500 Ar');
+  });
+
+  it('should offer to record what is to hand over, then settle every amount (JR-12)', async () => {
+    await page.open('ADMIN');
+    await page.answer();
+    page.submit.mockReturnValue(saved({}));
+    page.type('#cash-counted', '486500');
+    page.type('#cash-float', '50000');
+
+    page.find('.cash-withdraw').click();
+    await page.settle();
+    expect(page.find<HTMLInputElement>('#withdrawal-amount').value).toBe('436500');
+    page.find('vvs-withdrawal-form form').dispatchEvent(new Event('submit'));
+    await page.reread(CASH_URL, cashOf({ expected: 50000, withdrawals: 436500 }));
+
+    expect(counted()).toBe('50000');
+    expect(page.text('.cash-gap')).toBe('0 Ar');
+    expect(page.text('.cash-hand-over dd')).toBe('0 Ar');
   });
 
   it('should record an expense from the closing and keep the typed cash', async () => {
@@ -172,7 +227,7 @@ describe('DayClosePage cash', () => {
 
     expect(page.submit).toHaveBeenCalledTimes(2);
     expect(page.submit).toHaveBeenLastCalledWith('PUT', SAVE_CASH_URL, {
-      counts: [{ locationId: 'store-id', counted: 485000, note: null }],
+      counts: [{ locationId: 'store-id', counted: 485000, floatLeft: null, note: null }],
     });
     expect(counted()).toBe('485000');
     expect(page.host.querySelector('.count [role="alert"]')).toBeNull();

@@ -5,8 +5,9 @@ import { ClosingCountStatus, DayStatus } from './day-models';
  * clôture) + ventes du jour (paiements à la livraison compris, remboursements déduits) − `cashExpenses` (dépenses,
  * DEP-01) − `withdrawals` (décaissements, DEP-02). `otherMethods` : autres moyens de paiement. Tout vaut `null` pour
  * une journée clôturée avant l'enregistrement de la caisse ; `counted`, `gap` et `countedAt` valent `null` tant que
- * rien n'est compté ; `floatLeft` est le fond de caisse du lendemain : tout le compté, ou moins pour une journée comptée
- * avant DEP-02 ; `required` dit qu'il y a des espèces à compter.
+ * rien n'est compté ; `floatLeft` est le fond de caisse gardé et `toHandOver` le reste, à remettre au chef (JR-12) ;
+ * `carriedOver` est la part de `openingFloat` que la dernière clôture n'avait pas encore remise ; `required` dit
+ * qu'il y a des espèces à compter.
  */
 export interface ClosingCashLineRDto {
   readonly locationId: string;
@@ -18,8 +19,12 @@ export interface ClosingCashLineRDto {
   /** Espèces remises dans la journée (décaissements, DEP-02), déduites elles aussi. */
   readonly withdrawals: number | null;
   readonly openingFloat: number | null;
+  readonly carriedOver: number | null;
+  /** Espèces des ventes et des prestations, remboursements déduits. */
+  readonly cashReceived: number | null;
   readonly counted: number | null;
   readonly floatLeft: number | null;
+  readonly toHandOver: number | null;
   readonly gap: number | null;
   readonly countedAt: string | null;
   readonly status: ClosingCountStatus;
@@ -49,6 +54,8 @@ export interface ClosingCashRDto {
 export interface ClosingCashCountWDto {
   readonly locationId: string;
   readonly counted: number;
+  /** Fond de caisse gardé ; `null` : tout reste dans la caisse. */
+  readonly floatLeft: number | null;
   /** Explication de l'écart. */
   readonly note: string | null;
 }

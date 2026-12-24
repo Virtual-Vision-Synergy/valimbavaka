@@ -1609,9 +1609,9 @@
       },
       "cash": {
         "openingFloat": "Fond de caisse du matin",
-        "floatLeft": "Fond de caisse (reste de vente)",
-        "floatHint": "Le fond de caisse reste dans le tiroir et commence la journée de demain. Si le chef prend de l'argent, saisissez d'abord le décaissement, puis comptez ce qui reste.",
-        "floatHintSeller": "Le fond de caisse reste dans le tiroir et commence la journée de demain. Si le chef prend de l'argent, un administrateur doit saisir le décaissement avant le comptage.",
+        "floatLeft": "Fond de caisse gardé",
+        "floatHint": "Fond gardé : ce qui reste dans la caisse pour demain. Laissez vide si tout reste. Quand le chef prend le reste, saisissez le décaissement : les montants se mettent à jour, sans recompter.",
+        "floatHintSeller": "Fond gardé : ce qui reste dans la caisse pour demain. Laissez vide si tout reste. Quand le chef prend le reste, un administrateur saisit le décaissement.",
         "addExpense": "Saisir une dépense",
         "addWithdrawal": "Saisir un décaissement",
         "title": "Caisse {{location}}",
@@ -1627,7 +1627,11 @@
         "dayExpenses": "Dépenses internes du jour",
         "dayNet": "Net du jour",
         "MOVED": "La caisse a bougé depuis le comptage : recomptez les espèces.",
-        "note": "Explication de l'écart"
+        "note": "Explication de l'écart",
+        "carriedOver": "Pas encore remis hier",
+        "received": "Encaissé en espèces",
+        "toHandOver": "À remettre au chef",
+        "floatInvalid": "Fond de caisse : montant positif, au plus égal aux espèces comptées."
       },
       "lockWarning": "Après verrouillage, aucune opération ne peut plus être saisie sur le {{date}}. Les corrections passeront par une contre-opération datée du lendemain.",
       "stockCorrected": "{{count}} écart(s) : le stock prendra les quantités comptées.",

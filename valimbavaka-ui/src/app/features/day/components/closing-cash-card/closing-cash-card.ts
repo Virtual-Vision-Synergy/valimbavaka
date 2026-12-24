@@ -20,8 +20,8 @@ import { WithdrawalForm } from '../../../withdrawals/components/withdrawal-form/
 import { ClosingEntryDialog } from '../closing-entry-dialog/closing-entry-dialog';
 
 /**
- * Caisse d'un emplacement à la clôture (JR-06) : fond du matin, attendu, compté, écart ; ce qui est compté reste
- * dans la caisse et devient le fond du lendemain. Une dépense (DEP-01) ou un décaissement (DEP-02) oublié se saisit
+ * Caisse d'un emplacement à la clôture (JR-06) : fond du matin, encaissé, attendu, compté, écart, puis fond gardé et
+ * reste à remettre au chef (JR-12). Une dépense (DEP-01) ou un décaissement (DEP-02) oublié se saisit
  * d'ici, sans perdre les montants déjà tapés.
  */
 @Component({
@@ -56,6 +56,11 @@ export class ClosingCashCard {
       .map(({ line }) => ({ id: line.locationId, code: line.code, label: line.label }))
       .sort((a, b) => Number(b.id === this.shownId()) - Number(a.id === this.shownId())),
   );
+  /** Fond du matin, sans ce que la dernière clôture devait encore remettre. */
+  protected readonly openingFloat = computed(() => {
+    const { openingFloat, carriedOver } = this.row().line;
+    return (openingFloat ?? 0) - (carriedOver ?? 0);
+  });
   protected readonly expectedCash = computed(() => expectedCashOf(this.cashState.data()));
   private readonly shownId = computed(() => this.row().line.locationId);
 
