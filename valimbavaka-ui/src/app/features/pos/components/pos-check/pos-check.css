@@ -1,0 +1,84 @@
+.dialog {
+  width: min(480px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: var(--space-5);
+  overflow-y: auto;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--blanc);
+  box-shadow: var(--shadow-lg);
+  color: inherit;
+}
+.dialog::backdrop {
+  background: rgb(26 28 30 / 45%);
+}
+h2 {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-xl);
+}
+.paid {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.paid div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.paid dd {
+  margin: 0;
+}
+/* C'est le chiffre qui sort de la caisse : il se lit de loin. */
+.give-back {
+  color: var(--secondary-deep);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.give-back dd {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.hint {
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--info-light);
+  color: var(--info-dark);
+}
+/* Toujours visibles, même sous un long ticket. */
+.actions {
+  position: sticky;
+  bottom: calc(-1 * var(--space-5));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-bottom: calc(-1 * var(--space-5));
+  padding: var(--space-3) 0 var(--space-5);
+  background: var(--blanc);
+}
+.actions .btn {
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+.confirm {
+  font-weight: 700;
+}
+kbd {
+  padding: 1px 5px;
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  opacity: 0.75;
+}
+@media (pointer: coarse) {
+  kbd {
+    display: none;
+  }
+}

@@ -147,9 +147,9 @@ describe('PosPage - code promo', () => {
     await pressF6();
     await typeCode('OCTO20');
 
-    root().querySelector<HTMLButtonElement>('button.next')?.click();
-    await settle();
     root().querySelector<HTMLButtonElement>('button.pay')?.click();
+    await settle();
+    root().querySelector<HTMLButtonElement>('vvs-pos-check .confirm')?.click();
     await settle();
 
     expect(record).toHaveBeenCalledTimes(1);
@@ -162,9 +162,9 @@ describe('PosPage - code promo', () => {
   });
 
   it("n'envoie aucun code quand la vendeuse n'en a pas saisi", async () => {
-    root().querySelector<HTMLButtonElement>('button.next')?.click();
-    await settle();
     root().querySelector<HTMLButtonElement>('button.pay')?.click();
+    await settle();
+    root().querySelector<HTMLButtonElement>('vvs-pos-check .confirm')?.click();
     await settle();
 
     expect(record.mock.calls[0][0].promoCode).toBeUndefined();

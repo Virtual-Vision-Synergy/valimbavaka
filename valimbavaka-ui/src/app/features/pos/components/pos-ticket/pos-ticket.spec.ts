@@ -35,7 +35,7 @@ describe('PosTicket', () => {
     const values = Array.from(element.querySelectorAll('.totals dd.num')).map((dd) =>
       dd.textContent?.trim(),
     );
-    return { subtotal: values[0], discount: values[1], total: text('.net strong') };
+    return { subtotal: values[0], discount: values[1], total: formatAriary(cart.total()) };
   };
 
   beforeEach(async () => {
@@ -58,7 +58,7 @@ describe('PosTicket', () => {
     await fixture.whenStable();
   };
 
-  it("affiche sous-total, remise et net à payer mis à jour dès l'ajout d'un article", async () => {
+  it("affiche sous-total et remise mis à jour dès l'ajout d'un article", async () => {
     expect(totalsShown()).toEqual({
       subtotal: formatAriary(0),
       discount: formatAriary(0),
@@ -76,37 +76,6 @@ describe('PosTicket', () => {
       total: formatAriary(17000),
     });
     expect(text('.line-total')).toBe(formatAriary(17000));
-    expect(text('.net strong')).toBe(formatAriary(17000));
-  });
-
-  it("garde le total et « Passer au paiement » hors de la zone d'articles qui défile", () => {
-    cart.add(SAVON);
-    fixture.detectChanges();
-
-    expect(element.querySelector('.body .lines')).not.toBeNull();
-    expect(element.querySelector('.body .net, .body .next')).toBeNull();
-    expect(element.querySelector('.foot .net')).not.toBeNull();
-    expect(element.querySelector('.foot button.next')).not.toBeNull();
-    expect(element.querySelector('.payments')).toBeNull();
-  });
-
-  it('demande la vendeuse avant de passer au paiement (VTE-11)', async () => {
-    const next = vi.fn();
-    fixture.componentInstance.next.subscribe(next);
-    const button = () => element.querySelector<HTMLButtonElement>('button.next');
-    expect(button()?.disabled).toBe(true);
-    expect(element.querySelector('#pos-blocked')).toBeNull();
-
-    cart.add(SAVON);
-    await settle();
-    expect(text('#pos-blocked')).toContain('Choisissez la vendeuse');
-    expect(button()?.disabled).toBe(true);
-
-    cart.seller.set('seller-miora');
-    await settle();
-    button()?.click();
-    expect(element.querySelector('#pos-blocked')).toBeNull();
-    expect(next).toHaveBeenCalledTimes(1);
   });
 
   describe('quantité tapée (VTE-11)', () => {
@@ -163,15 +132,6 @@ describe('PosTicket', () => {
     expect(cart.isEmpty()).toBe(true);
   });
 
-  it('rappelle dans la barre du bas combien d’articles sont au ticket (SYS-18)', async () => {
-    expect(element.querySelector('.see')).toBeNull();
-    cart.add(SAVON);
-    cart.add(SAVON);
-    await settle();
-
-    expect(text('.see')).toBe('Voir le ticket (2 articles)');
-  });
-
   it('vide le ticket seulement après confirmation', async () => {
     cart.add(SAVON);
     await settle();
@@ -184,6 +144,19 @@ describe('PosTicket', () => {
     await settle();
     expect(cart.isEmpty()).toBe(true);
     expect(element.querySelector('vvs-confirm-dialog')).toBeNull();
+  });
+
+  it('met en attente depuis l’en-tête, dès le premier article (VTE-15)', async () => {
+    const hold = vi.fn();
+    fixture.componentInstance.hold.subscribe(hold);
+    const button = () => element.querySelector<HTMLButtonElement>('[aria-keyshortcuts="F8"]');
+    expect(button()).toBeNull();
+
+    cart.add(SAVON);
+    await settle();
+    button()?.click();
+
+    expect(hold).toHaveBeenCalledTimes(1);
   });
 
   it('ne propose plus d’associer une cliente et annonce le numéro comme prévu', () => {

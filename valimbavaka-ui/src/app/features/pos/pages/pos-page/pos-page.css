@@ -4,11 +4,10 @@
   gap: var(--space-3);
   padding-block: var(--space-3);
 }
+/* Un seul formulaire (VTE-15) : tout l'un sous l'autre au téléphone, côte à côte dès que la place le permet. */
 .pos {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
-  align-items: start;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 .main {
   display: flex;
@@ -16,14 +15,34 @@
   gap: var(--space-4);
   min-width: 0;
 }
-.aside {
-  position: sticky;
-  top: calc(var(--header-height) + var(--space-3));
-  max-height: calc(100dvh - var(--header-height) - var(--pos-top) - var(--space-3));
+@media (min-width: 1024px) {
+  .page {
+    container-type: inline-size;
+  }
 }
-@media (min-width: 1101px) {
+/* Articles à gauche, ticket puis paiement à droite. */
+@container (min-width: 700px) {
+  .pos {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: start;
+  }
+  .main {
+    grid-row: 1 / span 2;
+  }
+}
+/* Trois colonnes : le paiement ne bouge pas quand le ticket s'allonge. */
+@container (min-width: 1000px) {
+  .pos {
+    grid-template-columns: minmax(0, 1fr) 340px 320px;
+  }
+  .main {
+    grid-row: 1;
+  }
   .aside {
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-3));
     display: flex;
+    max-height: calc(100dvh - var(--header-height) - var(--pos-top) - var(--space-3));
   }
   .aside ::ng-deep .ticket {
     flex: 1;
@@ -61,15 +80,6 @@ kbd {
   background: var(--blanc);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-}
-@media (max-width: 1100px) {
-  .pos {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .aside {
-    position: static;
-    max-height: none;
-  }
 }
 @media (max-width: 640px) {
   .held-button.none {

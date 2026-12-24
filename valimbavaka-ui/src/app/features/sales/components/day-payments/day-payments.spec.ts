@@ -98,6 +98,31 @@ describe('DayPayments', () => {
     expect(texts().slice(1)).toEqual(['Espèces0 Ar 0 vente', 'MVola0 Ar 0 vente']);
   });
 
+  it('donne les espèces avant et après les dépenses payées en espèces (VTE-15)', async () => {
+    await render(TOTALS);
+    fixture.componentRef.setInput('summary', SUMMARY);
+    fixture.componentRef.setInput('expenses', 12500);
+    fixture.componentRef.setInput('cashExpenses', 8000);
+    await fixture.whenStable();
+
+    const names = Array.from(element.querySelectorAll('.tile .name')).map((n) => n.textContent);
+    expect(names).toEqual([
+      'Total encaissé',
+      'Espèces avant dépenses',
+      'Espèces après dépenses',
+      'MVola',
+      'Net du jour',
+    ]);
+    const after = element.querySelector('.cash-after')?.textContent?.replace(/\s+/g, ' ').trim();
+    expect(after).toBe('Espèces après dépenses12 000 Ar Dépenses en espèces −8 000 Ar');
+  });
+
+  it('sans dépenses comparables, ne montre que les espèces encaissées', async () => {
+    await render(TOTALS);
+
+    expect(element.querySelector('.cash-after')).toBeNull();
+  });
+
   it('donne le net du jour, dépenses retirées', async () => {
     await render(TOTALS);
     fixture.componentRef.setInput('summary', SUMMARY);

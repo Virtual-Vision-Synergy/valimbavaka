@@ -619,9 +619,9 @@
         "close": "Fomba iray ihany"
       },
       "blocked": {
-        "SELLER": "Safidio ny mpivarotra vao manohy.",
+        "SELLER": "Safidio eo amin'ny tapakila ny mpivarotra.",
         "SPLIT_TOO_HIGH": "Mihoatra ny tokony haloa ny ampahany voasoratra.",
-        "NO_CASH": "Soraty ny vola voaray, na tsindrio ny « Vola marina ».",
+        "NO_CASH": "Soraty ny vola voaray.",
         "MISSING_CASH": "Tsy ampy ny vola voaray : mbola ilaina {{amount}}."
       },
       "missing": "Mbola tsy ampy {{amount}}",
@@ -640,7 +640,6 @@
       "offerCancelOf": "Tsy omena maimaim-poana intsony: {{name}}",
       "lineGift": "{{quantity}} maimaim-poana · −{{amount}}",
       "offeredChanged": "{{name}} · {{quantity}} maimaim-poana · tokony haloa {{total}}",
-      "next": "Handoa vola",
       "clear": "Foanana",
       "clearTitle": "Hofoanana ve ity tapakila ity?",
       "clearMessage": "Hesorina ny entana rehetra ao aminy. Tsy misy varotra voakasika.",
@@ -660,7 +659,7 @@
       "quantity": "isa",
       "promo": "kaody promo",
       "hold": "hampiandry",
-      "next": "handoa"
+      "next": "handray vola"
     },
     "toast": {
       "held": "Nampiandrasina eto amin'ity solosaina ity ny tapakila · tsy misy varotra voatahiry",
@@ -693,24 +692,16 @@
       "confirmTitle": "Hofafana ve ity tapakila ity ?",
       "confirmMessage": "Hesorina eto amin'ity solosaina ity ny entana ao aminy. Tsy misy varotra voakasika."
     },
-    "step": {
-      "label": "Dingan'ny varotra",
-      "ITEMS": "Entana",
-      "PAYMENT": "Fandoavana",
-      "DONE": "Vita"
-    },
     "payment": {
-      "title": "Tokony haloa",
-      "back": "Hanova ny entana",
       "received": "Vola voaray",
       "change": "Averina",
       "notes": "Vola aroso",
       "exact": "Vola marina",
       "nothing": "Maimaim-poana avokoa: tsy misy haloa.",
       "check": {
-        "MVOLA": "Hamarino fa tonga ao amin'ny telefaonina MVola ny vola vao mandray.",
-        "ORANGE_MONEY": "Hamarino fa tonga ao amin'ny telefaonina Orange Money ny vola vao mandray.",
-        "CARD": "Andraso ny fanekena ny karatra vao mandray."
+        "MVOLA": "Tonga ao amin'ny telefaonina MVola ve ny vola? Aza hamafisina raha mbola tsy tonga.",
+        "ORANGE_MONEY": "Tonga ao amin'ny telefaonina Orange Money ve ny vola? Aza hamafisina raha mbola tsy tonga.",
+        "CARD": "Efa neken'ny milina ve ny karatra? Aza hamafisina raha mbola tsia."
       },
       "sending": "Mitahiry…",
       "failed": "Tsy voatahiry ny varotra.",
@@ -732,6 +723,11 @@
     "recap": {
       "title": "Entana {{count}} haloa",
       "offered": "{{count}} maimaim-poana"
+    },
+    "check": {
+      "title": "Hamarino alohan'ny hitahirizana",
+      "back": "Hanitsy",
+      "confirm": "Hamafiso ny varotra"
     }
   },
   "sales": {
@@ -914,7 +910,10 @@
       "allNote": "Varotra rehetra",
       "count": "Varotra {{count}}",
       "services": "Asa salon",
-      "refunded": "Vola naverina"
+      "refunded": "Vola naverina",
+      "cashBefore": "Vola an-tanana, alohan'ny fandaniana",
+      "cashAfter": "Vola an-tanana, afaka fandaniana",
+      "cashExpenses": "Fandaniana an-tanana"
     },
     "saleStatus": {
       "VALIDATED": "Voamarina",
@@ -1612,6 +1611,7 @@
         "openingFloat": "Vola tao anaty kesy maraina",
         "floatLeft": "Vola ao anaty kesy (sisa amin'ny varotra)",
         "floatHint": "Mijanona ao anaty kesy io vola io ka hanombohana ny ampitso. Raha maka vola ny lehibe, ampidiro aloha ny vola nalaina, dia isao izay sisa.",
+        "floatHintSeller": "Mijanona ao anaty kesy io vola io ka hanombohana ny ampitso. Raha maka vola ny lehibe, ny mpitantana no mampiditra ny vola nalaina alohan'ny fanisana.",
         "addExpense": "Hampiditra fandaniana",
         "addWithdrawal": "Hampiditra vola nalaina",
         "title": "Kesy {{location}}",

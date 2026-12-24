@@ -46,9 +46,9 @@ describe('PosPage - mise en attente', () => {
     await fixture.whenStable();
   };
   const pay = async (): Promise<void> => {
-    root().querySelector<HTMLButtonElement>('button.next')?.click();
-    await settle();
     root().querySelector<HTMLButtonElement>('button.pay')?.click();
+    await settle();
+    root().querySelector<HTMLButtonElement>('vvs-pos-check .confirm')?.click();
     await settle();
   };
   const pressF8 = async (): Promise<void> => {
@@ -124,32 +124,19 @@ describe('PosPage - mise en attente', () => {
     expect(show).not.toHaveBeenCalledWith('pos.toast.held', expect.anything(), 'info');
   });
 
-  it('pendant l’envoi, ni retour aux articles ni ajout : le ticket vendu ne change plus', async () => {
+  it('pendant l’envoi, ni correction ni ajout : le ticket vendu ne change plus', async () => {
     record.mockReturnValue(NEVER);
     cart.add(SAVON);
     cart.payment.set('MVOLA');
     await settle();
     await pay();
 
-    root().querySelector<HTMLButtonElement>('button.return')?.click();
+    root().querySelector<HTMLButtonElement>('vvs-pos-check .correct')?.click();
     cart.add(SAVON);
     await settle();
 
-    expect(root().querySelector('vvs-pos-payment')).not.toBeNull();
+    expect(root().querySelector('vvs-pos-check')).not.toBeNull();
     expect(cart.quantities().get(SAVON.id)).toBe(1);
-  });
-
-  it('F8 pendant le paiement met le ticket en attente et revient aux articles (VTE-11)', async () => {
-    cart.add(SAVON);
-    await settle();
-    root().querySelector<HTMLButtonElement>('button.next')?.click();
-    await settle();
-
-    await pressF8();
-
-    expect(cart.isEmpty()).toBe(true);
-    expect(root().querySelector('vvs-pos-catalog')).not.toBeNull();
-    expect(show).toHaveBeenCalledWith('pos.toast.held', {}, 'info');
   });
 
   it('la vendeuse choisie est conservée pour le ticket suivant', async () => {

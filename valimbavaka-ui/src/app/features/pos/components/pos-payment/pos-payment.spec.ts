@@ -16,7 +16,7 @@ const SAVON: PosArticleRDto = {
   stock: 10,
 };
 
-/** Paiement (VTE-05, VTE-11) : mode, espèces reçues, monnaie, puis encaissement. */
+/** Paiement (VTE-05, VTE-15), à côté du ticket : mode, espèces reçues, monnaie, puis demande de vérification. */
 describe('PosPayment', () => {
   let fixture: ComponentFixture<PosPayment>;
   let cart: PosCart;
@@ -61,8 +61,33 @@ describe('PosPayment', () => {
 
   afterEach(() => element.remove());
 
-  it('met le curseur dans le montant reçu quand on paie en espèces', () => {
-    expect(document.activeElement).toBe(element.querySelector('#pos-received'));
+  it('ne prend pas le curseur : la vente commence par la recherche d’un article', () => {
+    expect(document.activeElement).not.toBe(element.querySelector('#pos-received'));
+  });
+
+  it('un ticket vide garde le formulaire en place, sans consigne ni encaissement', async () => {
+    cart.clear();
+    await settle();
+
+    expect(element.querySelector('#pos-received')).not.toBeNull();
+    expect(element.querySelector('#pos-blocked')).toBeNull();
+    expect(element.querySelector('.nothing')).toBeNull();
+    expect(pay()?.disabled).toBe(true);
+  });
+
+  it('demande la vendeuse avant le montant reçu', async () => {
+    cart.seller.set(null);
+    await settle();
+
+    expect(text('#pos-blocked')).toContain('Choisissez la vendeuse');
+  });
+
+  it('rappelle dans la barre du bas les articles et le net (SYS-18)', async () => {
+    cart.add(SAVON);
+    await settle();
+
+    expect(text('.see')).toBe('Voir le ticket (2 articles)');
+    expect(text('.net strong')).toBe(formatAriary(17000));
   });
 
   it('affiche la monnaie à rendre ou ce qui manque selon le montant reçu', async () => {
@@ -78,7 +103,7 @@ describe('PosPayment', () => {
     expect(element.querySelector('output.change')?.classList).toContain('missing');
   });
 
-  it('dit pourquoi « Encaisser » est bloqué, puis « Montant exact » débloque en un geste', async () => {
+  it('dit ce qui manque pour encaisser, puis « Montant exact » suffit', async () => {
     expect(text('#pos-blocked')).toContain('Saisissez le montant reçu');
     expect(pay()?.getAttribute('aria-describedby')).toBe('pos-blocked');
 
@@ -90,7 +115,7 @@ describe('PosPayment', () => {
     await settle();
     expect(cart.received()).toBe(8500);
     expect(element.querySelector('#pos-blocked')).toBeNull();
-    expect(pay()?.disabled).toBe(false);
+    expect(pay()?.getAttribute('aria-describedby')).toBeNull();
   });
 
   it('propose les billets probables et remplit le montant reçu en un geste', async () => {
@@ -105,18 +130,11 @@ describe('PosPayment', () => {
     expect(cart.received()).toBe(10000);
   });
 
-  it('Entrée dans le montant reçu encaisse seulement si le compte est bon', async () => {
-    const enter = () =>
-      element
-        .querySelector('form.cash')
-        ?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+  it('Entrée dans le montant reçu vaut « Encaisser »', () => {
+    element
+      .querySelector('form.cash')
+      ?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
 
-    enter();
-    expect(checkout).not.toHaveBeenCalled();
-
-    cart.received.set(10000);
-    await settle();
-    enter();
     expect(checkout).toHaveBeenCalledTimes(1);
   });
 
@@ -125,12 +143,11 @@ describe('PosPayment', () => {
     expect(text('.payment.selected')).toBe('Espèces');
   });
 
-  it('hors espèces, ne demande pas de montant reçu mais de vérifier que l’argent est arrivé', async () => {
+  it('hors espèces, ne demande pas de montant reçu', async () => {
     await choose('MVOLA');
 
     expect(cart.payment()).toBe('MVOLA');
     expect(element.querySelector('#pos-received')).toBeNull();
-    expect(text('.check')).toContain('MVola');
     expect(pay()?.disabled).toBe(false);
   });
 
@@ -159,7 +176,7 @@ describe('PosPayment', () => {
     await settle();
 
     expect(element.querySelector('#pos-received')).toBeNull();
-    expect(text('.check')).toContain('rien à payer');
+    expect(text('.nothing')).toContain('rien à payer');
     expect(pay()?.disabled).toBe(false);
   });
 
@@ -187,7 +204,6 @@ describe('PosPayment', () => {
     await settle();
 
     expect(pay()?.disabled).toBe(true);
-    expect(text('button.pay')).toBe('Enregistrement…');
     expect(element.querySelector<HTMLFieldSetElement>('fieldset')?.disabled).toBe(true);
   });
 });

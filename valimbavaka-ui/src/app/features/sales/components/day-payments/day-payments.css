@@ -23,12 +23,14 @@ h2 {
 button.tile {
   cursor: pointer;
 }
-/* Le net se lit en premier ; ce n'est pas un filtre, il n'a pas l'air d'un bouton. */
-.net {
+/* Ni le net ni les espèces après dépenses ne filtrent la liste : ils n'ont pas l'air de boutons. */
+.net,
+.cash-after {
   border-color: transparent;
   background: var(--primary-xlight);
 }
-.net strong {
+.net strong,
+.all strong {
   font-size: var(--text-xl);
 }
 .day-net {
@@ -71,5 +73,9 @@ strong {
   }
   .tile {
     padding: var(--space-3);
+  }
+  .all,
+  .net {
+    grid-column: 1 / -1;
   }
 }

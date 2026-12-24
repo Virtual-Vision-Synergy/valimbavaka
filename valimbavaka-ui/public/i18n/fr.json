@@ -619,9 +619,9 @@
         "close": "Un seul mode"
       },
       "blocked": {
-        "SELLER": "Choisissez la vendeuse pour continuer.",
+        "SELLER": "Choisissez la vendeuse sur le ticket.",
         "SPLIT_TOO_HIGH": "Les parts saisies dépassent le net à payer.",
-        "NO_CASH": "Saisissez le montant reçu, ou touchez « Montant exact ».",
+        "NO_CASH": "Saisissez le montant reçu.",
         "MISSING_CASH": "Montant reçu insuffisant : il manque {{amount}}."
       },
       "missing": "Manque {{amount}}",
@@ -640,7 +640,6 @@
       "offerCancelOf": "Ne plus offrir : {{name}}",
       "lineGift": "{{quantity}} offert(s) · −{{amount}}",
       "offeredChanged": "{{name}} · {{quantity}} offert(s) · net à payer {{total}}",
-      "next": "Passer au paiement",
       "clear": "Vider",
       "clearTitle": "Vider ce ticket ?",
       "clearMessage": "Tous ses articles seront retirés. Aucune vente n'est concernée.",
@@ -660,7 +659,7 @@
       "quantity": "quantité",
       "promo": "code promo",
       "hold": "mettre en attente",
-      "next": "payer"
+      "next": "encaisser"
     },
     "toast": {
       "held": "Ticket mis en attente sur ce poste · aucune vente enregistrée",
@@ -693,24 +692,16 @@
       "confirmTitle": "Supprimer ce ticket ?",
       "confirmMessage": "Ses articles seront effacés de ce poste. Aucune vente n'est concernée."
     },
-    "step": {
-      "label": "Étapes de la vente",
-      "ITEMS": "Articles",
-      "PAYMENT": "Paiement",
-      "DONE": "Terminé"
-    },
     "payment": {
-      "title": "À payer",
-      "back": "Modifier les articles",
       "received": "Montant reçu",
       "change": "À rendre",
       "notes": "Montants proposés",
       "exact": "Montant exact",
       "nothing": "Tout est offert : il n'y a rien à payer.",
       "check": {
-        "MVOLA": "Vérifiez que l'argent est arrivé sur le téléphone MVola avant d'encaisser.",
-        "ORANGE_MONEY": "Vérifiez que l'argent est arrivé sur le téléphone Orange Money avant d'encaisser.",
-        "CARD": "Attendez que le terminal accepte la carte avant d'encaisser."
+        "MVOLA": "L'argent est-il arrivé sur le téléphone MVola ? Ne confirmez pas avant.",
+        "ORANGE_MONEY": "L'argent est-il arrivé sur le téléphone Orange Money ? Ne confirmez pas avant.",
+        "CARD": "Le terminal a-t-il accepté la carte ? Ne confirmez pas avant."
       },
       "sending": "Enregistrement…",
       "failed": "Vente non enregistrée.",
@@ -732,6 +723,11 @@
     "recap": {
       "title": "{{count}} article(s) à payer",
       "offered": "dont {{count}} offert(s)"
+    },
+    "check": {
+      "title": "Vérifiez avant d'enregistrer",
+      "back": "Corriger",
+      "confirm": "Confirmer la vente"
     }
   },
   "sales": {
@@ -914,7 +910,10 @@
       "allNote": "Toutes les ventes",
       "count": "{{count}} vente(s)",
       "services": "Prestations",
-      "refunded": "Remboursé"
+      "refunded": "Remboursé",
+      "cashBefore": "Espèces avant dépenses",
+      "cashAfter": "Espèces après dépenses",
+      "cashExpenses": "Dépenses en espèces"
     },
     "saleStatus": {
       "VALIDATED": "Validée",
@@ -1612,6 +1611,7 @@
         "openingFloat": "Fond de caisse du matin",
         "floatLeft": "Fond de caisse (reste de vente)",
         "floatHint": "Le fond de caisse reste dans le tiroir et commence la journée de demain. Si le chef prend de l'argent, saisissez d'abord le décaissement, puis comptez ce qui reste.",
+        "floatHintSeller": "Le fond de caisse reste dans le tiroir et commence la journée de demain. Si le chef prend de l'argent, un administrateur doit saisir le décaissement avant le comptage.",
         "addExpense": "Saisir une dépense",
         "addWithdrawal": "Saisir un décaissement",
         "title": "Caisse {{location}}",

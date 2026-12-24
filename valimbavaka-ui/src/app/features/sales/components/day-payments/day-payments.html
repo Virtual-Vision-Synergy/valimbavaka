@@ -1,32 +1,8 @@
 <section aria-labelledby="day-payments-title">
   <h2 id="day-payments-title">{{ 'sales.dayPayments.title' | translate }}</h2>
   <div class="tiles" role="group" [attr.aria-label]="'sales.dayPayments.filter' | translate">
-    @if (summary(); as day) {
-      <div class="tile net">
-        <span class="name">{{ 'sales.dayPayments.net' | translate }}</span>
-        <strong class="num">{{ net() | ariary }}</strong>
-        <dl class="day-net">
-          <div>
-            <dt>{{ 'sales.sold.sales' | translate }}</dt>
-            <dd class="num">{{ day.amount | ariary }}</dd>
-          </div>
-          @if (day.returnedAmount) {
-            <div>
-              <dt>{{ 'sales.returned.deducted' | translate }}</dt>
-              <dd class="num">−{{ day.returnedAmount | ariary }}</dd>
-            </div>
-          }
-          @if (expenses() !== undefined) {
-            <div>
-              <dt>{{ 'sales.sold.expenses' | translate }}</dt>
-              <dd class="num">{{ expenses() ? '−' : '' }}{{ expenses() ?? 0 | ariary }}</dd>
-            </div>
-          }
-        </dl>
-      </div>
-    }
     <button
-      class="tile"
+      class="tile all"
       type="button"
       [attr.aria-pressed]="value() === 'ALL'"
       (click)="value.set('ALL')"
@@ -42,7 +18,7 @@
         [attr.aria-pressed]="value() === payment.paymentMethod"
         (click)="toggle(payment.paymentMethod)"
       >
-        <span class="name">{{ 'sales.payment.' + payment.paymentMethod | translate }}</span>
+        <span class="name">{{ nameKey(payment.paymentMethod) | translate }}</span>
         <strong class="num">{{ payment.net | ariary }}</strong>
         <span class="note">
           {{ 'sales.dayPayments.count' | translate: { count: payment.salesCount } }}
@@ -63,6 +39,42 @@
           </span>
         }
       </button>
+      @if (payment.paymentMethod === 'CASH' && cashExpenses() !== undefined) {
+        <div class="tile cash-after">
+          <span class="name">{{ 'sales.dayPayments.cashAfter' | translate }}</span>
+          <strong class="num">{{ minus(payment.net, cashExpenses()) | ariary }}</strong>
+          <span class="note">
+            {{ 'sales.dayPayments.cashExpenses' | translate }}
+            <span class="num"
+              >{{ cashExpenses() ? '−' : '' }}{{ cashExpenses() ?? 0 | ariary }}</span
+            >
+          </span>
+        </div>
+      }
+    }
+    @if (summary(); as day) {
+      <div class="tile net">
+        <span class="name">{{ 'sales.dayPayments.net' | translate }}</span>
+        <strong class="num">{{ minus(day.netAmount, expenses()) | ariary }}</strong>
+        <dl class="day-net">
+          <div>
+            <dt>{{ 'sales.sold.sales' | translate }}</dt>
+            <dd class="num">{{ day.amount | ariary }}</dd>
+          </div>
+          @if (day.returnedAmount) {
+            <div>
+              <dt>{{ 'sales.returned.deducted' | translate }}</dt>
+              <dd class="num">−{{ day.returnedAmount | ariary }}</dd>
+            </div>
+          }
+          @if (expenses() !== undefined) {
+            <div>
+              <dt>{{ 'sales.sold.expenses' | translate }}</dt>
+              <dd class="num">{{ expenses() ? '−' : '' }}{{ expenses() ?? 0 | ariary }}</dd>
+            </div>
+          }
+        </dl>
+      </div>
     }
   </div>
 </section>

@@ -2,6 +2,9 @@
 
 [description](description.md) · [scénario](scenario-test.md)
 
+> Depuis la v1.8.0, les étapes sont remplacées par un seul formulaire et une vérification :
+> [VTE-15](../VTE-15/guide.md).
+
 ## Où regarder
 
 | Besoin | Référence |
