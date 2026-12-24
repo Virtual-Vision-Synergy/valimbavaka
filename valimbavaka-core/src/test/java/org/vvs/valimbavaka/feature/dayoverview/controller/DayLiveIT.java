@@ -194,6 +194,8 @@ class DayLiveIT extends StockApiTestSupport {
         var path = "$.feed[?(@.reference=='%s')].type".formatted(number);
         var types = JsonPath.<List<String>>read(after.json(), path);
         assertThat(types).containsExactly("SERVICE");
+        // Shared database: the money of this service must not reach the closing tests of the same day
+        jdbcTemplate.update("update service_records set payment_method = null");
     }
 
     @Test

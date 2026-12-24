@@ -1393,7 +1393,7 @@
         "counted": "Vola nisaina",
         "gap": "Elanelan'ny kesy",
         "other": "MVola / Orange / Karatra",
-        "services": "Asa natao androany (tsy voasoratra ny fomba nandoavana) · {{count}}",
+        "services": "Asa natao androany (ankoatra ny varotra) · {{count}}",
         "invalid": "Vola tsy latsaky ny aotra, desimaly 2 farafahabetsany.",
         "daySales": "Varotra androany, vata rehetra",
         "dayExpenses": "Fandaniana anatiny androany",
@@ -2094,6 +2094,27 @@
     "noCustomer": "Tsy voalaza ny mpanjifa",
     "withoutProduct": "Tsy nisy vokatra lany",
     "noServiceToday": "Tsy mbola nisy asa voarakitra androany.",
+    "payment": "Fandoavam-bola",
+    "paymentUnknown": "Tsy voasoratra ny fomba nandoavana",
+    "team": "Asa vita tamin'ny andro",
+    "day": "Andro",
+    "noServiceThatDay": "Tsy nisy asa tamin'io andro io.",
+    "aboveRecipe": "Mihoatra ny voafaritra",
+    "recipeWas": "(voafaritra : {{quantity}} {{unit}})",
+    "offRecipe": "(tsy ao anatin'ny voafaritra)",
+    "cancelled": "Nofoanana",
+    "cancelledBecause": "Antony : {{reason}}",
+    "cancel": {
+      "action": "Foanana",
+      "title": "Hanafoana ny asa {{number}}",
+      "intro": "Miverina ao amin'ny tahiry salon ny vokatra, foana ny komisiona ary esorina amin'ny vola andrasana ny vola. Mbola hita miaraka amin'ny antony ny asa.",
+      "reason": "Antony anafoanana",
+      "reasonHint": "{{max}} litera farafahabetsany.",
+      "reasonInvalid": "Soraty ny antony ({{max}} litera farafahabetsany).",
+      "keep": "Tazomy ny asa",
+      "confirm": "Foanana ny asa",
+      "doneToast": "Nofoanana ny asa {{number}} : nohavaozina ny tahiry, ny komisiona ary ny kesy"
+    },
     "shooting": {
       "title": "Fampiasana shooting",
       "hint": "Vokatra nalaina tao amin'ny tahiry ho an'ny sary, averina rehefa tapitra.",
@@ -2101,8 +2122,7 @@
       "expected": "{{who}} · averina {{when}}",
       "return": "Averina",
       "none": "Tsy misy mbola any ivelany.",
-      "returnedToast": "Naverina tao amin'ny tahiry ny {{number}}",
-      "returnFailed": "Tsy nekena ny famerenana ny {{number}} : {{message}}",
+      "returnedToast": "Vita ny famoahana {{number}} : nohavaozina ny tahiry",
       "kpi": {
         "label": "Fanaraha-maso ny vokatra mbola any ivelany",
         "out": "Mbola any ivelany",
@@ -2134,6 +2154,20 @@
         "note": "Fanamarihana",
         "save": "Raketo ny famoahana",
         "savedToast": "Voaraketa ny famoahana {{number}} : Nivoaka"
+      },
+      "partialToast": "Voaraketa ny famerenana ny {{number}} : mbola misy entana any ivelany",
+      "outcome": "{{name}} : naverina {{returned}}, vaky {{broken}}, very {{lost}}",
+      "stillOut": "mbola any ivelany {{quantity}}",
+      "back": {
+        "title": "Famerenana ny famoahana {{number}}",
+        "intro": "Miverina ao amin'ny tahiry ny naverina. Esorina tanteraka ny vaky sy ny very.",
+        "out": "any ivelany : {{quantity}}",
+        "returned": "Naverina",
+        "broken": "Vaky",
+        "lost": "Very",
+        "left": "Mbola any ivelany : {{quantity}}",
+        "tooMany": "Mihoatra ny mbola any ivelany ny fitambarany.",
+        "confirm": "Raketo ny famerenana"
       }
     }
   },

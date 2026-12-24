@@ -1393,7 +1393,7 @@
         "counted": "Espèces comptées",
         "gap": "Écart de caisse",
         "other": "MVola / Orange / Carte",
-        "services": "Prestations du jour (moyen de paiement non saisi) · {{count}}",
+        "services": "Prestations du jour (en plus des ventes) · {{count}}",
         "invalid": "Montant positif, 2 décimales au maximum.",
         "daySales": "Ventes du jour, toutes caisses",
         "dayExpenses": "Dépenses internes du jour",
@@ -2094,6 +2094,27 @@
     "noCustomer": "Cliente non renseignée",
     "withoutProduct": "Aucun produit consommé",
     "noServiceToday": "Aucune prestation enregistrée aujourd'hui.",
+    "payment": "Paiement",
+    "paymentUnknown": "Paiement non saisi",
+    "team": "Prestations du jour",
+    "day": "Jour",
+    "noServiceThatDay": "Aucune prestation ce jour-là.",
+    "aboveRecipe": "Au-dessus de la recette",
+    "recipeWas": "(recette : {{quantity}} {{unit}})",
+    "offRecipe": "(hors recette)",
+    "cancelled": "Annulée",
+    "cancelledBecause": "Motif : {{reason}}",
+    "cancel": {
+      "action": "Annuler",
+      "title": "Annuler la prestation {{number}}",
+      "intro": "Les produits reviennent au stock salon, la commission est annulée et l'argent est retiré de la caisse attendue. La prestation reste visible avec son motif.",
+      "reason": "Motif de l'annulation",
+      "reasonHint": "{{max}} caractères au maximum.",
+      "reasonInvalid": "Indiquez un motif ({{max}} caractères au maximum).",
+      "keep": "Garder la prestation",
+      "confirm": "Annuler la prestation",
+      "doneToast": "Prestation {{number}} annulée : stock, commission et caisse remis à jour"
+    },
     "shooting": {
       "title": "Sorties shooting",
       "hint": "Produits sortis du stock pour une séance photo, à réintégrer au retour.",
@@ -2101,8 +2122,7 @@
       "expected": "{{who}} · retour prévu {{when}}",
       "return": "Réintégrer",
       "none": "Aucune sortie en cours.",
-      "returnedToast": "Sortie {{number}} réintégrée : statut Réintégré, stock remis à jour",
-      "returnFailed": "Réintégration de {{number}} refusée : {{message}}",
+      "returnedToast": "Sortie {{number}} terminée : statut Réintégré, stock remis à jour",
       "kpi": {
         "label": "Suivi des sorties en cours",
         "out": "Sorties en cours",
@@ -2134,6 +2154,20 @@
         "note": "Note",
         "save": "Enregistrer la sortie",
         "savedToast": "Sortie {{number}} enregistrée : statut Sorti"
+      },
+      "partialToast": "Retour de {{number}} enregistré : il reste des articles dehors",
+      "outcome": "{{name}} : rendu {{returned}}, cassé {{broken}}, perdu {{lost}}",
+      "stillOut": "encore dehors {{quantity}}",
+      "back": {
+        "title": "Retour de la sortie {{number}}",
+        "intro": "Le rendu revient au stock. Le cassé et le perdu en sortent définitivement.",
+        "out": "dehors : {{quantity}}",
+        "returned": "Rendu",
+        "broken": "Cassé",
+        "lost": "Perdu",
+        "left": "Reste dehors : {{quantity}}",
+        "tooMany": "Le total dépasse ce qui est encore dehors.",
+        "confirm": "Enregistrer le retour"
       }
     }
   },

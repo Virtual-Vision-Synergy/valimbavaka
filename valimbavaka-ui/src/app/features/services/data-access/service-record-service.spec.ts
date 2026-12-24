@@ -53,6 +53,23 @@ describe('ServiceRecordService', () => {
     request.flush(EMPTY_PAGE);
   });
 
+  it("lit les prestations de toute l'équipe d'un jour donné (SRV-05)", () => {
+    service.list({ page: 1, size: 100, date: '2026-11-01' }).subscribe();
+
+    const request = httpMock.expectOne((req) => req.url === RECORDS_URL);
+    expect(request.request.params.get('date')).toBe('2026-11-01');
+    request.flush(EMPTY_PAGE);
+  });
+
+  it('annule une prestation par POST /{id}/cancellation avec le motif (SRV-05)', () => {
+    service.cancel('p1', { reason: 'doublon' }).subscribe();
+
+    const request = httpMock.expectOne(`${RECORDS_URL}/p1/cancellation`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ reason: 'doublon' });
+    request.flush({});
+  });
+
   it('enregistre une prestation par POST avec le service, la cliente et les produits consommés', async () => {
     const body: ServiceRecordWDto = {
       salonServiceId: 'soin-visage',

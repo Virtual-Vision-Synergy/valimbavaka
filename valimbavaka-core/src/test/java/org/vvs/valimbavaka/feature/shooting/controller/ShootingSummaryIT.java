@@ -84,12 +84,12 @@ class ShootingSummaryIT extends ShootingApiTestSupport {
         var before = summary();
 
         // Act
-        createShooting(shootingBody(articleId, "2.5"));
+        createShooting(shootingBody(articleId, "3"));
         var after = summary();
 
         // Assert
         assertThat(delta(before, after, "outCount")).isEqualByComparingTo("1");
-        assertThat(delta(before, after, "unvaluedQuantity")).isEqualByComparingTo("2.5");
+        assertThat(delta(before, after, "unvaluedQuantity")).isEqualByComparingTo("3");
         assertThat(delta(before, after, "immobilizedValue")).isEqualByComparingTo("0");
     }
 

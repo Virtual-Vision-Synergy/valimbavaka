@@ -26,6 +26,8 @@ import org.vvs.valimbavaka.feature.article.domain.ArticleUnit;
 import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
+import org.vvs.valimbavaka.feature.salonservice.domain.ServicePayment;
+import org.vvs.valimbavaka.feature.salonservice.domain.ServiceRecordProduct;
 import org.vvs.valimbavaka.feature.salonservice.dto.ConsumedProductRDto;
 import org.vvs.valimbavaka.feature.salonservice.dto.ConsumedProductWDto;
 import org.vvs.valimbavaka.feature.salonservice.dto.SalonServiceRDto;
@@ -76,7 +78,7 @@ class ServiceRecordPolicyTest {
         stubSellerAndPlace();
 
         // Act
-        var draft = sut.draft(new ServiceRecordWDto(SERVICE_ID, "  Hanta  ", null, "   "));
+        var draft = sut.draft(new ServiceRecordWDto(SERVICE_ID, "  Hanta  ", null, "   ", null));
 
         // Assert
         assertThat(draft.service().name()).isEqualTo("Soin visage");
@@ -93,6 +95,8 @@ class ServiceRecordPolicyTest {
                         product.getArticleCode() + " " + product.getQuantity().toPlainString())
                 .toList();
         assertThat(products).containsExactly("ART-0001 0.015", "ART-0002 1");
+        assertThat(draft.paymentMethod()).isEqualTo(ServicePayment.CASH);
+        assertThat(draft.products()).noneMatch(ServiceRecordProduct::isAboveRecipe);
     }
 
     @Test
@@ -101,7 +105,8 @@ class ServiceRecordPolicyTest {
         when(catalogService.getServiceById(SERVICE_ID)).thenReturn(service(true));
         when(articleService.getArticleById(OIL_ID)).thenReturn(article(OIL_ID, "ART-0001", "Huile de coco"));
         stubSellerAndPlace();
-        var request = new ServiceRecordWDto(SERVICE_ID, null, List.of(line(OIL_ID, "0.020")), null);
+        var request =
+                new ServiceRecordWDto(SERVICE_ID, null, List.of(line(OIL_ID, "0.020")), null, ServicePayment.MVOLA);
 
         // Act
         var draft = sut.draft(request);
@@ -112,6 +117,28 @@ class ServiceRecordPolicyTest {
             assertThat(product.getArticleId()).isEqualTo(OIL_ID);
             assertThat(product.getArticleName()).isEqualTo("Huile de coco");
             assertThat(product.getQuantity()).isEqualByComparingTo("0.020");
+            assertThat(product.getRecipeQuantity()).isEqualByComparingTo("0.015");
+            assertThat(product.isAboveRecipe()).isTrue();
+        });
+        assertThat(draft.paymentMethod()).isEqualTo(ServicePayment.MVOLA);
+    }
+
+    @Test
+    void draft_productOutsideTheRecipe_isAboveRecipeFromZero() {
+        // Arrange
+        var glovesId = UUID.randomUUID();
+        when(catalogService.getServiceById(SERVICE_ID)).thenReturn(service(true));
+        when(articleService.getArticleById(glovesId)).thenReturn(article(glovesId, "ART-0009", "Gants"));
+        stubSellerAndPlace();
+        var request = new ServiceRecordWDto(SERVICE_ID, null, List.of(line(glovesId, "1")), null, null);
+
+        // Act
+        var draft = sut.draft(request);
+
+        // Assert
+        assertThat(draft.products()).singleElement().satisfies(product -> {
+            assertThat(product.getRecipeQuantity()).isZero();
+            assertThat(product.isAboveRecipe()).isTrue();
         });
     }
 
@@ -122,7 +149,7 @@ class ServiceRecordPolicyTest {
         stubSellerAndPlace();
 
         // Act
-        var draft = sut.draft(new ServiceRecordWDto(SERVICE_ID, null, List.of(), null));
+        var draft = sut.draft(new ServiceRecordWDto(SERVICE_ID, null, List.of(), null, null));
 
         // Assert
         assertThat(draft.products()).isEmpty();
@@ -135,7 +162,7 @@ class ServiceRecordPolicyTest {
         when(catalogService.getServiceById(SERVICE_ID)).thenReturn(service(false));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.draft(new ServiceRecordWDto(SERVICE_ID, null, null, null)))
+        assertThatThrownBy(() -> sut.draft(new ServiceRecordWDto(SERVICE_ID, null, null, null, null)))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("désactivé");
         verifyNoInteractions(articleService, referentialService);
@@ -148,7 +175,7 @@ class ServiceRecordPolicyTest {
         var products = List.of(line(OIL_ID, "0.010"), line(OIL_ID, "0.005"));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.draft(new ServiceRecordWDto(SERVICE_ID, null, products, null)))
+        assertThatThrownBy(() -> sut.draft(new ServiceRecordWDto(SERVICE_ID, null, products, null, null)))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("une fois");
         verifyNoInteractions(articleService);
@@ -161,7 +188,7 @@ class ServiceRecordPolicyTest {
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.empty());
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.draft(new ServiceRecordWDto(SERVICE_ID, null, List.of(), null)))
+        assertThatThrownBy(() -> sut.draft(new ServiceRecordWDto(SERVICE_ID, null, List.of(), null, null)))
                 .isInstanceOf(UnauthorizedException.class);
     }
 
@@ -177,7 +204,7 @@ class ServiceRecordPolicyTest {
                 .thenReturn(Optional.empty());
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.draft(new ServiceRecordWDto(SERVICE_ID, null, List.of(), null)))
+        assertThatThrownBy(() -> sut.draft(new ServiceRecordWDto(SERVICE_ID, null, List.of(), null, null)))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("salon");
     }

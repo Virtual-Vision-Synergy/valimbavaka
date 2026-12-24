@@ -55,6 +55,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'services.create',
     'services.update',
     'service-records.create',
+    'service-records.cancel',
     'reports.read',
     'referentials.read',
     'roles.read',

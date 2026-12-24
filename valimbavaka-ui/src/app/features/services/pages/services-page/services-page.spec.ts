@@ -21,10 +21,27 @@ const FACIAL: ServiceRecordRowRDto = {
   time: '10:22',
   customer: 'Hanta',
   products: [
-    { name: 'Huile de coco vierge', quantity: 0.015, unit: 'L' },
-    { name: 'Masque argile rose', quantity: 1, unit: 'u.' },
+    {
+      name: 'Huile de coco vierge',
+      quantity: 0.015,
+      unit: 'L',
+      recipeQuantity: 0.01,
+      aboveRecipe: true,
+    },
+    {
+      name: 'Masque argile rose',
+      quantity: 1,
+      unit: 'u.',
+      recipeQuantity: 1,
+      aboveRecipe: false,
+    },
   ],
   price: 35000,
+  sellerName: 'Hanta Rasolofoson',
+  paymentMethod: 'MVOLA',
+  aboveRecipe: true,
+  cancelled: false,
+  cancelReason: null,
 };
 
 const MANICURE: ServiceRecordRowRDto = {
@@ -35,6 +52,11 @@ const MANICURE: ServiceRecordRowRDto = {
   customer: null,
   products: [],
   price: 15000,
+  sellerName: 'Hanta Rasolofoson',
+  paymentMethod: null,
+  aboveRecipe: false,
+  cancelled: false,
+  cancelReason: null,
 };
 
 const contextWith = (today: readonly ServiceRecordRowRDto[]): ServicesContextRDto => ({
@@ -85,6 +107,8 @@ describe('ServicesPage', () => {
     expect(facial).toContain('Masque argile rose · 1 u.');
     expect(manicure).toContain('09:05 · Cliente non renseignée');
     expect(manicure).toContain('Aucun produit consommé');
+    expect(facial).toContain('MVola');
+    expect(manicure).toContain('Paiement non saisi');
   });
 
   it("annonce qu'aucune prestation n'a encore été enregistrée aujourd'hui", async () => {

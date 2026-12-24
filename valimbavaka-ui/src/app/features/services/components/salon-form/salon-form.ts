@@ -13,12 +13,23 @@ import { Plus } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { Icon } from '../../../../shared/components/icon/icon';
+import {
+  SegmentedControl,
+  SegmentOption,
+} from '../../../../shared/components/segmented-control/segmented-control';
+import { COUNTER_PAYMENTS, PaymentMethod } from '../../../../shared/models/commerce';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { SalonProductRDto, TreatmentRDto } from '../../data-access/service-models';
 import {
   MAX_CUSTOMER_NAME_LENGTH,
   ServiceRecordWDto,
 } from '../../data-access/service-record-models';
+
+const DEFAULT_PAYMENT: PaymentMethod = 'CASH';
+const PAYMENT_OPTIONS: readonly SegmentOption<PaymentMethod>[] = COUNTER_PAYMENTS.map((value) => ({
+  value,
+  labelKey: `sales.payment.${value}`,
+}));
 
 interface ConsumedLine {
   readonly productId: string;
@@ -31,7 +42,7 @@ interface ConsumedLine {
  */
 @Component({
   selector: 'vvs-salon-form',
-  imports: [ReactiveFormsModule, TranslatePipe, AriaryPipe, Icon],
+  imports: [ReactiveFormsModule, TranslatePipe, AriaryPipe, Icon, SegmentedControl],
   templateUrl: './salon-form.html',
   styleUrl: './salon-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +59,9 @@ export class SalonForm {
   /** Premier soin de la liste par défaut ; revient au premier quand la liste change. */
   protected readonly treatmentId = linkedSignal(() => this.treatments()[0]?.id ?? '');
   protected readonly attempted = signal(false);
+  /** Moyen de paiement de la prestation (SRV-05) : les espèces entrent dans la caisse attendue de la clôture. */
+  protected readonly payment = signal<PaymentMethod>(DEFAULT_PAYMENT);
+  protected readonly paymentOptions = PAYMENT_OPTIONS;
   protected readonly form = inject(FormBuilder).nonNullable.group({
     customer: ['', Validators.maxLength(MAX_CUSTOMER_NAME_LENGTH)],
   });
@@ -105,12 +119,14 @@ export class SalonForm {
       products: this.lines()
         .filter((line) => line.quantity > 0)
         .map((line) => ({ articleId: line.productId, quantity: line.quantity })),
+      paymentMethod: this.payment(),
     });
   }
 
   /** Vide la saisie une fois la prestation enregistrée ; après un refus, tout reste à l'écran. */
   reset(): void {
     this.form.reset();
+    this.payment.set(DEFAULT_PAYMENT);
     this.attempted.set(false);
   }
 

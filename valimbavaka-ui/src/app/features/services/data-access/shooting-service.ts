@@ -6,7 +6,13 @@ import { OutboxService } from '../../../core/offline/outbox-service';
 import { toHttpParams } from '../../../shared/models/http-params';
 import { PageQuery, PageResponse } from '../../../shared/models/page-response';
 import { StockRDto } from '../../stocks/data-access/stock-models';
-import { ShootingRDto, ShootingRowRDto, ShootingSummaryRDto, ShootingWDto } from './service-models';
+import {
+  ShootingRDto,
+  ShootingReturnWDto,
+  ShootingRowRDto,
+  ShootingSummaryRDto,
+  ShootingWDto,
+} from './service-models';
 import { toShootingRow } from './shooting-mapping';
 
 /** Les 100 sorties les plus récentes (taille maximale du serveur). */
@@ -53,8 +59,11 @@ export class ShootingService {
     return this.outbox.submit<ShootingRDto>('POST', this.baseUrl, body);
   }
 
-  /** Réintégration (SHO-02) : les produits reviennent dans l'emplacement de sortie, statut `RETURNED`. */
-  returnShooting(id: string): Observable<SubmitResult<ShootingRDto>> {
-    return this.outbox.submit<ShootingRDto>('POST', `${this.baseUrl}/${id}/return`);
+  /**
+   * Retour article par article (SHO-02, SRV-05) : le rendu revient dans l'emplacement de sortie, le cassé et le perdu
+   * jamais. Statut `RETURNED` quand plus rien n'est dehors.
+   */
+  returnShooting(id: string, body: ShootingReturnWDto): Observable<SubmitResult<ShootingRDto>> {
+    return this.outbox.submit<ShootingRDto>('POST', `${this.baseUrl}/${id}/return`, body);
   }
 }
