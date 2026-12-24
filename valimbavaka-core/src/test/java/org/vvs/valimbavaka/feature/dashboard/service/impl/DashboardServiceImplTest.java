@@ -342,6 +342,7 @@ class DashboardServiceImplTest {
                 zero,
                 zero,
                 zero,
+                zero,
                 new BigDecimal(theoretical),
                 new BigDecimal(theoretical),
                 new BigDecimal(gap),

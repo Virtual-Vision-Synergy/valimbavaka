@@ -198,6 +198,7 @@ docs/ticket/<ID>/
 | [JR-04](JR-04/description.md) | Réconciliation automatique de clôture | 2 | Kei-Shiro | [#91](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/91) 🟡 | [LIV-04](LIV-04/description.md), [SHO-02](SHO-02/description.md), [SRV-02](SRV-02/description.md), [TRF-02](TRF-02/description.md), [VTE-01](VTE-01/description.md), [JNL-01](JNL-01/description.md) | [☐](JR-04/scenario-test.md) | [☐](JR-04/guide.md) |
 | [JR-05](JR-05/description.md) | Motif obligatoire en cas d'écart | 2 | And-Matia | [#92](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/92) 🟡 | [JR-04](JR-04/description.md) | [☐](JR-05/scenario-test.md) | [☐](JR-05/guide.md) |
 | [JR-06](JR-06/description.md) | Verrouillage de la clôture du jour | 2 | And-Matia | [#93](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/93) 🟡 | [JNL-01](JNL-01/description.md), [JR-05](JR-05/description.md) | [☐](JR-06/scenario-test.md) | [☐](JR-06/guide.md) |
+| [JR-07](JR-07/description.md) | Clôture : compter le stock reçu en boutique | 1 | And-Matia | [#281](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/281) 🟡 | [JR-04](JR-04/description.md), [JR-06](JR-06/description.md) | [☐](JR-07/scenario-test.md) | [☐](JR-07/guide.md) |
 | [DEP-01](DEP-01/description.md) | Dépenses internes | 3 | And-Matia | [#265](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/265) 🟡 | [JR-06](JR-06/description.md), [JNL-01](JNL-01/description.md) | [☐](DEP-01/scenario-test.md) | [☐](DEP-01/guide.md) |
 
 ### 16 · Rapports & tableau de bord

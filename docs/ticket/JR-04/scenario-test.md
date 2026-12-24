@@ -25,8 +25,8 @@ Critère unique : « Chaque article affiche les 6 composantes et l'écart théor
 | 3 | Les 6 composantes : salon | 6 transférés au salon, consommation de 3 (mouvement `TRADE_SHOW`, SRV-02) | `salon` 3, `theoretical` 3 | `DayClosingIT.getClosing_salonConsumption_showsTheSalonQuantity` | ✅ auto |
 | 4 | Les 6 composantes : calcul | Report 4, transféré 30, retour 1, vendu 19, livré 2, salon 3, shooting 1 | théorique 10 (report + transféré + retour − vendu − livré − salon − shooting) | `ClosingTallyTest.theoretical_sixComponents_addsTheEntriesAndRemovesTheExits`, `theoretical_openingStock_isCarriedIntoTheTotal` | ✅ auto |
 | 4 bis | Classement des mouvements | Une vente sur l'emplacement Livraison | comptée « livré », pas « vendu » | `ClosingTallyTest.add_saleInTheDeliveryLocation_countsAsDelivered` | ✅ auto |
-| 5 | Écart théorique / compté | Un ajustement d'inventaire de −2 sur la boutique après un transfert de 10 | `theoretical` 10, `systemStock` 8, `gap` −2 | `DayClosingIT.getClosing_inventoryAdjustment_showsAGapBetweenTheoreticalAndStock` | ✅ auto |
-| 5 bis | Écart (calcul) | Stock 8 pour un théorique de 10 ; stock égal au théorique | écart −2 ; écart 0 | `ClosingTallyTest.gap_movementOutsideTheSixComponents_showsInTheGap`, `gap_stockMatchingTheTheoretical_isZero` | ✅ auto |
+| 5 | Écart théorique / compté | Un ajustement d'inventaire de −2 sur la boutique après un transfert de 10 | depuis [JR-07](../JR-07/guide.md) : `received` −2, `theoretical` 8, `systemStock` 8, `gap` 0 | `DayClosingIT.getClosing_inventoryAdjustment_countsTheCorrectionWithoutAnyGap` | ☐ |
+| 5 bis | Écart (calcul) | Stock égal au théorique | écart 0 | `ClosingTallyTest.gap_stockMatchingTheTheoretical_isZero` | ✅ auto |
 | 5 ter | Écart à l'écran | La boutique compte 5 au lieu de 6 pour l'huile | écart « −1 » recalculé à la saisie | `day-close-page.spec.ts` « should compute the gap again when the administrator changes the count » | ✅ auto |
 | 6 | Écran : 6 composantes | Quand l'administrateur ouvre `/day/close` | colonnes Transféré, Retour, Vendu, Livré, Salon, Shooting, Théorique, Compté, Écart ; ligne « Savon noir » : 4 / 30 / 1 / 19 / 0 / 0 / 2 / 14 / 12 / −2 | `day-close-page.spec.ts` « should show the six components, the theoretical, the count and the gap of each article » | ✅ auto |
 | 6 bis | Écran : emplacements | Réponse avec Boutique, Livraison, Salon | les trois emplacements sont proposés | `day-close-page.spec.ts` « should list the three locations of the closing » | ✅ auto |
@@ -61,7 +61,7 @@ Critère unique : « Chaque article affiche les 6 composantes et l'écart théor
 
 - **Journée non ouverte** : 409 (contrairement au suivi JR-03, qui reste lisible) : il n'y a rien à réconcilier avant la répartition du matin. Une journée **close** reste lisible.
 - **Jour = jour d'Antananarivo**, jamais la date UTC : plage `[00:00, 24:00[` locale (13), mêmes bornes que JR-03.
-- **Mouvements hors des six composantes** (réception fournisseur, production, inventaire) : ignorés des composantes, donc visibles dans l'écart (5).
+- **Mouvements hors des six composantes** (réception fournisseur, production, inventaire) : comptés dans « Reçu » depuis [JR-07](../JR-07/guide.md) (5).
 - **Vente annulée** : le stock revient par un mouvement `RETURN` (VTE) ; elle compte donc dans « Retour » (comme la réintégration d'un shooting).
 - **Quantités décimales** : trois décimales côté serveur, affichées telles quelles.
 - **Vide** : aucun article actif sur un emplacement : bloc avec `lines` vide, l'écran affiche « Aucun écart dans cet emplacement ».

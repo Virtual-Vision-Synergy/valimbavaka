@@ -3,6 +3,7 @@ package org.vvs.valimbavaka.feature.dashboard.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -79,7 +80,8 @@ class DashboardIT extends StockApiTestSupport {
 
     /** The sale screen reads the first 100 sellers only: the one made here must not stay among them. */
     @AfterEach
-    void deactivateSeller() {
+    void deactivateSellerAndRemoveTheCount() {
+        jdbcTemplate.update("delete from day_closing_counts where article_id = ?", soap);
         jdbcTemplate.update("update users set is_active = false where id = ?", seller.getId());
     }
 
@@ -167,7 +169,7 @@ class DashboardIT extends StockApiTestSupport {
     }
 
     @Test
-    void getDashboard_stockEnteredOutsideTheSixComponents_raisesTheStockGap() throws Exception {
+    void getDashboard_receiptInTheStore_leavesTheStockGap() throws Exception {
         // Arrange
         var before = snapshot();
         var extra = createArticle(uniqueName());
@@ -177,7 +179,27 @@ class DashboardIT extends StockApiTestSupport {
         var after = snapshot();
 
         // Assert
-        assertThat(after.gapUnits() - before.gapUnits()).isEqualTo(7.0);
+        assertThat(after.gapUnits()).isEqualTo(before.gapUnits());
+        assertThat(after.gapArticles()).isEqualTo(before.gapArticles());
+    }
+
+    @Test
+    void getDashboard_eveningCountBelowTheTheoretical_movesTheStockGap() throws Exception {
+        // Arrange: 50 received in the store by the setup
+        var before = snapshot();
+        var count = "{\"counts\":[{\"locationId\":\"%s\",\"articleId\":\"%s\",\"counted\":48,\"reason\":\"LOSS\"}]}"
+                .formatted(location("STORE"), soap);
+
+        // Act
+        mockMvc.perform(put("/api/v1/days/closing/counts")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(count))
+                .andExpect(status().isOk());
+        var after = snapshot();
+
+        // Assert
+        assertThat(after.gapUnits() - before.gapUnits()).isEqualTo(-2.0);
         assertThat(after.gapArticles() - before.gapArticles()).isEqualTo(1);
     }
 

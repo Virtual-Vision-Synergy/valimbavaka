@@ -133,17 +133,19 @@ export interface ClosingLineRDto {
   readonly name: string;
   /** Stock présent à l'ouverture de la journée (reste des jours précédents). */
   readonly opening: number;
+  /** Entré directement dans l'emplacement : réceptions, productions et corrections d'inventaire (parfois négatif). */
+  readonly received: number;
   readonly transferred: number;
   readonly returned: number;
   readonly sold: number;
   readonly delivered: number;
   readonly salon: number;
   readonly shooting: number;
-  /** Théorique = report + transféré + retour − vendu − livré − salon − shooting. */
+  /** Théorique = report + reçu + transféré + retour − vendu − livré − salon − shooting. */
   readonly theoretical: number;
   /** Stock du système à l'instant de la lecture : point de départ du comptage du soir. */
   readonly systemStock: number;
-  /** Stock du système − théorique : non nul si un mouvement hors des six composantes a touché l'emplacement. */
+  /** Stock du système − théorique : nul, chaque type de mouvement ayant sa composante. */
   readonly gap: number;
   /** Comptage du soir enregistré par l'administrateur (JR-05) ; null tant que la ligne n'est pas comptée. */
   readonly counted: number | null;
@@ -173,6 +175,7 @@ export interface ClosingLine {
   readonly reference: string;
   readonly name: string;
   readonly opening: number;
+  readonly received: number;
   readonly transferred: number;
   readonly returned: number;
   readonly sold: number;
@@ -212,10 +215,11 @@ export interface DayClosingCountsWDto {
   readonly counts: readonly ClosingCountWDto[];
 }
 
-/** Théorique d'une ligne : report + transféré + retour − vendu − livré − salon − shooting. */
+/** Théorique d'une ligne : report + reçu + transféré + retour − vendu − livré − salon − shooting. */
 export function theoretical(line: ClosingLine): number {
   return (
     line.opening +
+    line.received +
     line.transferred +
     line.returned -
     line.sold -
@@ -252,6 +256,7 @@ function toClosingLine(line: ClosingLineRDto): ClosingLine {
     reference: line.reference,
     name: line.name,
     opening: line.opening,
+    received: line.received,
     transferred: line.transferred,
     returned: line.returned,
     sold: line.sold,

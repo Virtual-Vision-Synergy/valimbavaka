@@ -39,7 +39,7 @@ Classement d'un mouvement dans une composante (`ClosingTally.add`, `ClosingTally
 | `DELIVERY` | `delivered` |
 | `TRADE_SHOW` | `salon` (consommation d'une prestation, SRV-02) |
 | `SHOOTING` | `shooting` |
-| `RECEIPT`, `PRODUCTION`, `INVENTORY` | aucune : le mouvement reste visible dans l'écart |
+| `RECEIPT`, `PRODUCTION`, `INVENTORY` | `received` depuis [JR-07](../JR-07/guide.md) |
 
 ### Frontend (`features/day`)
 
@@ -58,7 +58,7 @@ Classement d'un mouvement dans une composante (`ClosingTally.add`, `ClosingTally
 ## Règles métier à respecter par les autres tickets
 
 - **Jour** = jour d'Antananarivo, `[00:00, 24:00[` locale, mêmes bornes que JR-03 ; les mouvements sont datés par leur heure d'enregistrement (`stock_movements.occurred_at`).
-- **Théorique** = report + transféré + retour − vendu − livré − salon − shooting, calculé par `ClosingTally.theoretical` (`ClosingTally.java:87`). Le **report** (stock présent à minuit) est une septième colonne ajoutée par ce ticket : sans lui, le reste d'hier laisserait un écart permanent.
+- **Théorique** (complété par [JR-07](../JR-07/guide.md) : + reçu) = report + transféré + retour − vendu − livré − salon − shooting, calculé par `ClosingTally.theoretical` (`ClosingTally.java:87`). Le **report** (stock présent à minuit) est une septième colonne ajoutée par ce ticket : sans lui, le reste d'hier laisserait un écart permanent.
 - **Compté** : le serveur ne connaît pas encore de comptage. `systemStock` (stock du registre à l'instant de la lecture) est le point de départ proposé ; `gap` = `systemStock` − théorique n'est donc non nul que si un mouvement hors des six composantes a touché l'emplacement (inventaire, production, réception). **JR-05** (livré : voir [son guide](../JR-05/guide.md)) enregistre désormais le comptage réel et le motif obligatoire (`PUT /api/v1/days/closing/counts`, champs `counted` et `reason` ajoutés à `ClosingLineRDto`, `businessDayId` à `DayClosingRDto`) ; **JR-06** doit les verrouiller et calculer l'écart sur le comptage, pas sur `systemStock`.
 - **Entrepôt non réconcilié** : c'est la source des transferts du matin. Les emplacements sont ceux de codes `STORE`, `DELIVERY`, `TRADE_SHOW` ; un emplacement désactivé disparaît du résultat.
 - **Une ligne par article actif ou non** ayant un report ou un mouvement du jour ; les articles sans activité n'ont pas de ligne (une ligne dont tout est à zéro est omise).

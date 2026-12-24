@@ -257,6 +257,29 @@ class DayClosingServiceImplTest {
     }
 
     @Test
+    void getClosing_receiptInTheShopDuringTheDay_countsItInTheTheoretical() {
+        // Arrange: nothing in the morning, 10 received in the shop, 3 sold
+        var soap = article("ART-0031", "Savon");
+        stubDay(DayStatus.OPEN);
+        stubLocations(STORE);
+        stubLedger(
+                List.of(),
+                List.of(
+                        total(soap, STORE, StockMovementType.RECEIPT, "10"),
+                        total(soap, STORE, StockMovementType.SALE, "-3")),
+                List.of(balance(soap, STORE, "7")));
+        when(articleService.getArticlesByIds(any())).thenReturn(List.of(soap));
+
+        // Act
+        var line = sut.getClosing(null).locations().getFirst().lines().getFirst();
+
+        // Assert
+        assertThat(line.received()).isEqualByComparingTo("10");
+        assertThat(line.theoretical()).isEqualByComparingTo("7");
+        assertThat(line.gap()).isZero();
+    }
+
+    @Test
     void getClosing_articleHeldWithoutMovementToday_showsItsOpeningStock() {
         // Arrange
         var soap = article("ART-0031", "Savon");
