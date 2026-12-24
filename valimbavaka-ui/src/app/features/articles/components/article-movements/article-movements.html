@@ -1,0 +1,33 @@
+<section class="card" aria-labelledby="journal-title">
+  <header class="card-header">
+    <h2 id="journal-title">{{ 'articles.detail.journal' | translate }}</h2>
+  </header>
+  @if (loadedMovements(); as result) {
+    @if (result.totalCount) {
+      <ul class="rows">
+        @for (move of result.items; track move.id) {
+          <li>
+            <span class="mono muted">{{
+              move.occurredAt | date: 'dd/MM/yyyy HH:mm' : '+0300'
+            }}</span>
+            <span class="grow">
+              {{ 'articles.detail.movementType.' + move.type | translate }} ·
+              {{ labels().get(move.locationId) ?? '—' }}
+            </span>
+            <strong class="num delta" [class.out]="move.quantity < 0">
+              {{ move.quantity > 0 ? '+' : '−'
+              }}{{ (move.quantity < 0 ? -move.quantity : move.quantity) | decimal }}
+            </strong>
+          </li>
+        }
+      </ul>
+      <vvs-pagination [(page)]="page" [(size)]="pageSize" [total]="result.totalCount" />
+    } @else {
+      <p class="muted">{{ 'articles.detail.noMovement' | translate }}</p>
+    }
+  } @else if (movements.error()) {
+    <vvs-list-state kind="error" (retry)="movements.reload()" />
+  } @else {
+    <vvs-list-state kind="loading" [rows]="5" />
+  }
+</section>

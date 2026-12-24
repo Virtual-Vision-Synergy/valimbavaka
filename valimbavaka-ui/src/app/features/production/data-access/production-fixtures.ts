@@ -1,7 +1,5 @@
-import { isoDay } from '../../../shared/data-access/demo-dates';
 import { demoArticle } from '../../../shared/data-access/demo-catalog';
 import {
-  LotRDto,
   MaterialRDto,
   ProducibleArticleRDto,
   ProductionContextRDto,
@@ -113,26 +111,6 @@ function toProduct([reference, lines]: RecipeRow): ProducibleArticleRDto {
   return { articleId: article.id, reference, name: article.name, price: article.price, recipe };
 }
 
-/** [n°, jours avant aujourd'hui, référence, quantité, opérateur, statut]. */
-const LOTS: readonly LotRDto[] = (
-  [
-    ['PRD-0077', 0, 'ART-0031', 40, 'Soa R.', 'VALIDATED'],
-    ['PRD-0079', 1, 'ART-0087', 24, 'Fara R.', 'DRAFT'],
-    ['PRD-0080', 3, 'ART-0031', 50, 'Fara R.', 'CURING'],
-    ['PRD-0076', 5, 'ART-0201', 80, 'Soa R.', 'VALIDATED'],
-    ['PRD-0074', 7, 'ART-0190', 30, 'Soa R.', 'CURING'],
-    ['PRD-0071', 10, 'ART-0031', 60, 'Soa R.', 'VALIDATED'],
-  ] as const
-).map(([number, ago, reference, quantity, operator, status]) => ({
-  id: number,
-  number,
-  date: isoDay(-ago),
-  articleName: demoArticle(reference).name,
-  quantity,
-  operator,
-  status,
-}));
-
 export const PRODUCTION_FIXTURE: ProductionContextRDto = {
   nextNumber: 'PRD-0081',
   operators: [
@@ -142,7 +120,6 @@ export const PRODUCTION_FIXTURE: ProductionContextRDto = {
   ],
   materials: MATERIALS,
   products: RECIPES.map(toProduct),
-  recentLots: LOTS,
   kpis: {
     lotsThisMonth: 18,
     curing: 3,

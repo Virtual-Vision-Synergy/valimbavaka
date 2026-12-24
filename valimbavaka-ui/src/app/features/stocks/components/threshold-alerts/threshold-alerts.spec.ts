@@ -24,14 +24,13 @@ describe('ThresholdAlerts', () => {
   let fixture: ComponentFixture<ThresholdAlerts>;
   let element: HTMLElement;
 
-  const render = async (alerts: StockAlertRDto[], total = alerts.length): Promise<void> => {
+  const render = async (alerts: StockAlertRDto[]): Promise<void> => {
     await TestBed.configureTestingModule({
       imports: [ThresholdAlerts],
       providers: [provideTestTranslations()],
     }).compileComponents();
     fixture = TestBed.createComponent(ThresholdAlerts);
     fixture.componentRef.setInput('alerts', alerts);
-    fixture.componentRef.setInput('total', total);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -103,14 +102,19 @@ describe('ThresholdAlerts', () => {
     expect(rows()[0]).toContain('0 | 15 | 15 | 20');
   });
 
-  it('garde l’ordre du serveur et indique quand seules les plus urgentes sont affichées', async () => {
+  it('garde l’ordre du serveur et découpe la liste, le titre comptant toutes les alertes (SYS-15)', async () => {
     await render(
-      [alert({ articleId: 'a', code: 'ART-0002' }), alert({ articleId: 'b', code: 'ART-0001' })],
-      140,
+      Array.from({ length: 12 }, (_, index) =>
+        alert({ articleId: `a-${index}`, code: `ART-00${30 - index}` }),
+      ),
     );
+    expect(rows()).toHaveLength(10);
+    expect(rows()[0]).toContain('ART-0030');
+    expect(element.querySelector('h2')?.textContent).toContain('12 articles');
 
-    expect(rows().map((row) => row.match(/ART-\d+/)?.[0])).toEqual(['ART-0002', 'ART-0001']);
-    expect(element.querySelector('h2')?.textContent).toContain('140 articles');
-    expect(element.querySelector('.subtitle')?.textContent).toContain('Les 2 plus urgents');
+    element.querySelector<HTMLButtonElement>('button[aria-label="Page suivante"]')?.click();
+    await fixture.whenStable();
+
+    expect(rows().map((row) => row.match(/ART-\d+/)?.[0])).toEqual(['ART-0020', 'ART-0019']);
   });
 });

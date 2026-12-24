@@ -160,8 +160,8 @@
           </button>
         </div>
       </header>
-      @if (loadedLines(); as page) {
-        @if (page.items.length > 0) {
+      @if (loadedLines(); as lines) {
+        @if (lines.items.length > 0) {
           <div class="table-wrap">
             <table class="table table-cards">
               <thead>
@@ -182,7 +182,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (line of page.items; track line.id) {
+                @for (line of lines.items; track line.id) {
                   <tr>
                     <th scope="row" class="mono">{{ line.sourceNumber }}</th>
                     <td class="num" [attr.data-label]="'commissions.col.date' | translate">
@@ -220,12 +220,7 @@
               </tbody>
             </table>
           </div>
-          <vvs-pagination
-            [page]="page.page"
-            [size]="pageSize"
-            [total]="page.totalCount"
-            (pageChange)="goToPage($event)"
-          />
+          <vvs-pagination [(page)]="page" [(size)]="pageSize" [total]="lines.totalCount" />
         } @else {
           <vvs-list-state
             kind="empty"

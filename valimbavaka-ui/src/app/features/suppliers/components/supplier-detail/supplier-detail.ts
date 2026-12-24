@@ -23,11 +23,11 @@ import { ArticleService } from '../../../article/data-access/article-service';
 import { SupplierRDto } from '../../../supplier/data-access/supplier-models';
 import { SupplierService } from '../../../supplier/data-access/supplier-service';
 import { SUPPLIER_TYPE_TONES } from '../../data-access/supplier-tones';
+import { allPages } from '../../../../shared/data-access/all-pages';
 
 type DetailTab = 'info' | 'articles';
 
-/** Une page de 100 articles suffit pour la fiche (au-delà, la liste des articles prend le relais). */
-const ARTICLES_PAGE = { page: 1, size: 100, sortBy: 'name', sortDirection: 'ASC' } as const;
+const BY_NAME = { sortBy: 'name', sortDirection: 'ASC' } as const;
 
 /** Fiche fournisseur (FRS-01, FRS-02) : coordonnées, articles fournis, activation, modification. */
 @Component({
@@ -74,7 +74,8 @@ export class SupplierDetail {
   /** Les articles ne sont lus qu'à l'ouverture de l'onglet. */
   protected readonly articles = rxResource({
     params: () => (this.tab() === 'articles' ? this.supplierId() : undefined),
-    stream: ({ params }) => this.articleService.list({ ...ARTICLES_PAGE, supplierId: params }),
+    stream: ({ params }) =>
+      allPages({ ...BY_NAME, supplierId: params }, (query) => this.articleService.list(query)),
   });
 
   protected toggleActive(supplier: SupplierRDto): void {

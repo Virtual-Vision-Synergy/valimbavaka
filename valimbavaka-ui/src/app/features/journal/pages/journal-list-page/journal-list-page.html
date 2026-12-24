@@ -89,28 +89,13 @@
       </table>
     </div>
 
-    @if (totalPages() > 1) {
-      <nav class="pagination" [attr.aria-label]="'journal.pagination.label' | translate">
-        <button
-          class="btn btn-ghost btn-sm"
-          type="button"
-          [disabled]="page() === 1 || isLoading()"
-          (click)="goToPage(page() - 1)"
-        >
-          {{ 'journal.pagination.previous' | translate }}
-        </button>
-        <span>{{
-          'journal.pagination.status' | translate: { page: page(), total: totalPages() }
-        }}</span>
-        <button
-          class="btn btn-ghost btn-sm"
-          type="button"
-          [disabled]="page() >= totalPages() || isLoading()"
-          (click)="goToPage(page() + 1)"
-        >
-          {{ 'journal.pagination.next' | translate }}
-        </button>
-      </nav>
+    @if (totalCount()) {
+      <vvs-pagination
+        [(page)]="page"
+        [(size)]="pageSize"
+        [total]="totalCount()"
+        (changed)="loadEntries()"
+      />
     }
   </div>
 </section>

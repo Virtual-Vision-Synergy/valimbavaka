@@ -42,6 +42,8 @@ import { RestockOrderRDto } from '../../data-access/stock-models';
 import { StockService } from '../../data-access/stock-service';
 import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
+import { Pagination } from '../../../../shared/components/pagination/pagination';
+import { pageSlice } from '../../../../shared/utils/page-slice';
 
 /** Lignes de l'état du stock : routes jumelles `/export` et `/export/pdf` (SYS-01). */
 const EXPORTABLE_STOCKS = '/api/v1/stocks/exportable';
@@ -59,6 +61,7 @@ type LevelFilter = 'ALL' | Exclude<StockLevel, 'OK'>;
     Icon,
     PageHeader,
     ListState,
+    Pagination,
     FilterChips,
     RangeTag,
     StockGauge,
@@ -105,9 +108,6 @@ export class StockPage {
   protected readonly alertItems = computed(() =>
     this.alerts.hasValue() ? this.alerts.value().items : [],
   );
-  protected readonly alertTotal = computed(() =>
-    this.alerts.hasValue() ? this.alerts.value().totalCount : 0,
-  );
   protected readonly location = signal<LocationFilter>('ALL');
   protected readonly level = signal<LevelFilter>('ALL');
   protected readonly selection = signal<ReadonlySet<string>>(new Set());
@@ -130,6 +130,10 @@ export class StockPage {
       .filter((row) => level === 'ALL' || row.level === level)
       .sort((a, b) => a.quantity / a.threshold - b.quantity / b.threshold);
   });
+  /** Les compteurs restent sur tout le stock ; seul l'affichage est découpé (SYS-15). */
+  protected readonly slice = pageSlice('stocks', 20, this.visibleRows, () =>
+    [this.location(), this.level()].join(),
+  );
   protected readonly levelOptions = computed<readonly ChipOption<LevelFilter>[]>(() => {
     const rows = this.rows();
     return [

@@ -183,32 +183,7 @@
         }
       </section>
 
-      <section class="card" aria-labelledby="journal-title">
-        <header class="card-header">
-          <h2 id="journal-title">{{ 'articles.detail.journal' | translate }}</h2>
-        </header>
-        @if (a.movements.length) {
-          <ul class="rows">
-            @for (move of a.movements; track move.id) {
-              <li>
-                <span class="mono muted when">{{
-                  move.occurredAt | date: 'dd/MM/yyyy HH:mm' : '+0300'
-                }}</span>
-                <span class="grow">
-                  {{ 'articles.detail.movementType.' + move.type | translate }} ·
-                  {{ move.location }}
-                </span>
-                <strong class="num delta" [class.out]="move.quantity < 0">
-                  {{ move.quantity > 0 ? '+' : '−'
-                  }}{{ (move.quantity < 0 ? -move.quantity : move.quantity) | decimal }}
-                </strong>
-              </li>
-            }
-          </ul>
-        } @else {
-          <p class="muted">{{ 'articles.detail.noMovement' | translate }}</p>
-        }
-      </section>
+      <vvs-article-movements [articleId]="a.id" [locations]="a.locations" />
     </div>
   } @else {
     <div class="card"><vvs-list-state kind="loading" [rows]="6" /></div>

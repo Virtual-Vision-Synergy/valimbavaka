@@ -182,12 +182,6 @@
       "TRANSFER": "Transfert",
       "USER": "Utilisateur"
     },
-    "pagination": {
-      "label": "Pagination",
-      "previous": "Précédent",
-      "next": "Suivant",
-      "status": "Page {{page}} / {{total}}"
-    },
     "subtitle": "Chaque mouvement de stock, vente ou correction, dans l'ordre où il a eu lieu.",
     "appendOnly": {
       "title": "Rien ne s'efface.",
@@ -466,6 +460,7 @@
   "pagination": {
     "label": "Pagination",
     "range": "{{from}}–{{to}} sur {{total}}",
+    "size": "Lignes par page",
     "previous": "Page précédente",
     "next": "Page suivante"
   },
@@ -852,7 +847,6 @@
     "thresholdLegend": "Seuil minimum",
     "thresholdAlerts": {
       "title": "{{count}} article(s) sous le seuil minimum",
-      "partial": "Les {{shown}} plus urgents sont affichés.",
       "label": "Articles sous le seuil minimum, ruptures d'abord",
       "col": {
         "quantity": "Stock actuel",
@@ -1567,7 +1561,8 @@
     },
     "saveDraft": "Enregistrer en brouillon",
     "validate": "Valider le lot",
-    "recent": "Lots récents",
+    "recent": "Lots de production",
+    "noLot": "Aucun lot pour l'instant.",
     "status": {
       "DRAFT": "Planifié",
       "CURING": "En cours",

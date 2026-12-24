@@ -16,9 +16,9 @@ import {
   PromotionReferences,
 } from './promotion-models';
 import { toPromotionWDto, toScopes } from './promotion-request';
+import { allPages } from '../../../shared/data-access/all-pages';
 
 const ARTICLE_RESULTS = 50;
-const MAX_PAGE_SIZE = 100;
 
 /**
  * Promotions. Les lectures (liste paginée filtrée par statut, fiche) passent par `HttpClient` (PRO-04) ;
@@ -75,12 +75,12 @@ export class PromotionService {
     });
   }
 
-  /** Noms des articles ciblés, même désactivés depuis ; un article hors de la première page n'est pas nommé. */
+  /** Noms des articles ciblés, même désactivés depuis. */
   articleNames(ids: readonly string[]): Observable<string[]> {
-    const query = { page: 1, size: MAX_PAGE_SIZE, type: 'FINISHED' } as const;
-    return this.articles
-      .list({ ...query, sortBy: 'name', sortDirection: 'ASC' })
-      .pipe(map(({ items }) => items.filter(({ id }) => ids.includes(id)).map(({ name }) => name)));
+    const query = { type: 'FINISHED', sortBy: 'name', sortDirection: 'ASC' } as const;
+    return allPages(query, (page) => this.articles.list(page)).pipe(
+      map(({ items }) => items.filter(({ id }) => ids.includes(id)).map(({ name }) => name)),
+    );
   }
 
   /** Arrêt immédiat d'une promotion active ou programmée ; les ventes passées gardent leur remise. */

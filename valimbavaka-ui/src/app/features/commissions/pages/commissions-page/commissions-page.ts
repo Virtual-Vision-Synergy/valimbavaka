@@ -31,11 +31,11 @@ import { businessDate } from '../../../../shared/models/iso-day';
 import { CommissionService } from '../../data-access/commission-service';
 import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
+import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
 /** Circonférence du cercle de progression (rayon 52). */
 const RING_CIRCUMFERENCE = 2 * Math.PI * 52;
 const MONTH_COUNT = 12;
-const PAGE_SIZE = 20;
 const ROUND_TO = 1000;
 /** Vendeuses proposées à l'administrateur en une page : le maximum accepté par l'API. */
 const SELLER_PAGE_SIZE = 100;
@@ -84,7 +84,7 @@ export class CommissionsPage {
   protected readonly icons = { Download };
   protected readonly tones = STATUS_TONES;
   protected readonly circumference = RING_CIRCUMFERENCE;
-  protected readonly pageSize = PAGE_SIZE;
+  protected readonly pageSize = rememberedPageSize('commission-lines', 20);
   protected readonly page = signal(1);
   protected readonly isExporting = signal(false);
   private readonly chosenMonth = signal<string | null>(null);
@@ -119,10 +119,15 @@ export class CommissionsPage {
     params: () =>
       this.needsSeller()
         ? undefined
-        : { month: this.selectedMonth(), sellerId: this.requestedSeller(), page: this.page() },
+        : {
+            month: this.selectedMonth(),
+            sellerId: this.requestedSeller(),
+            page: this.page(),
+            size: this.pageSize(),
+          },
     stream: ({ params }) =>
       this.commissionService.followUpLines(
-        { page: params.page, size: PAGE_SIZE },
+        { page: params.page, size: params.size },
         params.month,
         params.sellerId,
       ),
@@ -176,10 +181,6 @@ export class CommissionsPage {
     void this.router.navigate(['/commissions'], {
       queryParams: { sellerId, month: this.selectedMonth() },
     });
-  }
-
-  protected goToPage(page: number): void {
-    this.page.set(page);
   }
 
   /**

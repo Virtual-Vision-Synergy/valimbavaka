@@ -35,8 +35,8 @@ import {
   ExpenseRDto,
 } from '../../data-access/expense-models';
 import { ExpenseService } from '../../data-access/expense-service';
+import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
-const PAGE_SIZE = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ALL_CATEGORIES = 'ALL';
 
@@ -76,7 +76,7 @@ export class ExpensesPage {
   protected readonly canCreate = this.auth.hasPermission('expenses.create');
   protected readonly canCancel = this.auth.hasPermission('expenses.cancel');
   protected readonly icons = { Download };
-  protected readonly pageSize = PAGE_SIZE;
+  protected readonly pageSize = rememberedPageSize('expenses', 10);
   protected readonly from = signal(businessToday());
   protected readonly to = signal(businessToday());
   protected readonly category = signal<ExpenseCategory | typeof ALL_CATEGORIES>(ALL_CATEGORIES);
@@ -109,7 +109,7 @@ export class ExpensesPage {
   protected readonly expenses = rxResource({
     params: () => {
       const filter = this.filter();
-      return filter ? { page: this.page(), size: PAGE_SIZE, ...filter } : undefined;
+      return filter ? { page: this.page(), size: this.pageSize(), ...filter } : undefined;
     },
     stream: ({ params }) => this.expenseService.list(params),
   });

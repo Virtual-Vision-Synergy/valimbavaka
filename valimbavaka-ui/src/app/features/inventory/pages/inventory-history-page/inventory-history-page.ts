@@ -21,8 +21,7 @@ import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
 import { InventoryStatus } from '../../data-access/inventory-models';
 import { InventoryService } from '../../data-access/inventory-service';
 import { closedOn } from '../../data-access/inventory-sheet';
-
-export const HISTORY_PAGE_SIZE = 20;
+import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
 type StatusFilter = InventoryStatus | 'ALL';
 
@@ -64,7 +63,7 @@ export class InventoryHistoryPage {
   protected readonly icons = { ChevronLeft };
   private readonly inventoryService = inject(InventoryService);
 
-  protected readonly pageSize = HISTORY_PAGE_SIZE;
+  protected readonly pageSize = rememberedPageSize('inventory-history', 20);
   protected readonly statusOptions = STATUS_OPTIONS;
   protected readonly tones = STATUS_TONES;
   protected readonly closedOn = closedOn;
@@ -73,11 +72,11 @@ export class InventoryHistoryPage {
 
   /** Un nouveau filtre ou une nouvelle page annule la requête précédente. */
   protected readonly sessions = rxResource({
-    params: () => ({ page: this.page(), status: this.status() }),
+    params: () => ({ page: this.page(), size: this.pageSize(), status: this.status() }),
     stream: ({ params }) =>
       this.inventoryService.list({
         page: params.page,
-        size: HISTORY_PAGE_SIZE,
+        size: params.size,
         sortBy: 'createdAt',
         sortDirection: 'DESC',
         status: params.status === 'ALL' ? undefined : params.status,

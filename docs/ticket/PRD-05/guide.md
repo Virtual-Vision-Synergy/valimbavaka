@@ -44,7 +44,7 @@ d'achat actuel, prix de vente) pour le produit obtenu et chaque entrant.
   `completedOn`, unités `kg`/`l`/`u.`).
 - `data-access/production-models.ts` : miroirs `ProductionBatchCostRDto`, `ProductionInputCostRDto` ; modèles d'écran
   `LotCostRDto`, `LotCostLineRDto`.
-- `pages/production-page/production-page.html:263` : le numéro de chaque lot de « Lots récents » est un lien vers le
+- `components/lot-list/lot-list.html` : le numéro de chaque lot de « Lots de production » est un lien vers le
   détail (nom accessible « Détail du lot LOT-00003 »).
 - Libellés `production.detail.*` dans `public/i18n/fr.json` et `mg.json`.
 
@@ -117,5 +117,5 @@ this.productionService.cost(lotId).subscribe(({ unitCost, estimated }) => ...);
     alourdir la liste paginée des lots.
 - Une lecture d'article par entrant (`ArticleService.getArticleById`, au plus 50 entrants par lot) : suffisant pour un
   détail ; à remplacer par une lecture groupée si un rapport parcourt de nombreux lots.
-- Le détail n'est accessible que depuis les 10 « Lots récents » (pas de liste complète, voir PRD-03).
+- Le détail s'ouvre depuis la liste paginée « Lots de production » ([SYS-15](../SYS-15/guide.md)).
 - Compilation, tests, Spotless et Checkstyle vérifiés en CI (runs 42418133221 / 42418135044).

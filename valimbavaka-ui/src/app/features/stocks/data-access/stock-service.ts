@@ -17,15 +17,9 @@ import {
   SupplierReceiptRDto,
   SupplierReceiptWDto,
 } from './stock-models';
+import { allPages } from '../../../shared/data-access/all-pages';
 
-/** Une page de 100 articles actifs, triés par nom (taille maximale du serveur). */
-const ALL_ARTICLES: PageQuery = { page: 1, size: 100, sortBy: 'name', sortDirection: 'ASC' };
-
-/** Les 100 alertes les plus urgentes : l'ordre est fixé par le serveur. */
-const MOST_URGENT_ALERTS: PageQuery = { page: 1, size: 100 };
-
-/** Les 100 bons les plus récents : ceux qui attendent leur livraison sont parmi eux. */
-const RECENT_RESTOCK_ORDERS: PageQuery = { page: 1, size: 100 };
+const BY_NAME = { sortBy: 'name', sortDirection: 'ASC' } as const;
 
 /**
  * Stocks par emplacement : lecture seule de `GET /api/v1/stocks`. Le stock est la somme des mouvements
@@ -41,28 +35,22 @@ export class StockService {
 
   list(): Observable<readonly StockRowRDto[]> {
     return forkJoin({
-      stocks: this.http.get<PageResponse<StockRDto>>(this.baseUrl, {
-        params: toHttpParams(ALL_ARTICLES),
-      }),
+      stocks: this.quantities(),
       ranges: this.referential.listProductRanges(),
-    }).pipe(map(({ stocks, ranges }) => stocks.items.map((stock) => toStockRow(stock, ranges))));
+    }).pipe(map(({ stocks, ranges }) => stocks.map((stock) => toStockRow(stock, ranges))));
   }
 
   /**
-   * Stock brut de chaque article actif par emplacement (identifiant du référentiel), une page de 100 triée par
-   * nom : sert aux saisies qui sortent du stock d'un emplacement (retour de stock, TRF-03).
+   * Stock brut de tous les articles actifs par emplacement (identifiant du référentiel), triés par nom : sert
+   * aux saisies qui sortent du stock d'un emplacement (retour de stock, TRF-03).
    */
   quantities(): Observable<readonly StockRDto[]> {
-    return this.http
-      .get<PageResponse<StockRDto>>(this.baseUrl, { params: toHttpParams(ALL_ARTICLES) })
-      .pipe(map((page) => page.items));
+    return this.readAll<StockRDto>(this.baseUrl, BY_NAME).pipe(map((page) => page.items));
   }
 
   /** Articles sous leur seuil minimum, ruptures d'abord, avec le manque et la quantité suggérée (STK-04). */
   alerts(): Observable<PageResponse<StockAlertRDto>> {
-    return this.http.get<PageResponse<StockAlertRDto>>(`${this.baseUrl}/alerts`, {
-      params: toHttpParams(MOST_URGENT_ALERTS),
-    });
+    return this.readAll<StockAlertRDto>(`${this.baseUrl}/alerts`);
   }
 
   /** Quantité et valeur au coût de tout le stock, par emplacement (STK-03) ; réservé à `stocks.value`. */
@@ -100,11 +88,9 @@ export class StockService {
 
   /** Bons de réapprovisionnement encore en attente de livraison (STK-05), les plus récents d'abord. */
   pendingRestockOrders(): Observable<readonly RestockOrderRDto[]> {
-    return this.http
-      .get<PageResponse<RestockOrderRDto>>(`${this.baseUrl}/restock-orders`, {
-        params: toHttpParams(RECENT_RESTOCK_ORDERS),
-      })
-      .pipe(map((page) => page.items.filter((order) => order.status === 'PENDING')));
+    return this.readAll<RestockOrderRDto>(`${this.baseUrl}/restock-orders`).pipe(
+      map((page) => page.items.filter((order) => order.status === 'PENDING')),
+    );
   }
 
   /**
@@ -115,10 +101,10 @@ export class StockService {
     return this.outbox.submit<SupplierReceiptRDto>('POST', `${this.baseUrl}/receipts`, body);
   }
 
-  /** Dernières réceptions, la plus récente d'abord (`stocks.cost`). */
-  recentReceipts(size: number): Observable<PageResponse<SupplierReceiptRDto>> {
+  /** Réceptions, la plus récente d'abord (`stocks.cost`). */
+  receipts(query: PageQuery): Observable<PageResponse<SupplierReceiptRDto>> {
     return this.http.get<PageResponse<SupplierReceiptRDto>>(`${this.baseUrl}/receipts`, {
-      params: toHttpParams({ page: 1, size }),
+      params: toHttpParams(query),
     });
   }
 
@@ -128,6 +114,16 @@ export class StockService {
       'POST',
       `${this.baseUrl}/receipts/${id}/reverse`,
       { reason },
+    );
+  }
+
+  /** Une liste du serveur en entier : l'écran en a besoin pour choisir un article ou calculer un total. */
+  private readAll<T>(
+    url: string,
+    sort: Pick<PageQuery, 'sortBy' | 'sortDirection'> = {},
+  ): Observable<PageResponse<T>> {
+    return allPages(sort, (query) =>
+      this.http.get<PageResponse<T>>(url, { params: toHttpParams(query) }),
     );
   }
 }

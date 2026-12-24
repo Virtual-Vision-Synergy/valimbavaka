@@ -1,13 +1,8 @@
 <section class="card alerts" aria-labelledby="threshold-alerts-title">
   <div class="head">
     <h2 id="threshold-alerts-title">
-      {{ 'stocks.thresholdAlerts.title' | translate: { count: total() } }}
+      {{ 'stocks.thresholdAlerts.title' | translate: { count: alerts().length } }}
     </h2>
-    @if (total() > alerts().length) {
-      <span class="subtitle">
-        {{ 'stocks.thresholdAlerts.partial' | translate: { shown: alerts().length } }}
-      </span>
-    }
   </div>
   <div class="table-wrap">
     <table class="table table-cards">
@@ -35,7 +30,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (alert of alerts(); track alert.articleId) {
+        @for (alert of rows.items(); track alert.articleId) {
           <tr>
             <td>
               <span class="cell-title">{{ alert.name }}</span>
@@ -96,4 +91,7 @@
       </tbody>
     </table>
   </div>
+  @if (rows.paged()) {
+    <vvs-pagination [(page)]="rows.page" [(size)]="rows.size" [total]="rows.total()" />
+  }
 </section>

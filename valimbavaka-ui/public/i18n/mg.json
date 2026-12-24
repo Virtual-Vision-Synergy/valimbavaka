@@ -182,12 +182,6 @@
       "TRANSFER": "Famindrana",
       "USER": "Mpampiasa"
     },
-    "pagination": {
-      "label": "Pejy",
-      "previous": "Teo aloha",
-      "next": "Manaraka",
-      "status": "Pejy {{page}} / {{total}}"
-    },
     "subtitle": "Ny fihetsiky ny tahiry, varotra na fanitsiana rehetra, araka ny filaharana nitrangany.",
     "appendOnly": {
       "title": "Tsy misy voafafa.",
@@ -466,6 +460,7 @@
   "pagination": {
     "label": "Fizarana pejy",
     "range": "{{from}}–{{to}} amin'ny {{total}}",
+    "size": "Andalana isaky ny pejy",
     "previous": "Pejy teo aloha",
     "next": "Pejy manaraka"
   },
@@ -852,7 +847,6 @@
     "thresholdLegend": "Fetra ambany indrindra",
     "thresholdAlerts": {
       "title": "Entana {{count}} ambanin'ny fetra ambany indrindra",
-      "partial": "Ireo {{shown}} maika indrindra no aseho.",
       "label": "Entana ambanin'ny fetra ambany indrindra, ny lany aloha",
       "col": {
         "quantity": "Tahiry ankehitriny",
@@ -1567,7 +1561,8 @@
     },
     "saveDraft": "Tehirizo ho drafitra",
     "validate": "Hamarino ny andiany",
-    "recent": "Andiany vao haingana",
+    "recent": "Andiany novokarina",
+    "noLot": "Mbola tsy misy andiany.",
     "status": {
       "DRAFT": "Drafitra",
       "CURING": "Eo am-panaovana",

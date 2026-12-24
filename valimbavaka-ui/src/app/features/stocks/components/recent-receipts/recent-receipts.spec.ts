@@ -19,8 +19,9 @@ const RECEIPT = {
 
 /** STK-06 : l'administrateur annule une réception saisie par erreur, avec un motif obligatoire. */
 describe('RecentReceipts', () => {
-  const recentReceipts = vi.fn();
+  const receipts = vi.fn();
   const reverseReceipt = vi.fn();
+  afterEach(() => localStorage.clear());
   let fixture: ComponentFixture<RecentReceipts>;
   let element: HTMLElement;
 
@@ -29,13 +30,17 @@ describe('RecentReceipts', () => {
     fixture.detectChanges();
   };
   const open = async (receipt: SupplierReceiptRDto = RECEIPT): Promise<void> => {
-    recentReceipts.mockReset().mockReturnValue(of({ items: [receipt] }));
+    receipts
+      .mockReset()
+      .mockReturnValue(
+        of({ items: [receipt], page: 1, pageSize: 10, totalCount: 25, totalPages: 3 }),
+      );
     reverseReceipt.mockReset();
     await TestBed.configureTestingModule({
       imports: [RecentReceipts],
       providers: [
         provideTestTranslations(),
-        { provide: StockService, useValue: { recentReceipts, reverseReceipt } },
+        { provide: StockService, useValue: { receipts, reverseReceipt } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(RecentReceipts);
@@ -60,7 +65,18 @@ describe('RecentReceipts', () => {
     await submit('  Saisie deux fois ');
 
     expect(reverseReceipt).toHaveBeenCalledWith('receipt-1', 'Saisie deux fois');
-    expect(recentReceipts).toHaveBeenCalledTimes(2);
+    expect(receipts).toHaveBeenCalledTimes(2);
+  });
+
+  it('relit la liste avec le nombre de lignes choisi (SYS-15)', async () => {
+    await open();
+
+    const select = element.querySelector('vvs-pagination select') as HTMLSelectElement;
+    select.value = '20';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+
+    expect(receipts).toHaveBeenLastCalledWith({ page: 1, size: 20 });
   });
 
   it('exige un motif', async () => {

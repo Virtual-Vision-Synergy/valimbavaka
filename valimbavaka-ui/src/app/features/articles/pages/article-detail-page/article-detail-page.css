@@ -150,12 +150,6 @@
   color: var(--gris-moyen);
   font-size: var(--text-sm);
 }
-.delta {
-  color: var(--succes-dark);
-}
-.delta.out {
-  color: var(--danger-dark);
-}
 .promo {
   display: flex;
   align-items: center;

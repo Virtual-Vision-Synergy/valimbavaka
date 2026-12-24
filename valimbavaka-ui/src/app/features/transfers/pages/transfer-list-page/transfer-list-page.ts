@@ -30,8 +30,9 @@ import { TRANSFER_STATUS_TONES } from '../../data-access/transfer-tones';
 import { WhenPipe } from '../../data-access/when-pipe';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
 import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
+import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
-export const TRANSFER_PAGE_SIZE = 9;
+export const TRANSFER_PAGE_SIZE = 10;
 
 /**
  * Historique des transferts de stock (TRF-01) : référence, trajet, origine, date, statut et émetteur, paginé et
@@ -63,7 +64,7 @@ export class TransferListPage {
   private readonly router = inject(Router);
 
   protected readonly icons = { MoveRight, Plus, Undo2 };
-  protected readonly pageSize = TRANSFER_PAGE_SIZE;
+  protected readonly pageSize = rememberedPageSize('transfers', TRANSFER_PAGE_SIZE);
   protected readonly tones = TRANSFER_STATUS_TONES;
   /** Origine reçue dans l'adresse (`/transfers?origin=MORNING`, lien de l'ouverture de journée, TRF-02). */
   readonly origin = input<string>();
@@ -74,7 +75,7 @@ export class TransferListPage {
   protected readonly transfers = rxResource({
     params: (): TransferListQuery => {
       const origin = this.originFilter();
-      const query = { page: this.page(), size: TRANSFER_PAGE_SIZE };
+      const query = { page: this.page(), size: this.pageSize() };
       return origin === 'ALL' ? query : { ...query, origin };
     },
     stream: ({ params }) => this.transferService.list(params),

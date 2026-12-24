@@ -205,10 +205,10 @@
         </table>
       </div>
       <vvs-pagination
-        [page]="page()"
-        [size]="pageSize"
+        [(page)]="page"
+        [(size)]="pageSize"
         [total]="totalCount()"
-        (pageChange)="goToPage($event)"
+        (changed)="loadCommissions()"
       />
     } @else if (isLoading()) {
       <vvs-list-state kind="loading" [rows]="6" />

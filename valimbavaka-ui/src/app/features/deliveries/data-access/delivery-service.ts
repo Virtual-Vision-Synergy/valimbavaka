@@ -4,7 +4,7 @@ import { Observable, forkJoin, map } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { SubmitResult } from '../../../core/offline/outbox-models';
 import { OutboxService } from '../../../core/offline/outbox-service';
-import { PageResponse } from '../../../shared/models/page-response';
+import { PageQuery, PageResponse } from '../../../shared/models/page-response';
 import { SaleFormRDto, SalePromotionRDto } from '../../pos/data-access/pos-models';
 import { businessToday, toBoard, toDriverRound } from './delivery-mapping';
 import { withQueuedActions } from './delivery-queue';
@@ -18,19 +18,9 @@ import {
   DeliveryStatusWDto,
   DriverRoundRDto,
 } from './delivery-models';
+import { allPages } from '../../../shared/data-access/all-pages';
 
-/** Taille de page maximale du serveur : une journée tient sur une page. */
-const MAX_PAGE_SIZE = 100;
-
-/** Une journée sur une page, dans l'ordre des arrêts. */
-function dayParams(day: string): HttpParams {
-  return new HttpParams()
-    .set('date', day)
-    .set('page', 1)
-    .set('size', MAX_PAGE_SIZE)
-    .set('sortBy', 'stopNumber')
-    .set('sortDirection', 'ASC');
-}
+const BY_STOP = { sortBy: 'stopNumber', sortDirection: 'ASC' } as const;
 
 /**
  * Livraisons. Le tableau d'un jour lit `GET /api/v1/deliveries?date=` et la liste des livreurs, l'historique d'une
@@ -51,11 +41,9 @@ export class DeliveryService {
    */
   board(day: string = businessToday()): Observable<DeliveryBoardRDto> {
     return forkJoin({
-      orders: this.http.get<PageResponse<DeliveryOrderRDto>>(this.baseUrl, {
-        params: dayParams(day),
-      }),
+      orders: this.ordersOf(day),
       drivers: this.drivers(),
-    }).pipe(map(({ orders, drivers }) => toBoard(orders.items, drivers)));
+    }).pipe(map(({ orders, drivers }) => toBoard(orders, drivers)));
   }
 
   /**
@@ -69,10 +57,27 @@ export class DeliveryService {
       firstName: user?.firstName ?? '',
       lastName: user?.lastName ?? '',
     };
-    const params = dayParams(day).set('driverId', driver.id);
-    return this.http
-      .get<PageResponse<DeliveryOrderRDto>>(this.baseUrl, { params })
-      .pipe(map((page) => this.withQueue(toDriverRound(page.items, driver, day))));
+    return this.ordersOf(day, driver.id).pipe(
+      map((orders) => this.withQueue(toDriverRound(orders, driver, day))),
+    );
+  }
+
+  /** Toutes les commandes d'un jour, dans l'ordre des arrêts ; `driverId` les limite à un livreur. */
+  private ordersOf(day: string, driverId?: string): Observable<readonly DeliveryOrderRDto[]> {
+    const filter = new HttpParams({ fromObject: { date: day, ...(driverId && { driverId }) } });
+    return this.readAll<DeliveryOrderRDto>(this.baseUrl, BY_STOP, filter);
+  }
+
+  private readAll<T>(
+    url: string,
+    sort: Pick<PageQuery, 'sortBy' | 'sortDirection'> = {},
+    filter = new HttpParams(),
+  ): Observable<T[]> {
+    return allPages(sort, (query) =>
+      this.http.get<PageResponse<T>>(url, {
+        params: filter.appendAll({ ...query }),
+      }),
+    ).pipe(map((page) => page.items));
   }
 
   /** Les saisies encore en file (LIV-08) sont reportées sur la tournée lue : le serveur ne les connaît pas. */
@@ -82,18 +87,12 @@ export class DeliveryService {
 
   /** Historique d'une commande (LIV-06) : ses lignes du journal, de la plus ancienne à la plus récente. */
   history(orderId: string): Observable<DeliveryEventRDto[]> {
-    const params = new HttpParams().set('page', 1).set('size', MAX_PAGE_SIZE);
-    return this.http
-      .get<PageResponse<DeliveryEventRDto>>(`${this.baseUrl}/${orderId}/history`, { params })
-      .pipe(map((page) => page.items));
+    return this.readAll<DeliveryEventRDto>(`${this.baseUrl}/${orderId}/history`);
   }
 
   /** Livreurs actifs proposés à l'affectation, par prénom (`deliveries.create`). */
   drivers(): Observable<DeliveryDriverRDto[]> {
-    const params = new HttpParams().set('page', 1).set('size', MAX_PAGE_SIZE);
-    return this.http
-      .get<PageResponse<DeliveryDriverRDto>>(`${this.baseUrl}/drivers`, { params })
-      .pipe(map((page) => page.items));
+    return this.readAll<DeliveryDriverRDto>(`${this.baseUrl}/drivers`);
   }
 
   /**

@@ -30,7 +30,7 @@ supérieure, minimum 10. Tri : ratio stock / seuil croissant (ruptures d'abord),
 | 1.6 | Page des stocks (vendeuse), le serveur renvoie l'alerte 12,5 / 40 | Bloc « 1 article(s) sous le seuil minimum », cellules « 12.5 \| 40 \| 27.5 \| 30 » | `stock-page.spec.ts` › « affiche les articles sous le seuil avec stock, seuil, manque et quantité suggérée (STK-04) » | ☐ |
 | 1.7 | Composant : colonnes et unité | En-têtes Article / Stock actuel / Seuil / Manque / Quantité suggérée ; « 30 Pièce » ; pastille « Sous le seuil » | `threshold-alerts.spec.ts` › « affiche stock actuel, seuil, manque et quantité suggérée avec son unité » | ☐ |
 | 1.8 | Composant : stock nul | Pastille « En rupture », cellules « 0 \| 15 \| 15 \| 20 » | `threshold-alerts.spec.ts` › « signale une rupture quand le stock est nul » | ☐ |
-| 1.9 | Service front | `GET /api/v1/stocks/alerts?page=1&size=100`, sans `sortBy` | `stock-service.spec.ts` › « lit les 100 alertes de seuil les plus urgentes sans tri imposé (STK-04) » | ☐ |
+| 1.9 | Service front | `GET /api/v1/stocks/alerts?page=1&size=100`, sans `sortBy` | `stock-service.spec.ts` › « lit toutes les alertes de seuil, page après page, sans tri imposé (STK-04, SYS-15) » | ☐ |
 
 ## Sécurité et erreurs
 
@@ -59,7 +59,7 @@ Non applicable : mass assignment, 404 et 409 (lecture seule, pas d'identifiant d
 | Recherche « ` art-0002 ` » (espaces, casse) | Seul `ART-0002` | `StockServiceImplAlertTest.getAlerts_search_keepsOnlyTheMatchingCodeOrName` | ☐ |
 | Aucun article avec seuil (liste vide) | Page vide, aucun calcul de solde | `StockServiceImplAlertTest.getAlerts_noArticleWithThreshold_returnsEmptyPageWithoutReadingBalances` | ☐ |
 | Aucune alerte côté page | Bloc d'alertes absent | `stock-page.spec.ts` › « n'affiche pas le bloc d'alertes quand aucun article n'est sous son seuil » | ☐ |
-| Plus de 100 alertes (`totalCount` 140) | Ordre du serveur conservé, « 140 article(s) », « Les 2 plus urgents sont affichés » | `threshold-alerts.spec.ts` › « garde l'ordre du serveur et indique quand seules les plus urgentes sont affichées » | ☐ |
+| Longue liste d'alertes (12) | Ordre du serveur conservé, « 12 articles », 10 lignes puis 2 | `threshold-alerts.spec.ts` › « garde l’ordre du serveur et découpe la liste, le titre comptant toutes les alertes (SYS-15) » | ☐ |
 | Hors ligne / erreur serveur sur `/alerts` | Le bloc d'alertes ne s'affiche pas, le reste de la page fonctionne (lecture seule, pas de file `Idempotency-Key`) | — (recette manuelle) | ☐ |
 
 ## Tests existants
