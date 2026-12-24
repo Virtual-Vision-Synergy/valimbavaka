@@ -2354,5 +2354,11 @@
       "confirm": "Annuler la dépense",
       "done": "Dépense {{number}} annulée."
     }
+  },
+  "dateInput": {
+    "placeholder": "JJ/MM/AAAA",
+    "placeholderWithTime": "JJ/MM/AAAA HH:MM",
+    "unreadable": "Date invalide. Format : JJ/MM/AAAA.",
+    "unreadableWithTime": "Date invalide. Format : JJ/MM/AAAA HH:MM."
   }
 }

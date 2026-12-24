@@ -39,6 +39,7 @@ import { TransferListQuery, TransferStatus } from '../../../transfers/data-acces
 import { TransferService } from '../../../transfers/data-access/transfer-service';
 import { TRANSFER_STATUS_TONES } from '../../../transfers/data-access/transfer-tones';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
+import { dayLabel } from '../../data-access/day-label';
 
 type QuantityMap = Readonly<Record<string, DispatchQuantities>>;
 
@@ -169,7 +170,7 @@ export class DayOpenPage {
   });
   protected readonly subtitle = computed(() => {
     const date = this.loadedOpening()?.date;
-    const label = date ? this.format(date, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+    const label = dayLabel(date, this.language.current());
     return label.charAt(0).toUpperCase() + label.slice(1);
   });
   protected readonly weekdayName = computed(() => this.weekday(this.loadedOpening()?.date));
@@ -250,12 +251,7 @@ export class DayOpenPage {
   }
 
   private weekday(date: string | null | undefined): string {
-    return date ? this.format(date, { weekday: 'long' }) : '';
-  }
-
-  private format(date: string, options: Intl.DateTimeFormatOptions): string {
-    return new Intl.DateTimeFormat(this.language.current(), options).format(
-      new Date(`${date}T12:00:00`),
-    );
+    const format = new Intl.DateTimeFormat(this.language.current(), { weekday: 'long' });
+    return date ? format.format(new Date(`${date}T12:00:00`)) : '';
   }
 }

@@ -14,6 +14,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { errorMessage } from '../../../../core/http/problem-detail';
+import { DateInput } from '../../../../shared/components/date-input/date-input';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
 import {
@@ -47,7 +48,7 @@ function notAfter(limit: string): ValidatorFn {
  */
 @Component({
   selector: 'vvs-commission-rule-form-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DateInput],
   templateUrl: './commission-rule-form-page.html',
   styleUrl: './commission-rule-form-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -12,6 +12,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { catchError, finalize, map, of } from 'rxjs';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
+import { DateInput } from '../../../../shared/components/date-input/date-input';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { businessToday } from '../../../../shared/models/iso-day';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
@@ -31,7 +32,7 @@ function rangeRequiredForRangeScope(group: AbstractControl): ValidationErrors | 
  */
 @Component({
   selector: 'vvs-inventory-open-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DateInput],
   templateUrl: './inventory-open-page.html',
   styleUrl: './inventory-open-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

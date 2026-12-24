@@ -3,6 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../../../../core/i18n/language-service';
 import { formatAriary } from '../../../../shared/pipes/ariary-pipe';
 import { ReportGranularity, ReportTrendPointRDto } from '../../data-access/report-models';
+import { formatDay } from '../../../../shared/utils/format-date';
 
 /** Hauteur de repère « jolie » au-dessus du maximum (pas de 500 k, 1 M, 5 M…). */
 function niceMax(value: number): number {
@@ -47,7 +48,6 @@ export class RevenueTrendChart {
     const locale = this.language.current();
     const short = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
     const long = new Intl.DateTimeFormat(locale, {
-      ...(yearly ? {} : { day: 'numeric' }),
       month: 'long',
       year: 'numeric',
       timeZone: 'UTC',
@@ -57,7 +57,7 @@ export class RevenueTrendChart {
       return {
         key: point.date,
         short: yearly ? short.format(date) : String(date.getUTCDate()),
-        long: long.format(date),
+        long: yearly ? long.format(date) : formatDay(point.date),
         revenue: point.revenue,
         today: (yearly ? point.date.slice(0, 7) : point.date) === current,
       };

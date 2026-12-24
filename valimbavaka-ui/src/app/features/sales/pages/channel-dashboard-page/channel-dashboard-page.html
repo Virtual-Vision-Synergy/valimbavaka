@@ -9,11 +9,11 @@
   <div class="filters">
     <label class="date-field">
       <span>{{ 'sales.dashboard.from' | translate }}</span>
-      <input class="input" type="date" [value]="from()" (change)="onFromChange($event)" />
+      <vvs-date-input [value]="from()" (valueChange)="from.set($event)" />
     </label>
     <label class="date-field">
       <span>{{ 'sales.dashboard.to' | translate }}</span>
-      <input class="input" type="date" [value]="to()" (change)="onToChange($event)" />
+      <vvs-date-input [value]="to()" (valueChange)="to.set($event)" />
     </label>
   </div>
 

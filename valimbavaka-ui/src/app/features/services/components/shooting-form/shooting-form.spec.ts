@@ -101,7 +101,7 @@ describe('ShootingForm', () => {
   it('refuse un retour prévu déjà passé', () => {
     addArticle('0031');
     const when = element.querySelector('#sho-return') as HTMLInputElement;
-    when.value = '2020-01-01T10:00';
+    when.value = '01/01/2020 10:00';
     when.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 

@@ -22,6 +22,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { errorMessage } from '../../../../core/http/problem-detail';
 import { SubmitResult } from '../../../../core/offline/outbox-models';
+import { DateInput } from '../../../../shared/components/date-input/date-input';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { ArticleRDto } from '../../../article/data-access/article-models';
@@ -78,7 +79,7 @@ function notPast(control: AbstractControl<string>): ValidationErrors | null {
  */
 @Component({
   selector: 'vvs-delivery-order-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, AriaryPipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, AriaryPipe, DateInput],
   templateUrl: './delivery-order-page.html',
   styleUrl: './delivery-order-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

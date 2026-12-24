@@ -90,13 +90,11 @@
         </div>
         <div class="field">
           <label for="scheduledDate">{{ 'deliveries.form.scheduledDate' | translate }} *</label>
-          <input
-            id="scheduledDate"
-            class="input"
-            type="date"
+          <vvs-date-input
+            inputId="scheduledDate"
             formControlName="scheduledDate"
             [min]="today"
-            aria-describedby="scheduledDate-error"
+            describedBy="scheduledDate-error"
           />
           @if (form.controls.scheduledDate.touched && form.controls.scheduledDate.invalid) {
             <span id="scheduledDate-error" class="field-error" aria-live="polite">{{

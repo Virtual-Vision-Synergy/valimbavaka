@@ -1,15 +1,10 @@
-import { Pipe, PipeTransform, inject } from '@angular/core';
-import { LanguageService } from '../../core/i18n/language-service';
+import { Pipe, PipeTransform } from '@angular/core';
+import { formatDay } from '../utils/format-date';
 
-/** Date courte localisée (« 21 oct. ») d'une date ISO `AAAA-MM-JJ`. */
-@Pipe({ name: 'shortDate', pure: false })
+/** Date `JJ/MM/AAAA` d'une date ISO `AAAA-MM-JJ`. */
+@Pipe({ name: 'shortDate' })
 export class ShortDatePipe implements PipeTransform {
-  private readonly language = inject(LanguageService);
-
   transform(isoDate: string): string {
-    return new Intl.DateTimeFormat(this.language.current(), {
-      day: '2-digit',
-      month: 'short',
-    }).format(new Date(`${isoDate}T12:00:00`));
+    return formatDay(isoDate);
   }
 }

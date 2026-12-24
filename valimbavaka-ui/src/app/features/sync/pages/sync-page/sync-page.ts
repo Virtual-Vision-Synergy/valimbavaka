@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LanguageService } from '../../../../core/i18n/language-service';
 import { ConnectivityService } from '../../../../core/offline/connectivity-service';
 import { OutboxEntry } from '../../../../core/offline/outbox-models';
 import { OutboxService } from '../../../../core/offline/outbox-service';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
+import { formatInstant } from '../../../../shared/utils/format-date';
 
 /**
  * Suivi des saisies du compte (SYS-09) : celles en attente d'envoi (lecture seule, dans l'ordre de la file)
@@ -22,7 +22,6 @@ import { ToastService } from '../../../../shared/components/toast/toast-service'
 export class SyncPage {
   private readonly outbox = inject(OutboxService);
   private readonly toast = inject(ToastService);
-  private readonly language = inject(LanguageService);
 
   protected readonly failed = this.outbox.failed;
   protected readonly pending = this.outbox.pending;
@@ -54,11 +53,8 @@ export class SyncPage {
     }
   }
 
-  /** Date et heure de la saisie, au format de la langue choisie. */
+  /** Date et heure de la saisie, `JJ/MM/AAAA HH:MM`. */
   protected savedAt(entry: OutboxEntry): string {
-    return new Intl.DateTimeFormat(this.language.current(), {
-      dateStyle: 'short',
-      timeStyle: 'short',
-    }).format(new Date(entry.createdAt));
+    return formatInstant(entry.createdAt);
   }
 }

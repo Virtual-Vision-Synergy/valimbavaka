@@ -180,7 +180,7 @@ describe('DashboardPage', () => {
 
     expect(element.querySelectorAll('vvs-dashboard-kpis vvs-kpi-card')).toHaveLength(4);
     expect(element.querySelector('vvs-dashboard-kpis')?.textContent).toContain('9 / 14');
-    expect(element.querySelector('vvs-dashboard-hero')?.textContent).toContain('11 novembre 2026');
+    expect(element.querySelector('vvs-dashboard-hero')?.textContent).toContain('11/11/2026');
     expect(element.querySelector('vvs-stepper')?.textContent).toContain('47 ventes');
   });
 

@@ -160,14 +160,14 @@ describe('CommissionRuleFormPage', () => {
       await type('name', 'Boutique standard');
       await type('salesChannelId', SHOP_ID);
       await type('rate', '3');
-      await type('effectiveFrom', '2999-01-01');
+      await type('effectiveFrom', '01/01/2999');
 
       await save();
 
       httpMock.expectNone(RULES_URL);
       expect(element.querySelector('#effectiveFrom-error')?.textContent).toContain('futur');
 
-      await type('effectiveFrom', '2026-01-15');
+      await type('effectiveFrom', '15/01/2026');
       await save();
 
       expect(httpMock.expectOne(RULES_URL).request.body).toMatchObject({

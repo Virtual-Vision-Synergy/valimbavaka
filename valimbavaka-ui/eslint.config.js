@@ -80,6 +80,10 @@ module.exports = defineConfig([
     rules: {
       // §10 : @if / @for (avec track) plutôt que *ngIf / *ngFor.
       '@angular-eslint/template/prefer-control-flow': 'error',
+      '@angular-eslint/template/label-has-associated-control': [
+        'error',
+        { controlComponents: ['vvs-date-input'] },
+      ],
     },
   },
 ]);

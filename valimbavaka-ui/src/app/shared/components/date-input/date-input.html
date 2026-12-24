@@ -1,0 +1,39 @@
+<span class="box">
+  <input
+    #field
+    class="input"
+    type="text"
+    inputmode="numeric"
+    autocomplete="off"
+    [attr.id]="inputId()"
+    [value]="text()"
+    [maxLength]="length()"
+    [disabled]="isDisabled()"
+    [placeholder]="placeholder() | translate"
+    [attr.aria-invalid]="invalid() || unreadable()"
+    [attr.aria-describedby]="describedBy()"
+    (input)="onType(field)"
+    (keydown.enter)="commit()"
+    (blur)="leave()"
+  />
+  <span class="calendar">
+    <svg [vvsIcon]="calendarIcon" [size]="16"></svg>
+    <input
+      #native
+      class="native"
+      tabindex="-1"
+      aria-hidden="true"
+      [type]="withTime() ? 'datetime-local' : 'date'"
+      [attr.min]="min()"
+      [attr.max]="max()"
+      [value]="current()"
+      [disabled]="isDisabled()"
+      (change)="choose(native.value)"
+    />
+  </span>
+</span>
+@if (unreadable()) {
+  <span class="field-error" aria-live="polite">{{
+    (withTime() ? 'dateInput.unreadableWithTime' : 'dateInput.unreadable') | translate
+  }}</span>
+}

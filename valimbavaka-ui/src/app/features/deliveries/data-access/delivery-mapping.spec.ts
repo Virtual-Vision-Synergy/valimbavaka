@@ -91,8 +91,8 @@ describe('delivery-mapping', () => {
   });
 
   it('date une étape de l’historique au jour et à l’heure d’Antananarivo', () => {
-    expect(eventTime('2026-11-08T06:15:00Z')).toBe('08/11 09:15');
-    expect(eventTime('2026-11-30T21:30:00Z')).toBe('01/12 00:30');
+    expect(eventTime('2026-11-08T06:15:00Z')).toBe('08/11/2026 09:15');
+    expect(eventTime('2026-11-30T21:30:00Z')).toBe('01/12/2026 00:30');
   });
 
   it('range la tournée du livreur par arrêt, avec client, adresse, téléphone et montant à encaisser', () => {

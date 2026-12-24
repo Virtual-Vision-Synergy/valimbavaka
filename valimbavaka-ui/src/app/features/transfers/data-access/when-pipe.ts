@@ -1,6 +1,7 @@
 import { Pipe, PipeTransform, inject } from '@angular/core';
 import { LanguageService } from '../../../core/i18n/language-service';
 import { businessToday, isoDay } from '../../../shared/models/iso-day';
+import { formatDay } from '../../../shared/utils/format-date';
 
 /** Instant du serveur, en UTC ou avec un décalage (`2026-11-08T07:42:10.5Z`, `…+03:00`). */
 const INSTANT = /(Z|[+-]\d{2}:\d{2})$/i;
@@ -17,7 +18,7 @@ export function toBusinessTimestamp(instant: string): string {
 }
 
 /**
- * « Auj. 10:15 », « Hier 15:20 » ou « 19 oct. 14:10 » d'un horodatage local `AAAA-MM-JJTHH:MM` ou d'un instant
+ * « Auj. 10:15 », « Hier 15:20 » ou « 19/10/2026 14:10 » d'un horodatage local `AAAA-MM-JJTHH:MM` ou d'un instant
  * ISO du serveur, ramené à l'heure de Madagascar.
  */
 @Pipe({ name: 'when', pure: false })
@@ -33,7 +34,6 @@ export class WhenPipe implements PipeTransform {
       const label = relative.format(date === isoDay(0) ? 0 : -1, 'day');
       return `${label.charAt(0).toUpperCase()}${label.slice(1)} ${time}`;
     }
-    const short = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
-    return `${short.format(new Date(`${date}T12:00:00`))} ${time}`;
+    return `${formatDay(date)} ${time}`;
   }
 }

@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import { Plus } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
+import { DateInput } from '../../../../shared/components/date-input/date-input';
 import { ChipOption, FilterChips } from '../../../../shared/components/filter-chips/filter-chips';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { ListState } from '../../../../shared/components/list-state/list-state';
@@ -46,6 +47,7 @@ import { loadedValue } from '../../../../shared/utils/loaded-value';
     DeliveryCard,
     DeliveryDetail,
     SidePanel,
+    DateInput,
   ],
   templateUrl: './deliveries-page.html',
   styleUrl: './deliveries-page.css',

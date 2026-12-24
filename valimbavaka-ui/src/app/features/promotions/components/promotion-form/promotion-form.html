@@ -124,17 +124,15 @@
     <div class="pair">
       <div class="field">
         <label for="promo-start">{{ 'promotions.from' | translate }}</label>
-        <input id="promo-start" class="input" type="date" formControlName="startsOn" />
+        <vvs-date-input inputId="promo-start" formControlName="startsOn" />
       </div>
       <div class="field">
         <label for="promo-end">{{ 'promotions.to' | translate }}</label>
-        <input
-          id="promo-end"
-          class="input"
-          type="date"
+        <vvs-date-input
+          inputId="promo-end"
           formControlName="endsOn"
-          aria-describedby="promo-period-error"
-          [attr.aria-invalid]="periodError() !== null"
+          describedBy="promo-period-error"
+          [invalid]="periodError() !== null"
         />
       </div>
     </div>

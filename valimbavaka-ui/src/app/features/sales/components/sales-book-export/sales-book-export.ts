@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { TranslatePipe } from '@ngx-translate/core';
 import { Download } from 'lucide';
 import { finalize } from 'rxjs';
+import { DateInput } from '../../../../shared/components/date-input/date-input';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { ExportFormat, ExportService } from '../../../../shared/data-access/export-service';
 import { localIsoDate } from '../../data-access/sales-mapping';
@@ -28,7 +29,7 @@ function firstOfMonth(date: Date): string {
  */
 @Component({
   selector: 'vvs-sales-book-export',
-  imports: [TranslatePipe, Icon],
+  imports: [TranslatePipe, Icon, DateInput],
   templateUrl: './sales-book-export.html',
   styleUrl: './sales-book-export.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,14 +50,6 @@ export class SalesBookExport {
     const days = (Date.parse(to) - Date.parse(from)) / DAY_MS;
     return days < 0 || days >= SALES_BOOK_MAX_DAYS;
   });
-
-  protected onFromChange(event: Event): void {
-    this.from.set((event.target as HTMLInputElement).value);
-  }
-
-  protected onToChange(event: Event): void {
-    this.to.set((event.target as HTMLInputElement).value);
-  }
 
   protected export(format: ExportFormat): void {
     if (this.invalidPeriod() || this.exporting()) {

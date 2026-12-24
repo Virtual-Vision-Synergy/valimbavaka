@@ -2354,5 +2354,11 @@
       "confirm": "Foanana ny fandaniana",
       "done": "Nofoanana ny fandaniana {{number}}."
     }
+  },
+  "dateInput": {
+    "placeholder": "JJ/MM/AAAA",
+    "placeholderWithTime": "JJ/MM/AAAA HH:MM",
+    "unreadable": "Tsy mety ny daty. Endrika : JJ/MM/AAAA.",
+    "unreadableWithTime": "Tsy mety ny daty. Endrika : JJ/MM/AAAA HH:MM."
   }
 }

@@ -19,20 +19,15 @@ import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { formatDecimal } from '../../../../shared/pipes/decimal-pipe';
 import { heldTotal } from '../../data-access/held-ticket';
 import { PosContextRDto } from '../../data-access/pos-models';
+import { formatInstant } from '../../../../shared/utils/format-date';
 
 const TIME = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
-const DAY_AND_TIME = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-});
 
 /** Heure du ticket, avec le jour s'il n'est pas d'aujourd'hui (un ticket survit à la nuit). */
 function timeOf(heldAt: string): string {
   const date = new Date(heldAt);
   const today = date.toDateString() === new Date().toDateString();
-  return (today ? TIME : DAY_AND_TIME).format(date);
+  return today ? TIME.format(date) : formatInstant(heldAt);
 }
 
 /**

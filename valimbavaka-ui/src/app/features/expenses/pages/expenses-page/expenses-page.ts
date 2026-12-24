@@ -11,6 +11,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Download } from 'lucide';
 import { finalize } from 'rxjs';
 import { AuthStore } from '../../../../core/auth/auth-store';
+import { DateInput } from '../../../../shared/components/date-input/date-input';
 import { ChipOption, FilterChips } from '../../../../shared/components/filter-chips/filter-chips';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { ListState } from '../../../../shared/components/list-state/list-state';
@@ -60,6 +61,7 @@ const TILL_CODES: readonly string[] = ['STORE', 'DELIVERY', 'TRADE_SHOW'];
     StatusBadge,
     ExpenseForm,
     ExpenseCancelDialog,
+    DateInput,
   ],
   templateUrl: './expenses-page.html',
   styleUrl: './expenses-page.css',
@@ -137,14 +139,6 @@ export class ExpensesPage {
   protected showMonth(): void {
     this.from.set(`${businessToday().slice(0, 8)}01`);
     this.to.set(businessToday());
-  }
-
-  protected onFromChange(event: Event): void {
-    this.from.set((event.target as HTMLInputElement).value);
-  }
-
-  protected onToChange(event: Event): void {
-    this.to.set((event.target as HTMLInputElement).value);
   }
 
   protected reload(): void {

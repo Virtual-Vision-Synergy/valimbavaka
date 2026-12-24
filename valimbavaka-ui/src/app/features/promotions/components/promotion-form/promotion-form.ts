@@ -16,6 +16,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
+import { DateInput } from '../../../../shared/components/date-input/date-input';
 import { businessToday, isoDay } from '../../../../shared/models/iso-day';
 import {
   SegmentOption,
@@ -78,7 +79,13 @@ function someChannel(group: AbstractControl): ValidationErrors | null {
 /** Création d'une promotion (PRO-01) : un seul formulaire, la prévisualisation du statut vient des dates. */
 @Component({
   selector: 'vvs-promotion-form',
-  imports: [ReactiveFormsModule, TranslatePipe, SegmentedControl, PromotionArticlePicker],
+  imports: [
+    ReactiveFormsModule,
+    TranslatePipe,
+    SegmentedControl,
+    PromotionArticlePicker,
+    DateInput,
+  ],
   templateUrl: './promotion-form.html',
   styleUrl: './promotion-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -39,7 +39,7 @@
   <div class="filters">
     <label class="date-field">
       <span>{{ 'sales.filters.date' | translate }}</span>
-      <input class="input" type="date" [value]="date()" (change)="onDateChange($event)" />
+      <vvs-date-input [value]="date()" (valueChange)="onDateChange($event)" />
     </label>
     <vvs-filter-chips
       [label]="'sales.channel.filterLabel' | translate"

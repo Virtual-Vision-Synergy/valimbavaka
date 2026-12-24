@@ -76,7 +76,9 @@ describe('RestockDraft', () => {
       'Huile de coco | 20 u.',
       'Baume karité | 10 u.',
     ]);
-    expect(text('.hint')).toEqual(["Livraison prévue le 15 nov. si la commande part aujourd'hui."]);
+    expect(text('.hint')).toEqual([
+      "Livraison prévue le 15/11/2026 si la commande part aujourd'hui.",
+    ]);
     expect(text('.subtitle')[0]).toContain('3 articles sous le seuil');
   });
 

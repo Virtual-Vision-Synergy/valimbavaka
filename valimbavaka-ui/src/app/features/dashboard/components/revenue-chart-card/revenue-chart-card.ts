@@ -5,6 +5,7 @@ import { BarChart, ChartBar, ChartTick } from '../../../../shared/components/bar
 import { ListState } from '../../../../shared/components/list-state/list-state';
 import { AriaryPipe, formatAriary } from '../../../../shared/pipes/ariary-pipe';
 import { RevenueTrendRDto } from '../../data-access/dashboard-models';
+import { formatWeekday } from '../../../../shared/utils/format-date';
 
 /** Nombre de graduations visé sur l'axe vertical. */
 const TARGET_TICKS = 4;
@@ -63,7 +64,7 @@ export class RevenueChartCard {
       display: shortAmount(point.revenue),
       highlight: index === points.length - 1,
       tooltip: this.translate.instant('dashboard.chart.tooltip', {
-        date: this.format(point.date, { weekday: 'long', day: 'numeric', month: 'long' }),
+        date: formatWeekday(point.date, this.language.current()),
         amount: formatAriary(point.revenue),
         count: point.salesCount,
       }),
