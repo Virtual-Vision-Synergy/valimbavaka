@@ -23,7 +23,7 @@ Critère : « Les 4 indicateurs clés sont affichés sur un seul écran. » (chi
 | 1c | CA et ventes suivent une vente | Une vente de 2 × 8 500 Ar | CA +17 000, ventes +1, canal Boutique +1 | `DashboardIT.getDashboard_newSale_raisesRevenueAndSalesCount` | ✅ auto |
 | 1d | Une vente annulée sort des chiffres | Vente passée à `CANCELLED` | CA −8 500, ventes −1 | `DashboardIT.getDashboard_cancelledSale_leavesRevenueAndSalesCount` | ✅ auto |
 | 1e | Livraisons du jour | 3 commandes du jour : 1 en tournée, 1 annulée, 1 à préparer | total +2 (annulée exclue), en tournée +1, à préparer +1, annulées +1 | `DashboardIT.getDashboard_ordersToday_countsOnRoundAndPendingButNotCancelledOnesInTheTotal` ; `DashboardServiceImplTest.getDashboard_openDay_composesTheFourIndicators` (total 15 hors 4 annulées) | ✅ auto |
-| 1f | Écart de stock | Réception de 7 pièces d'un nouvel article hors des six composantes de la clôture | écart +7 unités, +1 article | `DashboardIT.getDashboard_stockEnteredOutsideTheSixComponents_raisesTheStockGap` | ✅ auto |
+| 1f | Écart de stock ([JR-07](../JR-07/guide.md)) | Réception de 7 pièces en boutique ; puis 48 comptées pour 50 | écart inchangé ; −2 unités, +1 article | `DashboardIT.getDashboard_receiptInTheStore_leavesTheStockGap`, `getDashboard_eveningCountBelowTheTheoretical_movesTheStockGap` | ☐ |
 | 1g | Écart sur le comptage du soir (JR-05) | ligne théorique 8, comptée 5 ; ligne théorique 3, écart système 2 mais comptée 3 | −3 unités sur 1 article (le comptage prime sur le stock du système) | `DashboardServiceImplTest.getDashboard_countedLine_takesTheGapOfTheCountInsteadOfTheSystemStock` | ✅ auto |
 | 1h | Même article manquant dans deux emplacements | −2 en boutique, +3 en livraison | somme des unités +1, article compté une seule fois | `DashboardServiceImplTest.getDashboard_sameArticleShortInTwoLocations_sumsUnitsButCountsTheArticleOnce` | ✅ auto |
 | 1i | Évolution du CA | 15 500 Ar contre 10 000 Ar hier | `changePercent` = 55,0 | `DashboardServiceImplTest.getDashboard_openDay_composesTheFourIndicators` | ✅ auto |
@@ -70,7 +70,7 @@ Critère : « Les 4 indicateurs clés sont affichés sur un seul écran. » (chi
 |---|---|---|
 | 1. Se connecter en administrateur, journée ouverte, faire une vente au comptoir, ouvrir `/dashboard` | CA, nombre de ventes et canal Boutique ont augmenté après rechargement | ✅ recette |
 | 2. Marquer une livraison livrée (LIV-03) | « livrées / total » monte d'un cran, une vente du canal Livraison apparaît | ✅ recette |
-| 3. Faire une réception hors transfert (inventaire ou réception) | l'écart de stock devient non nul avec « À justifier » ; « Voir la réconciliation » ouvre `/day/close` | ✅ recette |
+| 3. Compter le soir une pièce de moins que le théorique | l'écart de stock devient non nul avec « À justifier » ; « Voir la réconciliation » ouvre `/day/close` | ☐ |
 | 4. Se connecter en vendeuse puis en livreur | aucun indicateur, message de réservation ; alertes de stock pour la vendeuse seulement | ✅ recette |
 | 5. Afficher la page en malgache | libellés traduits, pas de clé brute | ✅ recette |
 

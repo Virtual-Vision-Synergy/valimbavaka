@@ -12,6 +12,7 @@ Statut : tests automatiques à lancer en CI · Vérifié à la main le 24/12/202
 | 1d | Article seulement reçu | 1 reçu | la ligne est affichée | `ClosingTallyTest.isEmpty_receiptOnly_isFalse` | ☐ | ☐ |
 | 2 | Comptage égal au stock réel | 60 comptés, 60 en stock | enregistré sans motif (422 avant la correction) | `closing-state.spec.ts` « ne demande aucun motif pour un article reçu en boutique dans la journée » | ☐ | ✅ main |
 | 3 | Vrai écart | 6 comptés pour 7 | motif obligatoire | `closing-state.spec.ts` « demande un motif quand le comptage diffère de ce qui a été reçu et vendu » | ☐ | ☐ |
+| 3b | Tableau de bord | 7 reçus ; 48 comptés pour 50 | écart inchangé ; −2 | `DashboardIT.getDashboard_receiptInTheStore_leavesTheStockGap`, `getDashboard_eveningCountBelowTheTheoretical_movesTheStockGap` | ☐ | ☐ |
 | 4 | Écran | 1366 px | colonne « Reçu », tableau sans défilement | `day-close-page.spec.ts` « should show the components of the day, the theoretical, the count and the gap of each article » | ☐ | ✅ main |
 
 ## Sécurité et erreurs

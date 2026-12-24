@@ -15,5 +15,6 @@ Statut : écrit le 24/12/2026, tests automatiques à lancer en CI · [descriptio
 
 - Une journée déjà verrouillée garde son comptage, son théorique figé et ses motifs dans les exports. L'écran, lui,
   relit le registre : une ancienne ligne reçue en boutique s'y affiche sans écart.
+- Tableau de bord : une réception en boutique ne crée plus d'écart de stock ; seul le comptage du soir en crée un.
 - Une journée oubliée se clôture avec la nouvelle règle.
 - Aucune migration, aucun droit modifié.
