@@ -802,7 +802,7 @@
     "newSale": "Nouvelle vente",
     "listLabel": "Ventes de la journée",
     "backToList": "Retour à la liste",
-    "showInvoice": "Afficher la facture de {{number}}",
+    "showInvoice": "Voir la facture de {{number}}",
     "col": {
       "sale": "Vente",
       "time": "Heure",

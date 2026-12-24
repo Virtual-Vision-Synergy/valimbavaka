@@ -11,7 +11,7 @@ const PERCENT = new Intl.NumberFormat('fr-FR', {
 });
 
 /** Nombre de couleurs de canal de la charte ; au-delà, elles se répètent. */
-const CHANNEL_SLOTS = 3;
+const CHANNEL_SLOTS = 4;
 
 /**
  * Répartition du chiffre d'affaires de la période par gamme puis par canal (DSH-04, DSH-05) : chaque ligne montre sa

@@ -22,6 +22,10 @@
   --dot: var(--channel-phone);
   background: var(--channel-phone);
 }
+[data-slot='3'] {
+  --dot: var(--channel-fourth);
+  background: var(--channel-fourth);
+}
 .progress {
   background: var(--secondary-light);
 }

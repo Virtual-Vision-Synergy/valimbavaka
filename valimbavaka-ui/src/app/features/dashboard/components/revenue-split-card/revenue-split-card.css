@@ -75,6 +75,10 @@ h2 {
 .channels [data-slot='2'] {
   --dot: var(--channel-phone);
 }
+.stack span[data-slot='3'],
+.channels [data-slot='3'] {
+  --dot: var(--channel-fourth);
+}
 .stack span {
   background: var(--dot);
 }

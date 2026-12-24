@@ -203,8 +203,8 @@ class DashboardServiceImplTest {
         stubSales(TODAY.minusDays(1), "0", 0, "0");
         stubChannels(TODAY, "0", 0);
         stubDeliveries(Map.of());
-        var counted = line(UUID.randomUUID(), "8", "0", "5");
-        var matching = line(UUID.randomUUID(), "3", "2", "3");
+        var counted = line(UUID.randomUUID(), "8", "0", "-3");
+        var matching = line(UUID.randomUUID(), "3", "2", "0");
         stubClosing(location(counted, matching));
 
         // Act
@@ -253,6 +253,8 @@ class DashboardServiceImplTest {
 
         // Assert
         assertThat(dashboard.stockGap().units()).isEqualByComparingTo("1");
+        assertThat(dashboard.stockGap().missing()).isEqualByComparingTo("-2");
+        assertThat(dashboard.stockGap().surplus()).isEqualByComparingTo("3");
         assertThat(dashboard.stockGap().articles()).isEqualTo(1);
     }
 
@@ -329,7 +331,8 @@ class DashboardServiceImplTest {
         return new ClosingLocationRDto(UUID.randomUUID(), "STORE", "Boutique", List.of(lines));
     }
 
-    private static ClosingLineRDto line(UUID article, String theoretical, String gap, String counted) {
+    /** {@code countedGap}: gap measured at the count, null while nobody counted the line. */
+    private static ClosingLineRDto line(UUID article, String theoretical, String gap, String countedGap) {
         var zero = BigDecimal.ZERO;
         return new ClosingLineRDto(
                 article,
@@ -346,7 +349,8 @@ class DashboardServiceImplTest {
                 new BigDecimal(theoretical),
                 new BigDecimal(theoretical),
                 new BigDecimal(gap),
-                counted == null ? null : new BigDecimal(counted),
+                countedGap == null ? null : new BigDecimal(theoretical),
+                countedGap == null ? null : new BigDecimal(countedGap),
                 null);
     }
 }

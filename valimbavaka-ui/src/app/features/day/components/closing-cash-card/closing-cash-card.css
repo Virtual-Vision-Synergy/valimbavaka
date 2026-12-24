@@ -61,15 +61,19 @@ dl {
   font-size: var(--text-sm);
 }
 .cash-recount {
+  margin: 0 0 var(--space-3);
   padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--warning-light);
   font-size: var(--text-sm);
   font-weight: 600;
 }
-.cash-note-text {
-  color: var(--gris-moyen);
-  font-size: var(--text-sm);
+.cash-row .cash-note-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.field dd {
+  margin: 0;
 }
 .field [aria-invalid='true'] {
   border: 2px solid var(--danger-dark);

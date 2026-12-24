@@ -294,6 +294,7 @@ class DayClosingLockServiceImplTest {
                 quantity,
                 BigDecimal.ZERO,
                 null,
+                null,
                 null);
     }
 }

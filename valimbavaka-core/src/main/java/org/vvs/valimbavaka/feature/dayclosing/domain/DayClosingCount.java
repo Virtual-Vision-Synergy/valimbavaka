@@ -98,6 +98,11 @@ public class DayClosingCount extends BaseEntity {
         return countedQuantity.compareTo(theoreticalQuantity) != 0;
     }
 
+    /** Counted minus theoretical quantity, both read at the count. */
+    public BigDecimal gap() {
+        return countedQuantity.subtract(theoreticalQuantity);
+    }
+
     private boolean movedFrom(BigDecimal currentTheoretical) {
         return theoreticalQuantity.compareTo(currentTheoretical) != 0;
     }

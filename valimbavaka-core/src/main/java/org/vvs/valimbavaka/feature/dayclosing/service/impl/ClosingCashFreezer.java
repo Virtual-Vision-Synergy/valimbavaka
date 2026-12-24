@@ -1,6 +1,5 @@
 package org.vvs.valimbavaka.feature.dayclosing.service.impl;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -16,6 +15,7 @@ import org.vvs.valimbavaka.feature.dayclosing.repository.DayClosingCashRepositor
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 /**
  * Cash side of the lock (JR-06), in its transaction: every location that expects cash must be counted, then the
@@ -81,36 +81,33 @@ class ClosingCashFreezer {
     }
 
     /**
-     * E.g. {@code Boutique attendu 225000 Ar (fond du matin 50000 Ar compris, dépenses 25000 Ar déduites), compté
-     * 225000 Ar, écart 0 Ar}.
+     * E.g. {@code Boutique attendu 225 000 Ar (fond du matin 50 000 Ar compris, dépenses 25 000 Ar déduites), compté
+     * 225 000 Ar, écart 0 Ar}.
      */
     private static String description(String label, CashTotals totals, DayClosingCash line) {
         var counted = Objects.requireNonNull(line.getCountedAmount());
         var gap = counted.subtract(totals.expected());
         var details = new ArrayList<String>();
         if (totals.openingFloat().signum() != 0) {
-            details.add("fond du matin %s Ar compris".formatted(plain(totals.openingFloat())));
+            details.add("fond du matin %s Ar compris".formatted(FrenchNumbers.amount(totals.openingFloat())));
         }
         if (totals.expenses().signum() != 0) {
-            details.add("dépenses %s Ar déduites".formatted(plain(totals.expenses())));
+            details.add("dépenses %s Ar déduites".formatted(FrenchNumbers.amount(totals.expenses())));
         }
         if (totals.withdrawals().signum() != 0) {
-            details.add("décaissements %s Ar déduits".formatted(plain(totals.withdrawals())));
+            details.add("décaissements %s Ar déduits".formatted(FrenchNumbers.amount(totals.withdrawals())));
         }
         var toHandOver = line.getToHandOverAmount();
         return "%s attendu %s Ar%s, compté %s Ar%s, écart %s Ar%s"
                 .formatted(
                         label,
-                        plain(totals.expected()),
+                        FrenchNumbers.amount(totals.expected()),
                         details.isEmpty() ? "" : " (" + String.join(", ", details) + ")",
-                        plain(counted),
-                        toHandOver.signum() == 0 ? "" : " dont %s Ar à remettre".formatted(plain(toHandOver)),
-                        (gap.signum() > 0 ? "+" : "") + plain(gap),
+                        FrenchNumbers.amount(counted),
+                        toHandOver.signum() == 0
+                                ? ""
+                                : " dont %s Ar à remettre".formatted(FrenchNumbers.amount(toHandOver)),
+                        (gap.signum() > 0 ? "+" : "") + FrenchNumbers.amount(gap),
                         line.getNote() == null ? "" : ", explication : %s".formatted(line.getNote()));
-    }
-
-    /** Amount without useless decimals: {@code 485000}, {@code 1200.5}. */
-    static String plain(BigDecimal amount) {
-        return amount.stripTrailingZeros().toPlainString();
     }
 }

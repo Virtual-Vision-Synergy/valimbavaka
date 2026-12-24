@@ -11,7 +11,12 @@
       <p class="empty">{{ 'sales.returned.help' | translate }}</p>
     }
     @if (block.articles.length) {
-      <div class="scroller">
+      <div
+        class="scroller"
+        tabindex="0"
+        role="region"
+        [attr.aria-label]="'sales.' + block.key + '.title' | translate"
+      >
         <table class="table">
           <caption class="sr-only">
             {{

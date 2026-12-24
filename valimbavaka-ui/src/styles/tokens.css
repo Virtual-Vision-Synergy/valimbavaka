@@ -35,8 +35,8 @@
   --fond: #f2f2f2;
   --fond-dark: #e5e5e5;
   --gris-anthracite: #2c3035;
-  /* Texte secondaire : 4,9:1 sur --fond, 5,5:1 sur blanc (l'ancien #7F8C8D échouait). */
-  --gris-moyen: #5f6b6d;
+  /* Texte secondaire : 4,7:1 sur --fond-dark (badge neutre), 5,3:1 sur --fond, 5,9:1 sur blanc. */
+  --gris-moyen: #5a6668;
   --gris-clair: #b0bec0;
   --gris-fond: #f8f8f8;
   --blanc: #ffffff;
@@ -76,6 +76,7 @@
   --channel-shop: #06bfad;
   --channel-facebook: #f26716;
   --channel-phone: #8a5a4a;
+  --channel-fourth: #2f6fde;
 
   /* === Bordures === */
   --card-border: rgba(6, 191, 173, 0.12);

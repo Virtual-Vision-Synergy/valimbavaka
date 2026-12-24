@@ -21,7 +21,7 @@ html.dark {
 
   /* ── Textes ── */
   --gris-anthracite: #ebebeb;
-  --gris-moyen: #a3a3a3;
+  --gris-moyen: #adadad;
   --gris-clair: #4a4a4a;
   --noir: #f5f5f5;
   --border-control: #7a7a7a;
@@ -51,7 +51,7 @@ html.dark {
   --warning-light: rgba(234, 179, 8, 0.15);
   --warning-dark: #facc15;
   --danger-light: rgba(239, 68, 68, 0.15);
-  --danger-dark: #f87171;
+  --danger-dark: #fb8585;
   --info-light: rgba(47, 111, 222, 0.18);
   --info-dark: #7fa9f5;
 

@@ -377,6 +377,7 @@ class DayClosingCountServiceImplTest {
                 quantity,
                 BigDecimal.ZERO,
                 null,
+                null,
                 null);
     }
 

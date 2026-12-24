@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashSet;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -106,31 +107,34 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     private StockGapKpiRDto frozenGap(UUID businessDayId) {
-        var gaps = dayClosingService.getFrozenGaps(businessDayId);
-        var units = gaps.stream().map(ClosingGapRDto::units).reduce(BigDecimal.ZERO, BigDecimal::add);
-        var articles = gaps.stream().map(ClosingGapRDto::articleId).distinct().count();
-        return new StockGapKpiRDto(units, articles);
+        return toRDto(dayClosingService.getFrozenGaps(businessDayId));
     }
 
-    /** Signed sum of the line gaps of the closing reconciliation and number of articles concerned. */
     private StockGapKpiRDto currentGap() {
-        var units = BigDecimal.ZERO;
+        return toRDto(dayClosingService.getClosing(null).locations().stream()
+                .flatMap(location -> location.lines().stream())
+                .map(line -> new ClosingGapRDto(line.articleId(), gapOf(line)))
+                .toList());
+    }
+
+    /** Units missing and units in surplus are added apart: three missing and three too many are not "no gap". */
+    private static StockGapKpiRDto toRDto(List<ClosingGapRDto> gaps) {
+        var missing = BigDecimal.ZERO;
+        var surplus = BigDecimal.ZERO;
         var articles = new HashSet<UUID>();
-        for (var location : dayClosingService.getClosing(null).locations()) {
-            for (var line : location.lines()) {
-                var gap = gapOf(line);
-                if (gap.signum() != 0) {
-                    units = units.add(gap);
-                    articles.add(line.articleId());
-                }
+        for (var gap : gaps) {
+            if (gap.units().signum() != 0) {
+                missing = missing.add(gap.units().min(BigDecimal.ZERO));
+                surplus = surplus.add(gap.units().max(BigDecimal.ZERO));
+                articles.add(gap.articleId());
             }
         }
-        return new StockGapKpiRDto(units, articles.size());
+        return new StockGapKpiRDto(missing.add(surplus), missing, surplus, articles.size());
     }
 
-    /** The gap on the evening count when there is one (JR-05), on the system stock before. */
+    /** The gap measured at the evening count when there is one (JR-05, JR-13), on the system stock before. */
     private static BigDecimal gapOf(ClosingLineRDto line) {
-        var counted = line.counted();
-        return counted == null ? line.gap() : counted.subtract(line.theoretical());
+        var counted = line.countedGap();
+        return counted == null ? line.gap() : counted;
     }
 }
