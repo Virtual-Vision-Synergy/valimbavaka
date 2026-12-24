@@ -210,7 +210,7 @@ class ShootingServiceImplTest {
                         "SHOOTING",
                         SHOOTING_ID,
                         "Retour shooting SHO-0042, sortie terminée : Savon noir 100 g 1 perdu(s) ; "
-                                + "Gommage café 200 g 1.5 rendu(s), 1 cassé(s)");
+                                + "Gommage café 200 g 1,5 rendu(s), 1 cassé(s)");
     }
 
     @Test

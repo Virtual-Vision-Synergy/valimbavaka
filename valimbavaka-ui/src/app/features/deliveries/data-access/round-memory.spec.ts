@@ -36,6 +36,7 @@ function serverOrder(id: string): DeliveryOrderRDto {
     createdAt: '2026-11-09T05:32:00Z',
     createdBy: 'seller',
     saleId: null,
+    saleCancelled: false,
     previousStatus: null,
     updatedAt: '2026-11-09T05:32:00Z',
     version: 0,

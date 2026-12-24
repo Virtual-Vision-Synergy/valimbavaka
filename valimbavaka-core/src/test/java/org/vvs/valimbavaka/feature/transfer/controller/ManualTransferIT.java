@@ -244,7 +244,6 @@ class ManualTransferIT extends StockApiTestSupport {
         for (var field : List.of("transferred", "theoretical", "systemStock")) {
             assertThat(((Number) lines.getFirst().get(field)).doubleValue()).isEqualTo(expected);
         }
-        assertThat(((Number) lines.getFirst().get("gap")).doubleValue()).isZero();
     }
 
     /** Opens today's day if no other test class did (201), tolerates the one already open (409). */

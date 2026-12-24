@@ -161,7 +161,7 @@ class DayClosingServiceImplTest {
         stubDay(DayStatus.CLOSED);
         when(businessDayService.findClosure(TODAY)).thenReturn(new DayClosureRDto(lockedAt, null));
         stubLocations(STORE);
-        stubLedger(List.of(), List.of(), List.of());
+        stubLedger(lockedAt, List.of(), List.of(), List.of());
 
         // Act
         sut.getClosing(null);
@@ -436,12 +436,19 @@ class DayClosingServiceImplTest {
 
     private void stubLedger(
             List<StockBalanceRDto> opening, List<StockMovementTotalRDto> totals, List<StockBalanceRDto> stock) {
+        stubLedger(START_OF_TOMORROW, opening, totals, stock);
+    }
+
+    private void stubLedger(
+            Instant end,
+            List<StockBalanceRDto> opening,
+            List<StockMovementTotalRDto> totals,
+            List<StockBalanceRDto> stock) {
         when(stockDayLedgerService.getBalancesBefore(eq(START_OF_TODAY), anyCollection()))
                 .thenReturn(opening);
-        when(stockDayLedgerService.getMovementTotals(eq(START_OF_TODAY), eq(START_OF_TOMORROW), anyCollection()))
+        when(stockDayLedgerService.getMovementTotals(eq(START_OF_TODAY), eq(end), anyCollection()))
                 .thenReturn(totals);
-        when(stockDayLedgerService.getBalancesBefore(eq(START_OF_TOMORROW), anyCollection()))
-                .thenReturn(stock);
+        when(stockDayLedgerService.getBalancesBefore(eq(end), anyCollection())).thenReturn(stock);
     }
 
     private static StockLocationRDto location(String code, String label) {

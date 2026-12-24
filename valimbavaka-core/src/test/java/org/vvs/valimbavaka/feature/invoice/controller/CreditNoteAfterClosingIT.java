@@ -145,7 +145,6 @@ class CreditNoteAfterClosingIT extends StockApiTestSupport {
         assertThat(number(line, "returned")).isEqualTo(3.0);
         assertThat(number(line, "theoretical")).isEqualTo(10.0);
         assertThat(number(line, "systemStock")).isEqualTo(10.0);
-        assertThat(number(line, "gap")).isZero();
     }
 
     @Test

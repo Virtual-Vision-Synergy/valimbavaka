@@ -79,7 +79,7 @@ class SalonCatalogServiceImplTest {
         when(articleService.isActiveArticle(CLAY_MASK)).thenReturn(true);
         var mask = mock(ArticleRDto.class);
         when(mask.id()).thenReturn(CLAY_MASK);
-        doThrow(new BusinessException("à la pièce")).when(mask).requireValidQuantity(new BigDecimal("0.5"));
+        doThrow(new BusinessException("à la pièce")).when(mask).requireValidQuantity(new BigDecimal("0.500"));
         when(articleService.getArticlesByIds(Set.of(CLAY_MASK))).thenReturn(List.of(mask));
 
         // Act + Assert
