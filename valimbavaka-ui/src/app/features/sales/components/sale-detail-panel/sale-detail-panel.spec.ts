@@ -19,6 +19,7 @@ const DETAIL: SaleDetailRDto = {
   status: 'VALIDATED',
   subtotal: 25500,
   discountAmount: 2550,
+  specialDiscountAmount: 0,
   total: 22950,
   promotion: { id: 'promo-1', name: 'Soldes de novembre', code: 'NOV10' },
   lines: [

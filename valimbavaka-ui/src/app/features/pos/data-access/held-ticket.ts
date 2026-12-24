@@ -1,7 +1,7 @@
 import { HeldTicket } from '../../../shared/data-access/held-ticket-store';
 import { PosCart } from './pos-cart';
 import { PosContextRDto, PosSeller, PosTicketLineRDto } from './pos-models';
-import { bestPromotion, lineTotal, ticketTotals } from './pos-pricing';
+import { bestPromotion, lineTotal, remainder, specialAmount, ticketTotals } from './pos-pricing';
 
 /** Lignes d'un ticket que le catalogue du moment permet de reprendre, et noms des articles qui manquent. */
 export interface ResumableLines {
@@ -19,6 +19,7 @@ export function toHeldTicket(
   now: Date,
 ): Omit<HeldTicket, 'id'> {
   const sellerId = cart.seller();
+  const special = cart.special();
   return {
     heldAt: now.toISOString(),
     channel: cart.channel(),
@@ -31,6 +32,7 @@ export function toHeldTicket(
       ...(offeredQuantity > 0 && { offeredQuantity }),
     })),
     promoCode: cart.promoCode(),
+    ...(special && { special }),
     payment: cart.payment(),
   };
 }
@@ -84,5 +86,7 @@ export function heldTotal(ticket: HeldTicket, catalog: Catalog, canOffer = false
     priced,
   );
   const lines = priced.map((line, i) => ({ gross: line.gross, discount: lineDiscounts[i] ?? 0 }));
-  return ticketTotals(lines, ticketDiscount).total;
+  const { total } = ticketTotals(lines, ticketDiscount);
+  const special = canOffer ? (ticket.special ?? null) : null;
+  return remainder(total, [specialAmount(total, special)]);
 }

@@ -7,6 +7,7 @@
  * Promotion automatique (PRO-02) : mêmes règles que `PromotionPricing` du serveur, sur les mêmes exemples
  * (remise arrondie à l'ariary, bornée à ce dont elle est retirée, une seule promotion, la plus avantageuse).
  */
+import { SpecialDiscount } from '../../../shared/models/commerce';
 import { PosPromotionRDto, SaleChannel } from './pos-models';
 
 /** Règle de remise d'une promotion et articles atteints, sans son canal (caisse et livraison). */
@@ -163,6 +164,16 @@ export function ticketTotals(lines: readonly LineAmounts[], ticketDiscount = 0):
     discount: fromCents(discount),
     total: fromCents(subtotal - discount),
   };
+}
+
+/** Remise spéciale en ariary entiers (VTE-14) ; 0 si elle ne laisse rien à payer, comme le serveur qui la refuse. */
+export function specialAmount(total: number, special: SpecialDiscount | null): number {
+  if (!special) {
+    return 0;
+  }
+  const amount =
+    special.kind === 'PERCENT' ? Math.round((total * special.value) / 100) : special.value;
+  return amount > 0 && amount < total ? amount : 0;
 }
 
 /** Rendu monnaie (négatif : montant qui manque). */

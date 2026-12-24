@@ -90,10 +90,16 @@
             <th scope="row" colspan="3">{{ 'sales.invoice.subtotal' | translate }}</th>
             <td class="cell-num">{{ sale.subtotal | ariary }}</td>
           </tr>
-          @if (sale.discountAmount) {
+          @if (sale.discountAmount - sale.specialDiscountAmount; as promoted) {
             <tr>
               <th scope="row" colspan="3">{{ 'sales.col.promo' | translate }}</th>
-              <td class="cell-num">−{{ sale.discountAmount | ariary }}</td>
+              <td class="cell-num">−{{ promoted | ariary }}</td>
+            </tr>
+          }
+          @if (sale.specialDiscountAmount) {
+            <tr>
+              <th scope="row" colspan="3">{{ 'pos.special.title' | translate }}</th>
+              <td class="cell-num">−{{ sale.specialDiscountAmount | ariary }}</td>
             </tr>
           }
           <tr>

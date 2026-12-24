@@ -262,6 +262,26 @@ class SaleTest {
     }
 
     @Test
+    void record_specialDiscount_isSpreadOverWhatEachLineStillCosts() {
+        // Arrange : savon entièrement offert, huile à 20 000 ; 2 000 accordés à la main (VTE-14)
+        var soap = new PricedSaleLine(UUID.randomUUID(), BigDecimal.ONE, BigDecimal.ONE, new BigDecimal("10000"), null);
+        var oil = new PricedSaleLine(UUID.randomUUID(), BigDecimal.ONE, new BigDecimal("20000"), null);
+        var lines = List.of(soap, oil);
+        var discount = SaleDiscount.NONE.plusOffered(lines).plusSpecial(lines, new BigDecimal("2000"));
+
+        // Act
+        var sut = Sale.record("VTE-0054", HEADER, lines, discount);
+
+        // Assert
+        assertThat(sut.getDiscountAmount()).isEqualByComparingTo("12000");
+        assertThat(sut.getSpecialDiscountAmount()).isEqualByComparingTo("2000");
+        assertThat(sut.getTotal()).isEqualByComparingTo("18000");
+        assertThat(sut.getLines())
+                .extracting(SaleLine::getNetTotal)
+                .containsExactly(new BigDecimal("0.00"), new BigDecimal("18000.00"));
+    }
+
+    @Test
     void record_everythingOffered_isASaleOfZeroWithoutPromotion() {
         // Arrange
         var line = new PricedSaleLine(UUID.randomUUID(), BigDecimal.ONE, BigDecimal.ONE, new BigDecimal("8500"), null);

@@ -1,6 +1,10 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { formatAriary } from '../../../shared/pipes/ariary-pipe';
-import { COUNTER_PAYMENTS, SalePaymentRDto } from '../../../shared/models/commerce';
+import {
+  COUNTER_PAYMENTS,
+  SalePaymentRDto,
+  SpecialDiscount,
+} from '../../../shared/models/commerce';
 import {
   PaymentMethod,
   PosArticleRDto,
@@ -8,7 +12,14 @@ import {
   PosTicketLineRDto,
   SaleChannel,
 } from './pos-models';
-import { bestPromotion, changeDue, lineTotal, remainder, ticketTotals } from './pos-pricing';
+import {
+  bestPromotion,
+  changeDue,
+  lineTotal,
+  remainder,
+  specialAmount,
+  ticketTotals,
+} from './pos-pricing';
 
 export interface CartLine {
   readonly article: PosArticleRDto;
@@ -64,6 +75,8 @@ export class PosCart {
   /** Vrai pendant l'envoi de la vente : le ticket vendu ne change plus jusqu'à la réponse. */
   readonly locked = signal(false);
   readonly announcement = signal<CartAnnouncement | null>(null);
+  /** Remise accordée par l'administrateur (VTE-14), en plus de la promotion et des articles offerts. */
+  readonly special = signal<SpecialDiscount | null>(null);
   /** Vrai quand la saisie du code promo est ouverte (bouton ou F6). */
   readonly promoEntry = signal(false);
 
@@ -111,8 +124,12 @@ export class PosCart {
     ),
   );
   readonly subtotal = computed(() => this.totals().subtotal);
+  /** Promotion et articles offerts ; la remise spéciale est à part. */
   readonly discount = computed(() => this.totals().discount);
-  readonly total = computed(() => this.totals().total);
+  /** Net avant la remise spéciale : c'est sur lui que porte un pourcentage. */
+  readonly totalBeforeSpecial = computed(() => this.totals().total);
+  readonly specialAmount = computed(() => specialAmount(this.totalBeforeSpecial(), this.special()));
+  readonly total = computed(() => remainder(this.totalBeforeSpecial(), [this.specialAmount()]));
   /** Parts payées avec un autre mode que `payment` : seules celles-ci partent au serveur, qui calcule le reste. */
   readonly otherPayments = computed<readonly SalePaymentRDto[]>(() =>
     COUNTER_PAYMENTS.filter((method) => method !== this.payment()).flatMap((paymentMethod) => {
@@ -312,6 +329,7 @@ export class PosCart {
   clear(): void {
     this.lines.set([]);
     this.typedCode.set(null);
+    this.special.set(null);
     this.promoEntry.set(false);
     this.received.set(0);
     this.payment.set('CASH');

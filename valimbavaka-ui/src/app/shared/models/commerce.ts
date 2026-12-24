@@ -14,3 +14,9 @@ export interface SalePaymentRDto {
   readonly paymentMethod: PaymentMethod;
   readonly amount: number;
 }
+
+/** Remise accordée à la main par l'administrateur (VTE-14) : pourcentage du net, ou montant en ariary. */
+export interface SpecialDiscount {
+  readonly kind: 'PERCENT' | 'AMOUNT';
+  readonly value: number;
+}

@@ -256,6 +256,7 @@ class InvoiceServiceImplTest {
                 OperationStatus.VALIDATED,
                 new BigDecimal("17000.00"),
                 new BigDecimal("0.00"),
+                BigDecimal.ZERO,
                 null,
                 new BigDecimal("17000.00"),
                 List.of(),

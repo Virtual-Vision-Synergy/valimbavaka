@@ -539,6 +539,15 @@
     "next": "Pejy manaraka"
   },
   "pos": {
+    "special": {
+      "title": "Fihenam-bidy manokana",
+      "kind": "Karazana fihenam-bidy",
+      "PERCENT": "%",
+      "AMOUNT": "Ar",
+      "tooHigh": "Tsy maintsy ambanin'ny tokony haloa ny fihenam-bidy.",
+      "unused": "Tsy mihatra : mihoatra ny tapakila",
+      "remove": "Hanala ny fihenam-bidy manokana"
+    },
     "title": "Kesy",
     "subtitle": "{{place}} · {{cashier}}",
     "held": "Miandry",

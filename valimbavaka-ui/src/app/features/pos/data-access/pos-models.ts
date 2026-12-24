@@ -129,6 +129,8 @@ export interface SaleWDto {
   readonly lines: readonly SaleLineWDto[];
   /** Code promo saisi (VTE-04) : une demande, le serveur le vérifie et calcule la remise. Absent sans code. */
   readonly promoCode?: string;
+  /** Remise de l'administrateur en ariary (VTE-14) ; le serveur la refuse à une vendeuse. Absente sans remise. */
+  readonly specialDiscount?: number;
   /** Parts payées avec d'autres modes (VTE-05) : `paymentMethod` prend le reste. Absent avec un seul mode. */
   readonly otherPayments?: readonly SalePaymentRDto[];
 }

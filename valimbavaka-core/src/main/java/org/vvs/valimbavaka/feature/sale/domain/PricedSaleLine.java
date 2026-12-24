@@ -35,9 +35,14 @@ public record PricedSaleLine(
         return amountOf(paidQuantity());
     }
 
+    /** Amount of the whole quantity, offered part included. */
+    BigDecimal lineAmount() {
+        return amountOf(quantity);
+    }
+
     /** Value given away: with {@link #paidAmount} it always adds up to the total of the line. */
     BigDecimal offeredAmount() {
-        return amountOf(quantity).subtract(paidAmount());
+        return lineAmount().subtract(paidAmount());
     }
 
     private BigDecimal amountOf(BigDecimal part) {

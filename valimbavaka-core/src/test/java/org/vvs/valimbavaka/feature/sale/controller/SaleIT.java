@@ -155,6 +155,62 @@ class SaleIT extends StockApiTestSupport {
         assertThat(balance(soap, "STORE")).isEqualByComparingTo("10");
     }
 
+    @Test
+    void createSale_specialDiscountByTheAdministrator_lowersTheNetAndKeepsItApart() throws Exception {
+        // Arrange : 3 savons à 8 500 Ar, 5 500 Ar accordés à la main (VTE-14)
+        var soap = createArticle(uniqueName());
+        move(soap, "STORE", StockMovementType.RECEIPT, "10");
+
+        // Act
+        var id = createdId(createSale(adminToken(), specialSale(soap, "5500"))
+                .andExpect(jsonPath("$.subtotal").value(25500.0))
+                .andExpect(jsonPath("$.discountAmount").value(5500.0))
+                .andExpect(jsonPath("$.specialDiscountAmount").value(5500.0))
+                .andExpect(jsonPath("$.total").value(20000.0))
+                .andExpect(jsonPath("$.payments[0].amount").value(20000.0)));
+
+        // Assert
+        mockMvc.perform(get("/api/v1/invoices/sales/" + id).header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(20000.0));
+    }
+
+    @Test
+    void createSale_specialDiscountBySeller_returns403AndTakesNoStock() throws Exception {
+        // Arrange
+        var soap = createArticle(uniqueName());
+        move(soap, "STORE", StockMovementType.RECEIPT, "10");
+
+        // Act
+        createSale(sellerToken, specialSale(soap, "5500"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+        // Assert
+        assertThat(balance(soap, "STORE")).isEqualByComparingTo("10");
+    }
+
+    @Test
+    void createSale_specialDiscountZeroNegativeOrWholeTicket_returns422() throws Exception {
+        // Arrange
+        var soap = createArticle(uniqueName());
+        move(soap, "STORE", StockMovementType.RECEIPT, "10");
+
+        // Act + Assert
+        for (var amount : List.of("0", "-1", "25500", "30000", "1.234")) {
+            createSale(adminToken(), specialSale(soap, amount))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
+        assertThat(balance(soap, "STORE")).isEqualByComparingTo("10");
+    }
+
+    /** 3 units with a special discount. */
+    private String specialSale(UUID articleId, String amount) {
+        var sale = storeSale("CASH", line(articleId, "3"));
+        return sale.substring(0, sale.lastIndexOf('}')) + ",\"specialDiscount\":" + amount + "}";
+    }
+
     private static String offeredLine(UUID articleId, String quantity, String offered) {
         return "{\"articleId\":\"%s\",\"quantity\":%s,\"offeredQuantity\":%s}".formatted(articleId, quantity, offered);
     }

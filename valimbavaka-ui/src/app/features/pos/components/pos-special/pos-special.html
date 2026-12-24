@@ -1,0 +1,67 @@
+<div class="row">
+  <dt>{{ 'pos.special.title' | translate }}</dt>
+  <dd>
+    @if (cart.special(); as special) {
+      <span class="granted">
+        @if (cart.specialAmount()) {
+          @if (special.kind === 'PERCENT') {
+            {{ special.value }} % ·
+          }
+          <span class="num">−{{ cart.specialAmount() | ariary }}</span>
+        } @else {
+          <span class="unused">{{ 'pos.special.unused' | translate }}</span>
+        }
+        <button
+          class="btn btn-ghost btn-sm remove"
+          type="button"
+          [attr.aria-label]="'pos.special.remove' | translate"
+          (click)="cart.special.set(null)"
+        >
+          ×
+        </button>
+      </span>
+    } @else if (!entering()) {
+      <button class="btn btn-ghost btn-sm add" type="button" (click)="entering.set(true)">
+        + {{ 'pos.ticket.addPromo' | translate }}
+      </button>
+    }
+  </dd>
+</div>
+@if (entering() && !cart.special()) {
+  <form (submit)="apply($event)" (keydown.escape)="close()">
+    <div class="fields">
+      <label class="sr-only" for="pos-special-value">{{ 'pos.special.title' | translate }}</label>
+      <input
+        #field
+        id="pos-special-value"
+        class="input num"
+        inputmode="numeric"
+        autocomplete="off"
+        maxlength="9"
+        aria-describedby="pos-special-result"
+        (input)="type(field)"
+      />
+      <vvs-segmented-control
+        [label]="'pos.special.kind' | translate"
+        [options]="kinds"
+        [(value)]="kind"
+      />
+    </div>
+    <p id="pos-special-result" class="result" [class.problem]="tooHigh()" aria-live="polite">
+      @if (tooHigh()) {
+        {{ 'pos.special.tooHigh' | translate }}
+      } @else if (preview()) {
+        −{{ preview() | ariary }} · {{ 'pos.ticket.total' | translate }}
+        <strong class="num">{{ cart.totalBeforeSpecial() - preview() | ariary }}</strong>
+      }
+    </p>
+    <div class="actions">
+      <button class="btn btn-secondary btn-sm" type="button" (click)="close()">
+        {{ 'pos.ticket.promoCodeCancel' | translate }}
+      </button>
+      <button class="btn btn-primary btn-sm" type="submit" [disabled]="!preview()">
+        {{ 'pos.ticket.promoCodeApply' | translate }}
+      </button>
+    </div>
+  </form>
+}

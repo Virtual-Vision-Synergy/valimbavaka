@@ -221,6 +221,7 @@ class DeliveryCompletionServiceImplTest {
                 OperationStatus.VALIDATED,
                 total,
                 BigDecimal.ZERO,
+                BigDecimal.ZERO,
                 null,
                 total,
                 List.of(),

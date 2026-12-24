@@ -16,7 +16,8 @@ import org.vvs.valimbavaka.shared.operation.OperationStatus;
  * Detail of a sale on one screen (VTE-09): the sale with the names of its channel, seller and articles, the promotion
  * behind the discount, its invoice and its commission. {@code salesChannelLabel} is {@code null} if the channel was
  * deactivated since; {@code sellerId} and {@code sellerName} are {@code null} for a sale credited to nobody;
- * {@code promotion}, {@code invoice} and {@code commission} are {@code null} when there is none.
+ * {@code promotion}, {@code invoice} and {@code commission} are {@code null} when there is none;
+ * {@code specialDiscountAmount} is the part of the discount granted by the administrator (VTE-14).
  */
 public record SaleDetailRDto(
         UUID id,
@@ -32,6 +33,7 @@ public record SaleDetailRDto(
         OperationStatus status,
         BigDecimal subtotal,
         BigDecimal discountAmount,
+        BigDecimal specialDiscountAmount,
         BigDecimal total,
         @Nullable SaleDetailPromotionRDto promotion,
         List<SaleDetailLineRDto> lines,

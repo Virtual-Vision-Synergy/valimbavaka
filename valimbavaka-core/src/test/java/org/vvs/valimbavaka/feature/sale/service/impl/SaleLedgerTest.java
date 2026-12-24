@@ -73,6 +73,33 @@ class SaleLedgerTest {
     }
 
     @Test
+    void post_specialDiscount_isTracedInTheJournal() {
+        // Arrange
+        var header = new SaleHeader(
+                UUID.randomUUID(),
+                LocalDate.of(2026, 12, 24),
+                UUID.randomUUID(),
+                STORE,
+                UUID.randomUUID(),
+                PaymentMethod.CASH);
+        var lines = List.of(new PricedSaleLine(SOAP, new BigDecimal("3"), new BigDecimal("8500"), null));
+        var discount = SaleDiscount.NONE.plusSpecial(lines, new BigDecimal("1500"));
+        var sale = Sale.record("VTE-0044", header, lines, discount);
+
+        // Act
+        sut.post(sale, "Boutique");
+
+        // Assert
+        verify(journalService)
+                .record(
+                        eq(JournalAction.CREATE),
+                        eq("SALE"),
+                        eq(sale.getId()),
+                        eq(
+                                "Vente VTE-0044 · Boutique · 1 article(s) · 24 000 Ar · Espèces · remise spéciale 1 500 Ar"));
+    }
+
+    @Test
     void post_offeredUnit_takesTheWholeQuantityOutOfTheStockAndTracesTheGift() {
         // Arrange
         var header = new SaleHeader(

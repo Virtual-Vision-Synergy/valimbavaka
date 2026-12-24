@@ -86,3 +86,17 @@ describe('unités offertes d’un ticket en attente (VTE-10)', () => {
     expect(heldTotal(gift, { articles, promotions: [] })).toBe(17000);
   });
 });
+
+describe('remise spéciale d’un ticket en attente (VTE-14)', () => {
+  const articles = [article('savon', 8500, 10)];
+  const held: HeldTicket = {
+    ...TICKET,
+    lines: [{ articleId: 'savon', name: 'Savon noir', quantity: 2 }],
+    special: { kind: 'AMOUNT', value: 2000 },
+  };
+
+  it('compte pour l’administrateur, pas pour une vendeuse', () => {
+    expect(heldTotal(held, { articles, promotions: [] }, true)).toBe(15000);
+    expect(heldTotal(held, { articles, promotions: [] })).toBe(17000);
+  });
+});

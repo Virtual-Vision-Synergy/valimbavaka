@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.sale.service.impl;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -8,6 +9,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
+import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.promotion.domain.PromotionBasketLine;
@@ -33,13 +35,26 @@ class SaleDiscounts {
         this.articleService = articleService;
     }
 
-    /** The promotion applies to what is paid only; the value of what is offered (VTE-10) is added to it. */
+    /**
+     * The promotion applies to what is paid only; the value of what is offered (VTE-10) is added to it, then what the
+     * administrator grants by hand (VTE-14).
+     */
     SaleDiscount of(SaleCommand command, List<PricedSaleLine> lines) {
         var agreed = command.agreedDiscount();
         if (agreed != null) {
             return agreed;
         }
-        return promotion(command, lines).plusOffered(lines);
+        var discount = promotion(command, lines).plusOffered(lines);
+        var special = command.specialDiscount();
+        return special == null ? discount : withSpecial(discount, lines, special);
+    }
+
+    /** 422 when nothing would be left to pay: an article given away is offered instead, and says so. */
+    private static SaleDiscount withSpecial(SaleDiscount discount, List<PricedSaleLine> lines, BigDecimal special) {
+        if (special.signum() <= 0 || special.compareTo(discount.leftOn(lines)) >= 0) {
+            throw new BusinessException("La remise spéciale doit être supérieure à zéro et inférieure au net à payer.");
+        }
+        return discount.plusSpecial(lines, special);
     }
 
     /** {@link SaleDiscount#NONE} when no promotion reaches the catalogue-priced lines of the sale. */

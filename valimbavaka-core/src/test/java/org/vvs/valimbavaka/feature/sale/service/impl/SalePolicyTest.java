@@ -89,6 +89,24 @@ class SalePolicyTest {
     }
 
     @Test
+    void check_specialDiscountWithoutThePermission_isDenied() {
+        // Arrange
+        signInWith("sales.create");
+        var command = new SaleCommand(
+                CHANNEL,
+                UUID.randomUUID(),
+                PaymentMethod.CASH,
+                List.of(offered("3", "0")),
+                null,
+                null,
+                BigDecimal.TEN,
+                List.of());
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.check(command)).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
     void check_offeredByTheAdministrator_isKeptOnTheLine() {
         // Arrange
         arrangeChannelAndSeller();
