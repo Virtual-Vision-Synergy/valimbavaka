@@ -22,7 +22,7 @@ describe('ShootingService', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('lit les 100 sorties les plus récentes et les convertit en lignes affichables', () => {
+  it('lit toutes les sorties, la plus récente d’abord, et les convertit en lignes affichables', () => {
     let rows: readonly ShootingRowRDto[] = [];
     service.list().subscribe((value) => (rows = value));
 

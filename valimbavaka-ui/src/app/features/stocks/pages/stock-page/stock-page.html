@@ -59,8 +59,8 @@
       [(selected)]="location"
     />
 
-    @if (alertTotal(); as total) {
-      <vvs-threshold-alerts [alerts]="alertItems()" [total]="total" />
+    @if (alertItems().length) {
+      <vvs-threshold-alerts [alerts]="alertItems()" />
     }
 
     <section class="card flush" [attr.aria-label]="'stocks.listLabel' | translate">
@@ -99,7 +99,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (row of visibleRows(); track row.articleId) {
+            @for (row of slice.items(); track row.articleId) {
               <tr [class.selected]="selection().has(row.articleId)">
                 <td class="check">
                   <input
@@ -153,6 +153,9 @@
           </tbody>
         </table>
       </div>
+      @if (slice.paged()) {
+        <vvs-pagination [(page)]="slice.page" [(size)]="slice.size" [total]="slice.total()" />
+      }
     </section>
 
     @if (canRestock()) {

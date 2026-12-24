@@ -19,6 +19,7 @@ import {
   ProductionUsage,
   SellableArticleCountRDto,
 } from './article-models';
+import { StockMovementRDto } from '../../stocks/data-access/stock-models';
 
 /**
  * Pas de suppression : un article se désactive (JNL-02). Lectures par `HttpClient`, écritures par la file
@@ -68,6 +69,13 @@ export class ArticleService {
   /** Fiche 360° (ART-06) : identité, stock par emplacement, promotions actives, lots et derniers mouvements. */
   overview(id: string): Observable<ArticleOverviewRDto> {
     return this.http.get<ArticleOverviewRDto>(`${this.baseUrl}/${id}/overview`);
+  }
+
+  /** Mouvements de stock d'un article, le plus récent d'abord (`articles.read`, SYS-15). */
+  movements(id: string, query: PageQuery): Observable<PageResponse<StockMovementRDto>> {
+    return this.http.get<PageResponse<StockMovementRDto>>(`${this.baseUrl}/${id}/movements`, {
+      params: toHttpParams(query),
+    });
   }
 
   create(body: ArticleWDto): Observable<SubmitResult<ArticleRDto>> {

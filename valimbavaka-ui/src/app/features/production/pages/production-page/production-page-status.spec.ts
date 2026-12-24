@@ -7,6 +7,7 @@ import { buildUser } from '../../../../core/auth/auth-testing';
 import { SubmitResult } from '../../../../core/offline/outbox-models';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
+import { PageQuery } from '../../../../shared/models/page-response';
 import { PRODUCTION_FIXTURE } from '../../data-access/production-fixtures';
 import { LotRDto, ProductionBatchRDto } from '../../data-access/production-models';
 import { ProductionService } from '../../data-access/production-service';
@@ -24,7 +25,7 @@ const lot = (id: string, status: LotRDto['status']): LotRDto => ({
   status,
 });
 
-const RECENT: readonly LotRDto[] = [
+const LOTS: readonly LotRDto[] = [
   lot('lot-00001', 'DRAFT'),
   lot('lot-00002', 'CURING'),
   lot('lot-00003', 'VALIDATED'),
@@ -33,11 +34,14 @@ const RECENT: readonly LotRDto[] = [
 const answer = (status: ProductionBatchRDto['status']): Answer =>
   of({ queued: false, body: { status } as ProductionBatchRDto });
 
-/** PRD-03 : statut visible sur chaque lot récent et modifiable jusqu'à « Terminé ». */
+/** PRD-03 : statut visible sur chaque lot et modifiable jusqu'à « Terminé ». */
 describe('ProductionPage — statut des lots', () => {
   let fixture: ComponentFixture<ProductionPage>;
   const startLot = vi.fn<(id: string) => Answer>();
   const completeLot = vi.fn<(id: string) => Answer>();
+  const lots = vi.fn((query: PageQuery) =>
+    of({ items: LOTS, page: query.page, pageSize: query.size, totalCount: 25, totalPages: 3 }),
+  );
 
   const open = async (role: 'ADMIN' | 'SELLER' | 'DELIVERY_DRIVER'): Promise<HTMLElement> => {
     await TestBed.configureTestingModule({
@@ -48,7 +52,8 @@ describe('ProductionPage — statut des lots', () => {
         {
           provide: ProductionService,
           useValue: {
-            context: () => of({ ...PRODUCTION_FIXTURE, recentLots: RECENT }),
+            context: () => of(PRODUCTION_FIXTURE),
+            lots,
             startLot,
             completeLot,
           },
@@ -72,6 +77,7 @@ describe('ProductionPage — statut des lots', () => {
     );
 
   beforeEach(() => {
+    lots.mockClear();
     startLot.mockReset();
     completeLot.mockReset();
   });
@@ -121,6 +127,16 @@ describe('ProductionPage — statut des lots', () => {
     expect(completeLot).toHaveBeenCalledWith('lot-00002');
     expect(row(element, 'LOT-00002').textContent).toContain('Terminé');
     expect(row(element, 'LOT-00002').querySelector('button')).toBeNull();
+  });
+
+  it('ouvre les lots plus anciens, page par page (SYS-15)', async () => {
+    const element = await open('SELLER');
+    expect(element.querySelector('.range')?.textContent).toContain('1–10 sur 25');
+
+    element.querySelector<HTMLButtonElement>('button[aria-label="Page suivante"]')?.click();
+    await fixture.whenStable();
+
+    expect(lots.mock.lastCall?.[0]).toEqual({ page: 2, size: 10 });
   });
 
   it('garde le statut et affiche l’erreur quand le serveur refuse (stock insuffisant)', async () => {

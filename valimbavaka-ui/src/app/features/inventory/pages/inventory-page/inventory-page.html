@@ -125,7 +125,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (row of state.visible(); track row.line.articleId) {
+                @for (row of slice.items(); track row.line.articleId) {
                   <tr
                     [attr.data-gap]="
                       row.gap === null || row.gap === 0 ? null : row.gap < 0 ? 'minus' : 'plus'
@@ -200,6 +200,9 @@
               </tbody>
             </table>
           </div>
+          @if (slice.paged()) {
+            <vvs-pagination [(page)]="slice.page" [(size)]="slice.size" [total]="slice.total()" />
+          }
         </section>
 
         <aside class="aside">

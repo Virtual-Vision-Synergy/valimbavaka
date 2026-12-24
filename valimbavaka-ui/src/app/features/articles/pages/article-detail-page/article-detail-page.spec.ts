@@ -45,6 +45,14 @@ describe('ArticleDetailPage', () => {
       .forEach((pending) => pending.flush({ items: SHEET_RANGES, page: 1, pageSize: 100 }));
     await fixture.whenStable();
     fixture.detectChanges();
+    if (overview) {
+      const movements = overview.recentMovements;
+      httpMock
+        .expectOne((pending) => pending.url === `/api/v1/articles/${articleId}/movements`)
+        .flush({ items: movements, page: 1, pageSize: 10, totalCount: movements.length });
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
     return fixture.nativeElement as HTMLElement;
   };
 

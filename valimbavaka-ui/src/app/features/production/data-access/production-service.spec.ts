@@ -3,8 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { buildUser } from '../../../core/auth/auth-testing';
+import { PageResponse } from '../../../shared/models/page-response';
 import { CreatedLot, ProductionService } from './production-service';
-import { ProductionContextRDto } from './production-models';
+import { LotRDto, ProductionContextRDto } from './production-models';
 
 const page = (items: unknown[]) => ({
   items,
@@ -29,7 +30,7 @@ describe('ProductionService', () => {
 
   afterEach(() => httpMock.verify());
 
-  it("assemble l'écran : produits finis, entrants avec le stock de l'entrepôt, vendeuses, lots récents, indicateurs", () => {
+  it("assemble l'écran : produits finis, entrants avec le stock de l'entrepôt, vendeuses, indicateurs", () => {
     let context: ProductionContextRDto | undefined;
     service.context().subscribe((value) => (context = value));
 
@@ -68,23 +69,6 @@ describe('ProductionService', () => {
     httpMock
       .expectOne((req) => req.url === '/api/v1/production/operators')
       .flush(page([{ id: 'op-1', firstName: 'Soa', lastName: 'Rakoto' }]));
-    const batches = httpMock.expectOne((req) => req.url === '/api/v1/production/batches');
-    expect(batches.request.params.get('size')).toBe('10');
-    batches.flush(
-      page([
-        {
-          id: 'b1',
-          number: 'LOT-00003',
-          outputArticleId: 'pf-1',
-          quantity: 24,
-          operatorId: 'op-1',
-          status: 'PLANNED',
-          inputs: [],
-          createdAt: '2026-11-07T10:00:00Z',
-        },
-      ]),
-    );
-
     httpMock.expectOne('/api/v1/production/indicators').flush({
       month: '2026-11',
       completedBatches: 18,
@@ -100,12 +84,6 @@ describe('ProductionService', () => {
     expect(context?.products[0].articleId).toBe('pf-1');
     expect(context?.materials[0]).toMatchObject({ id: 'mp-1', unit: 'kg', available: 12.5 });
     expect(context?.operators).toEqual([{ id: 'op-1', name: 'Soa Rakoto' }]);
-    expect(context?.recentLots[0]).toMatchObject({
-      number: 'LOT-00003',
-      articleName: 'Savon noir',
-      operator: 'Soa Rakoto',
-      status: 'DRAFT',
-    });
 
     // Le produit fini sous son seuil n'est pas une matière à racheter : seul l'entrant mp-1 compte.
     expect(context?.kpis).toEqual({
@@ -116,6 +94,43 @@ describe('ProductionService', () => {
       averageCost: 3410,
       uncostedLots: 1,
       materialsToRebuy: 1,
+    });
+  });
+
+  it('lit la page de lots demandée et nomme le produit et la vendeuse (SYS-15)', () => {
+    let lots: PageResponse<LotRDto> | undefined;
+    const products = [
+      { articleId: 'pf-1', reference: 'ART-0031', name: 'Savon noir', price: 8500, recipe: [] },
+    ];
+    service
+      .lots({ page: 3, size: 50 }, products, [{ id: 'op-1', name: 'Soa Rakoto' }])
+      .subscribe((value) => (lots = value));
+
+    const request = httpMock.expectOne((req) => req.url === '/api/v1/production/batches');
+    expect(request.request.params.get('page')).toBe('3');
+    expect(request.request.params.get('size')).toBe('50');
+    request.flush({
+      ...page([
+        {
+          id: 'b1',
+          number: 'LOT-00003',
+          outputArticleId: 'pf-1',
+          quantity: 24,
+          operatorId: 'op-1',
+          status: 'PLANNED',
+          inputs: [],
+          createdAt: '2026-11-07T10:00:00Z',
+        },
+      ]),
+      totalCount: 101,
+    });
+
+    expect(lots?.totalCount).toBe(101);
+    expect(lots?.items[0]).toMatchObject({
+      number: 'LOT-00003',
+      articleName: 'Savon noir',
+      operator: 'Soa Rakoto',
+      status: 'DRAFT',
     });
   });
 

@@ -22,6 +22,7 @@ describe('ProductionPage — indicateurs', () => {
           useValue: {
             context: () =>
               of({ ...PRODUCTION_FIXTURE, kpis: { ...PRODUCTION_FIXTURE.kpis, ...kpis } }),
+            lots: () => of({ items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0 }),
           },
         },
       ],

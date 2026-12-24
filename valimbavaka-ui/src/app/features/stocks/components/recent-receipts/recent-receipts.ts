@@ -10,17 +10,19 @@ import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
 import { SupplierReceiptRDto } from '../../data-access/stock-models';
 import { StockService } from '../../data-access/stock-service';
+import { Pagination } from '../../../../shared/components/pagination/pagination';
+import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
-const RECENT_RECEIPTS = 10;
 const MAX_REASON_LENGTH = 500;
 
 /**
- * Dernières réceptions fournisseur (STK-06), pour l'administrateur : une réception saisie par erreur s'annule avec un
- * motif, le stock reçu ressort. Le serveur refuse si la marchandise n'est plus en stock à cet emplacement.
+ * Réceptions fournisseur (STK-06), la plus récente d'abord, pour l'administrateur : une réception saisie par
+ * erreur s'annule avec un motif, le stock reçu ressort. Le serveur refuse si la marchandise n'est plus en stock à cet
+ * emplacement.
  */
 @Component({
   selector: 'vvs-recent-receipts',
-  imports: [ReactiveFormsModule, TranslatePipe, AriaryPipe, ShortDatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, AriaryPipe, ShortDatePipe, Pagination],
   templateUrl: './recent-receipts.html',
   styleUrl: './recent-receipts.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,10 +32,14 @@ export class RecentReceipts {
   private readonly toast = inject(ToastService);
 
   protected readonly maxReason = MAX_REASON_LENGTH;
+  protected readonly page = signal(1);
+  protected readonly pageSize = rememberedPageSize('supplier-receipts', 10);
   protected readonly receipts = rxResource({
-    stream: () => this.stockService.recentReceipts(RECENT_RECEIPTS),
+    params: () => ({ page: this.page(), size: this.pageSize() }),
+    stream: ({ params }) => this.stockService.receipts(params),
   });
-  protected readonly items = computed(() => loadedValue(this.receipts)?.items ?? []);
+  protected readonly loadedReceipts = computed(() => loadedValue(this.receipts));
+  protected readonly items = computed(() => this.loadedReceipts()?.items ?? []);
   /** Réception dont l'annulation est en cours de saisie. */
   protected readonly selectedId = signal<string | null>(null);
   protected readonly saving = signal(false);

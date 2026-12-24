@@ -68,7 +68,11 @@ describe('StockPage', () => {
   let fixture: ComponentFixture<StockPage>;
   let element: HTMLElement;
 
-  const open = async (role: 'ADMIN' | 'SELLER', alerts: unknown[] = []): Promise<void> => {
+  const open = async (
+    role: 'ADMIN' | 'SELLER',
+    alerts: unknown[] = [],
+    stocks: unknown[] = [STOCK],
+  ): Promise<void> => {
     await TestBed.configureTestingModule({
       imports: [StockPage],
       providers: [
@@ -83,7 +87,7 @@ describe('StockPage', () => {
     fixture = TestBed.createComponent(StockPage);
     element = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
-    httpMock.expectOne((req) => req.url === '/api/v1/stocks').flush(page([STOCK]));
+    httpMock.expectOne((req) => req.url === '/api/v1/stocks').flush(page(stocks));
     httpMock.expectOne((req) => req.url === '/api/v1/product-ranges').flush(page([]));
     httpMock.expectOne((req) => req.url === '/api/v1/stocks/alerts').flush(page(alerts));
   };
@@ -111,6 +115,34 @@ describe('StockPage', () => {
     expect(warehouse).toContain('Valeur 3,84 M Ar');
     expect(warehouse).toContain("dont 12 sans coût d'achat");
     expect(card('Tous')).toContain('Valeur 3,84 M Ar');
+  });
+
+  it('découpe la liste, les compteurs restant sur tout le stock ; un filtre rouvre la page 1 (SYS-15)', async () => {
+    const stocks = Array.from({ length: 23 }, (_, index) => ({
+      ...STOCK,
+      articleId: `art-${index}`,
+      total: index < 21 ? 10 : 90,
+      locations: [{ ...STOCK.locations[0], quantity: index < 21 ? 10 : 90 }],
+    }));
+    await open('SELLER', [], stocks);
+    await settle();
+    const rows = (): number => element.querySelectorAll('tbody tr').length;
+    const range = (): string | undefined => element.querySelector('.range')?.textContent?.trim();
+    const chip = (label: string): HTMLButtonElement | undefined =>
+      Array.from(element.querySelectorAll<HTMLButtonElement>('vvs-filter-chips button')).find(
+        (button) => button.textContent?.includes(label),
+      );
+    expect(rows()).toBe(20);
+    expect(range()).toBe('1–20 sur 23');
+    expect(chip('Tous')?.textContent).toContain('23');
+
+    element.querySelector<HTMLButtonElement>('[aria-label="Page suivante"]')?.click();
+    await settle();
+    expect(rows()).toBe(3);
+
+    chip('Sous le seuil')?.click();
+    await settle();
+    expect(range()).toBe('1–20 sur 21');
   });
 
   it('garde le calcul sur les articles chargés si la valorisation échoue', async () => {
