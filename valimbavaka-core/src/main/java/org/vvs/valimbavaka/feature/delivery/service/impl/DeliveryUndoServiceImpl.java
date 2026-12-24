@@ -14,7 +14,6 @@ import org.vvs.valimbavaka.core.exception.NotFoundException;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrder;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryOrderRDto;
-import org.vvs.valimbavaka.feature.delivery.mapper.DeliveryMapper;
 import org.vvs.valimbavaka.feature.delivery.repository.DeliveryOrderRepository;
 import org.vvs.valimbavaka.feature.delivery.service.DeliveryUndoService;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
@@ -33,7 +32,7 @@ public class DeliveryUndoServiceImpl implements DeliveryUndoService {
     private static final String NOT_FOUND = "La commande à livrer est introuvable.";
 
     private final DeliveryOrderRepository orderRepository;
-    private final DeliveryMapper deliveryMapper;
+    private final DeliveryOrderAssembler orderAssembler;
     private final DeliveryReturn deliveryReturn;
     private final SaleService saleService;
     private final JournalService journalService;
@@ -43,7 +42,7 @@ public class DeliveryUndoServiceImpl implements DeliveryUndoService {
 
     DeliveryUndoServiceImpl(
             DeliveryOrderRepository orderRepository,
-            DeliveryMapper deliveryMapper,
+            DeliveryOrderAssembler orderAssembler,
             DeliveryReturn deliveryReturn,
             SaleService saleService,
             JournalService journalService,
@@ -51,7 +50,7 @@ public class DeliveryUndoServiceImpl implements DeliveryUndoService {
             AuditorAware<UUID> auditorAware,
             Clock clock) {
         this.orderRepository = orderRepository;
-        this.deliveryMapper = deliveryMapper;
+        this.orderAssembler = orderAssembler;
         this.deliveryReturn = deliveryReturn;
         this.saleService = saleService;
         this.journalService = journalService;
@@ -71,7 +70,7 @@ public class DeliveryUndoServiceImpl implements DeliveryUndoService {
         journalService.record(
                 JournalAction.CANCEL, DeliveryOrderServiceImpl.RESOURCE_TYPE, order.getId(), describe(order, undone));
         log.info("Action « {} » de la commande à livrer {} annulée", undone.label(), order.getNumber());
-        return deliveryMapper.toRDto(order);
+        return orderAssembler.toRDto(order);
     }
 
     /** The sale of a delivery is cancelled, the return of a failure is cancelled: both put the articles back. */

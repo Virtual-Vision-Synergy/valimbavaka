@@ -3,10 +3,13 @@ package org.vvs.valimbavaka.feature.stock.service.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -40,6 +43,7 @@ import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptLineWDto;
 import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptWDto;
 import org.vvs.valimbavaka.feature.stock.mapper.SupplierReceiptMapper;
 import org.vvs.valimbavaka.feature.stock.repository.SupplierReceiptRepository;
+import org.vvs.valimbavaka.feature.stock.service.CountedStockGuard;
 import org.vvs.valimbavaka.feature.stock.service.RestockOrderService;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
 import org.vvs.valimbavaka.shared.operation.OperationStatus;
@@ -54,6 +58,9 @@ class SupplierReceiptServiceImplTest {
     private static final UUID ORDER_ID = UUID.randomUUID();
     private static final UUID SOAP_ID = UUID.randomUUID();
     private static final UUID OIL_ID = UUID.randomUUID();
+
+    @Mock
+    private CountedStockGuard countedStockGuard;
 
     @Mock
     private SupplierReceiptRepository supplierReceiptRepository;
@@ -85,8 +92,22 @@ class SupplierReceiptServiceImplTest {
                 policy,
                 restockOrderService,
                 stockMovementService,
+                countedStockGuard,
                 new ReceiptViews(new SupplierReceiptMapper(), articleService, restockOrderService),
                 journalService);
+    }
+
+    @Test
+    void receive_storeAlreadyCounted_isRefusedAndSavesNothing() {
+        // Arrange
+        var request = givenCheckedRequest(null);
+        doThrow(new ConflictException("La journée est clôturée"))
+                .when(countedStockGuard)
+                .requireStillOpen(any(), anyString());
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.receive(request)).isInstanceOf(ConflictException.class);
+        verifyNoInteractions(supplierReceiptRepository, stockMovementService);
     }
 
     @Test
@@ -111,7 +132,7 @@ class SupplierReceiptServiceImplTest {
                         new StockMovementCommand(
                                 OIL_ID, WAREHOUSE_ID, StockMovementType.RECEIPT, new BigDecimal("2.5"), RECEIPT_ID));
         var description =
-                "Réception REC-000012 du fournisseur Huiles Ravo (saisie libre) : 2 article(s), 14.5 unité(s)";
+                "Réception REC-000012 du fournisseur Huiles Ravo (saisie libre) : 2 article(s), 14,5 unité(s)";
         verify(journalService).record(JournalAction.CREATE, "SUPPLIER_RECEIPT", RECEIPT_ID, description);
         verify(restockOrderService, never()).markReceived(any(), any());
     }
@@ -129,7 +150,7 @@ class SupplierReceiptServiceImplTest {
         // Assert
         assertThat(result.restockOrderId()).isEqualTo(ORDER_ID);
         var description =
-                "Réception REC-000013 du fournisseur Huiles Ravo (bon BR-000007) : 2 article(s), 14.5 unité(s)";
+                "Réception REC-000013 du fournisseur Huiles Ravo (bon BR-000007) : 2 article(s), 14,5 unité(s)";
         verify(journalService).record(JournalAction.CREATE, "SUPPLIER_RECEIPT", RECEIPT_ID, description);
     }
 

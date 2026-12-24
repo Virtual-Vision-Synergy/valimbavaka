@@ -166,7 +166,8 @@
       "dayOpen": "Fanokafana",
       "dayLive": "Fanaraha-maso ny andro",
       "dayClose": "Fanakatonana",
-      "pos": "Kaisy"
+      "pos": "Kaisy",
+      "dayGaps": "Elanelana hamarinina"
     }
   },
   "placeholder": {
@@ -373,7 +374,8 @@
       "deliveryFailed": "Tsy tontosa ny fanaterana {{reference}} ({{customer}})",
       "lowStock": "Entana {{count}} latsaky ny fetra ambany",
       "previousDayOpen": "Mbola misokatra ny andro {{date}}",
-      "closingDue": "Mbola tsy nakatona ny andro {{date}}"
+      "closingDue": "Mbola tsy nakatona ny andro {{date}}",
+      "gapsToReview": "Elanelana {{count}} tamin'ny fanakatonana hamarinina"
     }
   },
   "dashboard": {
@@ -890,6 +892,16 @@
       "help": "Lafo tamin'ny andro hafa, naverina vola tamin'io andro io: esorina amin'ny sisa ny vidiny.",
       "deducted": "Vola naverina"
     },
+    "dayPayments": {
+      "title": "Vola androany isaky ny fomba fandoavana",
+      "filter": "Varotra aseho araka ny fandoavana",
+      "all": "Fandoavana rehetra",
+      "count": "Varotra {{count}}",
+      "services": "Asa salon",
+      "refunded": "Vola naverina",
+      "hidden": "Afenina",
+      "hiddenHelp": "Hiseho rehefa mihidy ny andro ny totalin'ny vola an-tanana: isao aloha ny kesika."
+    },
     "saleStatus": {
       "VALIDATED": "Voamarina",
       "CANCELLED": "Nofoanana",
@@ -1269,7 +1281,8 @@
     "card": {
       "stop": "Fijanonana {{stop}}",
       "prepaid": "Voaloa MVola",
-      "collected": "Voaray ny vola"
+      "collected": "Voaray ny vola",
+      "saleCancelled": "Nofoanana ny varotra"
     },
     "reason": {
       "ABSENT": "Tsy teo ny mpanjifa",
@@ -1286,6 +1299,7 @@
     },
     "detail": {
       "articles": "Entana {{count}}",
+      "articleList": "Entana homena ny mpanjifa",
       "prepaid": "efa voaloa",
       "toCollect": "mbola horaisina",
       "discount": "Fihenam-bidy efa nesorina : {{amount}}",
@@ -1481,18 +1495,19 @@
       "sold": "Lafo",
       "theoretical": "Tokony ho izy",
       "counted": "Nisaina",
-      "gap": "Elanelana",
       "reason": "Antony",
       "delivered": "Natolotra",
       "salon": "Salon",
-      "shooting": "Shooting"
+      "shooting": "Shooting",
+      "result": "Vokatra",
+      "explanation": "Fanazavana"
     },
     "reason": {
       "BREAKAGE": "Vaky",
-      "LOSS": "Very na halatra",
+      "LOSS": "Halatra na very",
       "ENTRY_ERROR": "Diso fampidirana",
       "SAMPLE": "Santionany nomena",
-      "OTHER": "Antony hafa"
+      "OTHER": "Hafa"
     },
     "open": {
       "title": "Fizarana maraina",
@@ -1540,10 +1555,9 @@
     },
     "close": {
       "title": "Fanakatonana ny {{date}}",
-      "subtitle": "Ampitahain'ny rafitra ny nivoaka maraina sy ny lafo, natolotra, nampiasaina na naverina.",
+      "subtitle": "Isao, hazavao izay tsy ampy, dia hidio.",
       "locationFilter": "Toerana hampitahaina",
-      "reconciliation": "Fampitahana · {{location}}",
-      "formula": "Tokony ho izy = Sisa omaly + Voaray + Nafindra + Naverina − Lafo − Natolotra − Salon − Shooting",
+      "reconciliation": "Entana · {{location}}",
       "notOpened": "Tsy mbola misokatra ny andro androany : sokafy aloha (fizarana maraina) vao akatona.",
       "neverOpened": "Tsy nisy andro nosokafana tamin'ny {{date}}.",
       "day": "Andro",
@@ -1557,22 +1571,14 @@
         "back": "Hiverina amin'ny androany"
       },
       "chooseReason": "Safidio ny antony…",
-      "ok": "OK",
-      "noGap": "Tsy misy elanelana amin'ity toerana ity.",
-      "footer": "Entana {{count}} · {{clean}} tsy misy elanelana",
-      "onlyGaps": "Ny elanelana ihany",
-      "showAll": "Ny entana rehetra",
       "count": {
-        "title": "Isaina ho an'ny hariva",
+        "title": "Tahiry",
         "save": "Tahiry ny isa",
-        "saved": "Voatahiry ny isa ({{count}} andalana)",
-        "missing": "{{count}} elanelana tsy misy antony : mifidiana antony vao afaka mitahiry.",
+        "saved": "Voatahiry ny isa",
         "missingCash": "Vola mbola hisaina : {{locations}}.",
         "missingFloat": "Soraty ny vola avela ao anaty kesy : {{locations}} (0 raha alaina daholo).",
-        "savedFloatMissing": "Voatahiry ny fanisana, fa soraty koa ny vola avela ao anaty kesy : {{locations}}",
         "invalidCash": "Tsy azo vakina ny vola iray ao amin'ny kesy : ahitsio vao tehirizina.",
-        "savedCashMissing": "Voatahiry ny isa, fa mbola misy vola hisaina : {{locations}}",
-        "ready": "Misy antony ny elanelana ary voasoratra ny vola : azo tahirina ny isa.",
+        "ready": "Voaisa sy voatahiry daholo.",
         "outcome": {
           "stock": {
             "saved": "Tahiry : voatahiry.",
@@ -1584,7 +1590,13 @@
             "queued": "Kesy : miandry tambajotra.",
             "failed": "Tsy voatahiry ny kesy : {{message}}"
           }
-        }
+        },
+        "unsaved": "Entana {{count}} mbola hotehirizina.",
+        "blocking": "Entana {{count}} mbola hisaina na hazavaina.",
+        "invalidStock": "Misy isa tsy azo vakina : ahitsio vao tehirizina.",
+        "missingNote": "Hazavao ny elanelan'ny kesy : {{locations}}.",
+        "savedRecount": "Voatahiry ny isa. {{count}} tsy mitovy : isao indray.",
+        "unsavedCash": "Vola mbola hotehirizina."
       },
       "cash": {
         "openingFloat": "Vola tao anaty kesy maraina",
@@ -1603,13 +1615,16 @@
         "invalid": "Vola tsy latsaky ny aotra, desimaly 2 farafahabetsany.",
         "daySales": "Varotra androany, vata rehetra",
         "dayExpenses": "Fandaniana anatiny androany",
-        "dayNet": "Sisa androany"
+        "dayNet": "Sisa androany",
+        "RECOUNT": "Tsy mitovy ny isa : isao indray ny vola.",
+        "MOVED": "Nihetsika ny kesy taorian'ny fanisana : isao indray ny vola.",
+        "note": "Fanazavana ny elanelana",
+        "seenGap": "Elanelana hita voalohany"
       },
       "lockWarning": "Rehefa voahidy, tsy azo ampidirana fandidiana intsony ny {{date}}. Ny fanitsiana dia atao amin'ny fandidiana mifanohitra rahampitso.",
-      "stockCorrected": "Ho ahitsy araka ny isa voaisa ny tahirin'ny andalana {{count}}. Raha nisy varotra taorian'ny fanisana dia avereno isaina aloha.",
-      "stockKept": "Andro efa lasa: voarakitra ny elanelana, fa tsy miova ny tahiry. Ahitsy izany rehefa hidiana ny andro anio.",
+      "stockCorrected": "Elanelana {{count}} : handray ny isa voaisa ny tahiry.",
       "lock": "Hidio ny andro",
-      "lockHint": "Azo atao rehefa manana antony ny fahasamihafana rehetra, voaisa ny vola ary voatahiry ny fanisana.",
+      "lockHint": "Azo atao rehefa voaisa daholo, voazava ny elanelana rehetra ary voatahiry ny isa.",
       "lockReady": "Voatahiry ny tahiry sy ny kesy : azonao hidiana.",
       "confirmTitle": "Hidiana ve ny andro ?",
       "lockedBanner": "Voahidy tamin'ny {{time}} ny andro · fijerena ihany.",
@@ -1620,12 +1635,12 @@
         "deliveries": "Fanaterana vita",
         "tickets": "Tapakila miandry voakarakara (amin'ity milina ity)",
         "shootings": "Shooting naverina",
-        "reasons": "Antony elanelana voasoratra",
+        "reasons": "Entana voaisa sy elanelana voazava",
         "cash": "Vola voaisa",
         "deliveriesValue": "{{done}} / {{total}}",
         "ticketsValue": "{{count}} sisa",
         "shootingsLate": "{{count}} tara · jereo",
-        "missing": "{{count}} tsy ampy · jereo",
+        "missing": "{{count}} mbola hatao · jereo",
         "unknown": "—",
         "allDone": "Vita",
         "okSr": "voamarina",
@@ -1633,7 +1648,83 @@
         "unrecorded": "Voarakitra ny fampidirana tamin'ity milina ity",
         "unrecordedValue": "{{count}} mbola halefa na hojerena · jereo",
         "unrecordedHelp": "Andraso ny fandefasana, na karakarao ao amin'ny Fampifanarahana : tsy ho tafiditra ao anatin'ny andro ny varotra hadino eto."
-      }
+      },
+      "progress": "{{done}} voaisa amin'ny {{total}}",
+      "showDetail": "Hijery ny kajy",
+      "hideDetail": "Afeno ny kajy",
+      "viewFilter": "Entana aseho",
+      "view": {
+        "ALL": "Rehetra",
+        "TO_COUNT": "Mbola hisaina",
+        "GAPS": "Elanelana"
+      },
+      "empty": {
+        "ALL": "Tsy misy entana amin'ity toerana ity.",
+        "TO_COUNT": "Voaisa daholo ny eto.",
+        "GAPS": "Tsy misy elanelana amin'ity toerana ity."
+      },
+      "helpBlind": "Isao izay eo amin'ny talantalana, dia tehirizo. Raha tsy mitovy ny isa dia angatahina hanisa indray mandeha ianao. Misy entana eo nefa tsy ao anaty lisitra ? Ampidiro aloha ny famindrana avy any amin'ny trano fitehirizana.",
+      "helpAdmin": "Foana ny saha raha mbola tsy voaisa ny entana. Misy entana eo nefa tsy ao anaty lisitra ? Ampidiro aloha ny famindrana avy any amin'ny trano fitehirizana.",
+      "expected": "andrasana {{quantity}}",
+      "seenGap": "Elanelana hita voalohany : {{gap}}",
+      "state": {
+        "TO_COUNT": "Mbola hisaina",
+        "RECOUNT": "Isao indray",
+        "MOVED": "Nihetsika ny tahiry, isao indray",
+        "INVALID": "Isa tsy azo vakina",
+        "TYPED": "Mbola hotehirizina",
+        "GAP": "Elanelana",
+        "EXPLAINED": "Elanelana voazava",
+        "MATCHED": "Marina"
+      },
+      "note": "Fanazavana",
+      "noteRequired": "Inona no nitranga ?",
+      "noteOptional": "Fanamarihana (tsy voatery)",
+      "forgottenSale": "Varotra hadino ? Ampidiro ao amin'ny kesy",
+      "stockPastDay": "Elanelana {{count}}. Andro efa lasa : ahitsy ny tahirin'izay voaisa tamin'io hariva io na tsy nihetsika nanomboka teo. Ny ambiny ahitsy amin'ny fanakatonana androany.",
+      "gapsSent": "Ho voarain'ny mpitantana ireo elanelana ireo ary izy no hanapaka ny antony."
+    },
+    "gaps": {
+      "title": "Elanelana hamarinina",
+      "subtitle": "Izay hita ho mihoatra na latsaka tamin'ny fanakatonana. Ianao no manapaka ny antony ; tsy miova ny tahiry na ny kesy.",
+      "statusFilter": "Toetry ny elanelana",
+      "status": {
+        "TO_REVIEW": "Hamarinina",
+        "TO_APPROVE": "Hankatoavina",
+        "REVIEWED": "Voamarina"
+      },
+      "allDays": "Ny daty rehetra",
+      "from": "Nanomboka",
+      "to": "Hatramin'ny",
+      "invalidPeriod": "Tsy maintsy manaraka ny daty fanombohana ny daty farany.",
+      "listLabel": "Elanelan'ny fanakatonana",
+      "emptyReview": "Tsy misy elanelana hamarinina.",
+      "empty": "Tsy misy elanelana amin'ireo sivana ireo.",
+      "col": {
+        "day": "Andro",
+        "what": "Entana na kesy",
+        "gap": "Elanelana",
+        "said": "Fanazavana nomena",
+        "decision": "Fanapahan-kevitra",
+        "action": "Asa"
+      },
+      "cash": "Kesy",
+      "detail": "voaisa {{counted}}, andrasana {{expected}}",
+      "seenGap": "elanelana hita voalohany {{gap}}",
+      "by": "nataon'i {{name}}",
+      "hint": {
+        "FORGOTTEN_SALE": "Soso-kevitra : varotra hadino ? Mifameno ny vola sy ny entana ({{article}}).",
+        "FORGOTTEN_SALE_CASH": "Soso-kevitra : varotra hadino ? Mihoatra ny vidin'ny entana ny ao anaty kesy.",
+        "SWAPPED": "Soso-kevitra : nifangaro tamin'ny {{article}} ve ?"
+      },
+      "review": "Hanapaka",
+      "change": "Hanova",
+      "dialogTitle": "Inona no antony raisina ?",
+      "reason": "Antony raisina",
+      "note": "Fanamarihanao (tsy voatery)",
+      "confirm": "Tahiry ny fanapahan-kevitra",
+      "saved": "Voatahiry ny fanapahan-kevitra",
+      "noReason": "Tsy misy antony"
     }
   },
   "suppliers": {
@@ -1868,7 +1959,7 @@
     "chooseReason": "Safidio ny antony…",
     "reason": {
       "BREAKAGE": "Vaky",
-      "LOSS": "Very na halatra",
+      "LOSS": "Halatra na very",
       "ENTRY_ERROR": "Diso fampidirana",
       "UNDECLARED_SHOOTING": "Shooting tsy voatory",
       "OTHER": "Antony hafa"

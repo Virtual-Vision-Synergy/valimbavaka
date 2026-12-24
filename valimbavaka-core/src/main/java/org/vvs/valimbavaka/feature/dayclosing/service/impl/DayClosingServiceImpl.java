@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.dayclosing.service.impl;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
+import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.dayclosing.domain.DayClosingCount;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingGapRDto;
@@ -29,6 +31,7 @@ import org.vvs.valimbavaka.feature.dayclosing.repository.DayClosingCountReposito
 import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingService;
 import org.vvs.valimbavaka.feature.referential.dto.StockLocationRDto;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
+import org.vvs.valimbavaka.feature.stock.dto.StockMovementTotalRDto;
 import org.vvs.valimbavaka.feature.stock.service.StockDayLedgerService;
 
 /**
@@ -76,7 +79,7 @@ public class DayClosingServiceImpl implements DayClosingService {
         }
         var locations = ClosingLocations.active(referentialService);
         var tallies = tallies(day.businessDate(), locations);
-        tallies.removeCorrections(stockDayLedgerService.getMovementTotalsOf(day.id()));
+        tallies.removeCorrections(corrections(day));
         var articles = articleService.getArticlesByIds(tallies.articleIds()).stream()
                 .collect(Collectors.toMap(ArticleRDto::id, Function.identity()));
         var counts = countsOf(day.id());
@@ -95,10 +98,17 @@ public class DayClosingServiceImpl implements DayClosingService {
                 .toList();
     }
 
+    /** Stock corrected by the lock of the day, when it was locked that same day: a late one belongs to the next day. */
+    private List<StockMovementTotalRDto> corrections(BusinessDayRDto day) {
+        var from = day.businessDate().atStartOfDay(BUSINESS_ZONE).toInstant();
+        var to = day.businessDate().plusDays(1).atStartOfDay(BUSINESS_ZONE).toInstant();
+        return stockDayLedgerService.getMovementTotalsOf(day.id(), from, to);
+    }
+
     /** The day runs from midnight to midnight in Madagascar (the same day as the sales, JR-03). */
     private ClosingTallies tallies(LocalDate date, List<StockLocationRDto> locations) {
         var from = date.atStartOfDay(BUSINESS_ZONE).toInstant();
-        var to = date.plusDays(1).atStartOfDay(BUSINESS_ZONE).toInstant();
+        var to = endOfReading(date);
         var ids = locations.stream().map(StockLocationRDto::id).toList();
         var deliveryIds = locations.stream()
                 .filter(location -> DELIVERY_CODE.equals(location.code()))
@@ -109,6 +119,13 @@ public class DayClosingServiceImpl implements DayClosingService {
         tallies.addMovements(stockDayLedgerService.getMovementTotals(from, to, ids));
         tallies.addSystemStock(stockDayLedgerService.getBalancesBefore(to, ids));
         return tallies;
+    }
+
+    /** What moves after the lock belongs to the next day (JR-10): a closed day is read as it was when it was locked. */
+    private Instant endOfReading(LocalDate date) {
+        var midnight = date.plusDays(1).atStartOfDay(BUSINESS_ZONE).toInstant();
+        var closure = businessDayService.findClosure(date);
+        return closure == null || midnight.isBefore(closure.closedAt()) ? midnight : closure.closedAt();
     }
 
     /** Counts saved for the day (JR-05), by location then article. */

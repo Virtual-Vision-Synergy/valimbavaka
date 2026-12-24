@@ -36,6 +36,7 @@ import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 import org.vvs.valimbavaka.shared.dto.SortDirection;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -137,11 +138,11 @@ public class ExpenseServiceImpl implements ExpenseService {
         return expenseMapper.toRDto(expense, tills.get(expense.getStockLocationId()));
     }
 
-    /** E.g. {@code 15000 Ar, Repas, Espèces, déjeuner de l'équipe}. */
+    /** E.g. {@code 15 000 Ar, Repas, Espèces, déjeuner de l'équipe}. */
     private static String description(Expense expense) {
-        return "%s Ar, %s, %s, %s"
+        return "%s, %s, %s, %s"
                 .formatted(
-                        expense.getAmount().stripTrailingZeros().toPlainString(),
+                        FrenchNumbers.ariary(expense.getAmount()),
                         expense.getCategory().label(),
                         expense.getPaymentMethod().label(),
                         expense.getReason());

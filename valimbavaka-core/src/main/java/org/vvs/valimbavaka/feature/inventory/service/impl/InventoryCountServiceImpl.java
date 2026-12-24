@@ -26,6 +26,7 @@ import org.vvs.valimbavaka.feature.inventory.service.InventoryCountService;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.stock.service.StockService;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -106,6 +107,6 @@ public class InventoryCountServiceImpl implements InventoryCountService {
     }
 
     private static String plain(BigDecimal value) {
-        return value.stripTrailingZeros().toPlainString();
+        return FrenchNumbers.number(value);
     }
 }

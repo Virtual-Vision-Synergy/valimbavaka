@@ -3,8 +3,10 @@ package org.vvs.valimbavaka.feature.transfer.service.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -30,7 +32,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import org.vvs.valimbavaka.core.exception.BusinessException;
+import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
+import org.vvs.valimbavaka.feature.stock.service.CountedStockGuard;
 import org.vvs.valimbavaka.feature.transfer.domain.Transfer;
 import org.vvs.valimbavaka.feature.transfer.domain.TransferCommand;
 import org.vvs.valimbavaka.feature.transfer.domain.TransferLineCommand;
@@ -54,6 +58,9 @@ class TransferServiceImplTest {
     private static final UUID ARTICLE_ID = UUID.randomUUID();
 
     @Mock
+    private CountedStockGuard countedStockGuard;
+
+    @Mock
     private TransferRepository transferRepository;
 
     @Mock
@@ -75,7 +82,24 @@ class TransferServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        sut = new TransferServiceImpl(transferRepository, transferMapper, policy, ledger, history, sheet);
+        sut = new TransferServiceImpl(
+                transferRepository, transferMapper, policy, ledger, history, sheet, countedStockGuard);
+    }
+
+    @Test
+    void createTransfer_storeAlreadyCounted_isRefusedAndMovesNothing() {
+        // Arrange
+        doThrow(new ConflictException("La journée est clôturée"))
+                .when(countedStockGuard)
+                .requireStillOpen(any(), anyString());
+        var lines = List.of(new TransferLineWDto(ARTICLE_ID, new BigDecimal("1")));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.createTransfer(new TransferWDto(WAREHOUSE, STORE, lines, null)))
+                .isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> sut.recordReturn(new StockReturnWDto(STORE, WAREHOUSE, lines, null)))
+                .isInstanceOf(ConflictException.class);
+        verifyNoInteractions(transferRepository, ledger);
     }
 
     @Test

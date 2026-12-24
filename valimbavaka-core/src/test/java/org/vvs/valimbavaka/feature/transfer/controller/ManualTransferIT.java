@@ -56,7 +56,7 @@ class ManualTransferIT extends StockApiTestSupport {
                         + "and action = 'CREATE'",
                 String.class,
                 transferId);
-        assertThat(description).startsWith("Transfert TRF-").contains("1 article(s), 2.125 unité(s)");
+        assertThat(description).startsWith("Transfert TRF-").contains("1 article(s), 2,125 unité(s)");
     }
 
     @Test

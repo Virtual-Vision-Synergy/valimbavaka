@@ -86,7 +86,7 @@ class SalePaymentsTest {
                 .isEqualTo("Espèces");
         assertThat(SalePayments.label(
                         List.of(part(PaymentMethod.CASH, "50000.00"), part(PaymentMethod.MVOLA, "30000.00"))))
-                .isEqualTo("Espèces 50000.00 Ar + MVola 30000.00 Ar");
+                .isEqualTo("Espèces 50 000 Ar + MVola 30 000 Ar");
     }
 
     private static SalePayment part(PaymentMethod method, String amount) {

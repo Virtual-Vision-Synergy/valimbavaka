@@ -31,6 +31,7 @@ import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.day.domain.DayStatus;
 import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
+import org.vvs.valimbavaka.feature.day.dto.DayClosureRDto;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingGapReason;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CountResult;
@@ -151,6 +152,39 @@ class DayClosingServiceImplTest {
         verify(stockDayLedgerService).getBalancesBefore(START_OF_TODAY, List.of(STORE.id()));
         verify(stockDayLedgerService).getMovementTotals(START_OF_TODAY, START_OF_TOMORROW, List.of(STORE.id()));
         verify(stockDayLedgerService).getBalancesBefore(START_OF_TOMORROW, List.of(STORE.id()));
+    }
+
+    @Test
+    void getClosing_dayLockedInTheEvening_leavesOutWhatMovedAfterTheLock() {
+        // Arrange: locked at 20:00 in Antananarivo
+        var lockedAt = Instant.parse("2026-11-11T17:00:00Z");
+        stubDay(DayStatus.CLOSED);
+        when(businessDayService.findClosure(TODAY)).thenReturn(new DayClosureRDto(lockedAt, null));
+        stubLocations(STORE);
+        stubLedger(List.of(), List.of(), List.of());
+
+        // Act
+        sut.getClosing(null);
+
+        // Assert
+        verify(stockDayLedgerService).getMovementTotals(START_OF_TODAY, lockedAt, List.of(STORE.id()));
+        verify(stockDayLedgerService).getBalancesBefore(lockedAt, List.of(STORE.id()));
+    }
+
+    @Test
+    void getClosing_dayLockedTheNextMorning_stillStopsAtMidnight() {
+        // Arrange
+        stubDay(DayStatus.CLOSED);
+        when(businessDayService.findClosure(TODAY))
+                .thenReturn(new DayClosureRDto(START_OF_TOMORROW.plusSeconds(36_000), null));
+        stubLocations(STORE);
+        stubLedger(List.of(), List.of(), List.of());
+
+        // Act
+        sut.getClosing(null);
+
+        // Assert
+        verify(stockDayLedgerService).getMovementTotals(START_OF_TODAY, START_OF_TOMORROW, List.of(STORE.id()));
     }
 
     @Test
@@ -287,7 +321,7 @@ class DayClosingServiceImplTest {
         stubLocations(STORE);
         var correction = total(soap, STORE, StockMovementType.INVENTORY, "-2");
         stubLedger(List.of(balance(soap, STORE, "10")), List.of(correction), List.of(balance(soap, STORE, "8")));
-        when(stockDayLedgerService.getMovementTotalsOf(any())).thenReturn(List.of(correction));
+        when(stockDayLedgerService.getMovementTotalsOf(any(), any(), any())).thenReturn(List.of(correction));
         when(articleService.getArticlesByIds(any())).thenReturn(List.of(soap));
 
         // Act

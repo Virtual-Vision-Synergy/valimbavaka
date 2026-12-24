@@ -30,37 +30,41 @@ import {
   ChecklistAction,
   ClosingChecklist,
 } from '../../components/closing-checklist/closing-checklist';
+import {
+  ClosingCountTable,
+  ClosingView,
+} from '../../components/closing-count-table/closing-count-table';
 import { ClosingCashCard } from '../../components/closing-cash-card/closing-cash-card';
 import { ClosingDayNotice } from '../../components/closing-day-notice/closing-day-notice';
 import { ClosingDayTools } from '../../components/closing-day-tools/closing-day-tools';
 import { ClosingCashRDto } from '../../data-access/closing-cash-models';
 import { ClosingCashState } from '../../data-access/closing-cash-state';
 import { SaveOutcome, SavePart } from '../../data-access/closing-save';
+import { closingHint } from '../../data-access/closing-hint';
 import { ClosingState } from '../../data-access/closing-state';
 import {
   DayClosing,
-  DISCREPANCY_REASONS,
   DISPATCH_DESTINATIONS,
   DispatchDestination,
 } from '../../data-access/day-models';
 import { dayLabel } from '../../data-access/day-label';
 import { DayService } from '../../data-access/day-service';
-import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 /**
- * Clôture de journée (JR-04 à JR-06) : réconciliation par emplacement, motifs d'écart, espèces comptées, puis
- * verrouillage quand le stock et la caisse affichés sont ceux que le serveur a enregistrés.
+ * Clôture de journée (JR-04 à JR-06, JR-09) : comptage par emplacement, écarts expliqués, espèces comptées, puis
+ * verrouillage quand le stock et la caisse affichés sont ceux que le serveur a enregistrés. Chaque enregistrement
+ * porte la date de la journée affichée : envoyé le lendemain après une coupure, il reste sur sa journée.
  */
 @Component({
   selector: 'vvs-day-close-page',
   imports: [
-    DecimalPipe,
     TranslatePipe,
     Icon,
     PageHeader,
     ListState,
     FilterChips,
     ClosingCashCard,
+    ClosingCountTable,
     ClosingChecklist,
     ClosingDayNotice,
     ClosingDayTools,
@@ -85,10 +89,10 @@ export class DayClosePage {
   protected readonly heldTickets = inject(HeldTicketStore).count;
   private readonly unrecorded = inject(OutboxStore).unrecordedCount;
   protected readonly icons = { Lock, LockKeyhole };
-  protected readonly reasons = DISCREPANCY_REASONS;
   /** Journée passée affichée (oubliée ou à revoir) ; `null` pour celle d'aujourd'hui. */
   protected readonly day = signal<string | null>(null);
-  private readonly mayRecordExpenses = inject(AuthStore).hasPermission('expenses.create');
+  private readonly auth = inject(AuthStore);
+  private readonly mayRecordExpenses = this.auth.hasPermission('expenses.create');
   /** Une dépense s'enregistre sur la journée du jour : jamais depuis la clôture d'une journée passée. */
   protected readonly canSpend = computed(() => this.mayRecordExpenses && this.day() === null);
   private readonly dayParams = computed(() => ({ date: this.day() }));
@@ -115,7 +119,11 @@ export class DayClosePage {
     this.closing.hasValue() ? this.closing.value() : undefined,
   );
   protected readonly location = signal<DispatchDestination>('SHOP');
-  protected readonly onlyGaps = signal(false);
+  protected readonly view = signal<ClosingView>('ALL');
+  /** Une vente oubliée ne se saisit que sur la journée du jour, tant qu'elle est ouverte. */
+  protected readonly canSell = computed(
+    () => this.auth.hasPermission('sales.read') && this.day() === null && !this.locked(),
+  );
   /** Heure du verrouillage fait depuis cet écran ; absente quand la journée était déjà clôturée au chargement. */
   protected readonly lockedAt = signal<string | null>(null);
   protected readonly locking = signal(false);
@@ -130,58 +138,39 @@ export class DayClosePage {
     DISPATCH_DESTINATIONS.map((value) => ({
       value,
       labelKey: `day.destination.${value}`,
-      count: this.state.rows().filter((row) => row.location === value && row.gap !== 0).length,
+      count: this.state.blocking().filter((row) => row.location === value).length,
     })),
-  );
-  protected readonly locationRows = computed(() =>
-    this.state.rows().filter((row) => row.location === this.location()),
-  );
-  protected readonly visibleRows = computed(() =>
-    this.locationRows().filter((row) => !this.onlyGaps() || row.gap !== 0),
-  );
-  protected readonly cleanCount = computed(
-    () => this.locationRows().filter((row) => row.gap === 0).length,
   );
   protected readonly cashRow = computed(() =>
     this.cashState.rows().find((row) => row.location === this.location()),
   );
+  /** Caisses à compter, à recompter ou dont l'écart n'est pas expliqué. */
+  protected readonly cashMissing = computed(
+    () => this.cashState.missing().length + this.cashState.noteMissing().length,
+  );
   /**
-   * Verrouillage possible : chaque écart a son motif et le comptage affiché est celui que le serveur a enregistré
-   * (il le relit), stock et caisse. La liste de contrôle avertit sans bloquer.
+   * Verrouillage possible : tout est compté, chaque écart est expliqué et l'écran montre ce que le serveur a
+   * enregistré (il le relit), stock et caisse. La liste de contrôle avertit sans bloquer.
    */
   protected readonly canLock = computed(
     () =>
       !!this.data() &&
       !this.locked() &&
       !this.locking() &&
-      this.unrecorded() + this.state.missingReasons() + this.state.unsaved() === 0 &&
+      this.unrecorded() + this.state.blocking().length + this.state.unsaved().length === 0 &&
       this.cashState.ready(),
   );
-  /** Comptage enregistrable : un motif pour chaque écart et des montants lisibles (le serveur le vérifie aussi). */
+  /** Quelque chose de nouveau et de lisible : on enregistre en plusieurs fois, au fil du comptage. */
   protected readonly canSave = computed(
     () =>
       !this.saving() &&
       !this.locked() &&
-      (this.state.rows().length > 0 || this.cashState.toRequest() !== null) &&
-      this.state.missingReasons() === 0 &&
+      (this.state.unsaved().length > 0 || this.cashState.toRequest() !== null) &&
+      !this.state.hasInvalid() &&
       !this.cashState.hasInvalid(),
   );
   /** Ce qui reste à faire avant d'enregistrer ou de verrouiller. */
-  protected readonly countHint = computed(() => {
-    if (this.state.missingReasons()) {
-      return { key: 'day.close.count.missing', params: { count: this.state.missingReasons() } };
-    }
-    if (this.cashState.hasInvalid()) {
-      return { key: 'day.close.count.invalidCash', params: {} };
-    }
-    const pending = this.cashState.pending();
-    return pending
-      ? {
-          key: `day.close.count.missing${pending.part}`,
-          params: { locations: pending.locations },
-        }
-      : { key: 'day.close.count.ready', params: {} };
-  });
+  protected readonly countHint = computed(() => closingHint(this.state, this.cashState));
   protected readonly title = computed(() => dayLabel(this.data()?.date, this.language.current()));
 
   protected readonly dayName = computed(() => dayLabel(this.day(), this.language.current()));
@@ -197,7 +186,7 @@ export class DayClosePage {
     this.lockedAt.set(null);
     this.lockError.set(null);
     this.saveReport.set([]);
-    this.onlyGaps.set(false);
+    this.view.set('ALL');
   }
 
   protected onChecklist(action: ChecklistAction): void {
@@ -206,24 +195,26 @@ export class DayClosePage {
     } else if (action === 'showCash') {
       this.showMissingCash();
     } else {
-      this.showMissingReason();
+      this.showBlocking();
     }
   }
 
-  private showMissingReason(): void {
-    const missing = this.state.rows().find((row) => row.gap !== 0 && !row.reason);
-    if (missing) {
-      this.location.set(missing.location);
-      this.onlyGaps.set(true);
-      this.focus(`[id="reason-${missing.key}"]`);
+  /** Première ligne qui empêche le verrouillage : à expliquer si l'écart est connu, sinon à compter. */
+  private showBlocking(): void {
+    const row = this.state.blocking().at(0);
+    if (row) {
+      this.location.set(row.location);
+      this.view.set(row.unexplained ? 'GAPS' : 'TO_COUNT');
+      this.focus(`[id="${row.unexplained ? 'reason' : 'count'}-${row.key}"]`);
     }
   }
 
   private showMissingCash(): void {
     const missing = this.cashState.missing().at(0);
-    if (missing) {
-      this.location.set(missing.location);
-      this.focus('#cash-counted');
+    const row = missing ?? this.cashState.noteMissing().at(0);
+    if (row) {
+      this.location.set(row.location);
+      this.focus(missing ? '#cash-counted' : '#cash-note');
     }
   }
 
@@ -238,19 +229,26 @@ export class DayClosePage {
    * n'annule pas l'autre et l'écran dit lequel a échoué.
    */
   protected saveCounts(): void {
-    if (!this.canSave()) {
+    const date = this.data()?.date;
+    if (!this.canSave() || !date) {
       return;
     }
     this.saving.set(true);
     this.saveReport.set([]);
     const cashRequest = this.cashState.toRequest();
+    const stockRequest = this.state.toCountsRequest();
     const parts: Observable<SaveOutcome>[] = [];
-    if (this.state.rows().length) {
-      const stock = this.dayService.saveCounts(this.state.toCountsRequest(), this.day());
-      parts.push(this.savePart('stock', stock, (body: DayClosing) => this.closing.set(body)));
+    if (stockRequest) {
+      const stock = this.dayService.saveCounts(stockRequest, date);
+      parts.push(
+        this.savePart('stock', stock, (body: DayClosing) => {
+          this.state.accepted(stockRequest);
+          this.closing.set(body);
+        }),
+      );
     }
     if (cashRequest) {
-      const cash = this.dayService.saveCash(cashRequest, this.day());
+      const cash = this.dayService.saveCash(cashRequest, date);
       parts.push(this.savePart('cash', cash, (body: ClosingCashRDto) => this.cash.set(body)));
     }
     concat(...parts)
@@ -289,13 +287,15 @@ export class DayClosePage {
       this.toast.show('common.queuedSaved', {}, 'info');
       return;
     }
-    const pending = this.cashState.pending();
-    if (pending) {
-      const { part, locations } = pending;
-      this.toast.show(`day.close.count.saved${part}Missing`, { locations }, 'info');
-      return;
+    // Lu dans la réponse du serveur : l'écran la reprend juste après.
+    const lines = this.data()?.locations.flatMap((location) => location.lines) ?? [];
+    const cash = this.cash.hasValue() ? this.cash.value().locations : [];
+    const count = [...lines, ...cash].filter((line) => line.status === 'RECOUNT').length;
+    if (count) {
+      this.toast.show('day.close.count.savedRecount', { count }, 'info');
+    } else {
+      this.toast.show('day.close.count.saved');
     }
-    this.toast.show('day.close.count.saved', { count: this.state.rows().length });
   }
 
   protected openLock(): void {
@@ -308,12 +308,13 @@ export class DayClosePage {
 
   /** Verrouille la journée : le serveur relit stock et caisse et refuse (422) un comptage incomplet ou sans motif. */
   protected confirmLock(): void {
-    if (!this.canLock()) {
+    const date = this.data()?.date;
+    if (!this.canLock() || !date) {
       return;
     }
     this.locking.set(true);
     this.lockError.set(null);
-    this.dayService.lock(this.day()).subscribe({
+    this.dayService.lock(date).subscribe({
       next: (result) => this.lockDone(result),
       error: (error: unknown) => {
         this.locking.set(false);

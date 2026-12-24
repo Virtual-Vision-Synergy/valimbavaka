@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
+
 import org.vvs.valimbavaka.feature.day.domain.DayStatus;
 
 /**
@@ -11,7 +13,7 @@ import org.vvs.valimbavaka.feature.day.domain.DayStatus;
  * ({@code servicesCount}, {@code servicesTotal}) are given apart, but their cash is already in the expected cash of
  * the shop (SRV-05). {@code salesTotal} is everything the sales of the day brought in, whatever the payment
  * method, refunds deducted; {@code expensesTotal} the expenses of the day (DEP-01), whatever the method; {@code
- * netTotal} the difference.
+ * netTotal} the difference. {@code salesTotal} and {@code netTotal} are {@code null} while a user counts blind (JR-09).
  */
 public record ClosingCashRDto(
         LocalDate businessDate,
@@ -19,6 +21,6 @@ public record ClosingCashRDto(
         List<ClosingCashLineRDto> locations,
         int servicesCount,
         BigDecimal servicesTotal,
-        BigDecimal salesTotal,
+        @Nullable BigDecimal salesTotal,
         BigDecimal expensesTotal,
-        BigDecimal netTotal) {}
+        @Nullable BigDecimal netTotal) {}

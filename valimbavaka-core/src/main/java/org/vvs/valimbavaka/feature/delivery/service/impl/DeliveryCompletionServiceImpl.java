@@ -14,13 +14,13 @@ import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrder;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryCompletionWDto;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryOrderRDto;
-import org.vvs.valimbavaka.feature.delivery.mapper.DeliveryMapper;
 import org.vvs.valimbavaka.feature.delivery.repository.DeliveryOrderRepository;
 import org.vvs.valimbavaka.feature.delivery.service.DeliveryCompletionService;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
 import org.vvs.valimbavaka.feature.user.service.UserService;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -30,7 +30,7 @@ public class DeliveryCompletionServiceImpl implements DeliveryCompletionService 
     private static final String NOT_FOUND = "La commande à livrer est introuvable.";
 
     private final DeliveryOrderRepository orderRepository;
-    private final DeliveryMapper deliveryMapper;
+    private final DeliveryOrderAssembler orderAssembler;
     private final DeliverySale deliverySale;
     private final JournalService journalService;
     private final UserService userService;
@@ -38,13 +38,13 @@ public class DeliveryCompletionServiceImpl implements DeliveryCompletionService 
 
     DeliveryCompletionServiceImpl(
             DeliveryOrderRepository orderRepository,
-            DeliveryMapper deliveryMapper,
+            DeliveryOrderAssembler orderAssembler,
             DeliverySale deliverySale,
             JournalService journalService,
             UserService userService,
             AuditorAware<UUID> auditorAware) {
         this.orderRepository = orderRepository;
-        this.deliveryMapper = deliveryMapper;
+        this.orderAssembler = orderAssembler;
         this.deliverySale = deliverySale;
         this.journalService = journalService;
         this.userService = userService;
@@ -62,7 +62,7 @@ public class DeliveryCompletionServiceImpl implements DeliveryCompletionService 
         journalService.record(
                 JournalAction.UPDATE, DeliveryOrderServiceImpl.RESOURCE_TYPE, order.getId(), describe(order, sale));
         log.info("Commande à livrer {} livrée, vente {} enregistrée", order.getNumber(), sale.number());
-        return deliveryMapper.toRDto(order);
+        return orderAssembler.toRDto(order);
     }
 
     /** The order, or 404 if it is unknown or, for a driver, assigned to another driver. */
@@ -80,13 +80,13 @@ public class DeliveryCompletionServiceImpl implements DeliveryCompletionService 
     /** No customer data: the order and sale numbers lead to them. */
     private static String describe(DeliveryOrder order, SaleRDto sale) {
         var payment = order.getPaymentMethod();
-        return "Commande %s %s : vente %s, %d article(s), %s Ar à la livraison%s"
+        return "Commande %s %s : vente %s, %d article(s), %s à la livraison%s"
                 .formatted(
                         order.getNumber(),
                         DeliveryStatus.DELIVERED.label(),
                         sale.number(),
                         order.getLines().size(),
-                        sale.total().toPlainString(),
+                        FrenchNumbers.ariary(sale.total()),
                         payment == null ? "" : " (%s)".formatted(payment.label()));
     }
 }

@@ -22,6 +22,18 @@
 .amount {
   font-weight: 700;
 }
+/* Quand la colonne « Paiement » n'a plus la place, chaque moyen se lit sous le total. */
+.payment-under {
+  --payment-align: flex-end;
+  display: none;
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+/* Moyen et montant sur la même ligne : la colonne « Articles » cède la place. */
+.c-payment,
+.payment-under {
+  --payment-wrap: nowrap;
+}
 tr {
   position: relative;
 }
@@ -73,6 +85,9 @@ tr:has(.row-link:focus-visible) {
   .c-payment {
     display: none;
   }
+  .payment-under {
+    display: block;
+  }
 }
 @container (max-width: 680px) {
   .c-promo {
@@ -82,6 +97,16 @@ tr:has(.row-link:focus-visible) {
 @container (max-width: 570px) {
   .c-channel {
     display: none;
+  }
+}
+/* Téléphone : cellules resserrées, le montant passe sous le nom du moyen quand la place manque. */
+@container (max-width: 420px) {
+  .table th,
+  .table td {
+    padding-inline: var(--space-2);
+  }
+  .payment-under {
+    --payment-wrap: wrap;
   }
 }
 .filters {

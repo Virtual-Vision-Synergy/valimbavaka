@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -29,6 +28,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
+import org.vvs.valimbavaka.feature.sale.domain.PaymentMethod;
 import org.vvs.valimbavaka.feature.sale.domain.SaleFilter;
 import org.vvs.valimbavaka.feature.sale.repository.SaleQueryRepository;
 import org.vvs.valimbavaka.feature.sale.service.SaleService;
@@ -44,6 +44,7 @@ class SaleQueryServiceImplTest {
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 8);
     private static final UUID COLLEAGUE = UUID.randomUUID();
     private static final UUID FACEBOOK = UUID.randomUUID();
+    private static final SaleFilter NO_FILTER = new SaleFilter(null, null, null);
     private static final PageQuery FIRST_PAGE = new PageQuery(1, 20, null, null, null);
 
     @Mock
@@ -71,24 +72,25 @@ class SaleQueryServiceImplTest {
         whenSearchedReturn(Page.empty());
 
         // Act
-        sut.getSales(FIRST_PAGE, new SaleFilter(null, null, null));
+        sut.getSales(FIRST_PAGE, NO_FILTER);
 
         // Assert
-        verify(saleQueryRepository).searchIds(eq(TODAY), isNull(), isNull(), any(Pageable.class));
+        verify(saleQueryRepository).searchIds(eq(TODAY), eq(NO_FILTER), any(Pageable.class));
         verify(saleQueryRepository, never()).findWithLinesByIdIn(anyCollection());
     }
 
     @Test
-    void getSales_everyFilter_keepsTheRequestedDayChannelAndSeller() {
+    void getSales_everyFilter_keepsTheRequestedDayChannelSellerAndPaymentMethod() {
         // Arrange
         whenSearchedReturn(Page.empty());
         var day = LocalDate.of(2026, 11, 2);
+        var filter = new SaleFilter(day, FACEBOOK, COLLEAGUE, PaymentMethod.MVOLA);
 
         // Act
-        sut.getSales(FIRST_PAGE, new SaleFilter(day, FACEBOOK, COLLEAGUE));
+        sut.getSales(FIRST_PAGE, filter);
 
         // Assert
-        verify(saleQueryRepository).searchIds(eq(day), eq(FACEBOOK), eq(COLLEAGUE), any(Pageable.class));
+        verify(saleQueryRepository).searchIds(eq(day), eq(filter), any(Pageable.class));
     }
 
     @Test
@@ -97,10 +99,10 @@ class SaleQueryServiceImplTest {
         whenSearchedReturn(Page.empty());
 
         // Act
-        sut.getSales(new PageQuery(2, 100, null, "unitCost", null), new SaleFilter(null, null, null));
+        sut.getSales(new PageQuery(2, 100, null, "unitCost", null), NO_FILTER);
 
         // Assert
-        verify(saleQueryRepository).searchIds(eq(TODAY), isNull(), isNull(), pageable.capture());
+        verify(saleQueryRepository).searchIds(eq(TODAY), eq(NO_FILTER), pageable.capture());
         assertThat(pageable.getValue().getPageNumber()).isEqualTo(1);
         assertThat(pageable.getValue().getPageSize()).isEqualTo(100);
         assertThat(pageable.getValue().getSort()).isEqualTo(Sort.by(Sort.Direction.DESC, "createdAt"));
@@ -112,10 +114,10 @@ class SaleQueryServiceImplTest {
         whenSearchedReturn(Page.empty());
 
         // Act
-        sut.getSales(new PageQuery(1, 20, null, "total", SortDirection.ASC), new SaleFilter(null, null, null));
+        sut.getSales(new PageQuery(1, 20, null, "total", SortDirection.ASC), NO_FILTER);
 
         // Assert
-        verify(saleQueryRepository).searchIds(eq(TODAY), isNull(), isNull(), pageable.capture());
+        verify(saleQueryRepository).searchIds(eq(TODAY), eq(NO_FILTER), pageable.capture());
         assertThat(pageable.getValue().getSort()).isEqualTo(Sort.by(Sort.Direction.ASC, "total"));
     }
 
@@ -128,7 +130,7 @@ class SaleQueryServiceImplTest {
         when(summaryAssembler.toRDtos(ids, List.of())).thenReturn(List.of());
 
         // Act
-        var result = sut.getSales(new PageQuery(2, 2, null, null, null), new SaleFilter(null, null, null));
+        var result = sut.getSales(new PageQuery(2, 2, null, null, null), NO_FILTER);
 
         // Assert
         assertThat(result.page()).isEqualTo(2);
@@ -139,6 +141,6 @@ class SaleQueryServiceImplTest {
     }
 
     private void whenSearchedReturn(Page<UUID> page) {
-        when(saleQueryRepository.searchIds(any(), any(), any(), any())).thenReturn(page);
+        when(saleQueryRepository.searchIds(any(), any(), any())).thenReturn(page);
     }
 }

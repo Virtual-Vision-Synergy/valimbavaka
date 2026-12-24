@@ -19,6 +19,7 @@ import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
 import org.vvs.valimbavaka.feature.sale.service.SaleService;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -105,10 +106,10 @@ public class InvoiceServiceImpl implements InvoiceService {
         return invoiceRepository.findBySaleId(saleId).map(invoiceMapper::toRDto);
     }
 
-    /** E.g. {@code Facture FAC-2026-0042 · vente VTE-0042 · 64000.00 Ar · Espèces}. */
+    /** E.g. {@code Facture FAC-2026-0042 · vente VTE-0042 · 64 000 Ar · Espèces}. */
     private static String description(String number, SaleRDto sale) {
-        return "Facture %s · vente %s · %s Ar · %s"
-                .formatted(number, sale.number(), sale.total().toPlainString(), paymentLabels(sale));
+        return "Facture %s · vente %s · %s · %s"
+                .formatted(number, sale.number(), FrenchNumbers.ariary(sale.total()), paymentLabels(sale));
     }
 
     private static String paymentLabels(SaleRDto sale) {

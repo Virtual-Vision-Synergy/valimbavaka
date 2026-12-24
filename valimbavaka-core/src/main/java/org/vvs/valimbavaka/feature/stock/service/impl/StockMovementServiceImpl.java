@@ -22,6 +22,7 @@ import org.vvs.valimbavaka.feature.stock.repository.StockMovementRepository;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -89,7 +90,7 @@ public class StockMovementServiceImpl implements StockMovementService {
                         label(movement.getType()),
                         article.code(),
                         article.name(),
-                        movement.getQuantity().toPlainString());
+                        FrenchNumbers.number(movement.getQuantity()));
         return new Subject(RESOURCE_TYPE, movement.getId(), description);
     }
 

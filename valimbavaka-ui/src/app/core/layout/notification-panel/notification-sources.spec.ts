@@ -2,6 +2,7 @@ import {
   DayStatusRDto,
   StockAlertView,
   dayNotifications,
+  gapNotifications,
   stockNotifications,
 } from './notification-sources';
 
@@ -45,6 +46,19 @@ describe('stockNotifications', () => {
       'stock:out:article-0',
       'stock:out:article-1',
     ]);
+  });
+});
+
+describe('gapNotifications', () => {
+  it('ne dit rien quand aucun écart n’attend', () => {
+    expect(gapNotifications(alerts(0))).toEqual([]);
+  });
+
+  it('compte les écarts à vérifier et redevient non lue quand leur nombre change', () => {
+    expect(gapNotifications(alerts(3))).toEqual([
+      expect.objectContaining({ id: 'gap:review:3', params: { count: 3 }, route: '/day/gaps' }),
+    ]);
+    expect(gapNotifications(alerts(4))[0].id).toBe('gap:review:4');
   });
 });
 

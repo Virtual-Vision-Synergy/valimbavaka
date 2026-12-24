@@ -29,6 +29,7 @@ import org.vvs.valimbavaka.feature.salonservice.service.SalonCatalogService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 import org.vvs.valimbavaka.shared.dto.SortDirection;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -139,7 +140,7 @@ public class SalonCatalogServiceImpl implements SalonCatalogService {
     }
 
     private static String label(SalonService service) {
-        return service.getName() + " (" + service.getPrice().toPlainString() + " Ar)";
+        return service.getName() + " (" + FrenchNumbers.ariary(service.getPrice()) + ")";
     }
 
     private static SalonServiceDetails toDetails(SalonServiceWDto request) {

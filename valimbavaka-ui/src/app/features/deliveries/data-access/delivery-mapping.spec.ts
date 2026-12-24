@@ -38,10 +38,13 @@ function order(
     returnTransferId: null,
     paymentMethod: null,
     cancellationReason: null,
-    lines: [{ articleId: 'soap', quantity: 2, unitPrice: 8500, amount: 17000 }],
+    lines: [
+      { articleId: 'soap', articleName: 'Savon noir', quantity: 2, unitPrice: 8500, amount: 17000 },
+    ],
     createdAt: '2026-11-09T05:32:00Z',
     createdBy: 'seller',
     saleId: null,
+    saleCancelled: false,
     previousStatus: null,
     updatedAt: '2026-11-09T05:32:00Z',
     version: 0,
@@ -69,7 +72,7 @@ describe('delivery-mapping', () => {
       roundId: 'tojo',
       stop: 2,
       amount: 17000,
-      articleCount: 1,
+      articles: [{ id: 'soap', name: 'Savon noir', quantity: 2 }],
       phone: '034 12 345 67',
       address: 'Ivandry, Lot II J 45, rue Pasteur',
       channel: null,
@@ -153,6 +156,18 @@ describe('delivery-mapping', () => {
 
     expect(paidKey(paid('MVOLA'))).toBe('deliveries.paidBy.MVOLA');
     expect(paidKey(paid(null))).toBe('deliveries.card.collected');
+  });
+
+  it('dit « Vente annulée » dès qu’un avoir est passé, même payée par MVola (JR-10)', () => {
+    const credited = { ...order('LIV-0001', 'tojo', 'DELIVERED'), saleCancelled: true };
+    const paid = { ...credited, paymentMethod: 'MVOLA' as const };
+
+    const board = toBoard([credited, paid], [TOJO]);
+
+    expect(board.deliveries.map(paidKey)).toEqual([
+      'deliveries.card.saleCancelled',
+      'deliveries.card.saleCancelled',
+    ]);
   });
 
   it('donne une tournée vide quand le livreur n’a aucun arrêt ce jour-là', () => {

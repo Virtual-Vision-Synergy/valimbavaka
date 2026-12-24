@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { PageResponse } from '../../../shared/models/page-response';
 
-export type NotificationKind = 'stock' | 'delivery' | 'day';
+export type NotificationKind = 'stock' | 'delivery' | 'day' | 'gap';
 
 /** Notification affichée dans la cloche ; `messageKey` + `params` sont traduits à l'affichage. */
 export interface AppNotification {
@@ -102,6 +102,22 @@ export function dayNotifications(state: DayStatusRDto, now: Date): AppNotificati
   return notifications;
 }
 
+/** Écarts de clôture qui attendent l'administrateur (JR-09) ; un nouveau compte est signalé de nouveau. */
+export function gapNotifications(page: PageResponse<unknown>): AppNotification[] {
+  return page.totalCount === 0
+    ? []
+    : [
+        {
+          id: `gap:review:${page.totalCount}`,
+          kind: 'gap',
+          messageKey: 'notifications.item.gapsToReview',
+          params: { count: page.totalCount },
+          route: '/day/gaps',
+          minutesAgo: null,
+        },
+      ];
+}
+
 function stockNotification(
   topic: string,
   messageKey: string,
@@ -142,7 +158,7 @@ function businessDate(now: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TIME_ZONE }).format(now);
 }
 
-/** Dans l'ordre d'affichage : la journée, les livraisons, puis le stock. */
+/** Dans l'ordre d'affichage : la journée, les écarts de clôture, les livraisons, puis le stock. */
 export const NOTIFICATION_SOURCES: readonly NotificationSource[] = [
   {
     key: 'day',
@@ -151,6 +167,16 @@ export const NOTIFICATION_SOURCES: readonly NotificationSource[] = [
       http
         .get<DayStatusRDto>('/api/v1/days/status')
         .pipe(map((state) => dayNotifications(state, now))),
+  },
+  {
+    key: 'gap',
+    permissions: ['days.review-gaps'],
+    load: (http) =>
+      http
+        .get<PageResponse<unknown>>('/api/v1/days/closing/gaps', {
+          params: { page: 1, size: 1, status: 'TO_REVIEW' },
+        })
+        .pipe(map(gapNotifications)),
   },
   {
     key: 'delivery',

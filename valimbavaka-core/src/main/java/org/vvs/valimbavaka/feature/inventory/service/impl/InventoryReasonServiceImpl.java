@@ -96,7 +96,7 @@ public class InventoryReasonServiceImpl implements InventoryReasonService {
     private static String label(InventoryReason reason) {
         return switch (reason) {
             case BREAKAGE -> "Casse";
-            case LOSS -> "Perte ou vol";
+            case LOSS -> "Vol ou perte";
             case ENTRY_ERROR -> "Erreur de saisie";
             case UNDECLARED_SHOOTING -> "Shooting non déclaré";
             case OTHER -> "Autre motif";

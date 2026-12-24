@@ -23,6 +23,7 @@ import org.vvs.valimbavaka.feature.day.dto.DispatchLineWDto;
 import org.vvs.valimbavaka.feature.day.repository.BusinessDayRepository;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.feature.stock.service.StockService;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 /**
  * Rules of the morning dispatch checked before anything is written: today not opened yet, destinations active and
@@ -121,6 +122,6 @@ class DayOpeningPolicy {
     }
 
     private static String plain(BigDecimal quantity) {
-        return quantity.stripTrailingZeros().toPlainString();
+        return FrenchNumbers.number(quantity);
     }
 }

@@ -28,6 +28,7 @@ import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 import org.vvs.valimbavaka.shared.dto.SortDirection;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -179,7 +180,7 @@ public class CommissionRuleServiceImpl implements CommissionRuleService {
     }
 
     private static String label(CommissionRule rule) {
-        return rule.getName() + " (" + rule.getRate().toPlainString() + " %)";
+        return rule.getName() + " (" + FrenchNumbers.number(rule.getRate()) + " %)";
     }
 
     /** Only a backdated change says so in the journal: it reaches the sales already made. */

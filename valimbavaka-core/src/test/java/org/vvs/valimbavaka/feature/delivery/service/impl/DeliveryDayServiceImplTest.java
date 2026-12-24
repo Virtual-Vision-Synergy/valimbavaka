@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.delivery.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
@@ -14,13 +15,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrder;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
-import org.vvs.valimbavaka.feature.delivery.mapper.DeliveryMapper;
 import org.vvs.valimbavaka.feature.delivery.repository.DeliveryOrderRepository;
 import org.vvs.valimbavaka.feature.delivery.repository.DeliveryStatusCount;
 
@@ -33,13 +34,13 @@ class DeliveryDayServiceImplTest {
     private DeliveryOrderRepository orderRepository;
 
     @Mock
-    private DeliveryMapper deliveryMapper;
+    private DeliveryOrderAssembler orderAssembler;
 
     private DeliveryDayServiceImpl sut;
 
     @BeforeEach
     void setUp() {
-        sut = new DeliveryDayServiceImpl(orderRepository, deliveryMapper);
+        sut = new DeliveryDayServiceImpl(orderRepository, orderAssembler);
     }
 
     @Test
@@ -81,6 +82,7 @@ class DeliveryDayServiceImplTest {
         var captor = ArgumentCaptor.forClass(Pageable.class);
         when(orderRepository.search(isNull(), eq(TODAY), isNull(), captor.capture()))
                 .thenReturn(new PageImpl<DeliveryOrder>(List.of()));
+        when(orderAssembler.toRDtos(any())).thenReturn(Page.empty());
 
         // Act
         var orders = sut.getRecentOrders(TODAY, 30);

@@ -134,8 +134,8 @@ class CommissionRecalculationIT extends StockApiTestSupport {
         recalculation(sellerId, PERIOD_FROM, PERIOD_TO).andExpect(status().isOk());
 
         // Assert
-        var expected = "Commission %s · Miora Rakoto recalculée : 425.00 → 680.00 Ar (taux 5.00 %% → 8.00 %%)"
-                .formatted(saleNumber);
+        var expected =
+                "Commission %s · Miora Rakoto recalculée : 425 → 680 Ar (taux 5 %% → 8 %%)".formatted(saleNumber);
         assertThat(recalculationEntries(saleNumber)).containsExactly(expected);
     }
 

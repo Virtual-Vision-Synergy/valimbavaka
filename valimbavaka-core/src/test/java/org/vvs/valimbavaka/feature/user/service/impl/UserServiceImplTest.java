@@ -520,7 +520,9 @@ class UserServiceImplTest {
         when(otherAdministrator.getId()).thenReturn(UUID.randomUUID());
         when(userRepository.findActiveByRoleNameForUpdate(RoleName.ADMIN))
                 .thenReturn(List.of(targetUser, otherAdministrator));
-        when(targetUser.getEmail()).thenReturn("ancien.admin@valimbavaka.mg");
+        when(administratorRole.getDescription()).thenReturn("Administrateur");
+        when(sellerRole.getDescription()).thenReturn("Vendeuse");
+        givenTargetUserNamed("ancien.admin@valimbavaka.mg");
         // when
         sut.updateUser(userId, updateRequest("ancien.admin@valimbavaka.mg", true));
         // then
@@ -530,7 +532,30 @@ class UserServiceImplTest {
                         JournalAction.UPDATE,
                         "USER",
                         userId,
-                        "Modification de l'utilisateur ancien.admin@valimbavaka.mg");
+                        "Modification de l'utilisateur ancien.admin@valimbavaka.mg · rôle : Administrateur → Vendeuse");
+    }
+
+    @Test
+    void updateUser_sameFormWithSpacesAroundTheEmail_recordsNothingInTheJournal() {
+        // given
+        var userId = UUID.randomUUID();
+        when(userRepository.findByIdWithRole(userId)).thenReturn(Optional.of(targetUser));
+        when(roleRepository.findById(SELLER_ROLE_ID)).thenReturn(Optional.of(sellerRole));
+        when(targetUser.getRole()).thenReturn(sellerRole);
+        when(sellerRole.getDescription()).thenReturn("Vendeuse");
+        givenTargetUserNamed("vendeuse@valimbavaka.mg");
+        // when
+        sut.updateUser(userId, updateRequest("  Vendeuse@valimbavaka.mg ", true));
+        // then
+        verify(targetUser).update(any(UserProfile.class), eq(sellerRole), any(), eq(true));
+        verifyNoInteractions(journalService);
+    }
+
+    private void givenTargetUserNamed(String email) {
+        when(targetUser.getEmail()).thenReturn(email);
+        when(targetUser.getFirstName()).thenReturn("Hery");
+        when(targetUser.getLastName()).thenReturn("Rabe");
+        when(targetUser.isActive()).thenReturn(true);
     }
 
     /** Compte actif portant {@code currentRole} ; la modification demande le rôle {@code requestedRoleId}. */

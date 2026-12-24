@@ -143,7 +143,7 @@ class InvoiceIT extends StockApiTestSupport {
                         + "and action = 'CREATE'",
                 String.class,
                 invoiceId);
-        assertThat(description).startsWith("Facture FAC-").endsWith(" · 17000.00 Ar · Carte");
+        assertThat(description).startsWith("Facture FAC-").endsWith(" · 17 000 Ar · Carte");
     }
 
     @Test

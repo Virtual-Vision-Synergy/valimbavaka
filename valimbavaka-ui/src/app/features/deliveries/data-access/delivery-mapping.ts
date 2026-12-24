@@ -1,4 +1,6 @@
 import {
+  DeliveryArticle,
+  DeliveryOrderLineRDto,
   DeliveryBoardRDto,
   DeliveryDriverRDto,
   DeliveryOrderRDto,
@@ -36,6 +38,10 @@ export function eventTime(instant: string): string {
   return formatInstant(instant);
 }
 
+function toArticle(line: DeliveryOrderLineRDto): DeliveryArticle {
+  return { id: line.articleId, name: line.articleName, quantity: line.quantity };
+}
+
 /** Une commande de l'API en carte du tableau ; son historique est lu à part (`DeliveryService.history`). */
 export function toDelivery(order: DeliveryOrderRDto, today: string): DeliveryRDto {
   return {
@@ -48,7 +54,7 @@ export function toDelivery(order: DeliveryOrderRDto, today: string): DeliveryRDt
     street: order.address,
     phone: order.customerPhone,
     channel: null,
-    articleCount: order.lines.length,
+    articles: order.lines.map(toArticle),
     amount: order.amount,
     discount: order.discountAmount,
     prepaid: false,
@@ -61,13 +67,23 @@ export function toDelivery(order: DeliveryOrderRDto, today: string): DeliveryRDt
     failureReason: order.failureReason,
     paymentMethod: order.paymentMethod,
     cancellationReason: order.cancellationReason,
+    saleCancelled: order.saleCancelled,
     version: order.version,
     changedAt: order.updatedAt,
   };
 }
 
-/** Libellé du paiement d'une commande livrée : la façon dont le client a payé, ou « Encaissée » sans précision. */
+/**
+ * Libellé du paiement d'une commande livrée : la façon dont le client a payé, « Encaissée » sans précision, ou « Vente
+ * annulée » quand un avoir ou une annulation est passé depuis (JR-10).
+ */
 export function paidKey(delivery: DeliveryRDto): string {
+  if (delivery.saleCancelled) {
+    return 'deliveries.card.saleCancelled';
+  }
+  if (delivery.prepaid) {
+    return 'deliveries.card.prepaid';
+  }
   return delivery.paymentMethod
     ? `deliveries.paidBy.${delivery.paymentMethod}`
     : 'deliveries.card.collected';

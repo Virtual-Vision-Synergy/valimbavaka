@@ -35,9 +35,9 @@ export class DeliveryCard {
         return this.stopFooter('info');
       case 'DELIVERED':
         return {
-          key: delivery.prepaid ? 'deliveries.card.prepaid' : paidKey(delivery),
+          key: paidKey(delivery),
           params: {},
-          tone: 'success',
+          tone: delivery.saleCancelled ? 'danger' : 'success',
         };
       case 'FAILED':
         return {

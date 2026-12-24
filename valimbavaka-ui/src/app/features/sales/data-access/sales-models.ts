@@ -48,10 +48,32 @@ export interface SalesQuery extends PageQuery {
   readonly date?: string;
   readonly salesChannelId?: string;
   readonly sellerId?: string;
+  /** Ventes payées avec ce moyen, même en partie (VTE-13). */
+  readonly paymentMethod?: PaymentMethod;
 }
 
 /** Filtres du récapitulatif d'un jour : les mêmes que la liste, sans la page. */
 export type SaleDayQuery = Pick<SalesQuery, 'date' | 'salesChannelId' | 'sellerId'>;
+
+/**
+ * Argent d'un jour pour un moyen de paiement (miroir de `DayPaymentRDto`, VTE-13) : `net` = ventes + prestations −
+ * remboursements. Les montants sont `null` tant qu'ils doivent rester masqués.
+ */
+export interface DayPaymentRDto {
+  readonly paymentMethod: PaymentMethod;
+  readonly salesCount: number;
+  readonly sold: number | null;
+  readonly refunded: number | null;
+  readonly services: number | null;
+  readonly net: number | null;
+}
+
+/** Moyens utilisés un jour (miroir de `DayPaymentsRDto`) ; `cashHidden` : espèces masquées jusqu'à la clôture. */
+export interface DayPaymentsRDto {
+  readonly businessDate: string;
+  readonly cashHidden: boolean;
+  readonly payments: readonly DayPaymentRDto[];
+}
 
 /** Article vendu dans la journée : quantité et montant remise déduite. */
 export interface SoldArticleRDto {

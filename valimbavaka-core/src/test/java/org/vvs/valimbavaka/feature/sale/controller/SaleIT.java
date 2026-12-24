@@ -256,7 +256,7 @@ class SaleIT extends StockApiTestSupport {
                         + "and action = 'CREATE'",
                 String.class,
                 saleId);
-        assertThat(description).startsWith("Vente VTE-").endsWith(" · Boutique · 1 article(s) · 17000.00 Ar · Carte");
+        assertThat(description).startsWith("Vente VTE-").endsWith(" · Boutique · 1 article(s) · 17 000 Ar · Carte");
         var movements = jdbcTemplate.queryForObject(
                 "select count(*) from stock_movements where reference_id = ? and type = 'SALE' and quantity = -2",
                 Integer.class,

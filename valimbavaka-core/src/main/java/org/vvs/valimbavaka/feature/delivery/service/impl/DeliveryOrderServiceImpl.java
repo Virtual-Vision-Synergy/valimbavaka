@@ -29,6 +29,7 @@ import org.vvs.valimbavaka.feature.user.service.UserService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 import org.vvs.valimbavaka.shared.dto.SortDirection;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -44,6 +45,7 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
 
     private final DeliveryOrderRepository orderRepository;
     private final DeliveryMapper deliveryMapper;
+    private final DeliveryOrderAssembler orderAssembler;
     private final DeliveryOrderPolicy policy;
     private final DeliveryStops deliveryStops;
     private final JournalService journalService;
@@ -53,6 +55,7 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
     DeliveryOrderServiceImpl(
             DeliveryOrderRepository orderRepository,
             DeliveryMapper deliveryMapper,
+            DeliveryOrderAssembler orderAssembler,
             DeliveryOrderPolicy policy,
             DeliveryStops deliveryStops,
             JournalService journalService,
@@ -60,6 +63,7 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
             AuditorAware<UUID> auditorAware) {
         this.orderRepository = orderRepository;
         this.deliveryMapper = deliveryMapper;
+        this.orderAssembler = orderAssembler;
         this.policy = policy;
         this.deliveryStops = deliveryStops;
         this.journalService = journalService;
@@ -76,21 +80,20 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
         var order = orderRepository.save(DeliveryOrder.create(number, stopNumber, command));
         journalService.record(JournalAction.CREATE, RESOURCE_TYPE, order.getId(), describe(order));
         log.info("Commande à livrer {} créée (arrêt {} du {})", number, stopNumber, order.getScheduledDate());
-        return deliveryMapper.toRDto(order);
+        return orderAssembler.toRDto(order);
     }
 
     @Override
     public DeliveryOrderRDto getOrder(UUID orderId) {
-        return deliveryMapper.toRDto(findVisible(orderId));
+        return orderAssembler.toRDto(findVisible(orderId));
     }
 
     @Override
     public PageResponse<DeliveryOrderRDto> getOrders(PageQuery query, DeliveryOrderFilter filter) {
         var scoped = ownDriverId().map(filter::forDriver).orElse(filter);
         var pageable = query.toPageable(SORT_FIELDS, "createdAt", SortDirection.DESC);
-        return PageResponse.from(orderRepository
-                .search(scoped.driverId(), scoped.scheduledDate(), scoped.status(), pageable)
-                .map(deliveryMapper::toRDto));
+        return PageResponse.from(orderAssembler.toRDtos(
+                orderRepository.search(scoped.driverId(), scoped.scheduledDate(), scoped.status(), pageable)));
     }
 
     @Override
@@ -98,9 +101,8 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
         var roundDriverId = ownDriverId().orElse(driverId);
         var dayStart = day.atStartOfDay(DeliveryOrderPolicy.BUSINESS_ZONE).toInstant();
         var pageable = query.toPageable(SORT_FIELDS, "scheduledDate", SortDirection.ASC);
-        return PageResponse.from(orderRepository
-                .findRound(roundDriverId, day, dayStart, pageable)
-                .map(deliveryMapper::toRDto));
+        return PageResponse.from(
+                orderAssembler.toRDtos(orderRepository.findRound(roundDriverId, day, dayStart, pageable)));
     }
 
     @Override
@@ -143,13 +145,13 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
 
     private static String describe(DeliveryOrder order) {
         var discount = order.getDiscountAmount().signum() > 0
-                ? " (remise %s Ar)".formatted(order.getDiscountAmount().toPlainString())
+                ? " (remise %s)".formatted(FrenchNumbers.ariary(order.getDiscountAmount()))
                 : "";
-        return "Création de la commande à livrer %s : %d article(s), %s Ar%s, tournée du %s (arrêt %d)"
+        return "Création de la commande à livrer %s : %d article(s), %s%s, tournée du %s (arrêt %d)"
                 .formatted(
                         order.getNumber(),
                         order.getLines().size(),
-                        order.getAmount().toPlainString(),
+                        FrenchNumbers.ariary(order.getAmount()),
                         discount,
                         DATE_FORMAT.format(order.getScheduledDate()),
                         order.getStopNumber());

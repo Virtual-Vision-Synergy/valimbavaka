@@ -12,10 +12,12 @@
       <dd class="num">{{ signedAmount(-c.line.cashExpenses) }}</dd>
     </div>
   }
-  <div class="cash-row">
-    <dt>{{ 'day.close.cash.expected' | translate }}</dt>
-    <dd class="num strong cash-expected">{{ amount(c.line.expected) }}</dd>
-  </div>
+  @if (c.line.expected !== null) {
+    <div class="cash-row">
+      <dt>{{ 'day.close.cash.expected' | translate }}</dt>
+      <dd class="num strong cash-expected">{{ amount(c.line.expected) }}</dd>
+    </div>
+  }
   <div class="cash-row">
     <dt>
       @if (locked()) {
@@ -43,15 +45,46 @@
       }
     </dd>
   </div>
-  <div class="cash-row total">
-    <dt>{{ 'day.close.cash.gap' | translate }}</dt>
-    <dd
-      class="num strong cash-gap"
-      [attr.data-sign]="c.gap === null ? null : c.gap === 0 ? 'zero' : c.gap > 0 ? 'plus' : 'minus'"
-    >
-      {{ signedAmount(c.gap) }}
-    </dd>
-  </div>
+  @if (!locked() && !c.text.trim() && recount(); as key) {
+    <p class="cash-recount" role="status">{{ key | translate }}</p>
+  }
+  @if (c.line.expected !== null) {
+    <div class="cash-row total">
+      <dt>{{ 'day.close.cash.gap' | translate }}</dt>
+      <dd
+        class="num strong cash-gap"
+        [attr.data-sign]="
+          c.gap === null ? null : c.gap === 0 ? 'zero' : c.gap > 0 ? 'plus' : 'minus'
+        "
+      >
+        {{ signedAmount(c.gap) }}
+      </dd>
+    </div>
+  }
+  @if (c.line.seenGap !== null && c.line.seenGap !== c.gap) {
+    <div class="cash-row other">
+      <dt>{{ 'day.close.cash.seenGap' | translate }}</dt>
+      <dd class="num">{{ signedAmount(c.line.seenGap) }}</dd>
+    </div>
+  }
+  @if (c.gap && locked() && c.line.note) {
+    <p class="cash-note-text">{{ c.line.note }}</p>
+  } @else if (c.gap && !locked()) {
+    <div class="field">
+      <label for="cash-note">{{ 'day.close.cash.note' | translate }}</label>
+      <input
+        #noteInput
+        id="cash-note"
+        class="input"
+        maxlength="300"
+        autocomplete="off"
+        [value]="c.note"
+        [readOnly]="saving()"
+        [attr.aria-invalid]="c.noteMissing"
+        (input)="cashState.setNote(c.line.locationId, noteInput.value)"
+      />
+    </div>
+  }
   <div class="cash-row">
     <dt>
       @if (locked()) {
@@ -94,18 +127,22 @@
       </dt>
       <dd class="num">{{ amount(total.servicesTotal) }}</dd>
     </div>
-    <div class="cash-row day-sales">
-      <dt>{{ 'day.close.cash.daySales' | translate }}</dt>
-      <dd class="num">{{ amount(total.salesTotal) }}</dd>
-    </div>
+    @if (total.salesTotal !== null) {
+      <div class="cash-row day-sales">
+        <dt>{{ 'day.close.cash.daySales' | translate }}</dt>
+        <dd class="num">{{ amount(total.salesTotal) }}</dd>
+      </div>
+    }
     <div class="cash-row day-expenses">
       <dt>{{ 'day.close.cash.dayExpenses' | translate }}</dt>
       <dd class="num">{{ signedAmount(-total.expensesTotal) }}</dd>
     </div>
-    <div class="cash-row total day-net">
-      <dt>{{ 'day.close.cash.dayNet' | translate }}</dt>
-      <dd class="num strong">{{ amount(total.netTotal) }}</dd>
-    </div>
+    @if (total.netTotal !== null) {
+      <div class="cash-row total day-net">
+        <dt>{{ 'day.close.cash.dayNet' | translate }}</dt>
+        <dd class="num strong">{{ amount(total.netTotal) }}</dd>
+      </div>
+    }
   }
 </dl>
 <p id="cash-error" class="count-error" aria-live="polite">

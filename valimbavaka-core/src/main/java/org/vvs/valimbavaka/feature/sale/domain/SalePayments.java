@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.vvs.valimbavaka.core.exception.BusinessException;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 /**
  * Splits the total of a sale between payment methods (VTE-05). The amounts of the other methods are given; the main
@@ -32,8 +33,8 @@ public final class SalePayments {
             rest = rest.subtract(other.amount());
         }
         if (!others.isEmpty() && rest.signum() <= 0) {
-            var message = "Les autres règlements doivent rester inférieurs au net à payer (%s Ar).";
-            throw new BusinessException(message.formatted(total.toPlainString()));
+            var message = "Les autres règlements doivent rester inférieurs au net à payer (%s).";
+            throw new BusinessException(message.formatted(FrenchNumbers.ariary(total)));
         }
         var payments = new ArrayList<SalePayment>();
         payments.add(new SalePayment(main, rest));
@@ -55,16 +56,14 @@ public final class SalePayments {
         }
     }
 
-    /** E.g. {@code Espèces}, or {@code Espèces 50000.00 Ar + MVola 30000.00 Ar} for a shared payment. */
+    /** E.g. {@code Espèces}, or {@code Espèces 50 000 Ar + MVola 30 000 Ar} for a shared payment. */
     public static String label(List<SalePayment> payments) {
         if (payments.size() == 1) {
             return payments.getFirst().paymentMethod().label();
         }
         return payments.stream()
-                .map(payment -> "%s %s Ar"
-                        .formatted(
-                                payment.paymentMethod().label(),
-                                payment.amount().toPlainString()))
+                .map(payment ->
+                        "%s %s".formatted(payment.paymentMethod().label(), FrenchNumbers.ariary(payment.amount())))
                 .collect(Collectors.joining(" + "));
     }
 }

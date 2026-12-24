@@ -209,6 +209,21 @@ class ServiceRecordPolicyTest {
                 .hasMessageContaining("salon");
     }
 
+    @Test
+    void draft_halfPieceOfAnArticleCountedByThePiece_throwsBusinessExceptionNamingIt() {
+        // Arrange
+        when(catalogService.getServiceById(SERVICE_ID)).thenReturn(service(true));
+        when(articleService.getArticleById(MASK_ID))
+                .thenReturn(article(MASK_ID, "ART-0002", "Masque argile", ArticleUnit.PIECE));
+        var request = new ServiceRecordWDto(SERVICE_ID, null, List.of(line(MASK_ID, "0.5")), null, null);
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.draft(request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("ART-0002 · Masque argile")
+                .hasMessageContaining("0,5");
+    }
+
     private void stubArticles() {
         when(articleService.getArticleById(OIL_ID)).thenReturn(article(OIL_ID, "ART-0001", "Huile de coco"));
         when(articleService.getArticleById(MASK_ID)).thenReturn(article(MASK_ID, "ART-0002", "Masque argile"));
@@ -236,6 +251,10 @@ class ServiceRecordPolicyTest {
     }
 
     private static ArticleRDto article(UUID id, String code, String name) {
+        return article(id, code, name, ArticleUnit.LITER);
+    }
+
+    private static ArticleRDto article(UUID id, String code, String name, ArticleUnit unit) {
         return new ArticleRDto(
                 id,
                 code,
@@ -243,7 +262,7 @@ class ServiceRecordPolicyTest {
                 null,
                 ArticleType.RAW_MATERIAL,
                 null,
-                ArticleUnit.LITER,
+                unit,
                 null,
                 null,
                 BigDecimal.ZERO,

@@ -26,6 +26,7 @@ import org.vvs.valimbavaka.feature.production.service.ProductionBatchService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 import org.vvs.valimbavaka.shared.dto.SortDirection;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -137,7 +138,7 @@ public class ProductionBatchServiceImpl implements ProductionBatchService {
                         .formatted(
                                 saved.getNumber(),
                                 saved.getInputs().size(),
-                                saved.getQuantity().stripTrailingZeros().toPlainString()));
+                                FrenchNumbers.number(saved.getQuantity())));
         log.info("Lot de production {} validé", saved.getId());
         return saved;
     }
@@ -153,7 +154,7 @@ public class ProductionBatchServiceImpl implements ProductionBatchService {
                 "Création du lot %s : %s × %s · %s (%d entrant(s))"
                         .formatted(
                                 number,
-                                request.quantity().toPlainString(),
+                                FrenchNumbers.number(request.quantity()),
                                 output.code(),
                                 output.name(),
                                 request.inputs().size()));

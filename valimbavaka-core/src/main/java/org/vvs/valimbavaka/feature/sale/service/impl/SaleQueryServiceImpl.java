@@ -3,6 +3,7 @@ package org.vvs.valimbavaka.feature.sale.service.impl;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -51,7 +52,7 @@ public class SaleQueryServiceImpl implements SaleQueryService {
         var requested = filter.businessDate();
         var day = requested != null ? requested : LocalDate.now(clock.withZone(BUSINESS_ZONE));
         var pageable = query.toPageable(SORT_FIELDS, "createdAt", SortDirection.DESC);
-        var ids = saleQueryRepository.searchIds(day, filter.salesChannelId(), filter.sellerId(), pageable);
+        var ids = saleQueryRepository.searchIds(day, filter, pageable);
         List<Sale> sales = ids.hasContent() ? saleQueryRepository.findWithLinesByIdIn(ids.getContent()) : List.of();
         return new PageResponse<>(
                 summaryAssembler.toRDtos(ids.getContent(), sales),
@@ -64,5 +65,10 @@ public class SaleQueryServiceImpl implements SaleQueryService {
     @Override
     public SaleRDto getSaleById(UUID saleId) {
         return saleService.getSaleById(saleId);
+    }
+
+    @Override
+    public Set<UUID> findCancelledIds(Collection<UUID> saleIds) {
+        return saleIds.isEmpty() ? Set.of() : saleQueryRepository.findCancelledIds(saleIds);
     }
 }

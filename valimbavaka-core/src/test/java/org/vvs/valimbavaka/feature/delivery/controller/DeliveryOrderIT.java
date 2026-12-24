@@ -94,7 +94,7 @@ class DeliveryOrderIT extends DeliveryApiTestSupport {
                 orderId);
         assertThat(description)
                 .startsWith("Création de la commande à livrer LIV-")
-                .contains("1 article(s), 17000.00 Ar")
+                .contains("1 article(s), 17 000 Ar")
                 .contains("(arrêt 1)");
     }
 

@@ -90,6 +90,60 @@ class DayClosingCountTest {
         assertThat(sut.hasGap()).isTrue();
     }
 
+    @Test
+    void recount_blindGapConfirmed_showsItThenTakesTheExplanation() {
+        // Arrange
+        var sut = DayClosingCount.create(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), blind("7", ClosingGapReason.LOSS));
+        assertThat(sut.status(BigDecimal.TEN)).isEqualTo(ClosingCountStatus.RECOUNT);
+        assertThat(sut.getReason()).isNull();
+
+        // Act + Assert: the same quantity counted again is an answer, not a replay
+        assertThat(sut.recount(blind("7", null))).isTrue();
+        assertThat(sut.status(BigDecimal.TEN)).isEqualTo(ClosingCountStatus.UNEXPLAINED);
+        assertThat(sut.getSeenGap()).isEqualByComparingTo("-3");
+
+        assertThat(sut.recount(blind("7", ClosingGapReason.LOSS))).isTrue();
+        assertThat(sut.status(BigDecimal.TEN)).isEqualTo(ClosingCountStatus.EXPLAINED);
+        assertThat(sut.recount(blind("7", ClosingGapReason.LOSS))).isFalse();
+    }
+
+    @Test
+    void recount_blindSecondCountCorrectsTheFirst_leavesNoTraceOfAGap() {
+        // Arrange
+        var sut = DayClosingCount.create(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), blind("7", null));
+
+        // Act
+        sut.recount(blind("10", null));
+
+        // Assert
+        assertThat(sut.status(BigDecimal.TEN)).isEqualTo(ClosingCountStatus.MATCHED);
+        assertThat(sut.getSeenGap()).isNull();
+    }
+
+    @Test
+    void recount_stockMovedSince_isAFirstCountAgain() {
+        // Arrange: a gap shown at 10, then a forgotten sale entered: 7 expected
+        var sut = DayClosingCount.create(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), blind("8", null));
+        sut.recount(blind("8", null));
+        assertThat(sut.status(new BigDecimal("7"))).isEqualTo(ClosingCountStatus.MOVED);
+
+        // Act
+        var result = new CountResult(
+                new BigDecimal("8"), new BigDecimal("7"), null, null, LATER, new CountAuthor(null, true));
+        sut.recount(result);
+
+        // Assert
+        assertThat(sut.status(new BigDecimal("7"))).isEqualTo(ClosingCountStatus.RECOUNT);
+        assertThat(sut.getSeenGap()).isEqualByComparingTo("-2");
+    }
+
+    private static CountResult blind(String counted, ClosingGapReason reason) {
+        var note = reason == null ? null : "tombé";
+        return new CountResult(
+                new BigDecimal(counted), BigDecimal.TEN, reason, note, EARLIER, new CountAuthor(null, true));
+    }
+
     private static DayClosingCount count(String counted, String theoretical, ClosingGapReason reason) {
         var result = result(counted, theoretical, reason, EARLIER);
         return DayClosingCount.create(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), result);

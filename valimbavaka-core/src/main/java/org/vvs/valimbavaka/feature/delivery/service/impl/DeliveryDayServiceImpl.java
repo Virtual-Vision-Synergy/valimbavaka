@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryOrderRDto;
-import org.vvs.valimbavaka.feature.delivery.mapper.DeliveryMapper;
 import org.vvs.valimbavaka.feature.delivery.repository.DeliveryOrderRepository;
 import org.vvs.valimbavaka.feature.delivery.repository.DeliveryStatusCount;
 import org.vvs.valimbavaka.feature.delivery.service.DeliveryDayService;
@@ -22,11 +21,11 @@ import org.vvs.valimbavaka.feature.delivery.service.DeliveryDayService;
 public class DeliveryDayServiceImpl implements DeliveryDayService {
 
     private final DeliveryOrderRepository orderRepository;
-    private final DeliveryMapper deliveryMapper;
+    private final DeliveryOrderAssembler orderAssembler;
 
-    DeliveryDayServiceImpl(DeliveryOrderRepository orderRepository, DeliveryMapper deliveryMapper) {
+    DeliveryDayServiceImpl(DeliveryOrderRepository orderRepository, DeliveryOrderAssembler orderAssembler) {
         this.orderRepository = orderRepository;
-        this.deliveryMapper = deliveryMapper;
+        this.orderAssembler = orderAssembler;
     }
 
     @Override
@@ -45,6 +44,6 @@ public class DeliveryDayServiceImpl implements DeliveryDayService {
     public List<DeliveryOrderRDto> getRecentOrders(LocalDate date, int limit) {
         var pageable = PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "updatedAt"));
         var orders = orderRepository.search(null, date, null, pageable);
-        return orders.map(deliveryMapper::toRDto).getContent();
+        return orderAssembler.toRDtos(orders).getContent();
     }
 }

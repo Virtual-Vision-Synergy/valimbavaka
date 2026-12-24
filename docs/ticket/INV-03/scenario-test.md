@@ -4,7 +4,7 @@ Statut : ✅ exécuté le 2026-11-08 — **CI verte** (voir « Résultat de l'ex
 
 Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT nommé `sut`, Arrange / Act / Assert, Testcontainers PostgreSQL ; tests frontend Vitest sur le comportement visible.
 
-Une ligne est **en écart** quand elle est comptée et que `compté ≠ théorique figé au comptage` (règle d'INV-02). Les 5 motifs sont ceux de la maquette, déjà en base depuis INV-01 : `BREAKAGE` (Casse), `LOSS` (Perte ou vol), `ENTRY_ERROR` (Erreur de saisie), `UNDECLARED_SHOOTING` (Shooting non déclaré), `OTHER` (Autre motif).
+Une ligne est **en écart** quand elle est comptée et que `compté ≠ théorique figé au comptage` (règle d'INV-02). Les 5 motifs sont ceux de la maquette, déjà en base depuis INV-01 : `BREAKAGE` (Casse), `LOSS` (Vol ou perte), `ENTRY_ERROR` (Erreur de saisie), `UNDECLARED_SHOOTING` (Shooting non déclaré), `OTHER` (Autre motif).
 
 ## Pré-requis
 
@@ -24,7 +24,7 @@ Critère : « Un motif est sélectionnable pour toute ligne en écart. »
 | 1b | Choix enregistré | choix « Casse » | `PUT /api/v1/inventories/{id}/lines/{lineId}/reason` avec `{"reason":"BREAKAGE"}` ; la liste garde « Casse », `aria-invalid="false"` | `inventory-page.spec.ts` « propose un motif pour une ligne en écart et l’enregistre », `inventory-service.spec.ts` « enregistre le motif d’écart d’une ligne par PUT avec une clé d’idempotence » | ✅ auto |
 | 1c | Motif côté serveur (écart négatif) | `{"reason":"BREAKAGE"}` sur la ligne à −2 | 200, `reason` `BREAKAGE`, `gap` −2 ; `GET …/lines` renvoie le motif ; journal `UPDATE` · `INVENTORY_SESSION` | `InventoryReasonIT.qualifyLine_lineWithGap_returns200WithReasonAndTracesInJournal`, `InventoryReasonServiceImplTest.qualifyLine_lineWithNegativeGap_recordsReasonAndJournals` | ✅ auto |
 | 1d | Écart positif (surplus) | compté 3, théorique 0, `ENTRY_ERROR` | 200, motif enregistré, écart +3 | `InventoryReasonServiceImplTest.qualifyLine_lineWithPositiveGap_acceptsReason` | ✅ auto |
-| 1e | Changer de motif | `ENTRY_ERROR` puis `UNDECLARED_SHOOTING` (écart +1) | le second remplace le premier ; nouvelle ligne de journal « … : Perte ou vol » côté service | `InventoryReasonIT.qualifyLine_otherReason_replacesPreviousReason`, `InventoryReasonServiceImplTest.qualifyLine_otherReason_replacesPreviousReason` | ✅ auto |
+| 1e | Changer de motif | `ENTRY_ERROR` puis `UNDECLARED_SHOOTING` (écart +1) | le second remplace le premier ; nouvelle ligne de journal « … : Vol ou perte » côté service | `InventoryReasonIT.qualifyLine_otherReason_replacesPreviousReason`, `InventoryReasonServiceImplTest.qualifyLine_otherReason_replacesPreviousReason` | ✅ auto |
 | 1f | Pas de motif sans écart (écran) | ligne non comptée, puis `12` tapé (écart 0) | aucune liste de motifs, « — » | `inventory-page.spec.ts` « ne propose aucun motif pour une ligne sans écart ou non comptée » | ✅ auto |
 | 1g | Pas de motif sans écart (serveur) | ligne comptée 12 pour 12 | 422 `VALIDATION_FAILED` « La ligne ART-… n'est pas en écart : aucun motif à qualifier. » | `InventoryReasonIT.qualifyLine_lineWithoutGap_returns422`, `InventoryReasonServiceImplTest.qualifyLine_lineWithoutGap_throwsValidationFailed` | ✅ auto |
 | 1h | Ligne non comptée | aucun comptage | 422 `VALIDATION_FAILED`, rien n'est écrit | `InventoryReasonIT.qualifyLine_lineNotCounted_returns422`, `InventoryReasonServiceImplTest.qualifyLine_lineNotCounted_throwsValidationFailedAndChangesNothing` | ✅ auto |

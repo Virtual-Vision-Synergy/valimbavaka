@@ -10,7 +10,6 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
-import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CashTotals;
 import org.vvs.valimbavaka.feature.dayclosing.domain.DayClosingCash;
 import org.vvs.valimbavaka.feature.dayclosing.repository.DayClosingCashRepository;
@@ -30,43 +29,46 @@ class ClosingCashFreezer {
     private final ReferentialService referentialService;
     private final ClosingCashReader reader;
     private final DayClosingCashRepository cashRepository;
+    private final ClosingAuthor closingAuthor;
     private final JournalService journalService;
 
     ClosingCashFreezer(
             ReferentialService referentialService,
             ClosingCashReader reader,
             DayClosingCashRepository cashRepository,
+            ClosingAuthor closingAuthor,
             JournalService journalService) {
         this.referentialService = referentialService;
         this.reader = reader;
         this.cashRepository = cashRepository;
+        this.closingAuthor = closingAuthor;
         this.journalService = journalService;
     }
 
-    /** 422 naming the locations whose expected cash is not zero and that nobody counted. */
-    void freeze(UUID dayId, LocalDate date) {
+    /**
+     * Freezes and returns the cash of every location. 422 naming the locations that still need a count: never counted
+     * though cash is expected, changed since the count, or with a gap that a user who counts blind has not explained.
+     */
+    List<DayClosingCash> freeze(UUID dayId, LocalDate date) {
         var totals = reader.totals(date);
         var saved = reader.saved(dayId);
         var lines = new ArrayList<DayClosingCash>();
-        var missing = new ArrayList<String>();
+        var problems = new CashProblems(closingAuthor.current().blind());
         var counted = new ArrayList<String>();
         for (var location : ClosingLocations.active(referentialService)) {
             var expected = totals.getOrDefault(location.id(), CashTotals.NONE);
             var line = saved.getOrDefault(location.id(), DayClosingCash.create(dayId, location.id(), expected));
+            problems.check(location.label(), line.status(expected), expected);
             line.freeze(expected);
             lines.add(line);
             if (line.getCountedAmount() != null) {
                 counted.add(description(location.label(), expected, line));
-            } else if (expected.expected().signum() != 0) {
-                missing.add(location.label());
             }
         }
-        if (!missing.isEmpty()) {
-            throw new BusinessException(
-                    "Comptez les espèces avant le verrouillage : " + String.join(", ", missing) + ".");
-        }
+        problems.refuse();
         cashRepository.saveAll(lines);
         trace(dayId, date, counted);
+        return lines;
     }
 
     private void trace(UUID dayId, LocalDate date, List<String> counted) {
@@ -101,7 +103,8 @@ class ClosingCashFreezer {
                         details.isEmpty() ? "" : " (" + String.join(", ", details) + ")",
                         plain(counted),
                         (gap.signum() > 0 ? "+" : "") + plain(gap),
-                        floatLeft(line));
+                        floatLeft(line)
+                                + (line.getNote() == null ? "" : ", explication : %s".formatted(line.getNote())));
     }
 
     /** E.g. {@code , fond laissé 50000 Ar}; empty when nothing stays in the till. */

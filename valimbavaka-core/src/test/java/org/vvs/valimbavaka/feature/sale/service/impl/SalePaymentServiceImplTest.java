@@ -16,6 +16,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.vvs.valimbavaka.feature.sale.domain.PaymentMethod;
+import org.vvs.valimbavaka.feature.sale.dto.SaleMethodSummaryRDto;
+import org.vvs.valimbavaka.feature.sale.dto.SaleMethodTotalRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SalePaymentTotalRDto;
 import org.vvs.valimbavaka.feature.sale.repository.SalePaymentRepository;
 import org.vvs.valimbavaka.shared.operation.OperationStatus;
@@ -25,6 +27,7 @@ class SalePaymentServiceImplTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 21);
     private static final UUID STORE = UUID.randomUUID();
+    private static final Set<OperationStatus> COUNTED = Set.of(OperationStatus.VALIDATED, OperationStatus.REVERSED);
 
     @Mock
     private SalePaymentRepository salePaymentRepository;
@@ -57,9 +60,31 @@ class SalePaymentServiceImplTest {
         assertThat(sut.getPaymentTotals(TODAY)).containsExactly(total(PaymentMethod.CARD, "-2500.50"));
     }
 
+    @Test
+    void getMethodSummary_salesAndRefunds_areKeptApartInTheOrderOfTheMethods() {
+        // Arrange
+        var channel = UUID.randomUUID();
+        var seller = UUID.randomUUID();
+        when(salePaymentRepository.recordedByMethod(TODAY, COUNTED, channel, seller))
+                .thenReturn(List.of(
+                        new SaleMethodTotalRDto(PaymentMethod.MVOLA, 1, new BigDecimal("4000")),
+                        new SaleMethodTotalRDto(PaymentMethod.CASH, 3, new BigDecimal("10000"))));
+        when(salePaymentRepository.refundedByMethod(TODAY, channel, seller))
+                .thenReturn(List.of(
+                        new SaleMethodTotalRDto(PaymentMethod.CASH, 1, new BigDecimal("3000")),
+                        new SaleMethodTotalRDto(PaymentMethod.CARD, 1, new BigDecimal("500"))));
+
+        // Act + Assert
+        assertThat(sut.getMethodSummary(TODAY, channel, seller))
+                .containsExactly(
+                        new SaleMethodSummaryRDto(
+                                PaymentMethod.CASH, 3, new BigDecimal("10000"), new BigDecimal("3000")),
+                        new SaleMethodSummaryRDto(PaymentMethod.MVOLA, 1, new BigDecimal("4000"), BigDecimal.ZERO),
+                        new SaleMethodSummaryRDto(PaymentMethod.CARD, 0, BigDecimal.ZERO, new BigDecimal("500")));
+    }
+
     private void stub(List<SalePaymentTotalRDto> recorded, List<SalePaymentTotalRDto> refunded) {
-        var counted = Set.of(OperationStatus.VALIDATED, OperationStatus.REVERSED);
-        when(salePaymentRepository.recordedOn(TODAY, counted)).thenReturn(recorded);
+        when(salePaymentRepository.recordedOn(TODAY, COUNTED)).thenReturn(recorded);
         when(salePaymentRepository.refundedOn(TODAY)).thenReturn(refunded);
     }
 
