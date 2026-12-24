@@ -7,6 +7,13 @@
 
 name: valimbavaka
 
+# Sans limite, le journal d'un conteneur grossit jusqu'a remplir le disque. 5 fichiers de 20 Mo.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
 services:
   db:
     image: postgres:16-alpine
@@ -22,6 +29,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    logging: *logging
     mem_limit: ${DB_MEM_LIMIT:-512m}
 
   core:
@@ -52,6 +60,7 @@ services:
       # NIF de l'emetteur imprime sur les factures (vide = pas de NIF)
       INVOICE_ISSUER_NIF: ${INVOICE_ISSUER_NIF:-}
     # Pas de port publie : le backend n'est joignable que par nginx (service ui), sur /api/.
+    logging: *logging
     mem_limit: ${CORE_MEM_LIMIT:-1g}
 
   ui:
@@ -61,6 +70,7 @@ services:
       - core
     ports:
       - "${HTTP_PORT:?HTTP_PORT manquant}:80"
+    logging: *logging
     mem_limit: 128m
 
 volumes:
