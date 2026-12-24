@@ -85,6 +85,7 @@ docs/ticket/<ID>/
 | [TRF-03](TRF-03/description.md) | Enregistrement d'un retour de stock | 1 | Kei-Shiro | [#36](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/36) 🟡 | [STK-01](STK-01/description.md), [JNL-02](JNL-02/description.md), [JNL-01](JNL-01/description.md), [SYS-05](SYS-05/description.md) | [☐](TRF-03/scenario-test.md) | [☐](TRF-03/guide.md) |
 | [TRF-04](TRF-04/description.md) | Détail d'un transfert | 1 | Njara-Niaina | [#37](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/37) 🟡 | [TRF-01](TRF-01/description.md) | [☐](TRF-04/scenario-test.md) | [☐](TRF-04/guide.md) |
 | [STK-06](STK-06/description.md) | Réception d'une livraison fournisseur (entrée en stock) | 2 | Kei-Shiro | [#113](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/113) 🟡 | [FRS-01](FRS-01/description.md), [STK-01](STK-01/description.md), [JNL-02](JNL-02/description.md), [JNL-01](JNL-01/description.md), [SYS-05](SYS-05/description.md), [STK-05](STK-05/description.md) | [☐](STK-06/scenario-test.md) | [☐](STK-06/guide.md) |
+| [STK-07](STK-07/description.md) | Corriger une réception, un inventaire ou un lot | 5 | And-Matia | [#292](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/292) 🟡 | [STK-06](STK-06/description.md), [INV-04](INV-04/description.md), [JR-08](JR-08/description.md), [PRD-05](PRD-05/description.md) | [☐](STK-07/scenario-test.md) | [☐](STK-07/guide.md) |
 
 ### 05 · Production
 
