@@ -91,14 +91,51 @@ class DayClosingCountIT extends StockApiTestSupport {
     }
 
     @Test
-    void saveCounts_gapWithoutReason_returns422AndSavesNothing() throws Exception {
-        // Act + Assert: 10 expected, 8 counted, no reason
-        save(body("8", null))
+    void saveCounts_gapWithoutReason_isSavedAndWaitsForIt() throws Exception {
+        // Act: 10 expected, 8 counted, no reason
+        var line = lineIn(saveAndRead(body("8", null)));
+
+        // Assert
+        assertThat(line.get("status")).isEqualTo("UNEXPLAINED");
+        assertThat(number(line, "counted")).isEqualTo(8.0);
+    }
+
+    @Test
+    void saveCounts_seller_seesTheExpectedQuantityOnlyAfterTwoCounts() throws Exception {
+        // Arrange
+        var seller = bearer(tokenOf(RoleName.SELLER));
+        assertThat(lineOf(seller).get("status")).isEqualTo("NOT_COUNTED");
+        assertThat(lineOf(seller).get("theoretical")).isNull();
+
+        // Act + Assert: a first count that differs tells nothing about the gap
+        saveAs(seller, body("8", null)).andExpect(status().isOk());
+        assertThat(lineOf(seller).get("status")).isEqualTo("RECOUNT");
+        assertThat(lineOf(seller).get("theoretical")).isNull();
+        assertThat(lineOf(seller).get("systemStock")).isNull();
+
+        saveAs(seller, body("8", null)).andExpect(status().isOk());
+        assertThat(lineOf(seller).get("status")).isEqualTo("UNEXPLAINED");
+        assertThat(number(lineOf(seller), "theoretical")).isEqualTo(10.0);
+    }
+
+    @Test
+    void saveCounts_sellerBlamingTheEntryOrWithoutNote_returns422() throws Exception {
+        // Arrange
+        var seller = bearer(tokenOf(RoleName.SELLER));
+
+        // Act + Assert
+        saveAs(seller, body("8", "ENTRY_ERROR"))
                 .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.detail").value(containsString("Un motif est obligatoire")));
+                .andExpect(jsonPath("$.detail").value(containsString("Seul l'administrateur")));
+        saveAs(seller, body("8", "LOSS")).andExpect(status().isUnprocessableContent());
+    }
+
+    @Test
+    void saveCounts_fractionOfAPiece_returns422() throws Exception {
+        save(body("9.5", null))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.detail").value(containsString("à la pièce")));
         assertThat(savedRows()).isZero();
-        assertThat(line().get("counted")).isNull();
     }
 
     @Test
@@ -154,14 +191,6 @@ class DayClosingCountIT extends StockApiTestSupport {
     }
 
     @Test
-    void saveCounts_zeroCounted_isAGapThatNeedsAReason() throws Exception {
-        // Act + Assert
-        save(body("0", null)).andExpect(status().isUnprocessableContent());
-        save(body("0", "LOSS")).andExpect(status().isOk());
-        assertThat(number(line(), "counted")).isZero();
-    }
-
-    @Test
     void saveCounts_recount_replacesTheCountAndClearsTheReasonWhenTheGapIsGone() throws Exception {
         // Arrange
         save(body("8", "BREAKAGE")).andExpect(status().isOk());
@@ -188,13 +217,13 @@ class DayClosingCountIT extends StockApiTestSupport {
     }
 
     @Test
-    void saveCounts_validLineAndGapWithoutReason_savesNeitherOfThem() throws Exception {
+    void saveCounts_validLineAndFractionOfAPiece_savesNeitherOfThem() throws Exception {
         // Arrange
         var other = createArticle(uniqueName());
         move(other, "WAREHOUSE", StockMovementType.RECEIPT, "50");
         move(other, "WAREHOUSE", StockMovementType.TRANSFER, "-5");
         move(other, "STORE", StockMovementType.TRANSFER, "5");
-        var request = "{\"counts\":[%s,%s]}".formatted(count(soap, "10", null), count(other, "4", null));
+        var request = "{\"counts\":[%s,%s]}".formatted(count(soap, "10", null), count(other, "4.5", null));
 
         // Act + Assert
         save(request).andExpect(status().isUnprocessableContent());
@@ -213,6 +242,7 @@ class DayClosingCountIT extends StockApiTestSupport {
         var line = line();
         assertThat(number(line, "counted")).isEqualTo(10.0);
         assertThat(number(line, "theoretical")).isEqualTo(8.0);
+        assertThat(line.get("status")).isEqualTo("MOVED");
     }
 
     @Test
@@ -289,8 +319,12 @@ class DayClosingCountIT extends StockApiTestSupport {
     }
 
     private ResultActions save(String body) throws Exception {
+        return saveAs(bearer(adminToken()), body);
+    }
+
+    private ResultActions saveAs(String authorization, String body) throws Exception {
         return mockMvc.perform(put(COUNTS)
-                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken()))
+                .header(HttpHeaders.AUTHORIZATION, authorization)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
     }
@@ -311,7 +345,11 @@ class DayClosingCountIT extends StockApiTestSupport {
     }
 
     private Map<String, Object> line() throws Exception {
-        var json = mockMvc.perform(get(CLOSING).header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
+        return lineOf(bearer(adminToken()));
+    }
+
+    private Map<String, Object> lineOf(String authorization) throws Exception {
+        var json = mockMvc.perform(get(CLOSING).header(HttpHeaders.AUTHORIZATION, authorization))
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()

@@ -3,7 +3,6 @@ package org.vvs.valimbavaka.feature.dayclosing.service.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -12,10 +11,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -31,7 +28,9 @@ import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.feature.day.domain.DayStatus;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
+import org.vvs.valimbavaka.feature.dayclosing.domain.ClosedDay;
 import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingGapReason;
+import org.vvs.valimbavaka.feature.dayclosing.domain.CountAuthor;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CountResult;
 import org.vvs.valimbavaka.feature.dayclosing.domain.DayClosingCount;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingLineRDto;
@@ -39,6 +38,7 @@ import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingLocationRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.DayClosingRDto;
 import org.vvs.valimbavaka.feature.dayclosing.repository.DayClosingCountRepository;
 import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingService;
+import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingViewService;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
@@ -61,6 +61,9 @@ class DayClosingLockServiceImplTest {
     private DayClosingService dayClosingService;
 
     @Mock
+    private DayClosingViewService viewService;
+
+    @Mock
     private DayClosingCountRepository countRepository;
 
     @Mock
@@ -68,6 +71,9 @@ class DayClosingLockServiceImplTest {
 
     @Mock
     private ClosingStockCorrector stockCorrector;
+
+    @Mock
+    private ClosingGapRecorder gapRecorder;
 
     @Mock
     private JournalService journalService;
@@ -79,11 +85,12 @@ class DayClosingLockServiceImplTest {
         sut = new DayClosingLockServiceImpl(
                 businessDayService,
                 dayClosingService,
+                viewService,
                 countRepository,
                 cashFreezer,
                 stockCorrector,
-                journalService,
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                gapRecorder,
+                journalService);
     }
 
     @Test
@@ -102,7 +109,7 @@ class DayClosingLockServiceImplTest {
         var description = ArgumentCaptor.forClass(String.class);
         order.verify(journalService)
                 .record(any(JournalAction.class), any(String.class), any(UUID.class), description.capture());
-        var expected = "Clôture de la journée du 11/11/2026 : 2 ligne(s) comptée(s), 1 écart(s) (ART-0031 -2 LOSS)";
+        var expected = "Clôture de la journée du 11/11/2026 : 2 ligne(s) comptée(s), 1 écart(s) (ART-0031 -2 Perte)";
         assertThat(description.getValue()).isEqualTo(expected);
     }
 
@@ -123,7 +130,7 @@ class DayClosingLockServiceImplTest {
         var description = ArgumentCaptor.forClass(String.class);
         verify(journalService)
                 .record(any(JournalAction.class), any(String.class), any(UUID.class), description.capture());
-        assertThat(description.getValue()).endsWith("(ART-0031 -2 LOSS), stock corrigé pour 1 ligne(s)");
+        assertThat(description.getValue()).endsWith("(ART-0031 -2 Perte), stock corrigé pour 1 ligne(s)");
     }
 
     @Test
@@ -169,15 +176,43 @@ class DayClosingLockServiceImplTest {
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("Toutes les lignes doivent être comptées avant le verrouillage : ART-0032.");
         verify(businessDayService, never()).closeDay(null);
-        verify(countRepository, never()).saveAll(anyList());
         verifyNoInteractions(journalService);
     }
 
     @Test
-    void lock_saleAfterTheCount_theNewGapWithoutReasonRefusesTheLock() {
-        // Arrange: counted 10 when 10 was expected (no reason); a sale of 2 since then makes the theoretical 8
-        stubClosing(line(SOAP_ID, "ART-0031", "8"));
-        stubSaved(saved(SOAP_ID, "10", "10", null));
+    void lock_stockMovedAfterTheCount_asksToCountAgainAndClosesNothing() {
+        // Arrange: 8 counted against 10 with a reason, then 5 units transferred to the store
+        stubClosing(line(SOAP_ID, "ART-0031", "15"), line(OIL_ID, "ART-0032", "5"));
+        stubSaved(saved(SOAP_ID, "10", "8", ClosingGapReason.BREAKAGE), saved(OIL_ID, "5", "5", null));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.lock(null))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Le stock a bougé depuis le comptage, recomptez : ART-0031.");
+        verify(businessDayService, never()).closeDay(null);
+        verifyNoInteractions(stockCorrector, gapRecorder, journalService);
+    }
+
+    @Test
+    void lock_blindCountNotRepeated_asksToCountAgain() {
+        // Arrange
+        stubClosing(line(SOAP_ID, "ART-0031", "10"));
+        var author = new CountAuthor(UUID.randomUUID(), true);
+        var first = new CountResult(new BigDecimal("8"), BigDecimal.TEN, null, null, EARLIER, author);
+        stubSaved(DayClosingCount.create(DAY_ID, STORE_ID, SOAP_ID, first));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.lock(null))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Articles à recompter avant le verrouillage : ART-0031.");
+        verify(businessDayService, never()).closeDay(null);
+    }
+
+    @Test
+    void lock_gapWithoutReason_isRefusedNamingTheArticle() {
+        // Arrange
+        stubClosing(line(SOAP_ID, "ART-0031", "10"));
+        stubSaved(saved(SOAP_ID, "10", "8", null));
 
         // Act + Assert
         assertThatThrownBy(() -> sut.lock(null))
@@ -188,26 +223,9 @@ class DayClosingLockServiceImplTest {
     }
 
     @Test
-    void lock_saleAfterTheCountWithTheReasonAlreadyGiven_freezesTheNewTheoretical() {
-        // Arrange: counted 8 with a reason when 10 was expected; a sale of 1 makes the theoretical 9
-        stubClosing(line(SOAP_ID, "ART-0031", "9"));
-        var count = saved(SOAP_ID, "10", "8", ClosingGapReason.BREAKAGE);
-        stubSaved(count);
-
-        // Act
-        sut.lock(null);
-
-        // Assert
-        assertThat(count.getTheoreticalQuantity()).isEqualByComparingTo("9");
-        assertThat(count.getReason()).isEqualTo(ClosingGapReason.BREAKAGE);
-        assertThat(count.getCountedAt()).isEqualTo(NOW);
-        verify(countRepository).saveAll(List.of(count));
-    }
-
-    @Test
-    void lock_saleAfterTheCountRemovesTheGap_clearsTheReason() {
-        // Arrange: counted 8 (reason LOSS) against 10; two units were sold since: the theoretical is 8, no gap
-        stubClosing(line(SOAP_ID, "ART-0031", "8"));
+    void lock_gapCounted_keepsItForTheAdministrator() {
+        // Arrange
+        stubClosing(line(SOAP_ID, "ART-0031", "10"));
         var count = saved(SOAP_ID, "10", "8", ClosingGapReason.LOSS);
         stubSaved(count);
 
@@ -215,25 +233,7 @@ class DayClosingLockServiceImplTest {
         sut.lock(null);
 
         // Assert
-        assertThat(count.getReason()).isNull();
-        var description = ArgumentCaptor.forClass(String.class);
-        verify(journalService)
-                .record(any(JournalAction.class), any(String.class), any(UUID.class), description.capture());
-        assertThat(description.getValue()).endsWith("1 ligne(s) comptée(s), 0 écart(s)");
-    }
-
-    @Test
-    void lock_countsAlreadyUpToDate_savesNothingNew() {
-        // Arrange
-        stubClosing(line(SOAP_ID, "ART-0031", "10"));
-        stubSaved(saved(SOAP_ID, "10", "10", null));
-
-        // Act
-        sut.lock(null);
-
-        // Assert
-        verify(countRepository).saveAll(List.of());
-        verify(businessDayService).closeDay(null);
+        verify(gapRecorder).record(new ClosedDay(DAY_ID, LocalDate.of(2026, 11, 11)), List.of(count), List.of());
     }
 
     @Test

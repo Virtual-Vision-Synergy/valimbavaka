@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -16,8 +17,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -30,9 +31,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
+import org.vvs.valimbavaka.feature.article.domain.ArticleType;
+import org.vvs.valimbavaka.feature.article.domain.ArticleUnit;
+import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
+import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.day.domain.DayStatus;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
+import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingCountStatus;
 import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingGapReason;
+import org.vvs.valimbavaka.feature.dayclosing.domain.CountAuthor;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CountResult;
 import org.vvs.valimbavaka.feature.dayclosing.domain.DayClosingCount;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingCountWDto;
@@ -40,8 +47,10 @@ import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingLineRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingLocationRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.DayClosingCountsWDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.DayClosingRDto;
+import org.vvs.valimbavaka.feature.dayclosing.dto.DayClosingViewRDto;
 import org.vvs.valimbavaka.feature.dayclosing.repository.DayClosingCountRepository;
 import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingService;
+import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingViewService;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 
@@ -54,6 +63,7 @@ class DayClosingCountServiceImplTest {
     private static final UUID STORE_ID = UUID.randomUUID();
     private static final UUID SOAP_ID = UUID.randomUUID();
     private static final UUID OIL_ID = UUID.randomUUID();
+    private static final UUID USER_ID = UUID.randomUUID();
 
     @Mock
     private BusinessDayService businessDayService;
@@ -62,7 +72,16 @@ class DayClosingCountServiceImplTest {
     private DayClosingService dayClosingService;
 
     @Mock
+    private DayClosingViewService viewService;
+
+    @Mock
     private DayClosingCountRepository countRepository;
+
+    @Mock
+    private ArticleService articleService;
+
+    @Mock
+    private ClosingAuthor closingAuthor;
 
     @Mock
     private JournalService journalService;
@@ -74,53 +93,85 @@ class DayClosingCountServiceImplTest {
         sut = new DayClosingCountServiceImpl(
                 businessDayService,
                 dayClosingService,
+                viewService,
                 countRepository,
+                articleService,
+                closingAuthor,
                 journalService,
                 Clock.fixed(NOW, ZoneOffset.UTC));
+        lenient().when(closingAuthor.current()).thenReturn(new CountAuthor(USER_ID, false));
     }
 
     @Test
-    void saveCounts_gapWithoutReason_throwsBusinessExceptionNamingTheArticleAndSavesNothing() {
+    void saveCounts_gapWithoutReason_isSavedAndWaitsForIt() {
         // Arrange: 10 expected, 8 counted, no reason
         stubClosing(DayStatus.OPEN, line(SOAP_ID, "ART-0031", "10"));
+        stubNoSavedCount();
 
-        // Act + Assert
-        assertThatThrownBy(() -> sut.saveCounts(null, request(count(SOAP_ID, "8", null))))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage("Un motif est obligatoire pour chaque écart : ART-0031.");
-        verify(countRepository, never()).saveAll(anyList());
-        verifyNoInteractions(journalService);
+        // Act
+        sut.saveCounts(null, request(count(SOAP_ID, "8", null)));
+
+        // Assert
+        var saved = savedCounts().getFirst();
+        assertThat(saved.status(BigDecimal.TEN)).isEqualTo(ClosingCountStatus.UNEXPLAINED);
+        assertThat(saved.getCountedBy()).isEqualTo(USER_ID);
     }
 
     @Test
-    void saveCounts_oneGapWithoutReasonAmongValidLines_refusesTheWholeSave() {
+    void saveCounts_blindUserWithAGap_isAskedToCountAgainAndTheReasonIsIgnored() {
         // Arrange
-        stubClosing(DayStatus.OPEN, line(SOAP_ID, "ART-0031", "10"), line(OIL_ID, "ART-0032", "5"));
-        var request = request(count(SOAP_ID, "10", null), count(OIL_ID, "4", null));
+        when(closingAuthor.current()).thenReturn(new CountAuthor(USER_ID, true));
+        stubClosing(DayStatus.OPEN, line(SOAP_ID, "ART-0031", "10"));
+        stubNoSavedCount();
+
+        // Act
+        sut.saveCounts(null, request(explained("8", ClosingGapReason.LOSS, "je ne sais pas")));
+
+        // Assert
+        var saved = savedCounts().getFirst();
+        assertThat(saved.status(BigDecimal.TEN)).isEqualTo(ClosingCountStatus.RECOUNT);
+        assertThat(saved.getReason()).isNull();
+        assertThat(saved.getNote()).isNull();
+    }
+
+    @Test
+    void saveCounts_blindUserBlamingTheEntry_isRefused() {
+        // Arrange
+        when(closingAuthor.current()).thenReturn(new CountAuthor(USER_ID, true));
+        stubClosing(DayStatus.OPEN, line(SOAP_ID, "ART-0031", "10"));
+        var request = request(explained("8", ClosingGapReason.ENTRY_ERROR, "erreur"));
 
         // Act + Assert
         assertThatThrownBy(() -> sut.saveCounts(null, request))
                 .isInstanceOf(BusinessException.class)
-                .hasMessage("Un motif est obligatoire pour chaque écart : ART-0032.");
+                .hasMessage("Seul l'administrateur peut retenir une erreur de saisie : ART-0031.");
         verify(countRepository, never()).saveAll(anyList());
     }
 
     @Test
-    void saveCounts_moreThanTenGapsWithoutReason_listsTenAndCountsTheOthers() {
+    void saveCounts_blindUserGivingAReasonWithoutNote_isRefused() {
         // Arrange
-        var lines = new ArrayList<ClosingLineRDto>();
-        var counts = new ArrayList<ClosingCountWDto>();
-        for (var i = 1; i <= 12; i++) {
-            var id = UUID.randomUUID();
-            lines.add(line(id, "ART-%04d".formatted(i), "10"));
-            counts.add(count(id, "9", null));
-        }
-        stubClosing(DayStatus.OPEN, lines.toArray(ClosingLineRDto[]::new));
+        when(closingAuthor.current()).thenReturn(new CountAuthor(USER_ID, true));
+        stubClosing(DayStatus.OPEN, line(SOAP_ID, "ART-0031", "10"));
+        var request = request(explained("8", ClosingGapReason.LOSS, "  "));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.saveCounts(null, new DayClosingCountsWDto(counts)))
+        assertThatThrownBy(() -> sut.saveCounts(null, request))
                 .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("ART-0010 et 2 autre(s)");
+                .hasMessage("Écrivez ce qui s'est passé pour expliquer l'écart : ART-0031.");
+    }
+
+    @Test
+    void saveCounts_fractionOfAPiece_isRefusedNamingTheArticle() {
+        // Arrange
+        stubClosing(DayStatus.OPEN, line(SOAP_ID, "ART-0031", "10"));
+        when(articleService.getArticlesByIds(Set.of(SOAP_ID))).thenReturn(List.of(piece(SOAP_ID, "ART-0031")));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.saveCounts(null, request(count(SOAP_ID, "9.5", null))))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("ART-0031");
+        verify(countRepository, never()).saveAll(anyList());
     }
 
     @Test
@@ -146,7 +197,7 @@ class DayClosingCountServiceImplTest {
                         JournalAction.UPDATE,
                         "BUSINESS_DAY",
                         DAY_ID,
-                        "Comptage de clôture du 11/11/2026 : 1 ligne(s) enregistrée(s), dont 1 écart(s) motivé(s)");
+                        "Comptage de clôture du 11/11/2026 : 1 ligne(s) enregistrée(s), dont 1 écart(s)");
     }
 
     @Test
@@ -163,16 +214,6 @@ class DayClosingCountServiceImplTest {
             assertThat(count.hasGap()).isFalse();
             assertThat(count.getReason()).isNull();
         });
-    }
-
-    @Test
-    void saveCounts_zeroCountedWhereStockWasExpected_isAGapThatNeedsAReason() {
-        // Arrange
-        stubClosing(DayStatus.OPEN, line(SOAP_ID, "ART-0031", "3"));
-
-        // Act + Assert
-        assertThatThrownBy(() -> sut.saveCounts(null, request(count(SOAP_ID, "0", null))))
-                .isInstanceOf(BusinessException.class);
     }
 
     @Test
@@ -260,16 +301,18 @@ class DayClosingCountServiceImplTest {
     }
 
     @Test
-    void saveCounts_saved_returnsTheReconciliationReadAfterTheSave() {
+    void saveCounts_saved_returnsTheClosingReadAfterTheSave() {
         // Arrange
-        var closing = stubClosing(DayStatus.OPEN, line(SOAP_ID, "ART-0031", "10"));
+        stubClosing(DayStatus.OPEN, line(SOAP_ID, "ART-0031", "10"));
         stubNoSavedCount();
+        var view = new DayClosingViewRDto(DAY_ID, LocalDate.of(2026, 11, 11), DayStatus.OPEN, List.of());
+        when(viewService.getView(null)).thenReturn(view);
 
         // Act
         var result = sut.saveCounts(null, request(count(SOAP_ID, "10", null)));
 
         // Assert
-        assertThat(result).isSameAs(closing);
+        assertThat(result).isSameAs(view);
         verify(journalService).record(eq(JournalAction.UPDATE), anyString(), any(UUID.class), anyString());
     }
 
@@ -285,11 +328,10 @@ class DayClosingCountServiceImplTest {
         return (List<DayClosingCount>) captor.getValue();
     }
 
-    private DayClosingRDto stubClosing(DayStatus status, ClosingLineRDto... lines) {
+    private void stubClosing(DayStatus status, ClosingLineRDto... lines) {
         var store = new ClosingLocationRDto(STORE_ID, "STORE", "Boutique", List.of(lines));
         var closing = new DayClosingRDto(DAY_ID, LocalDate.of(2026, 11, 11), status, List.of(store));
         when(dayClosingService.getClosing(null)).thenReturn(closing);
-        return closing;
     }
 
     private static ClosingLineRDto line(UUID articleId, String reference, String theoretical) {
@@ -315,6 +357,29 @@ class DayClosingCountServiceImplTest {
 
     private static ClosingCountWDto count(UUID articleId, String counted, ClosingGapReason reason) {
         return new ClosingCountWDto(STORE_ID, articleId, new BigDecimal(counted), reason);
+    }
+
+    private static ClosingCountWDto explained(String counted, ClosingGapReason reason, String note) {
+        return new ClosingCountWDto(STORE_ID, SOAP_ID, new BigDecimal(counted), reason, note);
+    }
+
+    private static ArticleRDto piece(UUID id, String code) {
+        return new ArticleRDto(
+                id,
+                code,
+                "Article " + code,
+                null,
+                ArticleType.FINISHED,
+                null,
+                ArticleUnit.PIECE,
+                null,
+                BigDecimal.ONE,
+                BigDecimal.ZERO,
+                null,
+                true,
+                EARLIER,
+                EARLIER,
+                0);
     }
 
     private static DayClosingCountsWDto request(ClosingCountWDto... counts) {

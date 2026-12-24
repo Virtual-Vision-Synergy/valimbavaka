@@ -22,11 +22,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingSalonRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.DayClosingCountsWDto;
-import org.vvs.valimbavaka.feature.dayclosing.dto.DayClosingRDto;
+import org.vvs.valimbavaka.feature.dayclosing.dto.DayClosingViewRDto;
 import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingCountService;
 import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingLockService;
 import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingSalonService;
-import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingService;
+import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingViewService;
 import org.vvs.valimbavaka.security.annotation.HasPermission;
 
 /**
@@ -44,17 +44,17 @@ import org.vvs.valimbavaka.security.annotation.HasPermission;
 @Validated
 public class DayClosingController {
 
-    private final DayClosingService dayClosingService;
+    private final DayClosingViewService dayClosingViewService;
     private final DayClosingCountService dayClosingCountService;
     private final DayClosingLockService dayClosingLockService;
     private final DayClosingSalonService dayClosingSalonService;
 
     public DayClosingController(
-            DayClosingService dayClosingService,
+            DayClosingViewService dayClosingViewService,
             DayClosingCountService dayClosingCountService,
             DayClosingLockService dayClosingLockService,
             DayClosingSalonService dayClosingSalonService) {
-        this.dayClosingService = dayClosingService;
+        this.dayClosingViewService = dayClosingViewService;
         this.dayClosingCountService = dayClosingCountService;
         this.dayClosingLockService = dayClosingLockService;
         this.dayClosingSalonService = dayClosingSalonService;
@@ -64,13 +64,14 @@ public class DayClosingController {
     @Operation(
             summary = "Closing reconciliation of a day, today by default",
             description = "Per location and article: transferred, returned, sold, delivered, salon and shooting"
-                    + " quantities, the theoretical quantity left and the gap with the system stock.")
+                    + " quantities, the theoretical quantity left and the saved count. Without days.review-gaps, what"
+                    + " is expected stays null until the line is counted, twice if the first count differs.")
     @ApiResponse(responseCode = "200", description = "Reconciliation of the day")
     @ApiResponse(responseCode = "409", description = "The day is not opened (CONFLICT)")
     @HasPermission("days.close")
-    public DayClosingRDto getClosing(
+    public DayClosingViewRDto getClosing(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate date) {
-        return dayClosingService.getClosing(date);
+        return dayClosingViewService.getView(date);
     }
 
     @GetMapping("/closing/salon")
@@ -89,14 +90,14 @@ public class DayClosingController {
     @PutMapping("/closing/counts")
     @Operation(
             summary = "Saves the evening counts of a day, today by default",
-            description = "Records the counted quantity of each article; a count that differs from the theoretical"
-                    + " quantity needs a reason. All or nothing; a new count of a line replaces the previous one.")
+            description = "Records the counted quantity of some or all articles. All or nothing; a new count of a line"
+                    + " replaces the previous one. A gap can wait for its reason until the lock.")
     @ApiResponse(responseCode = "200", description = "Reconciliation of the day with the saved counts")
     @ApiResponse(responseCode = "404", description = "Line not part of the closing (NOT_FOUND)")
     @ApiResponse(responseCode = "409", description = "The day is not open (CONFLICT)")
-    @ApiResponse(responseCode = "422", description = "Invalid data or gap without reason (VALIDATION_FAILED)")
+    @ApiResponse(responseCode = "422", description = "Invalid data or reason without note (VALIDATION_FAILED)")
     @HasPermission("days.close")
-    public DayClosingRDto saveCounts(
+    public DayClosingViewRDto saveCounts(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate date,
             @Valid @RequestBody DayClosingCountsWDto request) {
         return dayClosingCountService.saveCounts(date, request);
@@ -110,9 +111,9 @@ public class DayClosingController {
                             + " freezes the counts, closes the day and records the gaps in the journal. No body.")
     @ApiResponse(responseCode = "200", description = "Reconciliation of the closed day")
     @ApiResponse(responseCode = "409", description = "The day is not open or already closed (CONFLICT)")
-    @ApiResponse(responseCode = "422", description = "Line or cash not counted, gap without reason (VALIDATION_FAILED)")
+    @ApiResponse(responseCode = "422", description = "Count missing, too old or not explained (VALIDATION_FAILED)")
     @HasPermission("days.close")
-    public DayClosingRDto lock(
+    public DayClosingViewRDto lock(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate date) {
         return dayClosingLockService.lock(date);
     }

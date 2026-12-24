@@ -2,7 +2,7 @@ package org.vvs.valimbavaka.feature.dayclosing.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +21,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
+import org.vvs.valimbavaka.feature.stock.dto.StockMovementTotalRDto;
+import org.vvs.valimbavaka.feature.stock.service.StockDayLedgerService;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
 
 @ExtendWith(MockitoExtension.class)
@@ -33,11 +36,14 @@ class ClosingStockCorrectorTest {
     @Mock
     private StockMovementService stockMovementService;
 
+    @Mock
+    private StockDayLedgerService stockDayLedgerService;
+
     private ClosingStockCorrector sut;
 
     @BeforeEach
     void setUp() {
-        sut = new ClosingStockCorrector(stockMovementService, Clock.fixed(NOW, ZoneOffset.UTC));
+        sut = new ClosingStockCorrector(stockMovementService, stockDayLedgerService, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
@@ -56,13 +62,21 @@ class ClosingStockCorrectorTest {
     }
 
     @Test
-    void correct_forgottenDay_leavesTheStock() {
+    void correct_forgottenDay_leavesTheArticlesThatMovedSince() {
+        // Arrange: one article was sold and taken back this morning, its total is zero but it moved
+        var still = correction("-2");
+        var moved = correction("-1");
+        var midnight = Instant.parse("2026-11-11T21:00:00Z");
+        when(stockDayLedgerService.getMovementTotals(midnight, NOW, Set.of(still.locationId(), moved.locationId())))
+                .thenReturn(List.of(new StockMovementTotalRDto(
+                        moved.articleId(), moved.locationId(), StockMovementType.SALE, BigDecimal.ZERO)));
+
         // Act
-        var corrected = sut.correct(TODAY.minusDays(1), List.of(correction("-2")));
+        var corrected = sut.correct(TODAY.minusDays(1), List.of(still, moved));
 
         // Assert
-        assertThat(corrected).isZero();
-        verifyNoInteractions(stockMovementService);
+        assertThat(corrected).isEqualTo(1);
+        verify(stockMovementService).recordAll(List.of(still));
     }
 
     private static StockMovementCommand correction(String quantity) {
