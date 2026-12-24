@@ -34,7 +34,8 @@ jobs:
   deploy:
     name: ${{ inputs.environment }} <- ${{ inputs.tag }}
     runs-on: [self-hosted, workstation]
-    timeout-minutes: 20
+    # Jusqu'a 5 essais de telechargement sur une connexion lente : l'application tourne pendant ce temps.
+    timeout-minutes: 45
     # Jamais deux deploiements du meme environnement en meme temps.
     concurrency:
       group: deploy-${{ inputs.environment }}

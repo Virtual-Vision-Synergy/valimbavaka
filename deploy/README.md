@@ -243,7 +243,7 @@ Annuler un déploiement en attente dont on ne veut plus : Actions → ouvrir l'e
 |---|---|---|
 | `Fichier introuvable : …/.env.<env>` | fichier d'environnement absent | le créer depuis `deploy/env.example` |
 | `… manquant` (`JWT_SECRET`, `CORS_ALLOWED_ORIGINS`, `HTTP_PORT`, `BACKUP_DIR`…) | variable obligatoire vide | la remplir (voir « Variables d'environnement ») |
-| échec au téléchargement des images | pas d'internet, ou `docker login ghcr.io` expiré | reconnecter, refaire `docker login ghcr.io` |
+| `Images non telechargees` | 5 essais ratés : pas d'internet, ou `docker login ghcr.io` expiré | l'application n'a pas changé ; reconnecter, refaire `docker login ghcr.io`, relancer |
 | `ECHEC : le backend … ne repond pas` | le backend ne démarre pas | lire les logs affichés juste en dessous ; la version précédente a été remise |
 | sauvegarde en échec (prod) | base arrêtée ou disque plein | rien n'a été touché ; corriger puis relancer |
 
