@@ -74,6 +74,100 @@ class DayClosingCashTest {
     }
 
     @Test
+    void count_floatKept_leavesTheRestToHandOverAndEverythingToTheNextDay() {
+        // Act
+        keep("550", "50");
+
+        // Assert
+        assertThat(sut.getFloatLeftAmount()).isEqualByComparingTo("50");
+        assertThat(sut.getToHandOverAmount()).isEqualByComparingTo("500");
+        assertThat(sut.leftForTheNextDay()).isEqualByComparingTo("550");
+    }
+
+    @Test
+    void count_anotherFloatOnly_isAChange() {
+        // Arrange
+        keep("550", "50");
+
+        // Act + Assert
+        assertThat(keep("550", "50")).isFalse();
+        assertThat(keep("550", "60")).isTrue();
+        assertThat(sut.getToHandOverAmount()).isEqualByComparingTo("490");
+    }
+
+    @Test
+    void settle_cashHandedOverAfterTheCount_leavesTheCountedCashWithoutGap() {
+        // Arrange
+        keep("550", "50");
+        var totals = TOTALS.plus(CashTotals.ofWithdrawals(new BigDecimal("500")));
+
+        // Act
+        sut.settle(totals);
+        sut.settle(totals);
+
+        // Assert
+        assertThat(sut.getCountedAmount()).isEqualByComparingTo("50");
+        assertThat(sut.getFloatLeftAmount()).isEqualByComparingTo("50");
+        assertThat(sut.getToHandOverAmount()).isEqualByComparingTo("0");
+        assertThat(sut.status(totals)).isEqualTo(ClosingCountStatus.MATCHED);
+    }
+
+    @Test
+    void settle_moreHandedOverThanPlanned_takesTheRestFromTheFloat() {
+        // Arrange
+        keep("550", "50");
+
+        // Act
+        sut.settle(TOTALS.plus(CashTotals.ofWithdrawals(new BigDecimal("520"))));
+
+        // Assert
+        assertThat(sut.getFloatLeftAmount()).isEqualByComparingTo("30");
+        assertThat(sut.getToHandOverAmount()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void settle_gapExplained_keepsTheGapAndItsExplanation() {
+        // Arrange
+        count("545", "monnaie rendue en trop");
+        var totals = TOTALS.plus(CashTotals.ofWithdrawals(new BigDecimal("100")));
+
+        // Act
+        sut.settle(totals);
+
+        // Assert
+        assertThat(sut.getCountedAmount()).isEqualByComparingTo("445");
+        assertThat(sut.status(totals)).isEqualTo(ClosingCountStatus.EXPLAINED);
+    }
+
+    @Test
+    void settle_countAlreadyShortOfTheCashHandedOver_asksForANewCount() {
+        // Arrange
+        count("250", "le chef a pris 300");
+        var totals = TOTALS.plus(CashTotals.ofWithdrawals(new BigDecimal("300")));
+
+        // Act
+        sut.settle(totals);
+
+        // Assert
+        assertThat(sut.getCountedAmount()).isEqualByComparingTo("250");
+        assertThat(sut.status(totals)).isEqualTo(ClosingCountStatus.MOVED);
+    }
+
+    @Test
+    void settle_saleAfterTheCount_asksForANewCount() {
+        // Arrange
+        count("550", null);
+        var totals = TOTALS.plus(CashTotals.ofWithdrawals(BigDecimal.TEN)).plus(CashTotals.ofCash(BigDecimal.ONE));
+
+        // Act
+        sut.settle(totals);
+
+        // Assert
+        assertThat(sut.getCountedAmount()).isEqualByComparingTo("550");
+        assertThat(sut.status(totals)).isEqualTo(ClosingCountStatus.MOVED);
+    }
+
+    @Test
     void totals_savedLine_returnsTheAmountsItWasFrozenWith() {
         // Act
         var totals = sut.totals();
@@ -120,6 +214,11 @@ class DayClosingCashTest {
 
         // Assert
         assertThat(status).isEqualTo(ClosingCountStatus.MOVED);
+    }
+
+    private boolean keep(String amount, String floatLeft) {
+        var author = new CountAuthor(HANTA, false);
+        return sut.count(new CashCount(new BigDecimal(amount), new BigDecimal(floatLeft), null, FIRST, author), TOTALS);
     }
 
     private void count(String amount, String note) {

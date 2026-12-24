@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  OnInit,
   computed,
   inject,
   input,
@@ -52,7 +53,7 @@ const USUAL_BENEFICIARY = 'Le chef';
   styleUrl: './withdrawal-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class WithdrawalForm {
+export class WithdrawalForm implements OnInit {
   private readonly withdrawalService = inject(WithdrawalService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -61,6 +62,8 @@ export class WithdrawalForm {
   readonly tills = input.required<readonly StockLocationRDto[]>();
   /** Espèces attendues par caisse ; vide quand elles ne sont pas connues (hors ligne, journée fermée). */
   readonly cash = input<ReadonlyMap<string, number>>(new Map());
+  /** Montant proposé : ce que la clôture dit de remettre (JR-12). */
+  readonly suggested = input<number | null>(null);
   readonly recorded = output();
 
   protected readonly reasonMax = WITHDRAWAL_REASON_MAX;
@@ -85,6 +88,13 @@ export class WithdrawalForm {
   protected readonly saving = signal(false);
   protected readonly submitted = signal(false);
   protected readonly failure = signal<string | null>(null);
+
+  ngOnInit(): void {
+    const suggested = this.suggested();
+    if (suggested) {
+      this.form.controls.amount.setValue(String(suggested));
+    }
+  }
 
   protected showError(name: 'amount' | 'reason' | 'beneficiary'): boolean {
     const control = this.form.controls[name];

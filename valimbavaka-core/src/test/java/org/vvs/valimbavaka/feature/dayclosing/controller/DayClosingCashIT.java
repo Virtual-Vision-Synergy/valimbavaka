@@ -291,6 +291,8 @@ class DayClosingCashIT extends StockApiTestSupport {
                 body(count("STORE", "-1")),
                 body(count("STORE", "10.005")),
                 body(count("STORE", "null")),
+                body(count("STORE", "100", "100.01")),
+                body(count("STORE", "100", "-1")),
                 body(count("STORE", "1"), count("STORE", "2")),
                 body());
         for (var content : invalid) {
@@ -326,6 +328,54 @@ class DayClosingCashIT extends StockApiTestSupport {
             assertThat(amount(after, "openingFloat")).isEqualByComparingTo("50000");
             assertThat(added(store, after, "expected")).isEqualByComparingTo("50000");
             assertThat(added(delivery, cashOf("DELIVERY"), "expected")).isEqualByComparingTo("0");
+        } finally {
+            jdbcTemplate.update("delete from day_closing_cash where business_day_id = ?", dayId);
+            jdbcTemplate.update("delete from business_days where id = ?", dayId);
+        }
+    }
+
+    @Test
+    void lock_floatKept_leavesTheRestToHandOver() throws Exception {
+        // Arrange
+        countEveryStockLine();
+        save(body(count("STORE", "9000", "2000"), count("DELIVERY", "0"), count("TRADE_SHOW", "0")))
+                .andExpect(status().isOk());
+
+        // Act
+        lock().andExpect(status().isOk());
+
+        // Assert
+        var store = cashOf("STORE");
+        assertThat(amount(store, "counted")).isEqualByComparingTo("9000");
+        assertThat(amount(store, "floatLeft")).isEqualByComparingTo("2000");
+        assertThat(amount(store, "toHandOver")).isEqualByComparingTo("7000");
+    }
+
+    @Test
+    void getCash_restNotHandedOverYesterday_startsTheDayWithTheFloatAndTheRest() throws Exception {
+        // Arrange: yesterday kept 50 000 and still had 300 000 to hand over
+        var before = cashOf("STORE");
+        var dayId = UUID.randomUUID();
+        jdbcTemplate.update(
+                "insert into business_days (id, business_date, status, created_at, updated_at, version) "
+                        + "values (?, ?, 'CLOSED', now(), now(), 0)",
+                dayId,
+                TODAY.minusDays(1));
+        jdbcTemplate.update(
+                "insert into day_closing_cash (id, business_day_id, location_id, expected_amount, "
+                        + "other_methods_amount, counted_amount, float_left_amount, to_hand_over_amount, counted_at, "
+                        + "created_at, updated_at) values (?, ?, ?, 350000, 0, 350000, 50000, 300000, now(), now(), now())",
+                UUID.randomUUID(),
+                dayId,
+                location("STORE"));
+        try {
+            // Act
+            var after = cashOf("STORE");
+
+            // Assert
+            assertThat(amount(after, "openingFloat")).isEqualByComparingTo("350000");
+            assertThat(amount(after, "carriedOver")).isEqualByComparingTo("300000");
+            assertThat(added(before, after, "expected")).isEqualByComparingTo("350000");
         } finally {
             jdbcTemplate.update("delete from day_closing_cash where business_day_id = ?", dayId);
             jdbcTemplate.update("delete from business_days where id = ?", dayId);
@@ -494,6 +544,10 @@ class DayClosingCashIT extends StockApiTestSupport {
 
     private String count(String code, String amount) {
         return "{\"locationId\":\"%s\",\"counted\":%s}".formatted(location(code), amount);
+    }
+
+    private String count(String code, String amount, String floatLeft) {
+        return "{\"locationId\":\"%s\",\"counted\":%s,\"floatLeft\":%s}".formatted(location(code), amount, floatLeft);
     }
 
     private static String body(String... counts) {

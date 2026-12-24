@@ -55,6 +55,7 @@ class ClosingCashFreezer {
         for (var location : ClosingLocations.active(referentialService)) {
             var expected = totals.getOrDefault(location.id(), CashTotals.NONE);
             var line = saved.getOrDefault(location.id(), DayClosingCash.create(dayId, location.id(), expected));
+            line.settle(expected);
             problems.check(location.label(), line.status(expected), expected);
             line.freeze(expected);
             lines.add(line);
@@ -96,12 +97,14 @@ class ClosingCashFreezer {
         if (totals.withdrawals().signum() != 0) {
             details.add("décaissements %s Ar déduits".formatted(plain(totals.withdrawals())));
         }
-        return "%s attendu %s Ar%s, compté %s Ar, écart %s Ar%s"
+        var toHandOver = line.getToHandOverAmount();
+        return "%s attendu %s Ar%s, compté %s Ar%s, écart %s Ar%s"
                 .formatted(
                         label,
                         plain(totals.expected()),
                         details.isEmpty() ? "" : " (" + String.join(", ", details) + ")",
                         plain(counted),
+                        toHandOver.signum() == 0 ? "" : " dont %s Ar à remettre".formatted(plain(toHandOver)),
                         (gap.signum() > 0 ? "+" : "") + plain(gap),
                         line.getNote() == null ? "" : ", explication : %s".formatted(line.getNote()));
     }

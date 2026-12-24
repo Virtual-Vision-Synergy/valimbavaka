@@ -11,8 +11,9 @@ import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Cash counted in one location; the expected amount and the gap are computed by the server. {@code note} explains a
- * gap; it is ignored without one.
+ * Cash counted in one location; the expected amount and the gap are computed by the server. {@code floatLeft} is the
+ * part kept in the till, the rest is to hand over (JR-12); without it, everything stays. {@code note} explains a gap;
+ * it is ignored without one.
  */
 public record ClosingCashCountWDto(
         @NotNull(message = "L'emplacement est obligatoire") UUID locationId,
@@ -21,6 +22,11 @@ public record ClosingCashCountWDto(
         @DecimalMin(value = "0", message = "Le montant compté ne peut pas être négatif")
         @Digits(integer = 15, fraction = 2, message = "Le montant compté accepte 15 chiffres et 2 décimales au maximum")
         BigDecimal counted,
+
+        @DecimalMin(value = "0", message = "Le fond de caisse ne peut pas être négatif")
+        @Digits(integer = 15, fraction = 2, message = "Le fond de caisse accepte 15 chiffres et 2 décimales au maximum")
+        @Nullable
+        BigDecimal floatLeft,
 
         @Size(max = 300, message = "L'explication accepte {max} caractères au maximum") @Nullable
         String note) {
