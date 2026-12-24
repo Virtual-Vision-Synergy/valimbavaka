@@ -156,7 +156,7 @@
       }
     </section>
 
-    <section class="card" aria-labelledby="range-title">
+    <section class="card wide" aria-labelledby="range-title">
       <h2 id="range-title">
         {{ 'reports.ranges.title' | translate }}
       </h2>
@@ -187,7 +187,7 @@
       @if (loadedSummary(); as data) {
         @if (data.ranking.items.length > 0) {
           <div class="table-wrap">
-            <table class="ranking">
+            <table class="ranking table-cards">
               <caption class="sr-only">
                 {{
                   'reports.top.caption' | translate: { count: data.ranking.size }
@@ -206,14 +206,18 @@
               <tbody>
                 @for (item of data.ranking.items; track item.articleId; let rank = $index) {
                   <tr>
-                    <td class="num">{{ rank + 1 }}</td>
+                    <td class="num rank">{{ rank + 1 }}</td>
                     <th scope="row">
                       <strong>{{ item.name }}</strong>
                       <span class="muted">{{ item.code }}</span>
                     </th>
-                    <td class="num">{{ quantity(item.quantity) }}</td>
-                    <td class="num">{{ item.revenue | ariary }}</td>
-                    <td class="num">
+                    <td class="num" [attr.data-label]="'reports.top.quantity' | translate">
+                      {{ quantity(item.quantity) }}
+                    </td>
+                    <td class="num" [attr.data-label]="'reports.top.revenue' | translate">
+                      {{ item.revenue | ariary }}
+                    </td>
+                    <td class="num" [attr.data-label]="'reports.top.margin' | translate">
                       @if (item.margin !== null) {
                         {{ item.margin | ariary }}
                       } @else {
@@ -221,7 +225,9 @@
                         <span class="sr-only">{{ 'reports.top.marginUnknown' | translate }}</span>
                       }
                     </td>
-                    <td class="num">{{ percent(item.share) }}</td>
+                    <td class="num" [attr.data-label]="'reports.top.share' | translate">
+                      {{ percent(item.share) }}
+                    </td>
                   </tr>
                 }
               </tbody>

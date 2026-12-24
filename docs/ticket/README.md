@@ -228,6 +228,7 @@ docs/ticket/<ID>/
 | [SYS-04](SYS-04/description.md) | Bascule thème clair/sombre | 1 | And-Matia | [#107](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/107) 🟡 | [AUTH-01](AUTH-01/description.md) | [☐](SYS-04/scenario-test.md) | [☐](SYS-04/guide.md) |
 | [SYS-13](SYS-13/description.md) | Interface plus sobre, caisse sans défilement et coûts d'achat réservés | 5 | And-Matia | [#276](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/276) 🟡 | [VTE-10](VTE-10/description.md), [STK-03](STK-03/description.md), [STK-06](STK-06/description.md) | [☐](SYS-13/scenario-test.md) | [☐](SYS-13/guide.md) |
 | [SYS-14](SYS-14/description.md) | Dates au format JJ/MM/AAAA partout | 2 | And-Matia | [#279](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/279) 🟡 | [SYS-13](SYS-13/description.md) | [☐](SYS-14/scenario-test.md) | [☐](SYS-14/guide.md) |
+| [SYS-16](SYS-16/description.md) | Écrans : lisibilité et cohérence | 5 | And-Matia | [#291](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/291) 🟡 | [SYS-13](SYS-13/description.md), [SYS-14](SYS-14/description.md) | [☐](SYS-16/scenario-test.md) | [☐](SYS-16/guide.md) |
 
 ### —
 

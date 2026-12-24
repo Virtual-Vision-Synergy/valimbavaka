@@ -16,6 +16,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
 import { LanguageService } from '../../../../core/i18n/language-service';
+import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { KpiCard } from '../../../../shared/components/kpi-card/kpi-card';
 import { ListState } from '../../../../shared/components/list-state/list-state';
@@ -47,6 +48,7 @@ import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 @Component({
   selector: 'vvs-production-page',
   imports: [
+    ConfirmDialog,
     DecimalPipe,
     ReactiveFormsModule,
     RouterLink,
@@ -82,6 +84,8 @@ export class ProductionPage {
   private readonly statuses = signal<Readonly<Record<string, LotStatus>>>({});
   /** Lot dont le changement de statut est en cours d'envoi : ses boutons sont désactivés. */
   protected readonly changing = signal<string | null>(null);
+  /** Lot dont la fin attend une confirmation : le stock bouge et le coût se fige, sans retour possible. */
+  protected readonly finishing = signal<LotRDto | null>(null);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     articleId: ['', Validators.required],
@@ -193,6 +197,11 @@ export class ProductionPage {
         error: (error: unknown) =>
           this.toast.show('production.saveError', { message: errorMessage(error) }, 'danger'),
       });
+  }
+
+  protected finish(lot: LotRDto): void {
+    this.finishing.set(null);
+    this.advance(lot, 'finish');
   }
 
   /** Fait avancer le statut d'un lot (PRD-03) : planifié → en cours, ou → terminé (stock mouvementé, PRD-02). */

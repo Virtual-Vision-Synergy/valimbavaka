@@ -30,6 +30,7 @@
 .plot {
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr);
+  min-width: calc(var(--bars) * 28px + 56px);
   height: 280px;
   padding-top: 12px;
   padding-bottom: 24px;
@@ -102,4 +103,21 @@
 .today .label {
   color: var(--texte);
   font-weight: 700;
+}
+/* Téléphone : toute la période tient à l'écran, un jour sur cinq est écrit. */
+@media (max-width: 640px) {
+  .plot {
+    grid-template-columns: 48px minmax(0, 1fr);
+    min-width: 0;
+  }
+  .area {
+    gap: 2px;
+  }
+  .minor .label {
+    display: none;
+  }
+  .label {
+    right: -8px;
+    left: -8px;
+  }
 }

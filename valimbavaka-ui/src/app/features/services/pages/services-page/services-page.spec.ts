@@ -74,6 +74,12 @@ describe('ServicesPage', () => {
       (row.textContent ?? '').replace(/\s+/g, ' ').trim(),
     );
 
+  it('should title the screen like the menu entry', async () => {
+    await render([]);
+
+    expect(element.querySelector('h1')?.textContent?.trim()).toBe('Salon & shooting');
+  });
+
   it("affiche l'heure, le service, la cliente et les produits consommés de chaque prestation", async () => {
     await render([FACIAL, MANICURE]);
 
