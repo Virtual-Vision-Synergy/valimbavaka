@@ -100,11 +100,25 @@
   font-size: var(--text-md);
   font-weight: 700;
 }
-@media (pointer: coarse) {
+@media (pointer: coarse) and (min-width: 641px) {
   .grid-cards {
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   }
   .visual {
     height: 112px;
+  }
+}
+/* Téléphone : deux articles par rangée et une vignette basse, pour moins faire défiler. */
+@media (max-width: 640px) {
+  .grid-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .visual {
+    height: 48px;
+    font-size: 18px;
+  }
+  .stock {
+    top: 24px;
   }
 }

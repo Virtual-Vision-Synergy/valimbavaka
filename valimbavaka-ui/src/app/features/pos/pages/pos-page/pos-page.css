@@ -71,6 +71,11 @@ kbd {
     max-height: none;
   }
 }
+@media (max-width: 640px) {
+  .held-button.none {
+    display: none;
+  }
+}
 @media (max-width: 1023px) {
   .page {
     padding-bottom: 160px;

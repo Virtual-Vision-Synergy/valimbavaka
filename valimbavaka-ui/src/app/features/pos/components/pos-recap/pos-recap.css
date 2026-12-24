@@ -1,0 +1,65 @@
+:host {
+  display: block;
+  width: 100%;
+}
+.recap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--blanc);
+}
+.head {
+  padding: var(--space-4) var(--space-5) var(--space-3);
+}
+.head h2 {
+  font-size: var(--text-lg);
+}
+.meta {
+  color: var(--gris-moyen);
+  font-size: var(--text-sm);
+}
+.lines {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--space-5);
+  overflow-y: auto;
+  list-style: none;
+}
+.lines li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.qty {
+  font-weight: 600;
+}
+.name small {
+  display: block;
+  color: var(--succes-dark);
+  font-size: var(--text-sm);
+}
+.totals {
+  margin: 0;
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  border-top: 1px solid var(--border-strong);
+}
+.totals div {
+  display: flex;
+  justify-content: space-between;
+}
+.totals dd {
+  margin: 0;
+}
+.discount {
+  color: var(--succes-dark);
+}
+.net {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
