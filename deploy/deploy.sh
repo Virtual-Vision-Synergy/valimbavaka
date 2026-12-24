@@ -27,6 +27,8 @@ STATE_DIR="$VVS_HOME/state"
 STATE_FILE="$STATE_DIR/$ENVIRONMENT.tag"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-240}"
 KEEP_IMAGES="${KEEP_IMAGES:-10}"
+PULL_ATTEMPTS="${PULL_ATTEMPTS:-5}"
+PULL_PAUSE="${PULL_PAUSE:-15}"
 
 log() { printf '[%s] %s\n' "$(date '+%H:%M:%S')" "$*"; }
 
@@ -96,6 +98,22 @@ wait_healthy() {
   return 1
 }
 
+# Une connexion coupee pendant le telechargement ne fait pas echouer la mise a jour : on reprend.
+# L'ancienne version tourne toujours a ce moment-la, et les couches deja recues sont gardees.
+pull_images() {
+  local tag="$1" attempt
+  shift
+  for attempt in $(seq 1 "$PULL_ATTEMPTS"); do
+    if TAG="$tag" compose pull "$@"; then
+      return 0
+    fi
+    log "Telechargement interrompu (essai $attempt sur $PULL_ATTEMPTS)."
+    [ "$attempt" -eq "$PULL_ATTEMPTS" ] || sleep "$PULL_PAUSE"
+  done
+  echo "Images non telechargees : l'application n'a pas ete modifiee. Verifier Internet et docker login ghcr.io." >&2
+  return 1
+}
+
 # Les images de release sont immuables (vX.Y.Z) : si elles sont deja sur le poste, on ne les
 # retelecharge pas. Un retour arriere vers une version locale marche donc meme sans internet.
 up_version() {
@@ -107,7 +125,7 @@ up_version() {
   done
   if [ "${#missing[@]}" -gt 0 ]; then
     log "Telechargement des images ${missing[*]} ($1)..."
-    TAG="$1" compose pull "${missing[@]}"
+    pull_images "$1" "${missing[@]}"
   else
     log "Images $1 deja presentes sur le poste : pas de telechargement."
   fi
