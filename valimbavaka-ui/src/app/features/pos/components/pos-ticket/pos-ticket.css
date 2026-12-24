@@ -235,7 +235,6 @@ kbd {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: 500;
-  opacity: 0.75;
 }
 .shortage {
   color: var(--danger-dark);

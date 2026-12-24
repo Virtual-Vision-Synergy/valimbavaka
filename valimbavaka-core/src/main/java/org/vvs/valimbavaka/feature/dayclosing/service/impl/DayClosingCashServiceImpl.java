@@ -35,6 +35,7 @@ import org.vvs.valimbavaka.feature.referential.dto.StockLocationRDto;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.feature.salonservice.dto.ServiceRecordRDto;
 import org.vvs.valimbavaka.feature.salonservice.service.ServiceRecordService;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 /** Reads and saves the evening cash of today (JR-06); the lock freezes it through {@link ClosingCashFreezer}. */
 @Service
@@ -146,10 +147,9 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
     /** E.g. {@code Boutique 350000 Ar, dont 300000 Ar à remettre}. */
     private static String description(String label, DayClosingCash line, BigDecimal counted) {
         var toHandOver = line.getToHandOverAmount();
-        var rest = toHandOver.signum() == 0
-                ? ""
-                : ", dont %s Ar à remettre".formatted(ClosingCashFreezer.plain(toHandOver));
-        return "%s %s Ar%s".formatted(label, ClosingCashFreezer.plain(counted), rest);
+        var rest =
+                toHandOver.signum() == 0 ? "" : ", dont %s Ar à remettre".formatted(FrenchNumbers.amount(toHandOver));
+        return "%s %s Ar%s".formatted(label, FrenchNumbers.amount(counted), rest);
     }
 
     /** An open day is computed from the sales and expenses, a closed one reads what the lock froze. */
@@ -205,7 +205,7 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
                 totals == null ? null : totals.received(),
                 counted,
                 saved == null ? null : saved.getFloatLeftAmount(),
-                counted == null ? null : saved.getToHandOverAmount(),
+                saved == null ? null : saved.getToHandOverAmount(),
                 counted == null || expected == null ? null : counted.subtract(expected),
                 saved == null ? null : saved.getCountedAt(),
                 saved == null || totals == null ? ClosingCountStatus.NOT_COUNTED : saved.status(totals),

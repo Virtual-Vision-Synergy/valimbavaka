@@ -291,6 +291,7 @@
         </aside>
       </div>
     } @else {
+      <h1 class="sr-only">{{ 'inventory.pageTitle' | translate }}</h1>
       <div class="card pad no-session" role="status">
         <p>{{ 'inventory.noSession' | translate }}</p>
         <a class="btn btn-primary" routerLink="/inventory/new">{{

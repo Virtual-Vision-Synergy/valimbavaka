@@ -9,7 +9,7 @@ import { DashboardRDto } from '../../data-access/dashboard-models';
 import { Icon } from '../../../../shared/components/icon/icon';
 
 /** Nombre de teintes de canal (boutique, Facebook, téléphone) : au-delà, les canaux reprennent les teintes. */
-const CHANNEL_SLOTS = 3;
+const CHANNEL_SLOTS = 4;
 
 /**
  * Les 4 indicateurs du jour : chiffre d'affaires, ventes, livraisons, écart de stock (DSH-01). Présentationnel : il
@@ -62,9 +62,14 @@ export class DashboardKpis {
       failed: percent(failed),
     };
   });
-  /** Écart signé ; `—` tant que la journée n'est pas ouverte (rien à réconcilier). */
+  /** Écart signé, manques et surplus côte à côte (jamais compensés) ; `—` tant que la journée n'est pas ouverte. */
   protected readonly stockGapValue = computed(() => {
     const gap = this.data().stockGap;
-    return gap === null ? '—' : signed(gap.units);
+    if (gap === null) {
+      return '—';
+    }
+    return gap.missing && gap.surplus
+      ? `${signed(gap.missing)} / ${signed(gap.surplus)}`
+      : signed(gap.units);
   });
 }

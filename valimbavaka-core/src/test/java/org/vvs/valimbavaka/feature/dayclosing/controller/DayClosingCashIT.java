@@ -37,6 +37,7 @@ import org.vvs.valimbavaka.feature.stock.controller.StockApiTestSupport;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
 import org.vvs.valimbavaka.feature.user.domain.RoleName;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 /**
  * JR-06: evening cash of today, administrator only. The database is shared with the other test classes, which may have
@@ -268,7 +269,7 @@ class DayClosingCashIT extends StockApiTestSupport {
         var traces = jdbcTemplate.queryForObject(
                 "select count(*) from journal_entries where resource_type = 'BUSINESS_DAY' "
                         + "and description like 'Comptage de caisse du %' and description like ?",
-                Integer.class, "%Boutique " + counted.stripTrailingZeros().toPlainString() + " Ar%");
+                Integer.class, "%Boutique " + FrenchNumbers.amount(counted) + " Ar%");
         assertThat(traces).isEqualTo(1);
     }
 
@@ -450,7 +451,7 @@ class DayClosingCashIT extends StockApiTestSupport {
                 .andExpect(jsonPath("$.detail").value(containsString("déjà clôturée")));
         var traces = jdbcTemplate.queryForObject(
                 "select count(*) from journal_entries where description like 'Caisse de la journée du %' "
-                        + "and description like '%Boutique attendu%compté 9000 Ar%'",
+                        + "and description like '%Boutique attendu%compté 9 000 Ar%'",
                 Integer.class);
         assertThat(traces).isPositive();
     }

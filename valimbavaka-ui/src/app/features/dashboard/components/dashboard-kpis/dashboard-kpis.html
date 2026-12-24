@@ -79,7 +79,7 @@
     [value]="stockGapValue()"
     [unit]="d.stockGap ? ('dashboard.kpi.units' | translate) : undefined"
     [trend]="
-      d.status === 'OPEN' && d.stockGap && d.stockGap.units !== 0
+      d.status === 'OPEN' && d.stockGap && d.stockGap.articles > 0
         ? { tone: 'warning', label: 'dashboard.kpi.toJustify' | translate }
         : undefined
     "

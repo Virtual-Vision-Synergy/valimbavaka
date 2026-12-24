@@ -1,4 +1,7 @@
 @let c = row();
+@if (!locked() && !c.text.trim() && recount(); as key) {
+  <p class="cash-recount" role="status">{{ key | translate }}</p>
+}
 <dl>
   @if (c.line.expected !== null) {
     <div class="cash-row other cash-opening">
@@ -61,9 +64,6 @@
       }
     </dd>
   </div>
-  @if (!locked() && !c.text.trim() && recount(); as key) {
-    <p class="cash-recount" role="status">{{ key | translate }}</p>
-  }
   @if (c.line.expected !== null) {
     <div class="cash-row total">
       <dt>{{ 'day.close.cash.gap' | translate }}</dt>
@@ -78,20 +78,27 @@
     </div>
   }
   @if (c.gap && locked() && c.line.note) {
-    <p class="cash-note-text">{{ c.line.note }}</p>
+    <div class="cash-row other">
+      <dt>{{ 'day.close.cash.note' | translate }}</dt>
+      <dd class="cash-note-text">{{ c.line.note }}</dd>
+    </div>
   } @else if (c.gap && !locked()) {
     <div class="field">
-      <label for="cash-note">{{ 'day.close.cash.note' | translate }}</label>
-      <input
-        #noteInput
-        id="cash-note"
-        class="input"
-        maxlength="300"
-        autocomplete="off"
-        [value]="c.note"
-        [readOnly]="saving()"
-        (input)="cashState.setNote(c.line.locationId, noteInput.value)"
-      />
+      <dt>
+        <label for="cash-note">{{ 'day.close.cash.note' | translate }}</label>
+      </dt>
+      <dd>
+        <input
+          #noteInput
+          id="cash-note"
+          class="input"
+          maxlength="300"
+          autocomplete="off"
+          [value]="c.note"
+          [readOnly]="saving()"
+          (input)="cashState.setNote(c.line.locationId, noteInput.value)"
+        />
+      </dd>
     </div>
   }
   <div class="cash-row cash-float">

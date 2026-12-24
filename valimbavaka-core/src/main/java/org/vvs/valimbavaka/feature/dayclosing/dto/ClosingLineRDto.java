@@ -16,7 +16,8 @@ import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingGapReason;
  * what the stock ledger holds now (the starting point of the evening count) and {@code gap} is
  * {@code systemStock - theoretical}: zero, since every type of movement has its component. {@code counted} and {@code reason} are the evening count saved by the
  * administrator (JR-05), null until the line is counted; the reason is only present when the count differs from
- * {@code theoretical}.
+ * {@code theoretical}. {@code countedGap} is the gap measured when the line was counted: a sale made since does not
+ * change it (JR-13).
  */
 public record ClosingLineRDto(
         UUID articleId,
@@ -34,4 +35,5 @@ public record ClosingLineRDto(
         BigDecimal systemStock,
         BigDecimal gap,
         @Nullable BigDecimal counted,
+        @Nullable BigDecimal countedGap,
         @Nullable ClosingGapReason reason) {}

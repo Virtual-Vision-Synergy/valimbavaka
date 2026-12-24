@@ -1,6 +1,6 @@
 # Guide d'intégration — JR-12 · Fond de caisse gardé et reste à remettre au chef
 
-Statut : écrit le 24/12/2026, tests automatiques à lancer en CI · [description](description.md) · [scénario](scenario-test.md)
+Statut : écrit le 24/12/2026, tests automatiques verts en CI (PR #331) · [description](description.md) · [scénario](scenario-test.md)
 
 ## API
 

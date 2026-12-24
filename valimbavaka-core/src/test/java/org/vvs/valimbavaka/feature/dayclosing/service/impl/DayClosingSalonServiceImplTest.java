@@ -194,6 +194,7 @@ class DayClosingSalonServiceImplTest {
                 BigDecimal.ZERO,
                 BigDecimal.ZERO,
                 null,
+                null,
                 null);
     }
 

@@ -378,6 +378,33 @@ class DayClosingServiceImplTest {
         assertThat(line.counted()).isEqualByComparingTo("8");
         assertThat(line.reason()).isEqualTo(ClosingGapReason.BREAKAGE);
         assertThat(line.theoretical()).isEqualByComparingTo("10");
+        assertThat(line.countedGap()).isEqualByComparingTo("-2");
+    }
+
+    @Test
+    void getClosing_saleAfterTheCount_keepsTheGapMeasuredAtTheCount() {
+        // Arrange
+        var soap = article("SAV-001", "Savon");
+        var day = stubDay(DayStatus.OPEN);
+        stubLocations(STORE);
+        stubLedger(
+                List.of(),
+                List.of(
+                        total(soap, STORE, StockMovementType.TRANSFER, "10"),
+                        total(soap, STORE, StockMovementType.SALE, "-3")),
+                List.of(balance(soap, STORE, "7")));
+        when(articleService.getArticlesByIds(any())).thenReturn(List.of(soap));
+        var count = DayClosingCount.create(
+                day.id(), STORE.id(), soap.id(), new CountResult(BigDecimal.TEN, BigDecimal.TEN, null, NOW));
+        when(countRepository.findByBusinessDayId(day.id())).thenReturn(List.of(count));
+
+        // Act
+        var closing = sut.getClosing(null);
+
+        // Assert
+        var line = closing.locations().getFirst().lines().getFirst();
+        assertThat(line.theoretical()).isEqualByComparingTo("7");
+        assertThat(line.countedGap()).isZero();
     }
 
     @Test

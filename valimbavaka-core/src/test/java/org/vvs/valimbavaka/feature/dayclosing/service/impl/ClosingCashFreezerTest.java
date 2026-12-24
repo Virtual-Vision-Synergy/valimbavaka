@@ -107,7 +107,7 @@ class ClosingCashFreezerTest {
                         "BUSINESS_DAY",
                         DAY_ID,
                         "Caisse de la journée du 21/12/2026 : "
-                                + "Boutique attendu 486500 Ar, compté 485000 Ar, écart -1500 Ar");
+                                + "Boutique attendu 486 500 Ar, compté 485 000 Ar, écart -1 500 Ar");
     }
 
     @Test
@@ -136,8 +136,8 @@ class ClosingCashFreezerTest {
                         "BUSINESS_DAY",
                         DAY_ID,
                         "Caisse de la journée du 21/12/2026 : "
-                                + "Boutique attendu 175000 Ar (dépenses 25000 Ar déduites, "
-                                + "décaissements 75000 Ar déduits), compté 175000 Ar, écart 0 Ar");
+                                + "Boutique attendu 175 000 Ar (dépenses 25 000 Ar déduites, "
+                                + "décaissements 75 000 Ar déduits), compté 175 000 Ar, écart 0 Ar");
     }
 
     @Test
@@ -166,8 +166,8 @@ class ClosingCashFreezerTest {
                         "BUSINESS_DAY",
                         DAY_ID,
                         "Caisse de la journée du 21/12/2026 : "
-                                + "Boutique attendu 225000 Ar (fond du matin 50000 Ar compris, "
-                                + "dépenses 25000 Ar déduites), compté 225000 Ar, écart 0 Ar");
+                                + "Boutique attendu 225 000 Ar (fond du matin 50 000 Ar compris, "
+                                + "dépenses 25 000 Ar déduites), compté 225 000 Ar, écart 0 Ar");
     }
 
     @Test

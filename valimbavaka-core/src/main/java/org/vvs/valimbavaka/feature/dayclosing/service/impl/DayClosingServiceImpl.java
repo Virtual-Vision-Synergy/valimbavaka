@@ -93,8 +93,7 @@ public class DayClosingServiceImpl implements DayClosingService {
     public List<ClosingGapRDto> getFrozenGaps(UUID businessDayId) {
         return countRepository.findByBusinessDayId(businessDayId).stream()
                 .filter(DayClosingCount::hasGap)
-                .map(count -> new ClosingGapRDto(
-                        count.getArticleId(), count.getCountedQuantity().subtract(count.getTheoreticalQuantity())))
+                .map(count -> new ClosingGapRDto(count.getArticleId(), count.gap()))
                 .toList();
     }
 
@@ -169,6 +168,7 @@ public class DayClosingServiceImpl implements DayClosingService {
                 tally.systemStock(),
                 tally.gap(),
                 count == null ? null : count.getCountedQuantity(),
+                count == null ? null : count.gap(),
                 count == null ? null : count.getReason());
     }
 }

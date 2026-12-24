@@ -95,4 +95,12 @@ dl {
     width: 100%;
     min-width: 0;
   }
+  /* Le bouton « Annuler » tient dans l'écran, sans défiler. */
+  .table th,
+  .table td {
+    padding-inline: var(--space-2);
+  }
+  .table .btn {
+    padding-inline: var(--space-2);
+  }
 }

@@ -36,7 +36,7 @@ export const DASHBOARD_TEST_VIEW: DashboardRDto = {
     ],
   },
   deliveries: { total: 14, delivered: 9, onRound: 2, toPrepare: 1, failed: 2, cancelled: 1 },
-  stockGap: { units: -4, articles: 3 },
+  stockGap: { units: -4, missing: -4, surplus: 0, articles: 3 },
 };
 
 /** Cadre du cockpit : journée ouverte à 07:42 (heure de Madagascar), une vendeuse sur deux a un objectif. Tests. */

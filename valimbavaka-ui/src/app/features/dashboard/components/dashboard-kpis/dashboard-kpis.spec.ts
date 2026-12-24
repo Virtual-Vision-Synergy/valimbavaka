@@ -121,13 +121,31 @@ describe('DashboardKpis', () => {
   });
 
   it('ne signale rien quand l’écart de stock est nul', async () => {
-    await render({ ...DASHBOARD_TEST_VIEW, stockGap: { units: 0, articles: 0 } });
+    await render({
+      ...DASHBOARD_TEST_VIEW,
+      stockGap: { units: 0, missing: 0, surplus: 0, articles: 0 },
+    });
 
     expect(cards()[3].textContent).not.toContain('À justifier');
   });
 
+  it('montre les manques et les surplus quand ils se compensent', async () => {
+    await render({
+      ...DASHBOARD_TEST_VIEW,
+      stockGap: { units: 0, missing: -3, surplus: 3, articles: 2 },
+    });
+
+    const gap = cards()[3];
+    expect(gap.textContent).toMatch(/[−-]3 \/ \+3/);
+    expect(gap.textContent).toContain('À justifier');
+  });
+
   it('ne demande plus de justifier un écart une fois la journée verrouillée', async () => {
-    await render({ ...DASHBOARD_TEST_VIEW, status: 'CLOSED', stockGap: { units: 1, articles: 1 } });
+    await render({
+      ...DASHBOARD_TEST_VIEW,
+      status: 'CLOSED',
+      stockGap: { units: 1, missing: 0, surplus: 1, articles: 1 },
+    });
 
     const gap = cards()[3];
     expect(gap.textContent).toContain('+1');

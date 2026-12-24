@@ -38,9 +38,11 @@ export interface DeliveryKpiRDto {
   readonly cancelled: number;
 }
 
-/** Écart de la réconciliation de clôture : somme signée des unités et nombre d'articles concernés. */
+/** Écart de la clôture : somme signée des unités, part manquante (≤ 0), part en trop (≥ 0), articles concernés. */
 export interface StockGapKpiRDto {
   readonly units: number;
+  readonly missing: number;
+  readonly surplus: number;
   readonly articles: number;
 }
 
