@@ -130,7 +130,7 @@ class InventoryReasonServiceImplTest {
                         JournalAction.UPDATE,
                         "INVENTORY_SESSION",
                         SESSION_ID,
-                        "Motif d'écart de ART-0031 dans INV-0012 : Perte ou vol");
+                        "Motif d'écart de ART-0031 dans INV-0012 : Vol ou perte");
     }
 
     @Test

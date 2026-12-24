@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
+import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.dayclosing.domain.DayClosingCount;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingGapRDto;
@@ -29,6 +30,7 @@ import org.vvs.valimbavaka.feature.dayclosing.repository.DayClosingCountReposito
 import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingService;
 import org.vvs.valimbavaka.feature.referential.dto.StockLocationRDto;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
+import org.vvs.valimbavaka.feature.stock.dto.StockMovementTotalRDto;
 import org.vvs.valimbavaka.feature.stock.service.StockDayLedgerService;
 
 /**
@@ -76,7 +78,7 @@ public class DayClosingServiceImpl implements DayClosingService {
         }
         var locations = ClosingLocations.active(referentialService);
         var tallies = tallies(day.businessDate(), locations);
-        tallies.removeCorrections(stockDayLedgerService.getMovementTotalsOf(day.id()));
+        tallies.removeCorrections(corrections(day));
         var articles = articleService.getArticlesByIds(tallies.articleIds()).stream()
                 .collect(Collectors.toMap(ArticleRDto::id, Function.identity()));
         var counts = countsOf(day.id());
@@ -93,6 +95,13 @@ public class DayClosingServiceImpl implements DayClosingService {
                 .map(count -> new ClosingGapRDto(
                         count.getArticleId(), count.getCountedQuantity().subtract(count.getTheoreticalQuantity())))
                 .toList();
+    }
+
+    /** Stock corrected by the lock of the day, when it was locked that same day: a late one belongs to the next day. */
+    private List<StockMovementTotalRDto> corrections(BusinessDayRDto day) {
+        var from = day.businessDate().atStartOfDay(BUSINESS_ZONE).toInstant();
+        var to = day.businessDate().plusDays(1).atStartOfDay(BUSINESS_ZONE).toInstant();
+        return stockDayLedgerService.getMovementTotalsOf(day.id(), from, to);
     }
 
     /** The day runs from midnight to midnight in Madagascar (the same day as the sales, JR-03). */

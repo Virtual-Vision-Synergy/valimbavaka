@@ -56,3 +56,17 @@ dl {
   color: var(--gris-moyen);
   font-size: var(--text-sm);
 }
+.cash-recount {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--warning-light);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.cash-note-text {
+  color: var(--gris-moyen);
+  font-size: var(--text-sm);
+}
+.field [aria-invalid='true'] {
+  border: 2px solid var(--danger-dark);
+}

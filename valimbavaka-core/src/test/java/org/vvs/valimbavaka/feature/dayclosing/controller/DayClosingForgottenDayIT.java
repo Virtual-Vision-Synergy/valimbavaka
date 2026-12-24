@@ -63,6 +63,7 @@ class DayClosingForgottenDayIT extends StockApiTestSupport {
     void bringTheDayBackToToday() {
         jdbcTemplate.update("update business_days set business_date = ? where business_date = ?", TODAY, YESTERDAY);
         jdbcTemplate.update("update business_days set status = 'OPEN' where business_date = ?", TODAY);
+        jdbcTemplate.update("delete from closing_gaps");
         jdbcTemplate.update("delete from day_closing_counts");
         jdbcTemplate.update("delete from day_closing_cash");
     }
@@ -148,7 +149,7 @@ class DayClosingForgottenDayIT extends StockApiTestSupport {
         }
         var cash = new ArrayList<String>();
         for (var code : List.of("STORE", "DELIVERY", "TRADE_SHOW")) {
-            cash.add("{\"locationId\":\"%s\",\"counted\":0}".formatted(location(code)));
+            cash.add("{\"locationId\":\"%s\",\"counted\":0,\"note\":\"essai\"}".formatted(location(code)));
         }
         save("/cash", cash);
     }

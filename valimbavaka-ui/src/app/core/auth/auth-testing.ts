@@ -29,6 +29,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'days.open',
     'days.dispatch-all',
     'days.close',
+    'days.review-gaps',
     'expenses.read',
     'expenses.create',
     'expenses.cancel',

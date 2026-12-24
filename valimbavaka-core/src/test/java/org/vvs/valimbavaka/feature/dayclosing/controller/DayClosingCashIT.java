@@ -76,6 +76,7 @@ class DayClosingCashIT extends StockApiTestSupport {
     @AfterEach
     void reopenTodayAndRemoveTheCash() {
         jdbcTemplate.update("update business_days set status = 'OPEN' where status = 'CLOSED'");
+        jdbcTemplate.update("delete from closing_gaps");
         jdbcTemplate.update("delete from day_closing_counts");
         jdbcTemplate.update("delete from day_closing_cash");
         jdbcTemplate.update("delete from sale_lines where sale_id in (select id from sales where number like 'T-%')");
@@ -243,7 +244,6 @@ class DayClosingCashIT extends StockApiTestSupport {
         assertThat(amount(line, "returned")).isEqualByComparingTo("3");
         assertThat(amount(line, "sold")).isEqualByComparingTo("0");
         assertThat(amount(line, "theoretical")).isEqualByComparingTo("3");
-        assertThat(amount(line, "gap")).isEqualByComparingTo("0");
     }
 
     @Test

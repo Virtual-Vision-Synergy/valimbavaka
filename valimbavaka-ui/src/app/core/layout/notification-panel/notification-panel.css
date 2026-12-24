@@ -60,7 +60,8 @@ h2 {
 [data-kind='delivery'] {
   color: var(--danger-dark);
 }
-[data-kind='day'] {
+[data-kind='day'],
+[data-kind='gap'] {
   color: var(--info-dark);
 }
 .text {
