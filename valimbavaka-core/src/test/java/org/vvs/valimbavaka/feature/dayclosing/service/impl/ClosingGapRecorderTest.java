@@ -114,7 +114,7 @@ class ClosingGapRecorderTest {
         when(closingAuthor.current()).thenReturn(SELLER);
         var totals = CashTotals.ofCash(new BigDecimal("100000"));
         var cash = DayClosingCash.create(DAY.id(), STORE_ID, totals);
-        cash.count(new CashCount(new BigDecimal("95000"), null, null, NOW, SELLER), totals);
+        cash.count(new CashCount(new BigDecimal("95000"), null, NOW, SELLER), totals);
 
         // Act
         sut.record(DAY, List.of(), List.of(cash));

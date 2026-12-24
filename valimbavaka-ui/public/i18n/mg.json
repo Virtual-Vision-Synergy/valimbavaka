@@ -89,6 +89,7 @@
       "sale": "Varotra",
       "expense": "Fandaniana",
       "expenseCancellation": "Fanafoanana fandaniana",
+      "withdrawal": "Vola nalaina",
       "creditNote": "Famerenam-bola",
       "delivery": "Entana haterina",
       "deliveryDone": "Fanaterana vita",
@@ -153,6 +154,7 @@
       "inventory": "Fanisana",
       "sales": "Varotra & faktiora",
       "expenses": "Fandaniana",
+      "withdrawals": "Vola nalaina",
       "deliveries": "Fanaterana",
       "promotions": "Fampiroboroboana",
       "commissions": "Komisiona",
@@ -229,7 +231,8 @@
       "SUPPLIER_RECEIPT": "Fandraisana",
       "SYNC_ENTRY": "Fampidirana tsy nisy tambajotra",
       "TRANSFER": "Famindrana",
-      "USER": "Mpampiasa"
+      "USER": "Mpampiasa",
+      "WITHDRAWAL": "Vola nalaina"
     },
     "subtitle": "Ny fihetsiky ny tahiry, varotra na fanitsiana rehetra, araka ny filaharana nitrangany.",
     "appendOnly": {
@@ -376,7 +379,7 @@
       "previousDayOpen": "Mbola misokatra ny andro {{date}}",
       "closingDue": "Mbola tsy nakatona ny andro {{date}}",
       "gapsToReview": "Elanelana {{count}} tamin'ny fanakatonana hamarinina",
-      "withdrawal": "Vola nesorina {{amount}} ({{beneficiary}}), nampidirin'i {{author}}"
+      "withdrawal": "Vola nalaina {{amount}} ({{beneficiary}}), nampidirin'i {{author}}"
     }
   },
   "dashboard": {
@@ -1586,7 +1589,6 @@
         "save": "Tahiry ny isa",
         "saved": "Voatahiry ny isa",
         "missingCash": "Vola mbola hisaina : {{locations}}.",
-        "missingFloat": "Soraty ny vola avela ao anaty kesy : {{locations}} (0 raha alaina daholo).",
         "invalidCash": "Tsy azo vakina ny vola iray ao amin'ny kesy : ahitsio vao tehirizina.",
         "ready": "Voaisa sy voatahiry daholo.",
         "outcome": {
@@ -1608,14 +1610,14 @@
       },
       "cash": {
         "openingFloat": "Vola tao anaty kesy maraina",
-        "floatLeft": "Vola avela ho an'ny ampitso",
-        "withdrawn": "Vola esorina ao anaty kesy",
-        "floatHint": "Vola avela : ny vola madinika mijanona ao anaty kesy hanombohana ny ampitso. Soraty 0 raha alaina daholo.",
-        "floatInvalid": "Vola avela : tsy latsaky ny aotra, tsy mihoatra ny vola nisaina.",
-        "addExpense": "Fandaniana na vola nesorina",
+        "floatLeft": "Vola ao anaty kesy (sisa amin'ny varotra)",
+        "floatHint": "Mijanona ao anaty kesy io vola io ka hanombohana ny ampitso. Raha maka vola ny lehibe, ampidiro aloha ny vola nalaina, dia isao izay sisa.",
+        "addExpense": "Hampiditra fandaniana",
+        "addWithdrawal": "Hampiditra vola nalaina",
         "title": "Kesy {{location}}",
         "expected": "Vola andrasana",
         "expenses": "Fandaniana vola an-tanana nahena",
+        "withdrawals": "Vola nalaina nahena",
         "counted": "Vola nisaina",
         "gap": "Elanelan'ny kesy",
         "other": "MVola / Orange / Karatra",
@@ -1625,8 +1627,7 @@
         "dayExpenses": "Fandaniana anatiny androany",
         "dayNet": "Sisa androany",
         "MOVED": "Nihetsika ny kesy taorian'ny fanisana : isao indray ny vola.",
-        "note": "Fanazavana ny elanelana",
-        "withdrawals": "Vola nesorina nahena"
+        "note": "Fanazavana ny elanelana"
       },
       "lockWarning": "Rehefa voahidy, tsy azo ampidirana fandidiana intsony ny {{date}}. Ny fanitsiana dia atao amin'ny fandidiana mifanohitra rahampitso.",
       "stockCorrected": "Elanelana {{count}} : handray ny isa voaisa ny tahiry.",
@@ -2643,7 +2644,7 @@
   },
   "expenses": {
     "title": "Fandaniana",
-    "subtitle": "Sakafo, fitaterana, fitaovana… sy ny vola nomena ny sefo. Ahena amin'ny kesy amin'ny fanakatonana izay nivoaka vola an-tanana.",
+    "subtitle": "Sakafo, fitaterana, fitaovana… Ahena amin'ny kesy amin'ny fanakatonana ny fandaniana vola an-tanana.",
     "allCategories": "Rehetra",
     "categoryFilter": "Sivanina araka ny sokajy",
     "listLabel": "Lisitry ny fandaniana",
@@ -2656,8 +2657,7 @@
       "TRANSPORT": "Fitaterana sy lojistika",
       "SUPPLIES": "Fitaovana",
       "MAINTENANCE": "Fikojakojana",
-      "OTHER": "Hafa",
-      "WITHDRAWAL": "Vola nesorina"
+      "OTHER": "Hafa"
     },
     "period": {
       "today": "Androany",
@@ -2679,7 +2679,7 @@
       "pdf": "PDF"
     },
     "form": {
-      "title": "Fandaniana na vola nesorina",
+      "title": "Fandaniana vaovao",
       "amount": "Vola (Ar)",
       "amountInvalid": "Vola mihoatra ny 0, desimaly 2 farafahabetsany.",
       "category": "Sokajy",
@@ -2693,20 +2693,7 @@
       "tillHint": "Hahena amin'ity kesy ity ny vola amin'ny fanakatonana.",
       "submit": "Tehirizo ny fandaniana",
       "saved": "Voatahiry ny fandaniana {{amount}}.",
-      "queued": "Miandry tambajotra ny fandaniana {{amount}}.",
-      "kind": {
-        "expense": "Fandaniana"
-      },
-      "withdrawal": {
-        "help": "Mivoaka ny kesy ny vola fa tsy lany : tsy miova ny vola madio androany.",
-        "beneficiary": "Nomena an'i",
-        "beneficiaryInvalid": "Lazao hoe iza no nomena ny vola, {{max}} litera farafahabetsany.",
-        "reasonLabel": "Antony (tsy voatery)",
-        "reason": "Vola an-tanana nomena",
-        "submit": "Tehirizo ny vola nesorina",
-        "saved": "Voatahiry ny vola nesorina {{amount}}.",
-        "queued": "Miandry tambajotra ny vola nesorina {{amount}}."
-      }
+      "queued": "Miandry tambajotra ny fandaniana {{amount}}."
     },
     "cancel": {
       "open": "Foanana ny fandaniana {{number}}",
@@ -2720,8 +2707,63 @@
       "confirm": "Foanana ny fandaniana",
       "done": "Nofoanana ny fandaniana {{number}}."
     },
-    "empty": "Tsy misy fandaniana mifanaraka amin'ireo safidy ireo",
-    "withdrawn": "Vola nesorina tamin'ny kesy, tsy fandaniana"
+    "empty": "Tsy misy fandaniana mifanaraka amin'ireo safidy ireo"
+  },
+  "withdrawals": {
+    "title": "Vola nalaina",
+    "subtitle": "Ny vola tao anaty kesy nomena ny lehibe. Tsy fandaniana izany : mihena ny kesy, tsy miova ny sisa androany.",
+    "listLabel": "Lisitry ny vola nalaina",
+    "totals": "Fitambaran'ny vanim-potoana",
+    "total": "Fitambaran'ny vola nalaina · {{count}}",
+    "cancelled": "Nofoanana",
+    "col": {
+      "number": "Laharana",
+      "beneficiary": "Nomena an'i",
+      "author": "Nampiditra",
+      "amount": "Vola",
+      "action": "Hetsika"
+    },
+    "form": {
+      "title": "Vola nalaina vaovao",
+      "till": "Kesy",
+      "amount": "Vola nomena (Ar)",
+      "amountInvalid": "Vola mihoatra ny 0, desimaly 2 farafahabetsany.",
+      "inTill": "Ao anaty kesy : {{amount}}",
+      "takeAll": "Alaina daholo",
+      "tooMuch": "Mihoatra ny vola ao anaty kesy : hamarino ny vola.",
+      "beneficiary": "Nomena an'i",
+      "beneficiaryInvalid": "Soraty hoe iza no nomena ny vola, {{max}} litera farafahabetsany.",
+      "reason": "Antony (tsy voatery)",
+      "reasonPlaceholder": "Oh. fametrahana amin'ny banky",
+      "reasonInvalid": "{{max}} litera farafahabetsany.",
+      "submit": "Tehirizo ny vola nalaina",
+      "saved": "Voatahiry ny vola nalaina {{amount}}.",
+      "queued": "Miandry tambajotra ny vola nalaina {{amount}}."
+    },
+    "cancel": {
+      "open": "Foanana ny vola nalaina {{number}}",
+      "action": "Foanana",
+      "title": "Foanana ve ny vola nalaina {{number}} ?",
+      "intro": "Mijanona ao amin'ny lisitra izy, voamarika « Nofoanana », ary isaina ao anaty kesy indray ny vola.",
+      "reason": "Antony anafoanana",
+      "reasonHint": "Tsy maintsy fenoina, {{max}} litera farafahabetsany.",
+      "reasonInvalid": "Tsy maintsy misy antony, {{max}} litera farafahabetsany.",
+      "keep": "Tazonina",
+      "confirm": "Foanana ny vola nalaina",
+      "done": "Nofoanana ny vola nalaina {{number}}."
+    },
+    "empty": "Tsy misy vola nalaina amin'io vanim-potoana io",
+    "period": {
+      "today": "Androany",
+      "month": "Ity volana ity",
+      "from": "Nanomboka",
+      "to": "Hatramin'ny",
+      "invalid": "Misafidiana vanim-potoana marina : fiandohana alohan'ny farany, 366 andro farafahabetsany."
+    },
+    "export": {
+      "xlsx": "Excel",
+      "pdf": "PDF"
+    }
   },
   "dateInput": {
     "placeholder": "JJ/MM/AAAA",

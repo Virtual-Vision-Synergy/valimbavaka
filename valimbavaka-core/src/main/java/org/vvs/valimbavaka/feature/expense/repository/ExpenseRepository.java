@@ -51,16 +51,10 @@ public interface ExpenseRepository extends OperationRepository<Expense, UUID> {
             """)
     List<ExpenseTotal> totalsBetween(LocalDate from, LocalDate to);
 
-    /** Validated cash expenses and withdrawals of the day by location; a location without one is absent. */
+    /** Validated cash expenses of the day by location; a location without one is absent. */
     @Query("""
             select new org.vvs.valimbavaka.feature.expense.repository.CashExpenseTotal(
-                e.stockLocationId,
-                sum(case when e.category =
-                    org.vvs.valimbavaka.feature.expense.domain.ExpenseCategory.WITHDRAWAL
-                    then 0 else e.amount end),
-                sum(case when e.category =
-                    org.vvs.valimbavaka.feature.expense.domain.ExpenseCategory.WITHDRAWAL
-                    then e.amount else 0 end))
+                e.stockLocationId, sum(e.amount))
             from Expense e
             where e.businessDate = :day
               and e.status = org.vvs.valimbavaka.feature.expense.domain.ExpenseStatus.VALIDATED

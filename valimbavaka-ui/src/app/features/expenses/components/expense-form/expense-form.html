@@ -7,16 +7,6 @@
 >
   <h2 id="expense-form-title">{{ 'expenses.form.title' | translate }}</h2>
 
-  <vvs-filter-chips
-    [label]="'expenses.form.title' | translate"
-    [options]="kinds"
-    [value]="kind()"
-    (valueChange)="setKind($event)"
-  />
-  @if (withdrawal()) {
-    <p class="field-hint">{{ 'expenses.form.withdrawal.help' | translate }}</p>
-  }
-
   <div class="field">
     <label for="expense-amount">{{ 'expenses.form.amount' | translate }}</label>
     <input
@@ -36,28 +26,24 @@
     }
   </div>
 
-  @if (!withdrawal()) {
-    <div class="field">
-      <label for="expense-category">{{ 'expenses.form.category' | translate }}</label>
-      <select id="expense-category" class="input" formControlName="category">
-        @for (category of categories; track category) {
-          <option [value]="category">{{ 'expenses.category.' + category | translate }}</option>
-        }
-      </select>
-    </div>
-  }
+  <div class="field">
+    <label for="expense-category">{{ 'expenses.form.category' | translate }}</label>
+    <select id="expense-category" class="input" formControlName="category">
+      @for (category of categories; track category) {
+        <option [value]="category">{{ 'expenses.category.' + category | translate }}</option>
+      }
+    </select>
+  </div>
 
   <div class="field">
-    <label for="expense-reason">{{
-      (withdrawal() ? 'expenses.form.withdrawal.reasonLabel' : 'expenses.form.reason') | translate
-    }}</label>
+    <label for="expense-reason">{{ 'expenses.form.reason' | translate }}</label>
     <input
       id="expense-reason"
       class="input"
       autocomplete="off"
       formControlName="reason"
-      [attr.aria-required]="!withdrawal()"
-      [placeholder]="withdrawal() ? '' : ('expenses.form.reasonPlaceholder' | translate)"
+      aria-required="true"
+      [placeholder]="'expenses.form.reasonPlaceholder' | translate"
       [attr.aria-invalid]="showError('reason')"
       [attr.aria-describedby]="showError('reason') ? 'expense-reason-error' : null"
     />
@@ -69,41 +55,30 @@
   </div>
 
   <div class="field">
-    <label for="expense-beneficiary">{{
-      (withdrawal() ? 'expenses.form.withdrawal.beneficiary' : 'expenses.form.beneficiary')
-        | translate
-    }}</label>
+    <label for="expense-beneficiary">{{ 'expenses.form.beneficiary' | translate }}</label>
     <input
       id="expense-beneficiary"
       class="input"
       autocomplete="off"
       formControlName="beneficiary"
-      [attr.aria-required]="withdrawal()"
       [attr.aria-invalid]="showError('beneficiary')"
       [attr.aria-describedby]="showError('beneficiary') ? 'expense-beneficiary-error' : null"
     />
     @if (showError('beneficiary')) {
       <span id="expense-beneficiary-error" class="field-error" role="alert">
-        {{
-          (withdrawal()
-            ? 'expenses.form.withdrawal.beneficiaryInvalid'
-            : 'expenses.form.beneficiaryInvalid'
-          ) | translate: { max: beneficiaryMax }
-        }}
+        {{ 'expenses.form.beneficiaryInvalid' | translate: { max: beneficiaryMax } }}
       </span>
     }
   </div>
 
-  @if (!withdrawal()) {
-    <div class="field">
-      <label for="expense-payment">{{ 'expenses.form.payment' | translate }}</label>
-      <select id="expense-payment" class="input" formControlName="paymentMethod">
-        @for (payment of payments; track payment) {
-          <option [value]="payment">{{ 'sales.payment.' + payment | translate }}</option>
-        }
-      </select>
-    </div>
-  }
+  <div class="field">
+    <label for="expense-payment">{{ 'expenses.form.payment' | translate }}</label>
+    <select id="expense-payment" class="input" formControlName="paymentMethod">
+      @for (payment of payments; track payment) {
+        <option [value]="payment">{{ 'sales.payment.' + payment | translate }}</option>
+      }
+    </select>
+  </div>
 
   @if (paidInCash()) {
     <div class="field">
@@ -129,6 +104,6 @@
   }
 
   <button class="btn btn-primary" type="submit" [disabled]="saving() || !tills().length">
-    {{ (withdrawal() ? 'expenses.form.withdrawal.submit' : 'expenses.form.submit') | translate }}
+    {{ 'expenses.form.submit' | translate }}
   </button>
 </form>

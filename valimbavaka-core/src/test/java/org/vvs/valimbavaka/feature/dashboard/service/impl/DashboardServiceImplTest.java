@@ -278,7 +278,7 @@ class DashboardServiceImplTest {
         var expenses = new BigDecimal("2500");
         lenient()
                 .when(expenseService.getSummary(any(), any()))
-                .thenReturn(new ExpenseSummaryRDto(TODAY, TODAY, 1, expenses, expenses, BigDecimal.ZERO, List.of()));
+                .thenReturn(new ExpenseSummaryRDto(TODAY, TODAY, 1, expenses, expenses, List.of()));
         return new DashboardServiceImpl(
                 businessDayService,
                 reportSalesService,

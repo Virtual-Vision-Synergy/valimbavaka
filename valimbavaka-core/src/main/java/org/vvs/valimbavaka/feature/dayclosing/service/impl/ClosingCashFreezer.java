@@ -81,7 +81,7 @@ class ClosingCashFreezer {
 
     /**
      * E.g. {@code Boutique attendu 225000 Ar (fond du matin 50000 Ar compris, dépenses 25000 Ar déduites), compté
-     * 225000 Ar, écart 0 Ar, fond laissé 50000 Ar}.
+     * 225000 Ar, écart 0 Ar}.
      */
     private static String description(String label, CashTotals totals, DayClosingCash line) {
         var counted = Objects.requireNonNull(line.getCountedAmount());
@@ -103,14 +103,7 @@ class ClosingCashFreezer {
                         details.isEmpty() ? "" : " (" + String.join(", ", details) + ")",
                         plain(counted),
                         (gap.signum() > 0 ? "+" : "") + plain(gap),
-                        floatLeft(line)
-                                + (line.getNote() == null ? "" : ", explication : %s".formatted(line.getNote())));
-    }
-
-    /** E.g. {@code , fond laissé 50000 Ar}; empty when nothing stays in the till. */
-    static String floatLeft(DayClosingCash line) {
-        var left = line.getFloatLeftAmount();
-        return left == null || left.signum() == 0 ? "" : ", fond laissé %s Ar".formatted(plain(left));
+                        line.getNote() == null ? "" : ", explication : %s".formatted(line.getNote()));
     }
 
     /** Amount without useless decimals: {@code 485000}, {@code 1200.5}. */

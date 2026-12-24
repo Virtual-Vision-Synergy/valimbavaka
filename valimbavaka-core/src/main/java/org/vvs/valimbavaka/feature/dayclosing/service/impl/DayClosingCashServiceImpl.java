@@ -98,7 +98,7 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
         return read(day);
     }
 
-    /** Each location once (404 if not part of the closing, 422 if sent twice or leaving more than it counted). */
+    /** Each location once (404 if not part of the closing, 422 if sent twice). */
     private Map<StockLocationRDto, ClosingCashCountWDto> resolve(List<ClosingCashCountWDto> counts) {
         var locations = ClosingLocations.active(referentialService);
         var amounts = new LinkedHashMap<StockLocationRDto, ClosingCashCountWDto>();
@@ -108,10 +108,6 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
                     .findFirst()
                     .orElseThrow(() -> new NotFoundException(
                             "L'emplacement %s n'a pas de caisse dans la clôture.".formatted(count.locationId())));
-            if (count.floatLeft() != null && count.floatLeft().compareTo(count.counted()) > 0) {
-                throw new BusinessException(
-                        "Le fond laissé dépasse le montant compté : %s.".formatted(location.label()));
-            }
             if (amounts.put(location, count) != null) {
                 var message = "La caisse d'un emplacement ne peut être comptée qu'une fois : %s.";
                 throw new BusinessException(message.formatted(location.label()));
@@ -133,14 +129,10 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
             var expected = totals.getOrDefault(location.id(), CashTotals.NONE);
             var line = saved.getOrDefault(location.id(), DayClosingCash.create(day.id(), location.id(), expected));
             var count = entry.getValue();
-            var counted = new CashCount(count.counted(), count.floatLeft(), count.cleanNote(), now, author);
+            var counted = new CashCount(count.counted(), count.cleanNote(), now, author);
             if (line.count(counted, expected)) {
                 lines.add(line);
-                changed.add("%s %s Ar%s"
-                        .formatted(
-                                location.label(),
-                                ClosingCashFreezer.plain(count.counted()),
-                                ClosingCashFreezer.floatLeft(line)));
+                changed.add("%s %s Ar".formatted(location.label(), ClosingCashFreezer.plain(count.counted())));
             }
         }
         cashRepository.saveAll(lines);

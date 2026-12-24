@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 /**
  * Money of the day in one location.
  *
- * @param openingFloat change left in the till by the last closing (JR-06)
+ * @param openingFloat cash left in the till by the last closing (JR-06)
  * @param received cash the sales brought in, refunds deducted
  * @param otherMethods mobile money and card payments
  * @param expenses cash the internal expenses took out of the till (DEP-01)
@@ -33,8 +33,12 @@ public record CashTotals(
         return new CashTotals(BigDecimal.ZERO, BigDecimal.ZERO, amount, BigDecimal.ZERO, BigDecimal.ZERO);
     }
 
-    public static CashTotals ofCashOut(BigDecimal expenses, BigDecimal withdrawals) {
-        return new CashTotals(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, expenses, withdrawals);
+    public static CashTotals ofExpenses(BigDecimal amount) {
+        return new CashTotals(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, amount, BigDecimal.ZERO);
+    }
+
+    public static CashTotals ofWithdrawals(BigDecimal amount) {
+        return new CashTotals(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, amount);
     }
 
     /** Cash that should be in the till; negative when more was taken out than it held. */

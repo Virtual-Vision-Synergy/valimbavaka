@@ -150,7 +150,7 @@ class ClosingCashFreezerTest {
                 new BigDecimal("25000"),
                 BigDecimal.ZERO);
         var store = DayClosingCash.create(DAY_ID, STORE.id(), totals);
-        store.count(new CashCount(new BigDecimal("225000"), new BigDecimal("40000"), Instant.EPOCH, null), totals);
+        store.count(new CashCount(new BigDecimal("225000"), Instant.EPOCH, null), totals);
         when(reader.totals(TODAY)).thenReturn(Map.of(STORE.id(), totals));
         when(reader.saved(DAY_ID)).thenReturn(Map.of(STORE.id(), store));
 
@@ -167,7 +167,7 @@ class ClosingCashFreezerTest {
                         DAY_ID,
                         "Caisse de la journée du 21/12/2026 : "
                                 + "Boutique attendu 225000 Ar (fond du matin 50000 Ar compris, "
-                                + "dépenses 25000 Ar déduites), compté 225000 Ar, écart 0 Ar, fond laissé 40000 Ar");
+                                + "dépenses 25000 Ar déduites), compté 225000 Ar, écart 0 Ar");
     }
 
     @Test
@@ -211,7 +211,7 @@ class ClosingCashFreezerTest {
 
     private static DayClosingCash counted(StockLocationRDto location, String expected, String amount) {
         var cash = DayClosingCash.create(DAY_ID, location.id(), totals(expected, "0"));
-        var count = new CashCount(new BigDecimal(amount), null, Instant.parse("2026-12-21T15:00:00Z"), null);
+        var count = new CashCount(new BigDecimal(amount), Instant.parse("2026-12-21T15:00:00Z"), null);
         cash.count(count, totals(expected, "0"));
         return cash;
     }

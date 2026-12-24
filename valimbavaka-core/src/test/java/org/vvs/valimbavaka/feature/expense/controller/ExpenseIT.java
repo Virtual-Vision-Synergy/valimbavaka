@@ -158,38 +158,6 @@ class ExpenseIT extends StockApiTestSupport {
     }
 
     @Test
-    void recordWithdrawal_seller_lowersTheTillButNotTheNetOfTheDay() throws Exception {
-        // Arrange
-        var expected = expectedCash("STORE");
-        var net = netOfTheDay();
-
-        // Act
-        send(EXPENSES, seller, withdrawal("CASH", "\"Le chef\""))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.categoryLabel").value("Décaissement"))
-                .andExpect(jsonPath("$.beneficiary").value("Le chef"));
-
-        // Assert
-        assertThat(expected.subtract(expectedCash("STORE"))).isEqualByComparingTo("500000");
-        assertThat(cash("STORE", "withdrawals")).isEqualByComparingTo("500000");
-        assertThat(netOfTheDay()).isEqualByComparingTo(net);
-        read("/summary" + PERIOD)
-                .andExpect(jsonPath("$.count").value(0))
-                .andExpect(jsonPath("$.total").value(0))
-                .andExpect(jsonPath("$.withdrawn").value(500000.0));
-    }
-
-    @Test
-    void recordWithdrawal_notInCashOrToNobody_returns422() throws Exception {
-        for (var request :
-                List.of(withdrawal("MVOLA", "\"Le chef\""), withdrawal("CASH", "null"), withdrawal("CASH", "\"  \""))) {
-            send(EXPENSES, seller, request)
-                    .andExpect(status().isUnprocessableContent())
-                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
-        }
-    }
-
-    @Test
     void cancelExpense_administrator_givesTheCashBackOnce() throws Exception {
         // Arrange
         var before = expectedCash("STORE");
@@ -290,22 +258,6 @@ class ExpenseIT extends StockApiTestSupport {
         return """
                 {"amount":%s,"category":"MEAL","paymentMethod":"%s","stockLocationId":"%s","reason":" déjeuner "}
                 """.formatted(amount, method, location(location)).strip();
-    }
-
-    private String withdrawal(String method, String beneficiary) {
-        return """
-                {"amount":500000,"category":"WITHDRAWAL","paymentMethod":"%s","stockLocationId":"%s",
-                "reason":"Remise au chef","beneficiary":%s}
-                """.formatted(method, location("STORE"), beneficiary);
-    }
-
-    private BigDecimal netOfTheDay() throws Exception {
-        var json = mockMvc.perform(get("/api/v1/days/closing/cash").header(HttpHeaders.AUTHORIZATION, admin))
-                .andExpect(status().isOk())
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
-        return new BigDecimal(JsonPath.read(json, "$.netTotal").toString());
     }
 
     private BigDecimal expectedCash(String code) throws Exception {

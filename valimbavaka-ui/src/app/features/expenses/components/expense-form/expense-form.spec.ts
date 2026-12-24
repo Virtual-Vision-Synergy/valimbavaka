@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Subject, of, throwError } from 'rxjs';
+import { Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { SubmitResult } from '../../../../core/offline/outbox-models';
@@ -86,44 +86,6 @@ describe('ExpenseForm', () => {
     await fixture.whenStable();
 
     expect(element.querySelector('#expense-till')).toBeNull();
-  });
-
-  it("enregistre l'argent remis au chef sans catégorie, règlement ni motif à remplir", async () => {
-    record.mockReturnValue(of({ queued: true }));
-    element.querySelectorAll<HTMLButtonElement>('vvs-filter-chips button')[1].click();
-    await fixture.whenStable();
-    expect(element.querySelector('#expense-category')).toBeNull();
-    expect(element.querySelector('#expense-payment')).toBeNull();
-
-    set('expense-amount', '500 000');
-    await submit();
-    expect(record).not.toHaveBeenCalled();
-    expect(element.querySelector('.field-error')?.textContent).toContain(
-      "à qui l'argent est remis",
-    );
-
-    set('expense-beneficiary', ' Le chef ');
-    await submit();
-    expect(record).toHaveBeenCalledWith({
-      amount: 500000,
-      category: 'WITHDRAWAL',
-      paymentMethod: 'CASH',
-      stockLocationId: 'store',
-      reason: "Remise d'espèces",
-      beneficiary: 'Le chef',
-    });
-  });
-
-  it('redemande le motif, pas la personne, en revenant à une dépense', async () => {
-    const kinds = element.querySelectorAll<HTMLButtonElement>('vvs-filter-chips button');
-    kinds[1].click();
-    kinds[0].click();
-    set('expense-amount', '1000');
-
-    await submit();
-
-    expect(element.querySelector('#expense-reason-error')).not.toBeNull();
-    expect(element.querySelector('#expense-beneficiary-error')).toBeNull();
   });
 
   it('garde la saisie et affiche le refus du serveur', async () => {

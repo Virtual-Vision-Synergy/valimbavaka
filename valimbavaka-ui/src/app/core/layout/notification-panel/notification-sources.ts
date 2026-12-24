@@ -39,11 +39,11 @@ export interface FailedDeliveryView {
   readonly updatedAt: string;
 }
 
-/** Champs lus de `ExpenseRDto` : un décaissement (DEP-02). */
+/** Champs lus de `WithdrawalRDto` (DEP-02). */
 export interface WithdrawalView {
   readonly id: string;
   readonly amount: number;
-  readonly beneficiary: string | null;
+  readonly beneficiary: string;
   readonly recordedByName: string;
   readonly createdAt: string;
 }
@@ -139,10 +139,10 @@ export function withdrawalNotifications(
     messageKey: 'notifications.item.withdrawal',
     params: {
       amount: formatAriary(item.amount),
-      beneficiary: item.beneficiary ?? '—',
+      beneficiary: item.beneficiary,
       author: item.recordedByName,
     },
-    route: '/expenses',
+    route: '/withdrawals',
     minutesAgo: minutesSince(item.createdAt, now),
   }));
 }
@@ -214,16 +214,15 @@ export const NOTIFICATION_SOURCES: readonly NotificationSource[] = [
   {
     key: 'cash',
     // Le droit d'annuler désigne l'administrateur : la vendeuse sait ce qu'elle a saisi
-    permissions: ['expenses.read', 'expenses.cancel'],
+    permissions: ['withdrawals.read', 'withdrawals.cancel'],
     load: (http, now) =>
       http
-        .get<PageResponse<WithdrawalView>>('/api/v1/expenses', {
+        .get<PageResponse<WithdrawalView>>('/api/v1/withdrawals', {
           params: {
             page: 1,
             size: PAGE_SIZE,
             from: businessDate(now),
             to: businessDate(now),
-            category: 'WITHDRAWAL',
             status: 'VALIDATED',
           },
         })

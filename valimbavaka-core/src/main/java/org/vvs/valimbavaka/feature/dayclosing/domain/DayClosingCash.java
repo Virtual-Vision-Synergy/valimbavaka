@@ -56,7 +56,10 @@ public class DayClosingCash extends BaseEntity {
     @Column(name = "counted_amount", precision = 19, scale = 2)
     private @Nullable BigDecimal countedAmount;
 
-    /** Part of the counted amount that stays in the till: the opening float of the next day. */
+    /**
+     * Cash that stays in the till, the opening float of the next day: all that was counted (DEP-02). Days counted before
+     * may have left less.
+     */
     @Column(name = "float_left_amount", precision = 19, scale = 2)
     private @Nullable BigDecimal floatLeftAmount;
 
@@ -91,7 +94,7 @@ public class DayClosingCash extends BaseEntity {
             return false;
         }
         countedAmount = count.amount();
-        floatLeftAmount = count.floatLeft();
+        floatLeftAmount = count.amount();
         note = text;
         countedAt = count.at();
         countedBy = count.author().userId();
@@ -123,9 +126,7 @@ public class DayClosingCash extends BaseEntity {
     }
 
     private boolean sameAs(CashCount count, @Nullable String text) {
-        return sameAmount(countedAmount, count.amount())
-                && sameAmount(floatLeftAmount, count.floatLeft())
-                && Objects.equals(note, text);
+        return sameAmount(countedAmount, count.amount()) && Objects.equals(note, text);
     }
 
     private static boolean sameAmount(@Nullable BigDecimal saved, @Nullable BigDecimal sent) {

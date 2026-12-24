@@ -126,15 +126,13 @@ class ExpenseServiceImplTest {
     }
 
     @Test
-    void getSummary_severalMethods_groupsByCategoryAndKeepsTheWithdrawalsApart() {
+    void getSummary_severalMethods_groupsByCategoryTheHighestFirst() {
         // Arrange
         when(expenseRepository.totalsBetween(TODAY, TODAY))
                 .thenReturn(List.of(
                         new ExpenseTotal(ExpenseCategory.MEAL, ExpensePayment.CASH, 2, new BigDecimal("15000")),
                         new ExpenseTotal(ExpenseCategory.TRANSPORT, ExpensePayment.CASH, 1, new BigDecimal("10000")),
-                        new ExpenseTotal(ExpenseCategory.TRANSPORT, ExpensePayment.MVOLA, 1, new BigDecimal("8000")),
-                        new ExpenseTotal(
-                                ExpenseCategory.WITHDRAWAL, ExpensePayment.CASH, 1, new BigDecimal("500000"))));
+                        new ExpenseTotal(ExpenseCategory.TRANSPORT, ExpensePayment.MVOLA, 1, new BigDecimal("8000"))));
 
         // Act
         var summary = sut.getSummary(TODAY, TODAY);
@@ -143,7 +141,6 @@ class ExpenseServiceImplTest {
         assertThat(summary.count()).isEqualTo(4);
         assertThat(summary.total()).isEqualByComparingTo("33000");
         assertThat(summary.cashTotal()).isEqualByComparingTo("25000");
-        assertThat(summary.withdrawn()).isEqualByComparingTo("500000");
         assertThat(summary.categories())
                 .extracting(ExpenseCategoryTotalRDto::category, ExpenseCategoryTotalRDto::count)
                 .containsExactly(tuple(ExpenseCategory.TRANSPORT, 2L), tuple(ExpenseCategory.MEAL, 2L));

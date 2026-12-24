@@ -1,13 +1,8 @@
 import { PageQuery } from '../../../shared/models/page-response';
 
-/**
- * Catégories (miroir de `ExpenseCategory`). `WITHDRAWAL`, le décaissement, n'est pas une dépense : l'argent est
- * remis au chef ou à la banque, il sort de la caisse sans toucher au net (DEP-02).
- */
-export type ExpenseCategory =
-  'MEAL' | 'TRANSPORT' | 'SUPPLIES' | 'MAINTENANCE' | 'OTHER' | 'WITHDRAWAL';
+/** Catégories d'une dépense interne (miroir de `ExpenseCategory`). */
+export type ExpenseCategory = 'MEAL' | 'TRANSPORT' | 'SUPPLIES' | 'MAINTENANCE' | 'OTHER';
 
-/** Ce qu'une dépense peut payer. */
 export const EXPENSE_CATEGORIES: readonly ExpenseCategory[] = [
   'MEAL',
   'TRANSPORT',
@@ -73,8 +68,6 @@ export interface ExpenseSummaryRDto {
   readonly count: number;
   readonly total: number;
   readonly cashTotal: number;
-  /** Espèces remises (décaissements), hors des autres totaux. */
-  readonly withdrawn: number;
   readonly categories: readonly ExpenseCategoryTotalRDto[];
 }
 

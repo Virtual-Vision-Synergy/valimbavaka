@@ -94,7 +94,9 @@ export class DayClosePage {
   private readonly auth = inject(AuthStore);
   private readonly mayRecordExpenses = this.auth.hasPermission('expenses.create');
   /** Une dépense s'enregistre sur la journée du jour : jamais depuis la clôture d'une journée passée. */
+  private readonly mayWithdraw = this.auth.hasPermission('withdrawals.create');
   protected readonly canSpend = computed(() => this.mayRecordExpenses && this.day() === null);
+  protected readonly canWithdraw = computed(() => this.mayWithdraw && this.day() === null);
   private readonly dayParams = computed(() => ({ date: this.day() }));
   protected readonly closing = rxResource({
     params: () => this.dayParams(),

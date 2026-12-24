@@ -6,8 +6,7 @@ import java.util.List;
 
 /**
  * Validated expenses of a period (DEP-01), cancelled ones left out: total, part paid in cash, and total of each
- * category having at least one, the highest first. {@code withdrawn} is the cash handed over (DEP-02), in none of the
- * other figures.
+ * category having at least one, the highest first.
  */
 public record ExpenseSummaryRDto(
         LocalDate from,
@@ -15,5 +14,4 @@ public record ExpenseSummaryRDto(
         long count,
         BigDecimal total,
         BigDecimal cashTotal,
-        BigDecimal withdrawn,
         List<ExpenseCategoryTotalRDto> categories) {}

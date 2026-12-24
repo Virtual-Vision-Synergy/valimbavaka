@@ -13,9 +13,7 @@ import org.springframework.stereotype.Component;
 
 import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.UnauthorizedException;
-import org.vvs.valimbavaka.feature.expense.domain.ExpenseCategory;
 import org.vvs.valimbavaka.feature.expense.domain.ExpenseDraft;
-import org.vvs.valimbavaka.feature.expense.domain.ExpensePayment;
 import org.vvs.valimbavaka.feature.expense.dto.ExpenseWDto;
 import org.vvs.valimbavaka.feature.expense.service.ExpenseService;
 import org.vvs.valimbavaka.feature.referential.dto.StockLocationRDto;
@@ -56,27 +54,13 @@ class ExpensePolicy {
         if (!tills().containsKey(request.stockLocationId())) {
             throw new BusinessException("Choisissez une caisse active : boutique, livraison ou salon.");
         }
-        var beneficiary = text(request.beneficiary());
-        if (request.category() == ExpenseCategory.WITHDRAWAL) {
-            checkWithdrawal(request.paymentMethod(), beneficiary);
-        }
         var content = new ExpenseDraft.Content(
                 request.amount(),
                 request.category(),
                 request.paymentMethod(),
                 request.reason().strip(),
-                beneficiary);
+                text(request.beneficiary()));
         return new ExpenseDraft(businessDate, request.stockLocationId(), authorName(), content);
-    }
-
-    /** Only cash leaves the till, and the closing must tell who has it (DEP-02). */
-    private static void checkWithdrawal(ExpensePayment paymentMethod, @Nullable String beneficiary) {
-        if (paymentMethod != ExpensePayment.CASH) {
-            throw new BusinessException("Un décaissement se fait en espèces.");
-        }
-        if (beneficiary == null) {
-            throw new BusinessException("Dites à qui l'argent est remis.");
-        }
     }
 
     void checkPeriod(LocalDate from, LocalDate to) {

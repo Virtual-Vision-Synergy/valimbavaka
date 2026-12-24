@@ -221,7 +221,7 @@ describe('DayService', () => {
 
   it('enregistre la caisse par la file hors ligne (PUT /api/v1/days/closing/cash)', () => {
     const request = {
-      counts: [{ locationId: 'store-id', counted: 485000, floatLeft: 50000, note: null }],
+      counts: [{ locationId: 'store-id', counted: 485000, note: null }],
     };
 
     TestBed.inject(DayService).saveCash(request).subscribe();

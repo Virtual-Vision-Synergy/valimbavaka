@@ -61,12 +61,6 @@
                 <dt>{{ 'expenses.cashTotal' | translate }}</dt>
                 <dd class="num">{{ totals.cashTotal | ariary }}</dd>
               </div>
-              @if (totals.withdrawn) {
-                <div class="total-row withdrawn">
-                  <dt>{{ 'expenses.withdrawn' | translate }}</dt>
-                  <dd class="num">{{ totals.withdrawn | ariary }}</dd>
-                </div>
-              }
               @for (entry of totals.categories; track entry.category) {
                 <div class="total-row muted">
                   <dt>

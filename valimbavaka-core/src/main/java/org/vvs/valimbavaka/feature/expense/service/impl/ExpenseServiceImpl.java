@@ -20,10 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.expense.domain.Expense;
-import org.vvs.valimbavaka.feature.expense.domain.ExpenseCategory;
 import org.vvs.valimbavaka.feature.expense.domain.ExpenseFilter;
 import org.vvs.valimbavaka.feature.expense.domain.ExpensePayment;
-import org.vvs.valimbavaka.feature.expense.dto.CashOutRDto;
 import org.vvs.valimbavaka.feature.expense.dto.ExpenseCategoryTotalRDto;
 import org.vvs.valimbavaka.feature.expense.dto.ExpenseRDto;
 import org.vvs.valimbavaka.feature.expense.dto.ExpenseSummaryRDto;
@@ -87,14 +85,11 @@ public class ExpenseServiceImpl implements ExpenseService {
     @Override
     public ExpenseSummaryRDto getSummary(LocalDate from, LocalDate to) {
         policy.checkPeriod(from, to);
-        var byKind = expenseRepository.totalsBetween(from, to).stream()
-                .collect(Collectors.partitioningBy(total -> total.category() == ExpenseCategory.WITHDRAWAL));
-        var totals = byKind.get(false);
+        var totals = expenseRepository.totalsBetween(from, to);
         var cash = totals.stream()
                 .filter(total -> total.paymentMethod() == ExpensePayment.CASH)
                 .toList();
-        return new ExpenseSummaryRDto(
-                from, to, count(totals), sum(totals), sum(cash), sum(byKind.get(true)), byCategory(totals));
+        return new ExpenseSummaryRDto(from, to, count(totals), sum(totals), sum(cash), byCategory(totals));
     }
 
     @Override
@@ -134,11 +129,9 @@ public class ExpenseServiceImpl implements ExpenseService {
     }
 
     @Override
-    public Map<UUID, CashOutRDto> getCashTotals(LocalDate day) {
+    public Map<UUID, BigDecimal> getCashTotals(LocalDate day) {
         return expenseRepository.cashTotalsOn(day).stream()
-                .collect(Collectors.toMap(
-                        CashExpenseTotal::stockLocationId,
-                        total -> new CashOutRDto(total.expenses(), total.withdrawals())));
+                .collect(Collectors.toMap(CashExpenseTotal::stockLocationId, CashExpenseTotal::amount));
     }
 
     private ExpenseRDto toRDto(Expense expense, Map<UUID, String> tills) {

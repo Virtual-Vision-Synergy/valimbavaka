@@ -252,13 +252,7 @@ class DashboardPeriodServiceImplTest {
                 .thenReturn(new ReportSalesRDto(new BigDecimal(revenue), count, new BigDecimal(basket)));
         when(expenseService.getSummary(period.from(), period.to()))
                 .thenReturn(new ExpenseSummaryRDto(
-                        period.from(),
-                        period.to(),
-                        1,
-                        new BigDecimal(expenses),
-                        BigDecimal.ZERO,
-                        BigDecimal.ZERO,
-                        List.of()));
+                        period.from(), period.to(), 1, new BigDecimal(expenses), BigDecimal.ZERO, List.of()));
     }
 
     private static void assertKpi(PeriodKpiRDto kpi, String value, String previous, @Nullable String change) {

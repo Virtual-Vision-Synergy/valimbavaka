@@ -11,6 +11,7 @@ class LateEntryWebConfig implements WebMvcConfigurer {
     private static final String[] DAY_BOUND_PATHS = {
         "/api/v1/sales",
         "/api/v1/expenses",
+        "/api/v1/withdrawals",
         "/api/v1/service-records",
         "/api/v1/invoices/*/credit-note",
         "/api/v1/deliveries/*/deliver",

@@ -1,10 +1,10 @@
 <dialog
   #dialog
   class="dialog"
-  aria-labelledby="expense-form-title"
+  [attr.aria-labelledby]="labelledBy()"
   (cancel)="$event.preventDefault(); closed.emit()"
 >
-  <vvs-expense-form [tills]="tills()" (recorded)="recorded.emit()" />
+  <ng-content />
   <div class="actions">
     <button class="btn btn-secondary btn-block" type="button" (click)="closed.emit()">
       {{ 'common.cancel' | translate }}

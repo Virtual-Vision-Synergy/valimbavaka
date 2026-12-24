@@ -64,7 +64,7 @@ describe('withdrawalNotifications', () => {
     expect(withdrawalNotifications([item], SIX_PM)[0]).toMatchObject({
       id: 'cash:withdrawal:dep-1',
       params: { beneficiary: 'Le chef', author: 'Hanta R.' },
-      route: '/expenses',
+      route: '/withdrawals',
       minutesAgo: 30,
     });
   });

@@ -29,7 +29,7 @@ public record ClosingCashRowRDto(
         @ExcelColumn(header = "Écart (Ar)", order = 7, format = "#,##0.00", total = "gap") @Nullable
         BigDecimal gap,
 
-        @ExcelColumn(header = "Fond laissé (Ar)", order = 8, format = "#,##0.00", total = "floatLeft") @Nullable
+        @ExcelColumn(header = "Fond de caisse (Ar)", order = 8, format = "#,##0.00", total = "floatLeft") @Nullable
         BigDecimal floatLeft,
 
         @ExcelColumn(header = "Mobile money et carte (Ar)", order = 9, format = "#,##0.00", total = "otherMethods")

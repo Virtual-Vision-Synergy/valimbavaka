@@ -1,0 +1,99 @@
+<form
+  class="card pad form"
+  aria-labelledby="withdrawal-form-title"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  novalidate
+>
+  <h2 id="withdrawal-form-title">{{ 'withdrawals.form.title' | translate }}</h2>
+
+  @if (tills().length > 1) {
+    <div class="field">
+      <label for="withdrawal-till">{{ 'withdrawals.form.till' | translate }}</label>
+      <select id="withdrawal-till" class="input" formControlName="till">
+        @for (till of tills(); track till.id; let first = $first) {
+          <option [value]="first ? '' : till.id">{{ till.label }}</option>
+        }
+      </select>
+    </div>
+  }
+
+  <div class="field">
+    <label for="withdrawal-amount">{{ 'withdrawals.form.amount' | translate }}</label>
+    <input
+      id="withdrawal-amount"
+      class="input num"
+      inputmode="decimal"
+      autocomplete="off"
+      formControlName="amount"
+      aria-required="true"
+      [attr.aria-invalid]="showError('amount')"
+      [attr.aria-describedby]="showError('amount') ? 'withdrawal-amount-error' : null"
+    />
+    @if (showError('amount')) {
+      <span id="withdrawal-amount-error" class="field-error" role="alert">
+        {{ 'withdrawals.form.amountInvalid' | translate }}
+      </span>
+    }
+    @let available = tillCash();
+    @if (available !== null) {
+      <div class="till-cash">
+        <span class="field-hint">
+          {{ 'withdrawals.form.inTill' | translate: { amount: (available | ariary) } }}
+        </span>
+        @if (available > 0) {
+          <button class="btn btn-secondary take-all" type="button" (click)="takeAll(available)">
+            {{ 'withdrawals.form.takeAll' | translate }}
+          </button>
+        }
+      </div>
+      @if (tooMuch()) {
+        <span class="too-much" role="status">{{ 'withdrawals.form.tooMuch' | translate }}</span>
+      }
+    }
+  </div>
+
+  <div class="field">
+    <label for="withdrawal-beneficiary">{{ 'withdrawals.form.beneficiary' | translate }}</label>
+    <input
+      id="withdrawal-beneficiary"
+      class="input"
+      autocomplete="off"
+      formControlName="beneficiary"
+      aria-required="true"
+      [attr.aria-invalid]="showError('beneficiary')"
+      [attr.aria-describedby]="showError('beneficiary') ? 'withdrawal-beneficiary-error' : null"
+    />
+    @if (showError('beneficiary')) {
+      <span id="withdrawal-beneficiary-error" class="field-error" role="alert">
+        {{ 'withdrawals.form.beneficiaryInvalid' | translate: { max: beneficiaryMax } }}
+      </span>
+    }
+  </div>
+
+  <div class="field">
+    <label for="withdrawal-reason">{{ 'withdrawals.form.reason' | translate }}</label>
+    <input
+      id="withdrawal-reason"
+      class="input"
+      autocomplete="off"
+      formControlName="reason"
+      [placeholder]="'withdrawals.form.reasonPlaceholder' | translate"
+      [attr.aria-invalid]="showError('reason')"
+      [attr.aria-describedby]="showError('reason') ? 'withdrawal-reason-error' : null"
+    />
+    @if (showError('reason')) {
+      <span id="withdrawal-reason-error" class="field-error" role="alert">
+        {{ 'withdrawals.form.reasonInvalid' | translate: { max: reasonMax } }}
+      </span>
+    }
+  </div>
+
+  @if (failure(); as message) {
+    <p class="alert alert-danger" role="alert">{{ message }}</p>
+  }
+
+  <button class="btn btn-primary" type="submit" [disabled]="saving() || !tills().length">
+    {{ 'withdrawals.form.submit' | translate }}
+  </button>
+</form>

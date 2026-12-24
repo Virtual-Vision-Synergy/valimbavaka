@@ -1,6 +1,7 @@
 import {
   Activity,
   ArrowLeftRight,
+  Banknote,
   BookOpen,
   ChartColumn,
   ClipboardList,
@@ -152,6 +153,12 @@ export const MENU_SECTIONS: readonly MenuSection[] = [
         route: '/expenses',
         permission: 'expenses.read',
         icon: Wallet,
+      },
+      {
+        labelKey: 'menu.item.withdrawals',
+        route: '/withdrawals',
+        permission: 'withdrawals.read',
+        icon: Banknote,
       },
       {
         labelKey: 'menu.item.deliveries',
