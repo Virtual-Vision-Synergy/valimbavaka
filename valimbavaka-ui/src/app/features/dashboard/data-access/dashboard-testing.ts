@@ -1,5 +1,6 @@
 import { CommissionFollowUpRDto } from '../../commissions/data-access/commission-models';
-import { DashboardOverviewRDto, DashboardRDto, RevenueTrendRDto } from './dashboard-models';
+import { DashboardOverviewRDto, DashboardRDto } from './dashboard-models';
+import { DashboardPeriodRDto } from './dashboard-period-models';
 
 /** Cockpit tel que l'API le renvoie un jour d'activité (journée ouverte, un écart de stock). Réservé aux tests. */
 export const DASHBOARD_TEST_VIEW: DashboardRDto = {
@@ -36,21 +37,6 @@ export const DASHBOARD_TEST_VIEW: DashboardRDto = {
   },
   deliveries: { total: 14, delivered: 9, onRound: 2, toPrepare: 1, failed: 2, cancelled: 1 },
   stockGap: { units: -4, articles: 3 },
-};
-
-/** CA des 7 derniers jours tel que l'API le renvoie (mercredi 11 novembre 2026 = aujourd'hui, un jour à 0). Tests. */
-export const REVENUE_TREND_TEST_VIEW: RevenueTrendRDto = {
-  from: '2026-11-05',
-  to: '2026-11-11',
-  points: [
-    { date: '2026-11-05', revenue: 980_000, salesCount: 31 },
-    { date: '2026-11-06', revenue: 1_120_000, salesCount: 36 },
-    { date: '2026-11-07', revenue: 1_460_000, salesCount: 44 },
-    { date: '2026-11-08', revenue: 0, salesCount: 0 },
-    { date: '2026-11-09', revenue: 640_000, salesCount: 20 },
-    { date: '2026-11-10', revenue: 1_142_500, salesCount: 42 },
-    { date: '2026-11-11', revenue: 1_284_000, salesCount: 47 },
-  ],
 };
 
 /** Cadre du cockpit : journée ouverte à 07:42 (heure de Madagascar), une vendeuse sur deux a un objectif. Tests. */
@@ -90,6 +76,42 @@ export const OVERVIEW_TEST_VIEW: DashboardOverviewRDto = {
     },
     { sellerId: 'u-2', name: 'Fara Rakoto', revenue: 102_000, salesCount: 15, target: null },
   ],
+};
+
+/** Semaine du 05/11/2026 au 11/11/2026 (un jour à 0, un canal désactivé depuis, une vendeuse avec objectif). Tests. */
+export const PERIOD_TEST_VIEW: DashboardPeriodRDto = {
+  from: '2026-11-05',
+  to: '2026-11-11',
+  previousFrom: '2026-10-29',
+  previousTo: '2026-11-04',
+  kpis: {
+    revenue: { value: 1_284_000, previousValue: 1_142_500, changePercent: 12.4 },
+    expenses: { value: 84_000, previousValue: 60_000, changePercent: 40 },
+    net: { value: 1_200_000, previousValue: 1_082_500, changePercent: 10.9 },
+    salesCount: { value: 47, previousValue: 50, changePercent: -6 },
+    averageBasket: { value: 27_319.15, previousValue: 22_850, changePercent: 19.6 },
+  },
+  points: [
+    { date: '2026-11-05', revenue: 180_000 },
+    { date: '2026-11-06', revenue: 220_000 },
+    { date: '2026-11-07', revenue: 360_000 },
+    { date: '2026-11-08', revenue: 0 },
+    { date: '2026-11-09', revenue: 140_000 },
+    { date: '2026-11-10', revenue: 142_500 },
+    { date: '2026-11-11', revenue: 241_500 },
+  ],
+  byRange: [
+    { rangeId: 'r-1', code: 'ZEZIKA', label: 'Zezika', revenue: 562_000, sharePercent: 43.8 },
+    { rangeId: 'r-2', code: 'SOLIKA', label: 'Solika', revenue: 436_000, sharePercent: 33.9 },
+    { rangeId: 'r-3', code: 'BOTANIKA', label: 'Botanika', revenue: 286_000, sharePercent: 22.3 },
+  ],
+  byChannel: [
+    { salesChannelId: 'c-1', label: 'Boutique', revenue: 668_000, sharePercent: 52.0 },
+    { salesChannelId: 'c-2', label: 'Facebook', revenue: 398_000, sharePercent: 31.0 },
+    { salesChannelId: 'c-3', label: null, revenue: 218_000, sharePercent: 17.0 },
+  ],
+  topArticles: OVERVIEW_TEST_VIEW.topArticles,
+  sellers: OVERVIEW_TEST_VIEW.sellers,
 };
 
 /** Suivi du mois d'une vendeuse (COM-04), objectif atteint à 92 %. Tests. */

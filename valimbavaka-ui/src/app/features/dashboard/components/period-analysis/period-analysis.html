@@ -1,0 +1,57 @@
+<section class="card picker" aria-labelledby="period-title">
+  <h2 id="period-title" class="sr-only">{{ 'dashboard.period.label' | translate }}</h2>
+  <div class="controls">
+    <label class="date-field">
+      <span>{{ 'dashboard.period.from' | translate }}</span>
+      <vvs-date-input
+        [value]="period().from"
+        [max]="today()"
+        [invalid]="problem() !== null"
+        describedBy="period-problem"
+        (valueChange)="choose({ from: $event })"
+      />
+    </label>
+    <label class="date-field">
+      <span>{{ 'dashboard.period.to' | translate }}</span>
+      <vvs-date-input
+        [value]="period().to"
+        [max]="today()"
+        [invalid]="problem() !== null"
+        describedBy="period-problem"
+        (valueChange)="choose({ to: $event })"
+      />
+    </label>
+    <vvs-filter-chips
+      [label]="'dashboard.period.shortcuts' | translate"
+      [options]="shortcuts"
+      [value]="shortcut()"
+      (valueChange)="chooseShortcut($event)"
+    />
+  </div>
+  <p id="period-problem" class="note" aria-live="polite">
+    @if (problem(); as reason) {
+      <span class="problem">{{ 'dashboard.period.problem.' + reason | translate }}</span>
+    } @else if (comparison(); as compared) {
+      {{ compared.key | translate: compared.params }}
+    }
+  </p>
+</section>
+
+@if (problem() === null) {
+  @if (failed()) {
+    <div class="card"><vvs-list-state kind="error" (retry)="analysis.reload()" /></div>
+  } @else if (data(); as result) {
+    <vvs-period-kpis [kpis]="result.kpis" />
+    @if (result.points.length > 1) {
+      <div class="grid grid-main-aside">
+        <vvs-revenue-chart-card [points]="result.points" [today]="today()" />
+        <vvs-revenue-split-card [data]="result" />
+      </div>
+    } @else {
+      <vvs-revenue-split-card [data]="result" />
+    }
+    <vvs-top-articles-card [data]="result" />
+  } @else {
+    <div class="card"><vvs-list-state kind="loading" [rows]="6" /></div>
+  }
+}

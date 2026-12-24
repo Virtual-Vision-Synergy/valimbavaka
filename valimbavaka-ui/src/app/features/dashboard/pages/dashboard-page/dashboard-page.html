@@ -91,37 +91,7 @@
           </div>
         }
         @case ('analysis') {
-          <div class="grid grid-main-aside">
-            <vvs-revenue-chart-card
-              [trend]="revenueTrendValue()"
-              [failed]="revenueTrendFailed()"
-              (retry)="revenueTrend.reload()"
-            />
-            <vvs-revenue-split-card
-              [split]="revenueSplitValue()"
-              [failed]="revenueSplitFailed()"
-              (retry)="revenueSplit.reload()"
-            />
-          </div>
-          <vvs-top-articles-card
-            [overview]="overviewValue()"
-            [failed]="overviewFailed()"
-            (retry)="overview.reload()"
-          />
-          <div class="grid grid-main-aside">
-            @if (canSeeStockAlerts()) {
-              <vvs-stock-alerts-card
-                [page]="stockAlertsPage()"
-                [failed]="stockAlertsFailed()"
-                (retry)="stockAlerts.reload()"
-              />
-            }
-            <vvs-activity-feed-card
-              [live]="liveValue()"
-              [failed]="liveFailed()"
-              (retry)="live.reload()"
-            />
-          </div>
+          <vvs-period-analysis [from]="from()" [to]="to()" (periodChange)="selectPeriod($event)" />
         }
       }
     </section>
