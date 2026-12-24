@@ -200,44 +200,6 @@ tbody th {
   border-top: 1px solid var(--border-subtle);
   background: var(--gris-fond);
 }
-.lots {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.lots li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-4) var(--space-6);
-}
-.lots li + li {
-  border-top: 1px solid var(--border-subtle);
-}
-.date {
-  flex: none;
-  min-width: 52px;
-  padding: var(--space-2);
-  border-radius: var(--radius-md);
-  background: var(--gris-fond);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  text-align: center;
-}
-.lot-info {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-.lot-status {
-  display: flex;
-  flex-wrap: wrap;
-  grid-column: 2;
-  align-items: center;
-  gap: var(--space-2);
-}
 @media (max-width: 1280px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);

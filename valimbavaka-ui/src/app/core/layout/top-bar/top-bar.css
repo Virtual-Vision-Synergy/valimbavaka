@@ -48,7 +48,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  width: clamp(180px, 17vw, 400px);
+  width: clamp(160px, 14.5vw, 400px);
   min-height: 40px;
   padding: 0 var(--space-2) 0 var(--space-3);
   border: 1px solid var(--border-control);
@@ -125,6 +125,11 @@ kbd {
   font-weight: 700;
   line-height: 14px;
 }
+@media (max-width: 1439px) {
+  kbd {
+    display: none;
+  }
+}
 @media (max-width: 1279px) {
   .crumb-section,
   .date {
@@ -137,16 +142,23 @@ kbd {
     padding: 0;
     justify-content: center;
   }
-  .search-text,
-  kbd {
+  .search-text {
     display: none;
   }
 }
 @media (max-width: 599px) {
   .bar {
-    gap: var(--space-2);
+    gap: var(--space-1);
   }
   .sync {
+    display: none;
+  }
+  .crumbs {
+    font-size: 15px;
+  }
+  /* Déjà dans le menu : la place va au titre de l'écran. */
+  .journal-link,
+  .logout {
     display: none;
   }
 }

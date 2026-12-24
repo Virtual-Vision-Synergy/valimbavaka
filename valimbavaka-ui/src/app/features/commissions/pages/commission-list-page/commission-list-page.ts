@@ -33,10 +33,10 @@ import { monthKey, monthRange } from '../../data-access/commission-months';
 import { businessDate } from '../../../../shared/models/iso-day';
 import { CommissionService } from '../../data-access/commission-service';
 import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
+import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
 /** Lignes de l'export pour la paie : la liste sans les commissions annulées. */
 const EXPORTABLE_URL = '/api/v1/commissions/exportable';
-const PAGE_SIZE = 20;
 /** Vendeuses affichées en une page : le maximum accepté par l'API. */
 const SELLER_PAGE_SIZE = 100;
 /** Mois proposés : le mois en cours et les 11 précédents. */
@@ -78,7 +78,7 @@ export class CommissionListPage {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly icons = { Download, RefreshCw };
-  protected readonly pageSize = PAGE_SIZE;
+  protected readonly pageSize = rememberedPageSize('commissions', 20);
   protected readonly commissions = signal<CommissionRDto[]>([]);
   /** Page courante en base 1, comme le contrat de l'API. */
   protected readonly page = signal(1);
@@ -232,18 +232,13 @@ export class CommissionListPage {
       });
   }
 
-  protected goToPage(page: number): void {
-    this.page.set(page);
-    this.loadCommissions();
-  }
-
   protected loadCommissions(): void {
     this.isLoading.set(true);
     this.errorMessage.set(null);
     this.commissionService
       .list({
         page: this.page(),
-        size: PAGE_SIZE,
+        size: this.pageSize(),
         sortBy: 'createdAt',
         sortDirection: 'DESC',
         ...monthRange(this.month()),

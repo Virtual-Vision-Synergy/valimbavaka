@@ -89,7 +89,11 @@
             </tbody>
           </table>
         </div>
-        <vvs-pagination [(page)]="page" [size]="pageSize" [total]="suppliers.value().totalCount" />
+        <vvs-pagination
+          [(page)]="page"
+          [(size)]="pageSize"
+          [total]="suppliers.value().totalCount"
+        />
       }
     </section>
 

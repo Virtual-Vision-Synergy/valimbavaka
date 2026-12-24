@@ -41,7 +41,7 @@
     }
 
     <div class="table-wrapper">
-      <table class="table">
+      <table class="table table-cards">
         <thead>
           <tr>
             <th scope="col">{{ 'journal.column.date' | translate }}</th>
@@ -54,20 +54,29 @@
         <tbody>
           @for (entry of entries(); track entry.id) {
             <tr>
-              <td>
+              <td class="when">
                 <time class="time" [attr.datetime]="entry.occurredAt">{{
                   entry.occurredAt | date: 'dd/MM/yyyy HH:mm:ss' : '+0300'
                 }}</time>
               </td>
-              <td class="name">{{ entry.actorName }}</td>
-              <td>
+              <td class="name" [attr.data-label]="'journal.column.author' | translate">
+                {{ entry.actorName }}
+              </td>
+              <td [attr.data-label]="'journal.column.action' | translate">
                 <vvs-status-badge
                   [tone]="tones[entry.action]"
                   [label]="'journal.action.' + entry.action | translate"
                 />
               </td>
-              <td>{{ 'journal.resource.' + entry.resourceType | translate }}</td>
-              <td class="description">{{ entry.description }}</td>
+              <td [attr.data-label]="'journal.column.resource' | translate">
+                {{ 'journal.resource.' + entry.resourceType | translate }}
+              </td>
+              <td
+                class="description full"
+                [attr.data-label]="'journal.column.description' | translate"
+              >
+                {{ entry.description }}
+              </td>
             </tr>
           } @empty {
             <tr>
@@ -80,28 +89,13 @@
       </table>
     </div>
 
-    @if (totalPages() > 1) {
-      <nav class="pagination" [attr.aria-label]="'journal.pagination.label' | translate">
-        <button
-          class="btn btn-ghost btn-sm"
-          type="button"
-          [disabled]="page() === 1 || isLoading()"
-          (click)="goToPage(page() - 1)"
-        >
-          {{ 'journal.pagination.previous' | translate }}
-        </button>
-        <span>{{
-          'journal.pagination.status' | translate: { page: page(), total: totalPages() }
-        }}</span>
-        <button
-          class="btn btn-ghost btn-sm"
-          type="button"
-          [disabled]="page() >= totalPages() || isLoading()"
-          (click)="goToPage(page() + 1)"
-        >
-          {{ 'journal.pagination.next' | translate }}
-        </button>
-      </nav>
+    @if (totalCount()) {
+      <vvs-pagination
+        [(page)]="page"
+        [(size)]="pageSize"
+        [total]="totalCount()"
+        (changed)="loadEntries()"
+      />
     }
   </div>
 </section>

@@ -36,11 +36,11 @@ import { ArticleImportReport } from '../../components/article-import-report/arti
 import { ArticleSelectionBar } from '../../components/article-selection-bar/article-selection-bar';
 import { ArticleImportStore } from '../../data-access/article-import-store';
 import { ArticleService } from '../../../article/data-access/article-service';
+import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
 type RangeFilter = string;
 type TypeFilter = 'ALL' | ArticleType;
 
-const PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 300;
 const EXPORT_FILENAME = 'articles.xlsx';
 const ALL_RANGES: ChipOption<RangeFilter> = { value: 'ALL', labelKey: 'articles.filter.allRanges' };
@@ -78,7 +78,7 @@ export class ArticleListPage {
 
   protected readonly icons = { Download, Plus, Upload };
   protected readonly types = TYPES;
-  protected readonly pageSize = PAGE_SIZE;
+  protected readonly pageSize = rememberedPageSize('articles', 10);
 
   /** Gammes du référentiel (SYS-05) : un échec laisse la liste utilisable, sans le filtre de gamme. */
   private readonly rangeList = rxResource({
@@ -116,6 +116,7 @@ export class ArticleListPage {
   protected readonly articles = rxResource({
     params: () => ({
       page: this.page(),
+      size: this.pageSize(),
       range: this.range(),
       type: this.type(),
       search: this.search().trim(),
@@ -123,7 +124,7 @@ export class ArticleListPage {
     stream: ({ params }) =>
       this.articleService.list({
         page: params.page,
-        size: PAGE_SIZE,
+        size: params.size,
         sortBy: 'name',
         sortDirection: 'ASC',
         search: params.search,

@@ -205,7 +205,6 @@ export interface ProductionContextRDto {
   readonly operators: readonly OperatorOption[];
   readonly materials: readonly MaterialRDto[];
   readonly products: readonly ProducibleArticleRDto[];
-  readonly recentLots: readonly LotRDto[];
   readonly kpis: ProductionKpisRDto;
 }
 

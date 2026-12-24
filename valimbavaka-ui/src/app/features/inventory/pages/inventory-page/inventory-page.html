@@ -112,7 +112,7 @@
           </div>
 
           <div class="table-wrap">
-            <table class="table">
+            <table class="table table-cards">
               <thead>
                 <tr>
                   <th scope="col">{{ 'inventory.col.article' | translate }}</th>
@@ -125,7 +125,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (row of state.visible(); track row.line.articleId) {
+                @for (row of slice.items(); track row.line.articleId) {
                   <tr
                     [attr.data-gap]="
                       row.gap === null || row.gap === 0 ? null : row.gap < 0 ? 'minus' : 'plus'
@@ -135,8 +135,13 @@
                       <span class="cell-title">{{ row.line.name }}</span>
                       <span class="cell-sub mono">{{ row.line.reference }}</span>
                     </th>
-                    <td class="cell-num num muted">{{ row.theoretical | decimal }}</td>
-                    <td class="cell-num">
+                    <td
+                      class="cell-num num muted"
+                      [attr.data-label]="'inventory.col.theoretical' | translate"
+                    >
+                      {{ row.theoretical | decimal }}
+                    </td>
+                    <td class="cell-num" [attr.data-label]="'inventory.col.counted' | translate">
                       <input
                         #count
                         class="qty num"
@@ -156,7 +161,10 @@
                         (change)="saveCount(row.line, count.value)"
                       />
                     </td>
-                    <td class="cell-num gap num">
+                    <td
+                      class="cell-num gap num"
+                      [attr.data-label]="'inventory.col.gap' | translate"
+                    >
                       @if (row.gap === null) {
                         <span class="muted">—</span>
                       } @else {
@@ -166,7 +174,7 @@
                         >
                       }
                     </td>
-                    <td class="c-reason">
+                    <td class="c-reason" [attr.data-label]="'inventory.col.reason' | translate">
                       @if (row.gap !== null && row.gap !== 0) {
                         <select
                           #reason
@@ -200,6 +208,9 @@
               </tbody>
             </table>
           </div>
+          @if (slice.paged()) {
+            <vvs-pagination [(page)]="slice.page" [(size)]="slice.size" [total]="slice.total()" />
+          }
         </section>
 
         <aside class="aside">

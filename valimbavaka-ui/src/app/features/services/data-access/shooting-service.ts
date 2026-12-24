@@ -4,21 +4,14 @@ import { Observable, map } from 'rxjs';
 import { SubmitResult } from '../../../core/offline/outbox-models';
 import { OutboxService } from '../../../core/offline/outbox-service';
 import { toHttpParams } from '../../../shared/models/http-params';
-import { PageQuery, PageResponse } from '../../../shared/models/page-response';
+import { PageResponse } from '../../../shared/models/page-response';
 import { StockRDto } from '../../stocks/data-access/stock-models';
 import { ShootingRDto, ShootingRowRDto, ShootingSummaryRDto, ShootingWDto } from './service-models';
 import { toShootingRow } from './shooting-mapping';
+import { allPages } from '../../../shared/data-access/all-pages';
 
-/** Les 100 sorties les plus récentes (taille maximale du serveur). */
-const RECENT_SHOOTINGS: PageQuery = {
-  page: 1,
-  size: 100,
-  sortBy: 'createdAt',
-  sortDirection: 'DESC',
-};
-
-/** Les 100 premiers articles actifs par nom, avec leur stock par emplacement (STK-01). */
-const STOCK_BY_NAME: PageQuery = { page: 1, size: 100, sortBy: 'name', sortDirection: 'ASC' };
+const NEWEST_FIRST = { sortBy: 'createdAt', sortDirection: 'DESC' } as const;
+const BY_NAME = { sortBy: 'name', sortDirection: 'ASC' } as const;
 
 /**
  * Sorties shooting (SHO-01), réintégration (SHO-02) et indicateurs de suivi (SHO-03) : lecture de
@@ -31,10 +24,11 @@ export class ShootingService {
   private readonly outbox = inject(OutboxService);
   private readonly baseUrl = '/api/v1/shootings';
 
+  /** Toutes les sorties, la plus récente d'abord : une sortie ancienne encore dehors reste visible. */
   list(): Observable<readonly ShootingRowRDto[]> {
-    return this.http
-      .get<PageResponse<ShootingRDto>>(this.baseUrl, { params: toHttpParams(RECENT_SHOOTINGS) })
-      .pipe(map((page) => page.items.map(toShootingRow)));
+    return allPages(NEWEST_FIRST, (query) =>
+      this.http.get<PageResponse<ShootingRDto>>(this.baseUrl, { params: toHttpParams(query) }),
+    ).pipe(map((page) => page.items.map(toShootingRow)));
   }
 
   /** Indicateurs des sorties encore dehors (SHO-03) : nombre, retards, valeur au coût (`shootings.track`). */
@@ -44,9 +38,9 @@ export class ShootingService {
 
   /** Articles proposés au formulaire, avec la quantité disponible dans chaque emplacement. */
   stock(): Observable<readonly StockRDto[]> {
-    return this.http
-      .get<PageResponse<StockRDto>>('/api/v1/stocks', { params: toHttpParams(STOCK_BY_NAME) })
-      .pipe(map((page) => page.items));
+    return allPages(BY_NAME, (query) =>
+      this.http.get<PageResponse<StockRDto>>('/api/v1/stocks', { params: toHttpParams(query) }),
+    ).pipe(map((page) => page.items));
   }
 
   create(body: ShootingWDto): Observable<SubmitResult<ShootingRDto>> {

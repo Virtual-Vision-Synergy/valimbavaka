@@ -24,7 +24,7 @@
 
     @if (users().length > 0) {
       <div class="table-wrapper">
-        <table class="table">
+        <table class="table table-cards">
           <thead>
             <tr>
               <th scope="col">{{ 'user.col.user' | translate }}</th>
@@ -45,13 +45,13 @@
                     </span>
                   </span>
                 </td>
-                <td>
+                <td [attr.data-label]="'user.col.role' | translate">
                   <vvs-status-badge
                     [tone]="roleTones[user.role.name]"
                     [label]="roleLabel(user.role)"
                   />
                 </td>
-                <td>
+                <td [attr.data-label]="'user.col.status' | translate">
                   <vvs-status-badge
                     [tone]="user.active ? 'success' : 'muted'"
                     [label]="
@@ -83,10 +83,10 @@
         </table>
       </div>
       <vvs-pagination
-        [page]="page()"
-        [size]="pageSize"
+        [(page)]="page"
+        [(size)]="pageSize"
         [total]="totalCount()"
-        (pageChange)="goToPage($event)"
+        (changed)="loadUsers()"
       />
     } @else if (isLoading()) {
       <vvs-list-state kind="loading" [rows]="6" />

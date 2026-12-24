@@ -65,7 +65,7 @@
     }
     @if (sellers().length > 0) {
       <div class="table-wrapper sellers">
-        <table class="table">
+        <table class="table table-cards">
           <thead>
             <tr>
               <th scope="col">{{ 'commissionList.col.seller' | translate }}</th>
@@ -81,7 +81,7 @@
             @for (seller of sellers(); track seller.sellerId) {
               <tr>
                 <th scope="row">{{ seller.sellerName }}</th>
-                <td>
+                <td [attr.data-label]="'commissionList.col.status' | translate">
                   <span
                     class="badge"
                     [class.badge-warning]="seller.status === 'TO_VALIDATE'"
@@ -90,13 +90,13 @@
                     {{ 'commissionList.sellerStatus.' + seller.status | translate }}
                   </span>
                 </td>
-                <td class="num">
+                <td class="num" [attr.data-label]="'commissionList.col.toValidate' | translate">
                   {{ seller.toValidateAmount | ariary }}
                   <span class="muted">{{
                     'commissionList.commissionCount' | translate: { count: seller.toValidateCount }
                   }}</span>
                 </td>
-                <td class="num">
+                <td class="num" [attr.data-label]="'commissionList.col.validated' | translate">
                   {{ seller.validatedAmount | ariary }}
                   <span class="muted">{{
                     'commissionList.commissionCount' | translate: { count: seller.validatedCount }
@@ -143,7 +143,7 @@
     }
     @if (commissions().length > 0) {
       <div class="table-wrapper">
-        <table class="table">
+        <table class="table table-cards">
           <thead>
             <tr>
               <th scope="col">{{ 'commissionList.col.operation' | translate }}</th>
@@ -173,9 +173,13 @@
                     }}</span>
                   }
                 </th>
-                <td>{{ commission.businessDate | shortDate }}</td>
-                <td>{{ commission.sellerName }}</td>
-                <td class="num">
+                <td [attr.data-label]="'commissionList.col.date' | translate">
+                  {{ commission.businessDate | shortDate }}
+                </td>
+                <td [attr.data-label]="'commissionList.col.seller' | translate">
+                  {{ commission.sellerName }}
+                </td>
+                <td class="num" [attr.data-label]="'commissionList.col.base' | translate">
                   {{ commission.baseAmount | ariary: 'plain' }}
                   <span class="muted">{{
                     'commissionList.base.' + commission.base | translate
@@ -186,13 +190,13 @@
                     }}</span>
                   }
                 </td>
-                <td class="num">
+                <td class="num" [attr.data-label]="'commissionList.col.rate' | translate">
                   {{ commission.rate | decimal }} %
                   <span class="muted">{{
                     'commissionList.rateSource.' + commission.rateSource | translate
                   }}</span>
                 </td>
-                <td class="num">
+                <td class="num" [attr.data-label]="'commissionList.col.amount' | translate">
                   <strong>{{ commission.amount | ariary }}</strong>
                 </td>
               </tr>
@@ -201,10 +205,10 @@
         </table>
       </div>
       <vvs-pagination
-        [page]="page()"
-        [size]="pageSize"
+        [(page)]="page"
+        [(size)]="pageSize"
         [total]="totalCount()"
-        (pageChange)="goToPage($event)"
+        (changed)="loadCommissions()"
       />
     } @else if (isLoading()) {
       <vvs-list-state kind="loading" [rows]="6" />

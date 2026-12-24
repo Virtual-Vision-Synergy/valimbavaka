@@ -150,12 +150,6 @@
   color: var(--gris-moyen);
   font-size: var(--text-sm);
 }
-.delta {
-  color: var(--succes-dark);
-}
-.delta.out {
-  color: var(--danger-dark);
-}
 .promo {
   display: flex;
   align-items: center;
@@ -206,5 +200,12 @@
   .kpis > div:nth-child(odd) {
     padding-left: 0;
     border-left: 0;
+  }
+}
+/* Téléphone : numéro, date et statut du lot sur une ligne, le produit en dessous. */
+@media (max-width: 640px) {
+  .rows .mono ~ .grow {
+    flex-basis: 100%;
+    order: 1;
   }
 }

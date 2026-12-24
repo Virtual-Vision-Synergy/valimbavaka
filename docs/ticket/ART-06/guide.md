@@ -21,7 +21,7 @@ Contrôleur : `valimbavaka-core/src/main/java/org/vvs/valimbavaka/feature/articl
   - `stock` : `StockRDto` (STK-01), une entrée par emplacement actif, zéro compris ;
   - `activePromotions` : `PromotionRDto` (PRO-01) actives **aujourd'hui à Antananarivo** dont le périmètre atteint l'article (`ALL`, `RANGES` contenant sa gamme, `ARTICLES` le contenant), fin la plus proche d'abord ; toujours vide pour une matière première ou un semi-fini ;
   - `productionBatches` : 10 lots au plus, plus récents d'abord (`createdAt`), en `ArticleBatchRDto` ;
-  - `recentMovements` : 10 `StockMovementRDto` au plus, plus récents d'abord (`occurredAt`), tous emplacements.
+  - `recentMovements` : 10 `StockMovementRDto` au plus, plus récents d'abord (`occurredAt`), tous emplacements. L'écran lit maintenant la liste paginée de [SYS-15](../SYS-15/guide.md).
 - `ArticleBatchRDto` (`…/articleoverview/dto/ArticleBatchRDto.java`) : `id`, `number`, `status` (`PLANNED` / `IN_PROGRESS` / `COMPLETED`), `role` (`OUTPUT` = l'article est le produit obtenu, `INPUT` = il est consommé), `quantity` (quantité **de cet article** dans le lot), `outputArticleId`, `outputArticleCode`, `outputArticleName`, `createdAt`, `completedAt`.
 
 ### Services et ports Java réutilisables

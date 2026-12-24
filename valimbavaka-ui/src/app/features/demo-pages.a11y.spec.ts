@@ -109,8 +109,10 @@ describe('Demo pages accessibility', () => {
       }).compileComponents();
       TestBed.inject(AuthStore).signIn('jeton', buildUser('ADMIN'));
       const fixture = TestBed.createComponent(component);
+      // Une réponse peut en demander une autre : la page n'est stable qu'une fois toutes données.
       await answerApiCalls();
-      await fixture.whenStable();
+      await settle();
+      await answerApiCalls();
       await settle();
       await answerApiCalls();
       await fixture.whenStable();

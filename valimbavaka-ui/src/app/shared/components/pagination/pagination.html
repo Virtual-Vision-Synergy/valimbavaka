@@ -2,13 +2,21 @@
   <p class="range num" aria-live="polite">
     {{ 'pagination.range' | translate: { from: from(), to: to(), total: total() } }}
   </p>
+  <label class="size">
+    <span>{{ 'pagination.size' | translate }}</span>
+    <select #rows class="input num" (change)="resize(rows.value)">
+      @for (option of options(); track option) {
+        <option [value]="option" [selected]="option === size()">{{ option }}</option>
+      }
+    </select>
+  </label>
   <div class="buttons">
     <button
       class="btn btn-secondary btn-icon btn-sm"
       type="button"
       [disabled]="page() <= 1"
       [attr.aria-label]="'pagination.previous' | translate"
-      (click)="page.set(page() - 1)"
+      (click)="goTo(page() - 1)"
     >
       <svg [vvsIcon]="icons.ChevronLeft" [size]="18"></svg>
     </button>
@@ -18,7 +26,7 @@
       type="button"
       [disabled]="page() >= pageCount()"
       [attr.aria-label]="'pagination.next' | translate"
-      (click)="page.set(page() + 1)"
+      (click)="goTo(page() + 1)"
     >
       <svg [vvsIcon]="icons.ChevronRight" [size]="18"></svg>
     </button>

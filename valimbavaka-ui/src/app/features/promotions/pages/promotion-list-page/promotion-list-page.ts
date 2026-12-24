@@ -27,8 +27,7 @@ import {
 import { toCardView } from '../../data-access/promotion-request';
 import { PromotionService } from '../../data-access/promotion-service';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
-
-export const PROMOTION_PAGE_SIZE = 12;
+import { CARD_PAGE_SIZES, rememberedPageSize } from '../../../../shared/utils/page-size';
 
 /** Motif du refus : les messages par champ du serveur s'il y en a, plus précis que le message général. */
 function refusalReason(error: unknown): string {
@@ -69,7 +68,8 @@ export class PromotionListPage {
 
   /** Ancré (très grand écran), le panneau prend la place du formulaire ; sinon c'est un tiroir. */
   protected readonly docked = isPanelDocked();
-  protected readonly pageSize = PROMOTION_PAGE_SIZE;
+  protected readonly pageSize = rememberedPageSize('promotions', 12, CARD_PAGE_SIZES);
+  protected readonly cardSizes = CARD_PAGE_SIZES;
   protected readonly statusOptions = STATUS_OPTIONS;
   protected readonly context = rxResource({ stream: () => this.promotionService.context() });
   protected readonly loadedContext = computed(() => loadedValue(this.context));
@@ -82,11 +82,11 @@ export class PromotionListPage {
 
   /** Un nouveau filtre ou une nouvelle page annule la requête précédente. */
   protected readonly promotions = rxResource({
-    params: () => ({ page: this.page(), status: this.status() }),
+    params: () => ({ page: this.page(), size: this.pageSize(), status: this.status() }),
     stream: ({ params }) =>
       this.promotionService.list({
         page: params.page,
-        size: PROMOTION_PAGE_SIZE,
+        size: params.size,
         status: params.status === 'ALL' ? undefined : params.status,
       }),
   });

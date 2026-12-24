@@ -71,9 +71,15 @@
 }
 
 @media (max-width: 640px) {
-  .grid,
-  .line {
+  .grid {
     grid-template-columns: 1fr;
+  }
+  /* L'article sur toute la largeur, puis la quantité et le retrait côte à côte. */
+  .line {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .line > :first-child {
+    grid-column: 1 / -1;
   }
 
   .remove {
