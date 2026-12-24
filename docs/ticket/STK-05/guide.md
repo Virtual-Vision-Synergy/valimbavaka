@@ -133,8 +133,8 @@ inject(StockService).generateRestockOrder([]); // [] = toutes les alertes ; Obse
 - **Hypothèse : quantité = quantité suggérée de STK-04**, non modifiable dans cet écran. L'ancien calcul de la maquette
   (30 jours de ventes, `proposedQuantity`) a été retiré : les ventes n'existent pas encore côté serveur.
 - **Hypothèse : permission dédiée `stocks.restock`** réservée à l'administrateur (user story), distincte de `stocks.read`.
-- L'écran ne connaît que les 100 alertes les plus urgentes (`StockService.alerts()`, STK-04) : au-delà, « Bon de
-  réapprovisionnement » n'en coche que 100. Un appel API sans `articleIds` prend bien toutes les alertes.
+- L'écran lit toutes les alertes (`StockService.alerts()`, [SYS-15](../SYS-15/guide.md)) : « Bon de
+  réapprovisionnement » les coche toutes, comme un appel API sans `articleIds`.
 - Aucun écran ne liste encore les bons générés : la liste existe côté API pour STK-06.
 - `getRestockOrders` charge les lignes des bons de la page en une requête (`findLinesOf`), pas de N+1.
 - Tests automatiques verts en CI le 07/11/2026 ; la recette manuelle reste à passer (voir le scénario).
