@@ -80,8 +80,9 @@ class DayClosingCashTest {
 
         // Assert
         assertThat(totals.openingFloat()).isEqualByComparingTo("50");
-        assertThat(totals.received()).isEqualByComparingTo("600");
+        assertThat(totals.received()).isEqualByComparingTo("630");
         assertThat(totals.expenses()).isEqualByComparingTo("100");
+        assertThat(totals.withdrawals()).isEqualByComparingTo("30");
         assertThat(totals.expected()).isEqualByComparingTo("550");
     }
 

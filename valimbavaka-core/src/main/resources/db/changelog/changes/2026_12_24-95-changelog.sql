@@ -1,6 +1,6 @@
 -- liquibase formatted sql
 
--- changeset randy:2026_12_24-100-1
+-- changeset randy:2026_12_24-95-1
 -- comment: DEP-02 - decaissements : especes remises au chef ou a la banque, a part des depenses ; s'annulent, ne se suppriment pas
 CREATE SEQUENCE withdrawal_number_seq;
 CREATE TABLE withdrawals
@@ -34,13 +34,13 @@ CREATE INDEX idx_withdrawals_business_date ON withdrawals (business_date);
 -- rollback DROP TABLE withdrawals;
 -- rollback DROP SEQUENCE withdrawal_number_seq;
 
--- changeset randy:2026_12_24-100-2
+-- changeset randy:2026_12_24-95-2
 -- comment: DEP-02 - decaissements deduits des especes attendues, figes au verrouillage ; 0 pour les journees deja comptees
 ALTER TABLE day_closing_cash
     ADD COLUMN withdrawals_amount NUMERIC(19, 2) NOT NULL DEFAULT 0;
 -- rollback ALTER TABLE day_closing_cash DROP COLUMN withdrawals_amount;
 
--- changeset randy:2026_12_24-100-3
+-- changeset randy:2026_12_24-95-3
 -- comment: DEP-02 - administrateur et vendeuse saisissent et lisent les decaissements, seul l'administrateur annule
 INSERT INTO permissions (id, code, description, created_at, updated_at)
 VALUES (gen_random_uuid(), 'withdrawals.read', 'Consulter les décaissements', now(), now()),
