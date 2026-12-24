@@ -13,7 +13,8 @@ import org.vvs.valimbavaka.shared.operation.OperationStatus;
 
 /**
  * Recorded sale; {@code promotionId} is the promotion that gave {@code discountAmount} (PRO-02); {@code createdAt} is
- * the time of the sale and {@code createdBy} the account that entered it.
+ * the time of the sale and {@code createdBy} the account that entered it; {@code specialDiscountAmount} is the part of the
+ * discount granted by the administrator (VTE-14).
  */
 public record SaleRDto(
         UUID id,
@@ -28,6 +29,7 @@ public record SaleRDto(
         OperationStatus status,
         BigDecimal subtotal,
         BigDecimal discountAmount,
+        BigDecimal specialDiscountAmount,
         @Nullable UUID promotionId,
         BigDecimal total,
         List<SaleLineRDto> lines,

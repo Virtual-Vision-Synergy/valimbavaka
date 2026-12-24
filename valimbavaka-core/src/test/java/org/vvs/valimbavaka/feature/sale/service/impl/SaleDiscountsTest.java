@@ -18,6 +18,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -93,6 +95,50 @@ class SaleDiscountsTest {
         assertThat(discount.amount()).isEqualByComparingTo("11050");
         var basket = List.of(new PromotionBasketLine(SOAP, RANGE, new BigDecimal("8500"), new BigDecimal("2")));
         verify(promotionService).priceBasket(CHANNEL, basket);
+    }
+
+    @Test
+    void of_specialDiscount_isAddedAfterThePromotionAndKeptApart() {
+        // Arrange : 17 000 Ar, promotion de 2 550, puis 1 450 accordés à la main (VTE-14)
+        var promotionId = UUID.randomUUID();
+        when(articleService.getArticlesByIds(List.of(SOAP))).thenReturn(List.of(article(SOAP, RANGE)));
+        when(promotionService.priceBasket(any(), any()))
+                .thenReturn(new PromotionDiscount(promotionId, "Octobre rose", new BigDecimal("2550.00")));
+
+        // Act
+        var discount = sut.of(special("1450"), List.of(priced(SOAP, "2", "8500")));
+
+        // Assert
+        assertThat(discount.promotionId()).isEqualTo(promotionId);
+        assertThat(discount.amount()).isEqualByComparingTo("4000");
+        assertThat(discount.special()).isEqualByComparingTo("1450");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "-1", "14450", "17000"})
+    void of_specialDiscountLeavingNothingToPay_throwsBusinessException(String amount) {
+        // Arrange : 14 450 Ar restent à payer après la promotion
+        when(articleService.getArticlesByIds(List.of(SOAP))).thenReturn(List.of(article(SOAP, RANGE)));
+        when(promotionService.priceBasket(any(), any()))
+                .thenReturn(new PromotionDiscount(UUID.randomUUID(), "Octobre rose", new BigDecimal("2550.00")));
+        var command = special(amount);
+        var lines = List.of(priced(SOAP, "2", "8500"));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.of(command, lines)).isInstanceOf(BusinessException.class);
+    }
+
+    private static SaleCommand special(String amount) {
+        var line = new SaleLineCommand(SOAP, new BigDecimal("2"), BigDecimal.ZERO, null);
+        return new SaleCommand(
+                CHANNEL,
+                UUID.randomUUID(),
+                PaymentMethod.CASH,
+                List.of(line),
+                null,
+                null,
+                new BigDecimal(amount),
+                List.of());
     }
 
     @Test

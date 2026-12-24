@@ -253,6 +253,8 @@ export interface SaleDetailRDto {
   readonly status: SaleStatus;
   readonly subtotal: number;
   readonly discountAmount: number;
+  /** Part de la remise accordée par l'administrateur (VTE-14). */
+  readonly specialDiscountAmount: number;
   readonly total: number;
   readonly promotion: SaleDetailPromotionRDto | null;
   readonly lines: readonly SaleDetailLineRDto[];

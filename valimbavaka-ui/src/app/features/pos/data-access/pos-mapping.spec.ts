@@ -6,6 +6,7 @@ import {
   toSaleWDto,
   withOtherPayments,
   withPromoCode,
+  withSpecialDiscount,
 } from './pos-mapping';
 import { PosArticleRDto, SaleFormRDto } from './pos-models';
 
@@ -195,5 +196,12 @@ describe('toPosPromotion', () => {
 
     expect(withOtherPayments(body, [])).toBe(body);
     expect(withOtherPayments(body, others)).toEqual({ ...body, otherPayments: others });
+  });
+
+  it("n'envoie la remise spéciale que si elle retire quelque chose (VTE-14)", () => {
+    const body = toSaleWDto('canal', 'miora', 'CASH', []);
+
+    expect(withSpecialDiscount(body, 0)).toBe(body);
+    expect(withSpecialDiscount(body, 1500)).toEqual({ ...body, specialDiscount: 1500 });
   });
 });

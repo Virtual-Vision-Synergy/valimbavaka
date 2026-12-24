@@ -237,4 +237,12 @@ describe('PosTicket', () => {
 
     expect(element.querySelector('.line-gift')).toBeNull();
   });
+
+  it('ne propose la remise spéciale qu’à l’administrateur (VTE-14)', async () => {
+    await signedInAs('SELLER');
+    expect(element.querySelector('vvs-pos-special')).toBeNull();
+
+    await signedInAs('ADMIN');
+    expect(element.querySelector('vvs-pos-special')).not.toBeNull();
+  });
 });

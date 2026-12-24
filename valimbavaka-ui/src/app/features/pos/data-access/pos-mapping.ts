@@ -131,6 +131,11 @@ export function withPromoCode(body: SaleWDto, promoCode: string | null): SaleWDt
   return promoCode ? { ...body, promoCode } : body;
 }
 
+/** Ajoute la remise de l'administrateur (VTE-14) ; sans remise, le corps reste tel quel. */
+export function withSpecialDiscount(body: SaleWDto, amount: number): SaleWDto {
+  return amount > 0 ? { ...body, specialDiscount: amount } : body;
+}
+
 /** Ajoute les parts payées avec d'autres modes (VTE-05) ; avec un seul mode, le corps reste tel quel. */
 export function withOtherPayments(
   body: SaleWDto,

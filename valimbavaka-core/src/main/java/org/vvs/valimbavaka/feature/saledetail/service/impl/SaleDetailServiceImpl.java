@@ -88,6 +88,7 @@ public class SaleDetailServiceImpl implements SaleDetailService {
                 sale.status(),
                 sale.subtotal(),
                 sale.discountAmount(),
+                sale.specialDiscountAmount(),
                 sale.total(),
                 promotion(sale.promotionId()),
                 lines(sale.lines()),

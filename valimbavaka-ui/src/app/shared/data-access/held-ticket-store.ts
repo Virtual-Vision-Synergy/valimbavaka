@@ -1,5 +1,11 @@
 import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { COUNTER_PAYMENTS, PaymentMethod, SALE_CHANNELS, SaleChannel } from '../models/commerce';
+import {
+  COUNTER_PAYMENTS,
+  PaymentMethod,
+  SALE_CHANNELS,
+  SaleChannel,
+  SpecialDiscount,
+} from '../models/commerce';
 import { newUuid } from '../utils/uuid';
 
 /** Ligne d'un ticket en attente ; le libellé ne sert qu'à nommer l'article, aucun prix n'est figé. */
@@ -24,6 +30,8 @@ export interface HeldTicket {
   readonly sellerName: string | null;
   readonly lines: readonly HeldTicketLine[];
   readonly promoCode: string | null;
+  /** Remise de l'administrateur (VTE-14) ; absente quand il n'y en a pas. */
+  readonly special?: SpecialDiscount;
   readonly payment: PaymentMethod;
 }
 
@@ -117,7 +125,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isHeldTicket(value: unknown): value is HeldTicket {
-  return isRecord(value) && hasTicketHeader(value) && hasTicketLines(value);
+  return (
+    isRecord(value) &&
+    hasTicketHeader(value) &&
+    hasTicketLines(value) &&
+    (value['special'] === undefined || isSpecial(value['special']))
+  );
+}
+
+function isSpecial(value: unknown): value is SpecialDiscount {
+  return (
+    isRecord(value) &&
+    (value['kind'] === 'PERCENT' || value['kind'] === 'AMOUNT') &&
+    typeof value['value'] === 'number' &&
+    value['value'] > 0
+  );
 }
 
 function hasTicketHeader(value: Record<string, unknown>): boolean {

@@ -122,13 +122,15 @@ class SaleLedger {
     private static String description(Sale sale, String channelLabel) {
         var offered =
                 sale.getLines().stream().map(SaleLine::getOfferedQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return "Vente %s · %s · %d article(s) · %s · %s%s"
+        var special = sale.getSpecialDiscountAmount();
+        return "Vente %s · %s · %d article(s) · %s · %s%s%s"
                 .formatted(
                         sale.getNumber(),
                         channelLabel,
                         sale.getLines().size(),
                         FrenchNumbers.ariary(sale.getTotal()),
                         SalePayments.label(sale.getPayments()),
-                        offered.signum() == 0 ? "" : " · %s offert(s)".formatted(FrenchNumbers.number(offered)));
+                        offered.signum() == 0 ? "" : " · %s offert(s)".formatted(FrenchNumbers.number(offered)),
+                        special.signum() == 0 ? "" : " · remise spéciale %s".formatted(FrenchNumbers.ariary(special)));
     }
 }

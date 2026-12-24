@@ -37,6 +37,7 @@ import {
   toSaleWDto,
   withOtherPayments,
   withPromoCode,
+  withSpecialDiscount,
 } from '../../data-access/pos-mapping';
 import { PosArticleRDto, PosContextRDto, SaleRDto } from '../../data-access/pos-models';
 import { PosService } from '../../data-access/pos-service';
@@ -152,7 +153,8 @@ export class PosPage {
     this.submitting.set(true);
     const sold = toSaleWDto(channelId, sellerId, this.cart.payment(), this.cart.priced());
     const paid = withOtherPayments(sold, this.cart.otherPayments());
-    const body = withPromoCode(paid, this.cart.appliedCode());
+    const priced = withPromoCode(paid, this.cart.appliedCode());
+    const body = withSpecialDiscount(priced, this.cart.specialAmount());
     this.posService.record(body).subscribe({
       next: (result) => this.recorded(result),
       error: (error: unknown) => {
@@ -254,8 +256,7 @@ export class PosPage {
 
   /** Range le panier en cours parmi les tickets en attente, puis le vide. */
   private store(): void {
-    const sellers = this.loaded()?.sellers ?? [];
-    const saved = this.held.hold(toHeldTicket(this.cart, sellers, new Date()));
+    const saved = this.held.hold(toHeldTicket(this.cart, this.loaded()?.sellers ?? [], new Date()));
     this.toast.show(
       saved ? 'pos.toast.held' : 'pos.toast.heldMemoryOnly',
       {},
@@ -280,6 +281,7 @@ export class PosPage {
     this.cart.clear();
     this.cart.start(ctx.articles, ctx.promotions, lines, 0);
     this.cart.channel.set(ticket.channel);
+    this.cart.special.set(this.canOffer ? (ticket.special ?? null) : null);
     this.cart.payment.set(ticket.payment);
     const known = ctx.sellers.some((seller) => seller.id === ticket.sellerId);
     this.cart.seller.set(known ? ticket.sellerId : null);

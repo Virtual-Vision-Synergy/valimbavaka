@@ -40,6 +40,7 @@ const SALE: SaleSummaryRDto = {
 
 const DETAIL: SaleDetailRDto = {
   ...SALE,
+  specialDiscountAmount: 0,
   promotion: null,
   invoice: null,
   commission: null,

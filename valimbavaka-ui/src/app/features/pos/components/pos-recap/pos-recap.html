@@ -26,6 +26,12 @@
         <dd class="num discount">−{{ cart.discount() | ariary }}</dd>
       </div>
     }
+    @if (cart.specialAmount()) {
+      <div>
+        <dt>{{ 'pos.special.title' | translate }}</dt>
+        <dd class="num discount">−{{ cart.specialAmount() | ariary }}</dd>
+      </div>
+    }
     <div class="net">
       <dt>{{ 'pos.ticket.total' | translate }}</dt>
       <dd class="num">{{ cart.total() | ariary }}</dd>

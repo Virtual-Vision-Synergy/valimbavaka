@@ -119,6 +119,7 @@ public class SaleServiceImpl implements SaleService {
                 lines,
                 promoCode,
                 null,
+                request.specialDiscount(),
                 otherPayments(request));
     }
 

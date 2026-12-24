@@ -86,6 +86,10 @@ public class Sale extends BaseEntity {
     @Column(name = "discount_amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal discountAmount;
 
+    /** Part of the discount the administrator granted by hand (VTE-14). */
+    @Column(name = "special_discount_amount", nullable = false, updatable = false, precision = 19, scale = 2)
+    private BigDecimal specialDiscountAmount;
+
     /** Promotion that gave the discount (PRO-02), {@code null} when the sale has none. */
     @Column(name = "promotion_id", updatable = false)
     private @Nullable UUID promotionId;
@@ -130,6 +134,7 @@ public class Sale extends BaseEntity {
         SaleAmounts.requireStorable(sale.subtotal);
         sale.discountAmount =
                 discount.amount().setScale(2, RoundingMode.HALF_UP).min(sale.subtotal);
+        sale.specialDiscountAmount = discount.special().setScale(2, RoundingMode.HALF_UP);
         sale.promotionId = sale.discountAmount.signum() > 0 ? discount.promotionId() : null;
         sale.total = sale.subtotal.subtract(sale.discountAmount);
         sale.payments.addAll(SalePayments.split(header.paymentMethod(), header.otherPayments(), sale.total));

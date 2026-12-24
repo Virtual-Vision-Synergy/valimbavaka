@@ -276,6 +276,7 @@ class SaleDetailServiceImplTest {
                 OperationStatus.VALIDATED,
                 new BigDecimal("25500"),
                 BigDecimal.ZERO,
+                BigDecimal.ZERO,
                 promotionId,
                 new BigDecimal("25500"),
                 List.of(line),

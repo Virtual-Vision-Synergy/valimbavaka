@@ -28,6 +28,7 @@ import org.vvs.valimbavaka.security.CurrentPermissions;
 class SalePolicy {
 
     static final int MAX_LINES = 100;
+    /** What the shop gives away: an offered article (VTE-10) or a special discount (VTE-14). */
     static final String OFFER = "sales.offer";
 
     private final SaleChannels channels;
@@ -41,6 +42,9 @@ class SalePolicy {
     }
 
     CheckedSale check(SaleCommand command) {
+        if (command.specialDiscount() != null && !CurrentPermissions.has(OFFER)) {
+            throw new AccessDeniedException("Seul l'administrateur peut accorder une remise spéciale.");
+        }
         var channel = channels.require(command.salesChannelId());
         var sellerId = command.sellerId();
         if (sellerId != null && !userService.isActiveSeller(sellerId)) {

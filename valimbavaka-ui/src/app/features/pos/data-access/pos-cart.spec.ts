@@ -364,4 +364,30 @@ describe('PosCart', () => {
 
     expect(cart.canCheckout()).toBe(true);
   });
+
+  it('retire la remise de l’administrateur du net, après la promotion et les offerts (VTE-14)', () => {
+    cart.start([SAVON], [promotion()], [], 0);
+    cart.add(SAVON);
+    cart.add(SAVON);
+    cart.offer(SAVON.id, 1);
+
+    // 7 225 restent à payer après l'offert et la promotion : 10 % arrondis à l'ariary
+    cart.special.set({ kind: 'PERCENT', value: 10 });
+
+    expect(cart.specialAmount()).toBe(723);
+    expect(totals()).toEqual({ subtotal: 17000, discount: 9775, total: 6502 });
+  });
+
+  it('ignore une remise qui ne laisse rien à payer et la reprend si le ticket grossit (VTE-14)', () => {
+    cart.add(SAVON);
+    cart.special.set({ kind: 'AMOUNT', value: 8500 });
+    expect(cart.specialAmount()).toBe(0);
+    expect(cart.total()).toBe(8500);
+
+    cart.add(SAVON);
+    expect(cart.total()).toBe(8500);
+
+    cart.clear();
+    expect(cart.special()).toBeNull();
+  });
 });

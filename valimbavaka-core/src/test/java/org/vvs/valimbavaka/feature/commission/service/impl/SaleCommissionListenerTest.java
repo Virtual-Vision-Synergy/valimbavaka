@@ -115,6 +115,7 @@ class SaleCommissionListenerTest {
                 OperationStatus.VALIDATED,
                 new BigDecimal("28000.00"),
                 new BigDecimal("2500.00"),
+                BigDecimal.ZERO,
                 UUID.randomUUID(),
                 total,
                 List.of(),

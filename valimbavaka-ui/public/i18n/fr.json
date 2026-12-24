@@ -539,6 +539,15 @@
     "next": "Page suivante"
   },
   "pos": {
+    "special": {
+      "title": "Remise spéciale",
+      "kind": "Type de remise",
+      "PERCENT": "%",
+      "AMOUNT": "Ar",
+      "tooHigh": "La remise doit rester inférieure au net à payer.",
+      "unused": "Sans effet : dépasse le ticket",
+      "remove": "Retirer la remise spéciale"
+    },
     "title": "Caisse",
     "subtitle": "{{place}} · {{cashier}}",
     "held": "En attente",

@@ -24,6 +24,7 @@ import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { PosCart, PricedLine } from '../../data-access/pos-cart';
 import { PosSeller, SaleChannel, SaleRDto } from '../../data-access/pos-models';
 import { PosLastSale } from '../pos-last-sale/pos-last-sale';
+import { PosSpecial } from '../pos-special/pos-special';
 
 const CHANNELS: readonly SegmentOption<SaleChannel>[] = [
   { value: 'SHOP', labelKey: 'pos.ticket.channel.SHOP' },
@@ -34,7 +35,15 @@ const CHANNELS: readonly SegmentOption<SaleChannel>[] = [
 /** Ticket en cours (VTE-03 à VTE-06) : lignes, canal, vendeuse et remises. Le paiement est l'étape suivante. */
 @Component({
   selector: 'vvs-pos-ticket',
-  imports: [TranslatePipe, AriaryPipe, Icon, SegmentedControl, ConfirmDialog, PosLastSale],
+  imports: [
+    TranslatePipe,
+    AriaryPipe,
+    Icon,
+    SegmentedControl,
+    ConfirmDialog,
+    PosLastSale,
+    PosSpecial,
+  ],
   templateUrl: './pos-ticket.html',
   styleUrl: './pos-ticket.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
