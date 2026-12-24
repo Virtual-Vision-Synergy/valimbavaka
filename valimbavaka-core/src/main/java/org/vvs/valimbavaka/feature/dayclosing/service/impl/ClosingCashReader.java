@@ -56,8 +56,8 @@ class ClosingCashReader {
         }
         expenseService
                 .getCashTotals(day)
-                .forEach((locationId, amount) ->
-                        totals.merge(locationId, CashTotals.ofExpenses(amount), CashTotals::plus));
+                .forEach((locationId, out) -> totals.merge(
+                        locationId, CashTotals.ofCashOut(out.expenses(), out.withdrawals()), CashTotals::plus));
         openingFloats(day)
                 .forEach((locationId, amount) ->
                         totals.merge(locationId, CashTotals.ofOpeningFloat(amount), CashTotals::plus));

@@ -375,7 +375,8 @@
       "lowStock": "{{count}} article(s) sous le seuil minimum",
       "previousDayOpen": "La journée du {{date}} est restée ouverte",
       "closingDue": "La journée du {{date}} n'est pas encore clôturée",
-      "gapsToReview": "{{count}} écart(s) de clôture à vérifier"
+      "gapsToReview": "{{count}} écart(s) de clôture à vérifier",
+      "withdrawal": "Décaissement de {{amount}} ({{beneficiary}}), saisi par {{author}}"
     }
   },
   "dashboard": {
@@ -1611,7 +1612,7 @@
         "withdrawn": "À retirer de la caisse",
         "floatHint": "Fond laissé : la monnaie qui reste dans la caisse pour commencer demain. Mettez 0 si vous prenez tout.",
         "floatInvalid": "Fond laissé : montant positif, au plus égal aux espèces comptées.",
-        "addExpense": "Saisir une dépense",
+        "addExpense": "Dépense ou décaissement",
         "title": "Caisse {{location}}",
         "expected": "Espèces attendues",
         "expenses": "Dépenses en espèces déduites",
@@ -1624,7 +1625,8 @@
         "dayExpenses": "Dépenses internes du jour",
         "dayNet": "Net du jour",
         "MOVED": "La caisse a bougé depuis le comptage : recomptez les espèces.",
-        "note": "Explication de l'écart"
+        "note": "Explication de l'écart",
+        "withdrawals": "Décaissements déduits"
       },
       "lockWarning": "Après verrouillage, aucune opération ne peut plus être saisie sur le {{date}}. Les corrections passeront par une contre-opération datée du lendemain.",
       "stockCorrected": "{{count}} écart(s) : le stock prendra les quantités comptées.",
@@ -2641,7 +2643,7 @@
   },
   "expenses": {
     "title": "Dépenses",
-    "subtitle": "Repas, transport, fournitures… Une dépense en espèces est déduite de la caisse à la clôture.",
+    "subtitle": "Repas, transport, fournitures… et l'argent remis au chef. Ce qui sort en espèces est déduit de la caisse à la clôture.",
     "allCategories": "Toutes",
     "categoryFilter": "Filtrer par catégorie",
     "listLabel": "Liste des dépenses",
@@ -2654,7 +2656,8 @@
       "TRANSPORT": "Transport et logistique",
       "SUPPLIES": "Fournitures",
       "MAINTENANCE": "Entretien",
-      "OTHER": "Autre"
+      "OTHER": "Autre",
+      "WITHDRAWAL": "Décaissement"
     },
     "period": {
       "today": "Aujourd'hui",
@@ -2676,7 +2679,7 @@
       "pdf": "PDF"
     },
     "form": {
-      "title": "Nouvelle dépense",
+      "title": "Dépense ou décaissement",
       "amount": "Montant (Ar)",
       "amountInvalid": "Montant supérieur à 0, 2 décimales au maximum.",
       "category": "Catégorie",
@@ -2690,7 +2693,20 @@
       "tillHint": "Le montant sera déduit de cette caisse à la clôture.",
       "submit": "Enregistrer la dépense",
       "saved": "Dépense de {{amount}} enregistrée.",
-      "queued": "Dépense de {{amount}} en attente du réseau."
+      "queued": "Dépense de {{amount}} en attente du réseau.",
+      "kind": {
+        "expense": "Dépense"
+      },
+      "withdrawal": {
+        "help": "L'argent sort de la caisse sans être dépensé : le net du jour ne change pas.",
+        "beneficiary": "Remis à",
+        "beneficiaryInvalid": "Dites à qui l'argent est remis, {{max}} caractères au maximum.",
+        "reasonLabel": "Motif (facultatif)",
+        "reason": "Remise d'espèces",
+        "submit": "Enregistrer le décaissement",
+        "saved": "Décaissement de {{amount}} enregistré.",
+        "queued": "Décaissement de {{amount}} en attente du réseau."
+      }
     },
     "cancel": {
       "open": "Annuler la dépense {{number}}",
@@ -2704,7 +2720,8 @@
       "confirm": "Annuler la dépense",
       "done": "Dépense {{number}} annulée."
     },
-    "empty": "Aucune dépense pour ces choix"
+    "empty": "Aucune dépense pour ces choix",
+    "withdrawn": "Remis (décaissements), hors dépenses"
   },
   "dateInput": {
     "placeholder": "JJ/MM/AAAA",

@@ -14,7 +14,8 @@ import org.vvs.valimbavaka.shared.excel.annotation.ExcelColumn;
 
 /**
  * Internal expense (DEP-01). The annotated components are the columns of the xlsx and PDF exports, with French
- * labels; {@code stockLocationLabel} is empty when the location is no longer active.
+ * labels, the withdrawals (DEP-02) left out of the total; {@code stockLocationLabel} is empty when the location is no
+ * longer active.
  */
 public record ExpenseRDto(
         UUID id,
@@ -50,7 +51,7 @@ public record ExpenseRDto(
                 order = 8,
                 format = "#,##0.00",
                 width = 16,
-                total = "status.name() == 'VALIDATED' ? amount : null")
+                total = "status.name() == 'VALIDATED' and category.name() != 'WITHDRAWAL' ? amount : null")
         BigDecimal amount,
 
         @ExcelColumn(header = "Saisie par", order = 9, width = 22)

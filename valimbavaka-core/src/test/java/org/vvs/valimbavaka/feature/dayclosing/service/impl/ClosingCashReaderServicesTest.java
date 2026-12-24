@@ -17,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.dayclosing.repository.DayClosingCashRepository;
+import org.vvs.valimbavaka.feature.expense.dto.CashOutRDto;
 import org.vvs.valimbavaka.feature.expense.service.ExpenseService;
 import org.vvs.valimbavaka.feature.sale.domain.PaymentMethod;
 import org.vvs.valimbavaka.feature.sale.dto.SalePaymentTotalRDto;
@@ -59,13 +60,14 @@ class ClosingCashReaderServicesTest {
                 .thenReturn(List.of(
                         new ServicePaymentTotalRDto(STORE, ServicePayment.CASH, new BigDecimal("35000")),
                         new ServicePaymentTotalRDto(STORE, ServicePayment.CARD, new BigDecimal("15000"))));
-        when(expenseService.getCashTotals(DAY)).thenReturn(Map.of(STORE, new BigDecimal("5000")));
+        when(expenseService.getCashTotals(DAY))
+                .thenReturn(Map.of(STORE, new CashOutRDto(new BigDecimal("5000"), new BigDecimal("10000"))));
 
         // Act
         var totals = sut.totals(DAY).get(STORE);
 
         // Assert
-        assertThat(totals.expected()).isEqualByComparingTo("50000");
+        assertThat(totals.expected()).isEqualByComparingTo("40000");
         assertThat(totals.otherMethods()).isEqualByComparingTo("15000");
     }
 }

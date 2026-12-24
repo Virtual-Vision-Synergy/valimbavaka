@@ -15,8 +15,12 @@ class DayClosingCashTest {
     private static final UUID HANTA = UUID.randomUUID();
     private static final UUID RANDY = UUID.randomUUID();
 
-    private static final CashTotals TOTALS =
-            new CashTotals(new BigDecimal("50"), new BigDecimal("600"), new BigDecimal("200"), new BigDecimal("100"));
+    private static final CashTotals TOTALS = new CashTotals(
+            new BigDecimal("50"),
+            new BigDecimal("630"),
+            new BigDecimal("200"),
+            new BigDecimal("100"),
+            new BigDecimal("30"));
 
     private final DayClosingCash sut = DayClosingCash.create(UUID.randomUUID(), UUID.randomUUID(), TOTALS);
 
@@ -25,6 +29,8 @@ class DayClosingCashTest {
         assertThat(sut.getExpectedAmount()).isEqualByComparingTo("550");
         assertThat(sut.getOtherMethodsAmount()).isEqualByComparingTo("200");
         assertThat(sut.getExpensesAmount()).isEqualByComparingTo("100");
+        assertThat(sut.getWithdrawalsAmount()).isEqualByComparingTo("30");
+        assertThat(sut.totals().received()).isEqualByComparingTo("630");
         assertThat(sut.getCountedAmount()).isNull();
         assertThat(sut.getCountedAt()).isNull();
         assertThat(sut.getCountedBy()).isNull();

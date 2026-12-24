@@ -59,6 +59,7 @@ describe('ExpensesPage', () => {
         count: 1,
         total: 15000,
         cashTotal: 15000,
+        withdrawn: 500000,
         categories: [{ category: 'MEAL', count: 1, amount: 15000 }],
       }),
     );
@@ -86,6 +87,7 @@ describe('ExpensesPage', () => {
     );
     expect(element.querySelectorAll('tbody tr')).toHaveLength(2);
     expect(element.querySelector('.totals')?.textContent).toContain('15');
+    expect(element.querySelector('.withdrawn')?.textContent).toMatch(/500\s000/);
     expect(element.querySelector('tbody')?.textContent).toContain('doublon');
     expect(element.querySelectorAll('tbody button')).toHaveLength(0);
   });

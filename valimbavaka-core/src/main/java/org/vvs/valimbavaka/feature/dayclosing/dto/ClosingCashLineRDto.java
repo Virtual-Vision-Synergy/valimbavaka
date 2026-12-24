@@ -11,7 +11,8 @@ import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingCountStatus;
 /**
  * Cash of one location (JR-06), in ariary. {@code expected} is the cash that should be in the till: {@code
  * openingFloat} left by the last closing, plus the cash of the sales (collected on delivery included, refunds
- * deducted), minus {@code cashExpenses}, the cash expenses of the day (DEP-01). {@code otherMethods} holds the mobile
+ * deducted), minus {@code cashExpenses}, the cash expenses of the day (DEP-01), and {@code
+ * withdrawals}, the cash handed over (DEP-02). {@code otherMethods} holds the mobile
  * money and card payments. All are {@code null} for a day closed before the cash was recorded. {@code counted}, {@code
  * gap} ({@code counted - expected}) and {@code countedAt} are {@code null} until the cash is counted; {@code floatLeft}
  * is the part of it that stays in the till for the next day, {@code null} when it was not said. {@code required} says that some
@@ -24,6 +25,7 @@ public record ClosingCashLineRDto(
         @Nullable BigDecimal expected,
         @Nullable BigDecimal otherMethods,
         @Nullable BigDecimal cashExpenses,
+        @Nullable BigDecimal withdrawals,
         @Nullable BigDecimal openingFloat,
         @Nullable BigDecimal counted,
         @Nullable BigDecimal floatLeft,

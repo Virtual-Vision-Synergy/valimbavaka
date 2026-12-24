@@ -67,6 +67,7 @@ export const TILL: ClosingCashLineRDto = {
   expected: 486500,
   otherMethods: 7000,
   cashExpenses: 0,
+  withdrawals: 0,
   openingFloat: 0,
   counted: null,
   floatLeft: null,

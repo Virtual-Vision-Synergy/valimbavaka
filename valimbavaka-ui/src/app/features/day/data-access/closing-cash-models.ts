@@ -14,6 +14,8 @@ export interface ClosingCashLineRDto {
   readonly expected: number | null;
   readonly otherMethods: number | null;
   readonly cashExpenses: number | null;
+  /** Espèces remises dans la journée (décaissements, DEP-02), déduites elles aussi. */
+  readonly withdrawals: number | null;
   readonly openingFloat: number | null;
   readonly counted: number | null;
   readonly floatLeft: number | null;

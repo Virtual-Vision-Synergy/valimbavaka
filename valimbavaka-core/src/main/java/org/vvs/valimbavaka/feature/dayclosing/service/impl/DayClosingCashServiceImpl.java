@@ -187,6 +187,7 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
                 expected,
                 totals == null ? null : totals.otherMethods(),
                 totals == null ? null : totals.expenses(),
+                totals == null ? null : totals.withdrawals(),
                 totals == null ? null : totals.openingFloat(),
                 counted,
                 saved == null ? null : saved.getFloatLeftAmount(),

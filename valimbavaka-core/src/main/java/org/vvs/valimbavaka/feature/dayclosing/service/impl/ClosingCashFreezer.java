@@ -93,6 +93,9 @@ class ClosingCashFreezer {
         if (totals.expenses().signum() != 0) {
             details.add("dépenses %s Ar déduites".formatted(plain(totals.expenses())));
         }
+        if (totals.withdrawals().signum() != 0) {
+            details.add("décaissements %s Ar déduits".formatted(plain(totals.withdrawals())));
+        }
         return "%s attendu %s Ar%s, compté %s Ar, écart %s Ar%s"
                 .formatted(
                         label,

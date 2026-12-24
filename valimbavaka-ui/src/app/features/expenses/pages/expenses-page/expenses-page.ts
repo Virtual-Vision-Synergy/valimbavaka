@@ -89,7 +89,10 @@ export class ExpensesPage {
     ExpenseCategory | typeof ALL_CATEGORIES
   >[] = [
     { value: ALL_CATEGORIES, labelKey: 'expenses.allCategories' },
-    ...EXPENSE_CATEGORIES.map((value) => ({ value, labelKey: `expenses.category.${value}` })),
+    ...[...EXPENSE_CATEGORIES, 'WITHDRAWAL' as const].map((value) => ({
+      value,
+      labelKey: `expenses.category.${value}`,
+    })),
   ];
   /** Une période vide, à l'envers ou trop longue n'est pas envoyée : le serveur la refuserait. */
   protected readonly invalidPeriod = computed(() => {

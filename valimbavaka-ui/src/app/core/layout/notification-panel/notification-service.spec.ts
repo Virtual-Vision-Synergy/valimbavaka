@@ -9,6 +9,7 @@ import { NotificationService } from './notification-service';
 const ALERTS_URL = '/api/v1/stocks/alerts';
 const DELIVERIES_URL = '/api/v1/deliveries';
 const GAPS_URL = '/api/v1/days/closing/gaps';
+const EXPENSES_URL = '/api/v1/expenses';
 const DAY_URL = '/api/v1/days/status';
 const FIVE_MINUTES = 5 * 60_000;
 
@@ -101,6 +102,9 @@ describe('NotificationService', () => {
     const gaps = httpMock.expectOne((request) => request.url === GAPS_URL);
     expect(gaps.request.params.get('status')).toBe('TO_REVIEW');
     gaps.flush({ ...page(), totalCount: 2 });
+    const withdrawals = httpMock.expectOne((request) => request.url === EXPENSES_URL);
+    expect(withdrawals.request.params.get('category')).toBe('WITHDRAWAL');
+    withdrawals.flush(page());
     const deliveries = httpMock.expectOne((request) => request.url === DELIVERIES_URL);
     expect(deliveries.request.params.get('status')).toBe('FAILED');
     expect(deliveries.request.params.get('date')).toBe('2026-12-21');

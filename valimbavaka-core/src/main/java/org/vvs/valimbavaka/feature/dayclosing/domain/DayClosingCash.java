@@ -45,6 +45,10 @@ public class DayClosingCash extends BaseEntity {
     @Column(name = "expenses_amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal expensesAmount;
 
+    /** Cash handed over during the day, already taken off the expected amount too (DEP-02). */
+    @Column(name = "withdrawals_amount", nullable = false, precision = 19, scale = 2)
+    private BigDecimal withdrawalsAmount;
+
     /** Change found in the till in the morning, part of the expected amount. */
     @Column(name = "opening_float_amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal openingFloatAmount;
@@ -133,12 +137,13 @@ public class DayClosingCash extends BaseEntity {
         expectedAmount = totals.expected();
         otherMethodsAmount = totals.otherMethods();
         expensesAmount = totals.expenses();
+        withdrawalsAmount = totals.withdrawals();
         openingFloatAmount = totals.openingFloat();
     }
 
     /** The amounts as saved. */
     public CashTotals totals() {
-        var received = expectedAmount.add(expensesAmount).subtract(openingFloatAmount);
-        return new CashTotals(openingFloatAmount, received, otherMethodsAmount, expensesAmount);
+        var received = expectedAmount.add(expensesAmount).add(withdrawalsAmount).subtract(openingFloatAmount);
+        return new CashTotals(openingFloatAmount, received, otherMethodsAmount, expensesAmount, withdrawalsAmount);
     }
 }

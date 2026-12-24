@@ -121,6 +121,14 @@ describe('DayClosePage cash', () => {
     expect(page.text('.cash-gap')).toBe('−1 500 Ar');
   });
 
+  it('should show the cash handed over during the day apart from the expenses', async () => {
+    await page.open('SELLER');
+    await page.answer(closingOf(), cashOf({ withdrawals: 300000 }));
+
+    expect(page.text('.cash-withdrawals dd')).toBe('−300 000 Ar');
+    expect(page.host.querySelector('.cash-expenses')).toBeNull();
+  });
+
   it('should refuse to save an unreadable cash amount', async () => {
     await page.open();
     await page.answer();
