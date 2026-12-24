@@ -36,7 +36,7 @@
               type="button"
               [disabled]="changing() !== null"
               [attr.aria-label]="'production.finishLot' | translate: { number: lot.number }"
-              (click)="advance(lot, 'finish')"
+              (click)="finishing.set(lot)"
             >
               {{ 'production.finish' | translate }}
             </button>
@@ -52,4 +52,17 @@
   <vvs-list-state kind="error" (retry)="lots.reload()" />
 } @else {
   <vvs-list-state kind="loading" [rows]="5" />
+}
+
+@if (finishing(); as lot) {
+  <vvs-confirm-dialog
+    [heading]="'production.finishConfirm.title' | translate: { number: lot.number }"
+    [message]="
+      'production.finishConfirm.message'
+        | translate: { article: lot.articleName, quantity: (lot.quantity | decimal) }
+    "
+    [confirmLabel]="'production.finishConfirm.confirm' | translate"
+    (confirmed)="finish(lot)"
+    (cancelled)="finishing.set(null)"
+  />
 }

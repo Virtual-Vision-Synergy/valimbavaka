@@ -8,8 +8,10 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { ChevronLeft } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ChipOption, FilterChips } from '../../../../shared/components/filter-chips/filter-chips';
+import { Icon } from '../../../../shared/components/icon/icon';
 import { ListState } from '../../../../shared/components/list-state/list-state';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { Pagination } from '../../../../shared/components/pagination/pagination';
@@ -46,6 +48,7 @@ const STATUS_TONES: Readonly<Record<InventoryStatus, Tone>> = {
     RouterLink,
     TranslatePipe,
     ShortDatePipe,
+    Icon,
     PageHeader,
     ListState,
     FilterChips,
@@ -57,6 +60,7 @@ const STATUS_TONES: Readonly<Record<InventoryStatus, Tone>> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryHistoryPage {
+  protected readonly icons = { ChevronLeft };
   private readonly inventoryService = inject(InventoryService);
 
   protected readonly pageSize = rememberedPageSize('inventory-history', 20);

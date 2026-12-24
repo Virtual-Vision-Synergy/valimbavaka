@@ -6,6 +6,7 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -90,15 +91,21 @@ export class CommissionsPage {
   protected readonly selectedMonth = computed(
     () => this.chosenMonth() ?? this.month() ?? monthKey(businessDate(), 0),
   );
-  /** L'administrateur doit désigner une vendeuse ; pour une vendeuse, le serveur ignore ce paramètre. */
-  protected readonly needsSeller = computed(() => this.isAdministrator && !this.sellerId());
-
   /** Vendeuses qui ont une commission sur le mois affiché ; demandées par l'administrateur seulement. */
   protected readonly sellers = rxResource({
     params: () => (this.isAdministrator ? monthRange(this.selectedMonth()) : undefined),
     stream: ({ params }) =>
       this.commissionService.sellers({ page: 1, size: SELLER_PAGE_SIZE }, params.from, params.to),
   });
+
+  /** Sans vendeuse dans l'URL, la page s'ouvre sur la première du mois, et la garde quand le mois change. */
+  private readonly firstSeller = linkedSignal<string | undefined, string | undefined>({
+    source: () => loadedValue(this.sellers)?.items[0]?.sellerId,
+    computation: (first, previous) => previous?.value ?? first,
+  });
+  protected readonly shownSeller = computed(() => this.sellerId() ?? this.firstSeller());
+  /** Aucune vendeuse à montrer (liste en cours ou vide) ; pour une vendeuse, le serveur impose la sienne. */
+  protected readonly needsSeller = computed(() => this.isAdministrator && !this.shownSeller());
 
   protected readonly followUp = rxResource({
     params: () =>
@@ -206,6 +213,6 @@ export class CommissionsPage {
 
   /** Une vendeuse n'envoie jamais de vendeuse : le serveur impose la sienne. */
   private requestedSeller(): string | undefined {
-    return this.isAdministrator ? this.sellerId() : undefined;
+    return this.isAdministrator ? this.shownSeller() : undefined;
   }
 }

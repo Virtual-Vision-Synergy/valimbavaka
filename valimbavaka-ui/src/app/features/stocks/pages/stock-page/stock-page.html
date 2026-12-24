@@ -75,7 +75,7 @@
         >
       </div>
       <div class="table-wrap">
-        <table class="table">
+        <table class="table table-cards">
           <caption class="sr-only">
             {{
               'stocks.listLabel' | translate
@@ -123,11 +123,12 @@
                     class="cell-num c-location"
                     [class.focus]="location() === item"
                     [class.zero]="row.quantities[item] === 0 && row.range"
+                    [attr.data-label]="'stocks.location.' + item | translate"
                   >
                     {{ row.quantities[item] }}
                   </td>
                 }
-                <td>
+                <td class="c-level" [attr.data-label]="'stocks.col.totalThreshold' | translate">
                   <span class="level">
                     <vvs-stock-gauge
                       [value]="row.quantity"
@@ -142,7 +143,12 @@
                   </span>
                 </td>
                 @if (canSeeCost) {
-                  <td class="cell-num c-value muted">{{ row.value | ariary }}</td>
+                  <td
+                    class="cell-num c-value muted"
+                    [attr.data-label]="'stocks.col.value' | translate"
+                  >
+                    {{ row.value | ariary }}
+                  </td>
                 }
               </tr>
             } @empty {

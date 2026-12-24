@@ -14,6 +14,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
+import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { ListState } from '../../../../shared/components/list-state/list-state';
 import { Pagination } from '../../../../shared/components/pagination/pagination';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
@@ -37,6 +38,7 @@ import { ProductionService } from '../../data-access/production-service';
 @Component({
   selector: 'vvs-lot-list',
   imports: [
+    ConfirmDialog,
     DecimalPipe,
     RouterLink,
     TranslatePipe,
@@ -79,6 +81,8 @@ export class LotList {
   });
   /** Lot dont le changement de statut est en cours d'envoi : ses boutons sont désactivés. */
   protected readonly changing = signal<string | null>(null);
+  /** Lot dont la fin attend une confirmation : le stock bouge et le coût se fige, sans retour possible. */
+  protected readonly finishing = signal<LotRDto | null>(null);
   protected readonly rows = computed(() => {
     const statuses = this.statuses();
     return (this.loadedLots()?.items ?? []).map((lot) => {
@@ -100,6 +104,11 @@ export class LotList {
     } else {
       this.page.set(1);
     }
+  }
+
+  protected finish(lot: LotRDto): void {
+    this.finishing.set(null);
+    this.advance(lot, 'finish');
   }
 
   /** Fait avancer le statut d'un lot (PRD-03) : planifié → en cours, ou → terminé (stock mouvementé, PRD-02). */

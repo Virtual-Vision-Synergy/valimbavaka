@@ -76,6 +76,9 @@ describe('ProductionPage — statut des lots', () => {
       (item) => item.textContent?.trim() === label,
     );
 
+  const confirm = (element: HTMLElement): void =>
+    button(element.querySelector('vvs-confirm-dialog') as HTMLElement, 'Terminer le lot')?.click();
+
   beforeEach(() => {
     lots.mockClear();
     startLot.mockReset();
@@ -123,6 +126,8 @@ describe('ProductionPage — statut des lots', () => {
 
     button(row(element, 'LOT-00002'), 'Terminer')?.click();
     await fixture.whenStable();
+    confirm(element);
+    await fixture.whenStable();
 
     expect(completeLot).toHaveBeenCalledWith('lot-00002');
     expect(row(element, 'LOT-00002').textContent).toContain('Terminé');
@@ -139,11 +144,27 @@ describe('ProductionPage — statut des lots', () => {
     expect(lots.mock.lastCall?.[0]).toEqual({ page: 2, size: 10 });
   });
 
+  it('Terminer demande d’abord une confirmation, et Annuler ne termine rien', async () => {
+    const element = await open('SELLER');
+
+    button(row(element, 'LOT-00002'), 'Terminer')?.click();
+    await fixture.whenStable();
+    const dialog = element.querySelector('vvs-confirm-dialog') as HTMLElement;
+    expect(dialog.textContent).toContain('Terminer le lot LOT-00002 ?');
+    button(dialog, 'Annuler')?.click();
+    await fixture.whenStable();
+
+    expect(completeLot).not.toHaveBeenCalled();
+    expect(element.querySelector('vvs-confirm-dialog')).toBeNull();
+  });
+
   it('garde le statut et affiche l’erreur quand le serveur refuse (stock insuffisant)', async () => {
     completeLot.mockReturnValue(throwError(() => new Error('Stock insuffisant')));
     const element = await open('ADMIN');
 
     button(row(element, 'LOT-00001'), 'Terminer')?.click();
+    await fixture.whenStable();
+    confirm(element);
     await fixture.whenStable();
 
     expect(row(element, 'LOT-00001').textContent).toContain('Planifié');

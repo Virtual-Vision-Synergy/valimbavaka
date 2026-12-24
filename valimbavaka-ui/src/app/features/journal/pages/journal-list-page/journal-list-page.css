@@ -110,3 +110,8 @@ vvs-pagination {
   display: block;
   margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
 }
+@media (max-width: 640px) {
+  .description {
+    min-width: 0;
+  }
+}
