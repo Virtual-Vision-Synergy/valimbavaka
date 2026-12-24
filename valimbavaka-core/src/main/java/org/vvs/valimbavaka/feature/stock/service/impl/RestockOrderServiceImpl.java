@@ -120,6 +120,27 @@ public class RestockOrderServiceImpl implements RestockOrderService {
         return order.getReference();
     }
 
+    @Override
+    @Transactional
+    public void reopen(UUID restockOrderId, String receiptNumber) {
+        var order = findOrder(restockOrderId);
+        order.reopen();
+        restockOrderRepository.save(order);
+        journalService.record(
+                JournalAction.UPDATE,
+                RESOURCE_TYPE,
+                order.getId(),
+                "Bon de réapprovisionnement %s de nouveau en attente (réception %s annulée)"
+                        .formatted(order.getReference(), receiptNumber));
+    }
+
+    @Override
+    public Map<UUID, List<RestockOrderLineRDto>> getOrderedLines(Collection<UUID> restockOrderIds) {
+        return linesByOrder(restockOrderIds).entrySet().stream()
+                .collect(
+                        Collectors.toMap(Map.Entry::getKey, entry -> restockOrderMapper.toLineRDtos(entry.getValue())));
+    }
+
     private RestockOrder findOrder(UUID restockOrderId) {
         return restockOrderRepository
                 .findById(restockOrderId)

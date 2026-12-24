@@ -6,6 +6,7 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -30,11 +31,11 @@ import { businessDate } from '../../../../shared/models/iso-day';
 import { CommissionService } from '../../data-access/commission-service';
 import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
+import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
 /** Circonférence du cercle de progression (rayon 52). */
 const RING_CIRCUMFERENCE = 2 * Math.PI * 52;
 const MONTH_COUNT = 12;
-const PAGE_SIZE = 20;
 const ROUND_TO = 1000;
 /** Vendeuses proposées à l'administrateur en une page : le maximum accepté par l'API. */
 const SELLER_PAGE_SIZE = 100;
@@ -83,22 +84,28 @@ export class CommissionsPage {
   protected readonly icons = { Download };
   protected readonly tones = STATUS_TONES;
   protected readonly circumference = RING_CIRCUMFERENCE;
-  protected readonly pageSize = PAGE_SIZE;
+  protected readonly pageSize = rememberedPageSize('commission-lines', 20);
   protected readonly page = signal(1);
   protected readonly isExporting = signal(false);
   private readonly chosenMonth = signal<string | null>(null);
   protected readonly selectedMonth = computed(
     () => this.chosenMonth() ?? this.month() ?? monthKey(businessDate(), 0),
   );
-  /** L'administrateur doit désigner une vendeuse ; pour une vendeuse, le serveur ignore ce paramètre. */
-  protected readonly needsSeller = computed(() => this.isAdministrator && !this.sellerId());
-
   /** Vendeuses qui ont une commission sur le mois affiché ; demandées par l'administrateur seulement. */
   protected readonly sellers = rxResource({
     params: () => (this.isAdministrator ? monthRange(this.selectedMonth()) : undefined),
     stream: ({ params }) =>
       this.commissionService.sellers({ page: 1, size: SELLER_PAGE_SIZE }, params.from, params.to),
   });
+
+  /** Sans vendeuse dans l'URL, la page s'ouvre sur la première du mois, et la garde quand le mois change. */
+  private readonly firstSeller = linkedSignal<string | undefined, string | undefined>({
+    source: () => loadedValue(this.sellers)?.items[0]?.sellerId,
+    computation: (first, previous) => previous?.value ?? first,
+  });
+  protected readonly shownSeller = computed(() => this.sellerId() ?? this.firstSeller());
+  /** Aucune vendeuse à montrer (liste en cours ou vide) ; pour une vendeuse, le serveur impose la sienne. */
+  protected readonly needsSeller = computed(() => this.isAdministrator && !this.shownSeller());
 
   protected readonly followUp = rxResource({
     params: () =>
@@ -112,10 +119,15 @@ export class CommissionsPage {
     params: () =>
       this.needsSeller()
         ? undefined
-        : { month: this.selectedMonth(), sellerId: this.requestedSeller(), page: this.page() },
+        : {
+            month: this.selectedMonth(),
+            sellerId: this.requestedSeller(),
+            page: this.page(),
+            size: this.pageSize(),
+          },
     stream: ({ params }) =>
       this.commissionService.followUpLines(
-        { page: params.page, size: PAGE_SIZE },
+        { page: params.page, size: params.size },
         params.month,
         params.sellerId,
       ),
@@ -171,10 +183,6 @@ export class CommissionsPage {
     });
   }
 
-  protected goToPage(page: number): void {
-    this.page.set(page);
-  }
-
   /**
    * Télécharge le relevé du mois affiché (COM-05) : le serveur impose la vendeuse connectée, l'administrateur désigne
    * la sienne. Le service d'export confirme la génération du fichier (ou l'échec) par une notification.
@@ -205,6 +213,6 @@ export class CommissionsPage {
 
   /** Une vendeuse n'envoie jamais de vendeuse : le serveur impose la sienne. */
   private requestedSeller(): string | undefined {
-    return this.isAdministrator ? this.sellerId() : undefined;
+    return this.isAdministrator ? this.shownSeller() : undefined;
   }
 }

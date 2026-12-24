@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -50,18 +51,31 @@ public class SaleDaySummaryServiceImpl implements SaleDaySummaryService {
         var requested = filter.businessDate();
         var day = requested != null ? requested : LocalDate.now(clock.withZone(SaleQueryServiceImpl.BUSINESS_ZONE));
         var totals = saleQueryRepository.soldArticles(day, filter.salesChannelId(), filter.sellerId());
+        var returns = saleQueryRepository.returnedArticles(day, filter.salesChannelId(), filter.sellerId());
+        var articles = articles(totals, returns);
+        var amount = sum(totals, SoldArticleTotal::amount);
+        var returnedAmount = sum(returns, SoldArticleTotal::amount);
         return new SaleDaySummaryRDto(
                 day,
                 sum(totals, SoldArticleTotal::quantity),
-                sum(totals, SoldArticleTotal::amount),
-                articles(totals),
+                amount,
+                rows(totals, articles),
+                sum(returns, SoldArticleTotal::quantity),
+                returnedAmount,
+                rows(returns, articles),
+                amount.subtract(returnedAmount),
                 sellers(day));
     }
 
-    private List<SoldArticleRDto> articles(List<SoldArticleTotal> totals) {
-        var ids = totals.stream().map(SoldArticleTotal::articleId).collect(Collectors.toSet());
-        Map<UUID, ArticleRDto> articles = articleService.getArticlesByIds(ids).stream()
+    private Map<UUID, ArticleRDto> articles(List<SoldArticleTotal> totals, List<SoldArticleTotal> returns) {
+        var ids = Stream.concat(totals.stream(), returns.stream())
+                .map(SoldArticleTotal::articleId)
+                .collect(Collectors.toSet());
+        return articleService.getArticlesByIds(ids).stream()
                 .collect(Collectors.toMap(ArticleRDto::id, Function.identity()));
+    }
+
+    private static List<SoldArticleRDto> rows(List<SoldArticleTotal> totals, Map<UUID, ArticleRDto> articles) {
         return totals.stream()
                 .map(total -> toRDto(total, articles.get(total.articleId())))
                 .sorted(Comparator.comparing(SoldArticleRDto::quantity)

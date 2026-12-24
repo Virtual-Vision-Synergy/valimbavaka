@@ -1,6 +1,9 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
+import { errorInterceptor } from '../../../../core/http/error-interceptor';
 import { ConnectivityService } from '../../../../core/offline/connectivity-service';
 import { OutboxEntry } from '../../../../core/offline/outbox-models';
 import { OutboxService } from '../../../../core/offline/outbox-service';
@@ -10,10 +13,13 @@ import { SyncPage } from './sync-page';
 describe('SyncPage', () => {
   const failed = signal<OutboxEntry[]>([]);
   const pending = signal<OutboxEntry[]>([]);
+  const fromOthers = signal<OutboxEntry[]>([]);
   const online = signal(true);
   const syncing = signal(false);
   const retry = vi.fn();
   const discard = vi.fn();
+  const sendNow = vi.fn();
+  const canDiscard = vi.fn();
   const show = vi.fn();
 
   const entry = (overrides: Partial<OutboxEntry> = {}): OutboxEntry => ({
@@ -29,9 +35,17 @@ describe('SyncPage', () => {
   });
 
   async function renderFixture(): Promise<ComponentFixture<SyncPage>> {
+    const fixture = await renderFixtureWithoutWaiting();
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  async function renderFixtureWithoutWaiting(): Promise<ComponentFixture<SyncPage>> {
     await TestBed.configureTestingModule({
       imports: [SyncPage],
       providers: [
+        provideHttpClient(withInterceptors([errorInterceptor])),
+        provideHttpClientTesting(),
         provideTestTranslations(),
         { provide: ConnectivityService, useValue: { isOnline: online.asReadonly() } },
         { provide: ToastService, useValue: { show } },
@@ -41,14 +55,17 @@ describe('SyncPage', () => {
             failed: failed.asReadonly(),
             pending: pending.asReadonly(),
             isSyncing: syncing.asReadonly(),
+            fromOthers: fromOthers.asReadonly(),
             retry,
             discard,
+            sendNow,
+            canDiscard,
           },
         },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(SyncPage);
-    await fixture.whenStable();
+    fixture.detectChanges();
     return fixture;
   }
 
@@ -69,6 +86,9 @@ describe('SyncPage', () => {
   beforeEach(() => {
     failed.set([]);
     pending.set([]);
+    fromOthers.set([]);
+    sendNow.mockReset().mockResolvedValue(undefined);
+    canDiscard.mockReset().mockReturnValue(true);
     online.set(true);
     syncing.set(false);
     retry.mockReset().mockResolvedValue(undefined);
@@ -79,28 +99,107 @@ describe('SyncPage', () => {
   it('should tell the user that everything is synchronised when nothing failed', async () => {
     const element = await render();
 
-    expect(element.textContent).toContain('tout est synchronisé');
+    expect(element.textContent).toContain('Tout est enregistré');
     expect(element.querySelector('table')).toBeNull();
   });
 
-  it('should show how many entries are pending and refused', async () => {
+  it('should show how many entries are pending and to be handled', async () => {
     failed.set([entry()]);
     pending.set([entry({ id: 'p1', status: 'PENDING' }), entry({ id: 'p2', status: 'PENDING' })]);
 
     const element = await render();
 
     expect(element.querySelector('header')?.textContent).toContain('2 saisies en attente');
-    expect(element.querySelector('header')?.textContent).toContain('1 saisie refusée');
+    expect(element.querySelector('header')?.textContent).toContain('1 saisie à traiter');
   });
 
-  it('should list each refused entry with its action, address and reason', async () => {
-    failed.set([entry()]);
+  it('should say what each entry is, its time and why it was not recorded, without any address', async () => {
+    failed.set([
+      entry({
+        method: 'POST',
+        url: '/api/v1/sales',
+        body: { lines: [{ articleId: 'soap', quantity: 2 }] },
+        summary: { lines: [{ name: 'Savon coco', quantity: 2 }], amount: 24000 },
+        errorMessage: 'Stock insuffisant.',
+      }),
+    ]);
+
+    const element = await render();
+    const row = element.querySelector('tbody tr')?.textContent ?? '';
+
+    expect(row).toContain('Vente : 2 × Savon coco');
+    expect(row).toMatch(/24\s000/);
+    expect(row).toContain('07/11/2026');
+    expect(row).toContain('Stock insuffisant.');
+    expect(element.textContent).not.toContain('/api/');
+  });
+
+  it('should read the names of the articles from the server when the sale came without them', async () => {
+    pending.set([
+      entry({
+        status: 'PENDING',
+        method: 'POST',
+        url: '/api/v1/sales',
+        body: { lines: [{ articleId: 'soap', quantity: 2 }] },
+      }),
+    ]);
+    const fixture = await renderFixtureWithoutWaiting();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('Vente : 2 articles');
+
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/v1/sales/form')
+      .flush({ articles: [{ id: 'soap', name: 'Savon coco' }] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('Vente : 2 × Savon coco');
+  });
+
+  it('should offer to count a late sale today, after a confirmation, rather than resend it as is', async () => {
+    failed.set([entry({ method: 'POST', url: '/api/v1/sales', errorCode: 'LATE_ENTRY' })]);
+    const fixture = await renderFixture();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('tbody')?.textContent).not.toContain('Renvoyer');
+
+    button(element, 'tbody button', "Compter sur aujourd'hui").click();
+    await fixture.whenStable();
+    expect(element.querySelector('dialog')?.textContent).toContain('07/11/2026');
+    expect(retry).not.toHaveBeenCalled();
+    button(element, 'dialog button', "Compter sur aujourd'hui").click();
+
+    await vi.waitFor(() => expect(retry).toHaveBeenCalledWith('e1', true));
+  });
+
+  it('should only let the user abandon a late step of another day', async () => {
+    failed.set([
+      entry({ method: 'POST', url: '/api/v1/days/closing/lock', errorCode: 'LATE_ENTRY' }),
+    ]);
 
     const element = await render();
 
-    expect(element.textContent).toContain('Modification');
-    expect(element.textContent).toContain('/api/v1/suppliers/0195f0a0-0000-7000-8000-0000000000b1');
-    expect(element.textContent).toContain('La fiche a été modifiée par un autre utilisateur.');
+    expect(element.querySelector('tbody')?.textContent).toContain('Clôture de la journée');
+    expect(element.querySelectorAll('tbody button')).toHaveLength(1);
+  });
+
+  it('should send the pending entries at once on demand', async () => {
+    pending.set([entry({ status: 'PENDING' })]);
+    const element = await render();
+
+    button(element, 'button', 'Essayer maintenant').click();
+
+    expect(sendNow).toHaveBeenCalled();
+  });
+
+  it('should show the entries of another account with its name, without an action when not allowed', async () => {
+    canDiscard.mockReturnValue(false);
+    fromOthers.set([entry({ ownerName: 'Hanta Rabe', status: 'PENDING' })]);
+
+    const element = await render();
+
+    expect(element.textContent).toContain("Saisies d'autres comptes sur ce poste");
+    expect(element.textContent).toContain('Hanta Rabe');
+    expect(element.querySelectorAll('tbody button')).toHaveLength(0);
   });
 
   it('should explain that no reason was given when the server sent none', async () => {
@@ -108,16 +207,25 @@ describe('SyncPage', () => {
 
     const element = await render();
 
-    expect(element.textContent).toContain('Motif non communiqué par le serveur.');
+    expect(element.textContent).toContain('Motif non communiqué.');
   });
 
   it('should list pending entries read-only with their last transient error', async () => {
-    pending.set([entry({ id: 'p1', status: 'PENDING', errorMessage: 'Serveur indisponible.' })]);
+    pending.set([
+      entry({
+        id: 'p1',
+        status: 'PENDING',
+        errorCode: 'RATE_LIMITED',
+        errorMessage: 'Serveur indisponible.',
+      }),
+      entry({ id: 'p2', status: 'PENDING' }),
+    ]);
 
     const element = await render();
 
     expect(element.textContent).toContain("Saisies en attente d'envoi");
     expect(element.textContent).toContain('Dernière tentative : Serveur indisponible.');
+    expect(element.textContent).toContain('Serveur injoignable au dernier essai.');
     expect(element.querySelectorAll('tbody button')).toHaveLength(0);
   });
 
@@ -174,7 +282,7 @@ describe('SyncPage', () => {
     button(element, 'dialog button', 'Abandonner').click();
     await vi.waitFor(() => expect(show).toHaveBeenCalledWith('sync.page.discarded'));
 
-    expect(discard).toHaveBeenCalledWith('e1');
+    expect(discard).toHaveBeenCalledWith('e1', 'Fiche fournisseur');
   });
 
   it('should keep the entry when the user cancels the abandon', async () => {

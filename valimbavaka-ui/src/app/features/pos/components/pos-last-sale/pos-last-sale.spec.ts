@@ -81,7 +81,7 @@ describe('PosLastSale', () => {
     await fixture.whenStable();
   }
 
-  const printButton = () => element.querySelector<HTMLButtonElement>('button.btn-primary');
+  const printButton = () => element.querySelector<HTMLButtonElement>('button.print');
   const openLink = () => element.querySelector<HTMLAnchorElement>('a.btn');
 
   beforeEach(() => {

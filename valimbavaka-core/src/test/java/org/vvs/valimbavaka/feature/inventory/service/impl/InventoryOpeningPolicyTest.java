@@ -58,7 +58,7 @@ class InventoryOpeningPolicyTest {
         sut = new InventoryOpeningPolicy(referentialService, userService, sessionRepository, CLOCK);
         lenient().when(referentialService.isActiveStockLocation(LOCATION_ID)).thenReturn(true);
         lenient().when(referentialService.isActiveProductRange(RANGE_ID)).thenReturn(true);
-        lenient().when(userService.getUserById(RESPONSIBLE_ID)).thenReturn(user(true));
+        lenient().when(userService.getUserById(RESPONSIBLE_ID)).thenReturn(user(RoleName.ADMIN, true));
     }
 
     @Test
@@ -141,12 +141,23 @@ class InventoryOpeningPolicyTest {
     @Test
     void check_inactiveResponsible_throwsBusinessException() {
         // Arrange
-        when(userService.getUserById(RESPONSIBLE_ID)).thenReturn(user(false));
+        when(userService.getUserById(RESPONSIBLE_ID)).thenReturn(user(RoleName.ADMIN, false));
 
         // Act + Assert
         assertThatThrownBy(() -> sut.check(request(InventoryScope.ALL, null, TODAY)))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("désactivé");
+    }
+
+    @Test
+    void check_sellerAsResponsible_throwsBusinessException() {
+        // Arrange
+        when(userService.getUserById(RESPONSIBLE_ID)).thenReturn(user(RoleName.SELLER, true));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.check(request(InventoryScope.ALL, null, TODAY)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("administratrice");
     }
 
     @Test
@@ -165,8 +176,8 @@ class InventoryOpeningPolicyTest {
         return new InventorySessionWDto(LOCATION_ID, scope, rangeId, RESPONSIBLE_ID, countDate);
     }
 
-    private static UserRDto user(boolean active) {
-        var role = new RoleRDto(UUID.randomUUID(), RoleName.SELLER, "Vendeuse");
+    private static UserRDto user(RoleName roleName, boolean active) {
+        var role = new RoleRDto(UUID.randomUUID(), roleName, roleName.name());
         var now = Instant.parse("2026-10-01T08:00:00Z");
         return new UserRDto(
                 RESPONSIBLE_ID,

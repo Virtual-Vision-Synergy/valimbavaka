@@ -24,16 +24,18 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
+import org.vvs.valimbavaka.feature.salonservice.dto.ServiceCancellationWDto;
 import org.vvs.valimbavaka.feature.salonservice.dto.ServiceRecordRDto;
 import org.vvs.valimbavaka.feature.salonservice.dto.ServiceRecordWDto;
+import org.vvs.valimbavaka.feature.salonservice.service.ServiceCancellationService;
 import org.vvs.valimbavaka.feature.salonservice.service.ServiceRecordService;
 import org.vvs.valimbavaka.security.annotation.HasPermission;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 
 /**
- * Performed salon services (SRV-02): read with {@code services.read}, recorded with {@code service-records.create};
- * the day history of the connected account is {@code GET /mine} (SRV-03).
+ * Performed salon services (SRV-02): read with {@code services.read}, recorded with {@code service-records.create},
+ * cancelled by the administrator with {@code service-records.cancel} (SRV-05); the day history of the connected account is {@code GET /mine} (SRV-03).
  */
 @Tag(name = "Service records")
 @ApiResponses({
@@ -47,17 +49,26 @@ import org.vvs.valimbavaka.shared.dto.PageResponse;
 public class ServiceRecordController {
 
     private final ServiceRecordService serviceRecordService;
+    private final ServiceCancellationService serviceCancellationService;
 
-    public ServiceRecordController(ServiceRecordService serviceRecordService) {
+    public ServiceRecordController(
+            ServiceRecordService serviceRecordService, ServiceCancellationService serviceCancellationService) {
         this.serviceRecordService = serviceRecordService;
+        this.serviceCancellationService = serviceCancellationService;
     }
 
     @GetMapping
-    @Operation(summary = "Paged list of performed salon services, most recent first")
+    @Operation(summary = "Paged list of performed salon services, most recent first, of one day or of all")
     @ApiResponse(responseCode = "200", description = "Page of performed services")
     @HasPermission("services.read")
-    public PageResponse<ServiceRecordRDto> getServiceRecords(@Valid PageQuery query) {
-        return serviceRecordService.getServiceRecords(query);
+    public PageResponse<ServiceRecordRDto> getServiceRecords(
+            @Valid PageQuery query,
+            @Parameter(description = "Business day, yyyy-MM-dd (every day by default)")
+                    @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                    @Nullable
+                    LocalDate date) {
+        return serviceRecordService.getServiceRecords(query, date);
     }
 
     @GetMapping("/mine")
@@ -89,12 +100,23 @@ public class ServiceRecordController {
     @Operation(summary = "Records a performed salon service: its products leave the salon stock")
     @ApiResponse(responseCode = "201", description = "Performed service recorded")
     @ApiResponse(responseCode = "404", description = "Salon service or article not found (NOT_FOUND)")
-    @ApiResponse(responseCode = "409", description = "Insufficient salon stock (CONFLICT)")
+    @ApiResponse(responseCode = "409", description = "Insufficient salon stock or day not open (CONFLICT)")
     @ApiResponse(responseCode = "422", description = "Invalid data or inactive service (VALIDATION_FAILED)")
     @HasPermission("service-records.create")
     public ResponseEntity<ServiceRecordRDto> recordService(@Valid @RequestBody ServiceRecordWDto request) {
         var created = serviceRecordService.recordService(request);
         return ResponseEntity.created(URI.create("/api/v1/service-records/" + created.id()))
                 .body(created);
+    }
+
+    @PostMapping("/{id}/cancellation")
+    @Operation(summary = "Cancels a performed service while its day is open: stock, commission and cash are put back")
+    @ApiResponse(responseCode = "200", description = "Performed service CANCELLED")
+    @ApiResponse(responseCode = "404", description = "Performed service not found (NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Already cancelled or day closed (CONFLICT)")
+    @ApiResponse(responseCode = "422", description = "Missing reason (VALIDATION_FAILED)")
+    @HasPermission("service-records.cancel")
+    public ServiceRecordRDto cancelService(@PathVariable UUID id, @Valid @RequestBody ServiceCancellationWDto request) {
+        return serviceCancellationService.cancelService(id, request.reason());
     }
 }

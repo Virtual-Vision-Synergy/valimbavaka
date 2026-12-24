@@ -4,7 +4,7 @@ Statut : ✅ écrit le 2026-11-08 — tests exécutés en CI (voir « Résultat 
 
 ## En bref
 
-L'administrateur clôture une session d'inventaire dont toutes les lignes sont comptées et tous les écarts expliqués. Le serveur ajuste alors, **dans une seule transaction**, le stock de l'emplacement aux quantités comptées : un mouvement `INVENTORY` signé (compté − stock actuel) par article, référencé sur la session, puis la session passe `CLOSED` et la clôture est tracée au journal. La page `/inventory` n'est plus simulée pour la clôture.
+L'administrateur clôture une session d'inventaire dont toutes les lignes sont comptées et tous les écarts expliqués. Le serveur ajuste alors, **dans une seule transaction**, le stock de l'emplacement des écarts constatés : un mouvement `INVENTORY` signé (compté − théorique du comptage, règle de [STK-07](../STK-07/guide.md)) par article, référencé sur la session, puis la session passe `CLOSED` et la clôture est tracée au journal. La page `/inventory` n'est plus simulée pour la clôture.
 
 ## Contrat exposé
 
@@ -97,8 +97,8 @@ Retrouver les ajustements d'une session (INV-05, SQL) : `select * from stock_mov
 - **Hypothèse : motif exigé côté serveur pour chaque ligne `hasGap()`** (recommandation d'INV-03).
 - **Hypothèse : permission dédiée `inventory.close`** (administrateur), distincte de `inventory.update`, parce que la clôture modifie le stock. L'écran n'interroge pas la permission : le bouton reste visible, le serveur décide (403).
 - **Hypothèse : action journalisée en `UPDATE`** (changement de statut) ; `JournalAction` n'a pas de valeur « clôture ».
-- **Ajustement sur le stock actuel** : une vente enregistrée entre le comptage et la clôture est « absorbée » (le stock final vaut le compté, pas compté − vente). C'est la règle fixée par INV-01 et voulue par le critère ; si le PO préfère l'écart figé (compté − théorique figé), changer le calcul de `adjustStock`. Depuis la v1.3.0, une vente est refusée pendant la session ; seuls les autres mouvements (transfert, réception, production, salon, shooting) peuvent encore être absorbés : ne pas en saisir sur l'emplacement compté.
-- **Course faible** : le stock actuel est lu avant le verrou par article de `StockMovementPolicy` ; une vente validée exactement pendant la clôture peut laisser un léger écart, ou faire échouer la clôture en 409 si le stock deviendrait négatif (rien n'est alors écrit).
+- **Écart figé au comptage** (changé par [STK-07](../STK-07/guide.md)) : la clôture applique compté − théorique mesuré au moment du comptage. Un transfert, une réception ou un autre mouvement fait ensuite est conservé. Depuis la v1.3.0, une vente est refusée pendant la session.
+- **Stock trop bas** : si le stock ne contient plus de quoi appliquer un écart négatif, la clôture répond 409 et nomme les articles à recompter ; rien n'est écrit.
 - **Concurrence** : deux clôtures simultanées sont sérialisées par le verrou `PESSIMISTIC_WRITE` (la seconde reçoit 409) ; pas de test concurrent automatisé. Un comptage envoyé pendant la clôture n'est pas bloqué par ce verrou (les saisies d'INV-02/03 ne verrouillent pas la session).
 - **Hors ligne** : une clôture mise en file laisse la feuille modifiable ; des saisies faites ensuite partent après la clôture et seront refusées en 409.
 - **Pas de réouverture ni d'annulation** d'une session déjà close (JNL-02) ; un ajustement erroné se corrige par un nouveau mouvement de stock.

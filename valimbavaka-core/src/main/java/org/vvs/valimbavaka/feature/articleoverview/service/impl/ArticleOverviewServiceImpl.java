@@ -22,8 +22,11 @@ import org.vvs.valimbavaka.feature.production.dto.ProductionInputRDto;
 import org.vvs.valimbavaka.feature.production.service.ProductionBatchService;
 import org.vvs.valimbavaka.feature.promotion.dto.PromotionRDto;
 import org.vvs.valimbavaka.feature.promotion.service.PromotionService;
+import org.vvs.valimbavaka.feature.stock.dto.StockMovementRDto;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
 import org.vvs.valimbavaka.feature.stock.service.StockService;
+import org.vvs.valimbavaka.shared.dto.PageQuery;
+import org.vvs.valimbavaka.shared.dto.PageResponse;
 
 @Service
 @Transactional(readOnly = true)
@@ -60,6 +63,12 @@ public class ArticleOverviewServiceImpl implements ArticleOverviewService {
                 activePromotions(article),
                 batches(article.id()),
                 stockMovementService.getRecentMovements(articleId, RECENT_LIMIT));
+    }
+
+    @Override
+    public PageResponse<StockMovementRDto> getMovements(UUID articleId, PageQuery query) {
+        var article = articleService.getArticleById(articleId);
+        return stockMovementService.getMovements(article.id(), query);
     }
 
     /** Only a finished product is sold, so only it can be under a promotion (ART-01, PRO-01). */

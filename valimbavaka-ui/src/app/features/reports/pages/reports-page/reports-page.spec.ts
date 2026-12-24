@@ -120,7 +120,7 @@ describe('ReportsPage', () => {
     const badges = Array.from(
       element.querySelectorAll('.summary vvs-kpi-card vvs-status-badge'),
     ).map((badge) => (badge.textContent ?? '').trim());
-    expect(badges).toEqual(['n.d.', 'n.d.', 'n.d.']);
+    expect(badges).toEqual(Array(3).fill('Pas de comparaison'));
     expect(element.querySelector('.summary')?.textContent).not.toContain('NaN');
   });
 

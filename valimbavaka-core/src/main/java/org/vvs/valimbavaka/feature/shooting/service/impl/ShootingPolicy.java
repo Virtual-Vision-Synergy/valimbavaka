@@ -4,6 +4,9 @@ import java.time.Clock;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.AuditorAware;
@@ -11,12 +14,16 @@ import org.springframework.stereotype.Component;
 
 import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.UnauthorizedException;
+import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.feature.shooting.domain.Shooting;
 import org.vvs.valimbavaka.feature.shooting.domain.ShootingDraft;
 import org.vvs.valimbavaka.feature.shooting.domain.ShootingItem;
+import org.vvs.valimbavaka.feature.shooting.domain.ShootingSettlement;
 import org.vvs.valimbavaka.feature.shooting.dto.ShootingItemWDto;
+import org.vvs.valimbavaka.feature.shooting.dto.ShootingReturnItemWDto;
+import org.vvs.valimbavaka.feature.shooting.dto.ShootingReturnWDto;
 import org.vvs.valimbavaka.feature.shooting.dto.ShootingWDto;
 import org.vvs.valimbavaka.security.AuthenticatedUser;
 import org.vvs.valimbavaka.security.AuthenticatedUserLoader;
@@ -64,6 +71,53 @@ class ShootingPolicy {
                 request.locationId(), currentUserName(), request.expectedReturnAt(), note(request.note()), items);
     }
 
+    /** What comes back: every quantity still out without request, otherwise the lines sent, each article once. */
+    List<ShootingSettlement> settlements(Shooting shooting, @Nullable ShootingReturnWDto request) {
+        if (request == null) {
+            return shooting.getItems().stream()
+                    .filter(item -> item.remaining().signum() > 0)
+                    .map(item -> ShootingSettlement.allReturned(item.getArticleId(), item.remaining()))
+                    .toList();
+        }
+        var articleIds = new HashSet<UUID>();
+        if (!request.items().stream().map(ShootingReturnItemWDto::articleId).allMatch(articleIds::add)) {
+            throw new BusinessException("Un article ne peut figurer qu'une fois dans un retour.");
+        }
+        var settlements = request.items().stream()
+                .map(item -> new ShootingSettlement(item.articleId(), item.returned(), item.broken(), item.lost()))
+                .filter(settlement -> settlement.total().signum() > 0)
+                .toList();
+        if (settlements.isEmpty()) {
+            throw new BusinessException("Indiquez au moins une quantité rendue, cassée ou perdue.");
+        }
+        checkUnits(shooting, settlements);
+        return settlements;
+    }
+
+    /**
+     * Whole numbers for the articles counted by the piece. An exit recorded with a fraction of a piece before this rule
+     * may still be closed with it.
+     */
+    private void checkUnits(Shooting shooting, List<ShootingSettlement> settlements) {
+        var whole = shooting.getItems().stream()
+                .filter(item -> item.remaining().stripTrailingZeros().scale() <= 0)
+                .map(ShootingItem::getArticleId)
+                .collect(Collectors.toSet());
+        var articles = articleService.getArticlesByIds(whole).stream()
+                .collect(Collectors.toMap(ArticleRDto::id, Function.identity()));
+        for (var settlement : settlements) {
+            var article = articles.get(settlement.articleId());
+            if (article != null) {
+                Stream.of(settlement.returned(), settlement.broken(), settlement.lost())
+                        .forEach(quantity -> article.unit().requireValid(quantity, label(article)));
+            }
+        }
+    }
+
+    private static String label(ArticleRDto article) {
+        return article.code() + " · " + article.name();
+    }
+
     /** Return recorded now, by the authenticated account (409 if the exit is already returned). */
     void markReturned(Shooting shooting) {
         shooting.markReturned(clock.instant(), currentUserName());
@@ -75,6 +129,7 @@ class ShootingPolicy {
 
     private ShootingItem item(ShootingItemWDto line) {
         var article = articleService.getArticleById(line.articleId());
+        article.unit().requireValid(line.quantity(), label(article));
         return ShootingItem.of(article.id(), article.code(), article.name(), line.quantity());
     }
 

@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -34,6 +33,8 @@ import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.shooting.domain.Shooting;
 import org.vvs.valimbavaka.feature.shooting.domain.ShootingDraft;
 import org.vvs.valimbavaka.feature.shooting.domain.ShootingItem;
+import org.vvs.valimbavaka.feature.shooting.domain.ShootingSettlement;
+import org.vvs.valimbavaka.feature.shooting.domain.ShootingStatus;
 import org.vvs.valimbavaka.feature.shooting.dto.ShootingItemWDto;
 import org.vvs.valimbavaka.feature.shooting.dto.ShootingWDto;
 import org.vvs.valimbavaka.feature.shooting.mapper.ShootingMapper;
@@ -141,13 +142,15 @@ class ShootingServiceImplTest {
     }
 
     @Test
-    void returnShooting_outExit_recordsOnePositiveReturnMovementPerArticleIntoItsLocationAndJournal() {
+    void returnShooting_everythingBack_recordsOneReturnMovementPerArticleIntoItsLocationAndJournal() {
         // Arrange
         var shooting = withId(Shooting.open("SHO-0042", draft()));
         when(shootingRepository.findByIdForUpdate(SHOOTING_ID)).thenReturn(Optional.of(shooting));
+        when(policy.settlements(shooting, null))
+                .thenReturn(List.of(settlement(SOAP_ID, "1", "0", "0"), settlement(SCRUB_ID, "2.5", "0", "0")));
 
         // Act
-        sut.returnShooting(SHOOTING_ID);
+        sut.returnShooting(SHOOTING_ID, null);
 
         // Assert
         verify(policy).markReturned(shooting);
@@ -165,16 +168,58 @@ class ShootingServiceImplTest {
     }
 
     @Test
-    void returnShooting_alreadyReturned_propagatesConflictWithoutMovementNorJournal() {
+    void returnShooting_brokenAndLost_neverComeBackAndTheReasonIsInTheJournal() {
         // Arrange
         var shooting = withId(Shooting.open("SHO-0042", draft()));
         when(shootingRepository.findByIdForUpdate(SHOOTING_ID)).thenReturn(Optional.of(shooting));
-        doThrow(new ConflictException("La sortie shooting SHO-0042 est déjà réintégrée."))
-                .when(policy)
-                .markReturned(shooting);
+        when(policy.settlements(shooting, null))
+                .thenReturn(List.of(settlement(SOAP_ID, "0", "0", "1"), settlement(SCRUB_ID, "1.5", "1", "0")));
+
+        // Act
+        sut.returnShooting(SHOOTING_ID, null);
+
+        // Assert
+        assertThat(recordedMovements()).singleElement().satisfies(command -> {
+            assertThat(command.articleId()).isEqualTo(SCRUB_ID);
+            assertThat(command.quantity()).isEqualByComparingTo("1.5");
+        });
+        verify(policy).markReturned(shooting);
+        verify(journalService)
+                .record(
+                        JournalAction.UPDATE,
+                        "SHOOTING",
+                        SHOOTING_ID,
+                        "Retour shooting SHO-0042, sortie terminée : Savon noir 100 g 1 perdu(s) ; "
+                                + "Gommage café 200 g 1.5 rendu(s), 1 cassé(s)");
+    }
+
+    @Test
+    void returnShooting_oneArticleStillOut_keepsTheExitOpen() {
+        // Arrange
+        var shooting = withId(Shooting.open("SHO-0042", draft()));
+        when(shootingRepository.findByIdForUpdate(SHOOTING_ID)).thenReturn(Optional.of(shooting));
+        when(policy.settlements(shooting, null)).thenReturn(List.of(settlement(SOAP_ID, "1", "0", "0")));
+
+        // Act
+        sut.returnShooting(SHOOTING_ID, null);
+
+        // Assert
+        verify(policy, never()).markReturned(shooting);
+        assertThat(shooting.getStatus()).isEqualTo(ShootingStatus.OUT);
+        verify(journalService)
+                .record(eq(JournalAction.UPDATE), eq("SHOOTING"), eq(SHOOTING_ID), contains("il reste des articles"));
+    }
+
+    @Test
+    void returnShooting_alreadyReturned_throwsConflictWithoutMovementNorJournal() {
+        // Arrange
+        var shooting = withId(Shooting.open("SHO-0042", draft()));
+        shooting.markReturned(EXPECTED_RETURN, "Rasoa Rakoto");
+        when(shootingRepository.findByIdForUpdate(SHOOTING_ID)).thenReturn(Optional.of(shooting));
+        when(policy.settlements(shooting, null)).thenReturn(List.of());
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.returnShooting(SHOOTING_ID)).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> sut.returnShooting(SHOOTING_ID, null)).isInstanceOf(ConflictException.class);
         verifyNoInteractions(stockMovementService, journalService);
     }
 
@@ -184,7 +229,7 @@ class ShootingServiceImplTest {
         when(shootingRepository.findByIdForUpdate(SHOOTING_ID)).thenReturn(Optional.empty());
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.returnShooting(SHOOTING_ID)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> sut.returnShooting(SHOOTING_ID, null)).isInstanceOf(NotFoundException.class);
         verifyNoInteractions(policy, stockMovementService, journalService);
     }
 
@@ -194,6 +239,11 @@ class ShootingServiceImplTest {
         ArgumentCaptor<List<StockMovementCommand>> captor = ArgumentCaptor.forClass(List.class);
         verify(stockMovementService).recordAll(captor.capture());
         return captor.getValue();
+    }
+
+    private static ShootingSettlement settlement(UUID articleId, String returned, String broken, String lost) {
+        return new ShootingSettlement(
+                articleId, new BigDecimal(returned), new BigDecimal(broken), new BigDecimal(lost));
     }
 
     private static ShootingWDto request() {

@@ -3,6 +3,7 @@ package org.vvs.valimbavaka.feature.stock.service.impl;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
@@ -30,6 +31,7 @@ import org.vvs.valimbavaka.feature.stock.dto.StockLocationValueRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockValuationRDto;
 import org.vvs.valimbavaka.feature.stock.mapper.StockMapper;
+import org.vvs.valimbavaka.feature.stock.repository.LastCorrection;
 import org.vvs.valimbavaka.feature.stock.repository.StockBalance;
 import org.vvs.valimbavaka.feature.stock.repository.StockMovementRepository;
 import org.vvs.valimbavaka.feature.stock.service.StockService;
@@ -144,6 +146,15 @@ public class StockServiceImpl implements StockService {
                 sum(locations, StockLocationValueRDto::value),
                 sum(locations, StockLocationValueRDto::unvaluedQuantity),
                 locations);
+    }
+
+    @Override
+    public Map<UUID, Instant> getLastCountCorrections(UUID locationId, Collection<UUID> articleIds) {
+        if (articleIds.isEmpty()) {
+            return Map.of();
+        }
+        return stockMovementRepository.lastInventoryCorrections(locationId, articleIds).stream()
+                .collect(Collectors.toMap(LastCorrection::articleId, LastCorrection::occurredAt));
     }
 
     @Override

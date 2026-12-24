@@ -14,11 +14,12 @@ import { StatusBadge } from '../../../../shared/components/status-badge/status-b
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { ArticleService } from '../../data-access/article-service';
 import { BATCH_STATUS_TONES, STOCK_STATUS_TONES } from '../../data-access/article-tones';
+import { ArticleMovements } from '../../components/article-movements/article-movements';
 import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 /**
  * Fiche article 360° (ART-06) : identité, stock par emplacement (STK-01), lots de production où l'article entre ou
- * sort (PRD-01), promotions actives qui le visent (PRO-01) et journal de ses derniers mouvements de stock.
+ * sort (PRD-01), promotions actives qui le visent (PRO-01) et journal de ses mouvements de stock.
  */
 @Component({
   selector: 'vvs-article-detail-page',
@@ -34,6 +35,7 @@ import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
     RangeTag,
     StatusBadge,
     ArticleThumb,
+    ArticleMovements,
   ],
   templateUrl: './article-detail-page.html',
   styleUrl: './article-detail-page.css',

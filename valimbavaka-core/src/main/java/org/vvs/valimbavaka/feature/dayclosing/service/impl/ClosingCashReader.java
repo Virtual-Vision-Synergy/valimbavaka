@@ -18,31 +18,40 @@ import org.vvs.valimbavaka.feature.dayclosing.repository.DayClosingCashRepositor
 import org.vvs.valimbavaka.feature.expense.service.ExpenseService;
 import org.vvs.valimbavaka.feature.sale.dto.SalePaymentTotalRDto;
 import org.vvs.valimbavaka.feature.sale.service.SalePaymentService;
+import org.vvs.valimbavaka.feature.salonservice.domain.ServicePayment;
+import org.vvs.valimbavaka.feature.salonservice.dto.ServicePaymentTotalRDto;
+import org.vvs.valimbavaka.feature.salonservice.service.ServicePaymentService;
 
-/** Reads the cash of a day by location: what the sales brought in, what the expenses took out, what was saved. */
+/** Reads the cash of a day by location: what the sales and the salon services brought in, what the expenses took out, what was saved. */
 @Component
 class ClosingCashReader {
 
     private final BusinessDayService businessDayService;
     private final SalePaymentService salePaymentService;
+    private final ServicePaymentService servicePaymentService;
     private final ExpenseService expenseService;
     private final DayClosingCashRepository cashRepository;
 
     ClosingCashReader(
             BusinessDayService businessDayService,
             SalePaymentService salePaymentService,
+            ServicePaymentService servicePaymentService,
             ExpenseService expenseService,
             DayClosingCashRepository cashRepository) {
         this.businessDayService = businessDayService;
         this.salePaymentService = salePaymentService;
+        this.servicePaymentService = servicePaymentService;
         this.expenseService = expenseService;
         this.cashRepository = cashRepository;
     }
 
-    /** A location without opening float, payment nor cash expense is absent. */
+    /** A location without opening float, payment nor cash expense is absent; the services pay in the shop (SRV-05). */
     Map<UUID, CashTotals> totals(LocalDate day) {
         var totals = new HashMap<UUID, CashTotals>();
         for (var payment : salePaymentService.getPaymentTotals(day)) {
+            totals.merge(payment.stockLocationId(), toTotals(payment), CashTotals::plus);
+        }
+        for (var payment : servicePaymentService.getPaymentTotals(day)) {
             totals.merge(payment.stockLocationId(), toTotals(payment), CashTotals::plus);
         }
         expenseService
@@ -90,5 +99,11 @@ class ClosingCashReader {
             case CASH, ON_DELIVERY -> CashTotals.ofCash(payment.amount());
             case MVOLA, ORANGE_MONEY, CARD -> CashTotals.ofOtherMethods(payment.amount());
         };
+    }
+
+    private static CashTotals toTotals(ServicePaymentTotalRDto payment) {
+        return payment.paymentMethod() == ServicePayment.CASH
+                ? CashTotals.ofCash(payment.amount())
+                : CashTotals.ofOtherMethods(payment.amount());
     }
 }

@@ -94,6 +94,19 @@ public class InventoryLine extends BaseEntity {
         return counted != null && expected != null && counted.compareTo(expected) != 0;
     }
 
+    /** Counted minus theoretical stock frozen at the count; zero while the line is not counted. */
+    public BigDecimal gap() {
+        var counted = countedQuantity;
+        var expected = expectedQuantity;
+        return counted == null || expected == null ? BigDecimal.ZERO : counted.subtract(expected);
+    }
+
+    /** True when another count corrected the stock after this one: the gap is then already settled (STK-07). */
+    public boolean isSettledBy(@Nullable Instant otherCorrection) {
+        var at = countedAt;
+        return otherCorrection != null && at != null && otherCorrection.isAfter(at);
+    }
+
     /**
      * Qualifies the origin of the gap (INV-03); the caller checks {@link #hasGap()} first. Choosing another reason
      * replaces the previous one.

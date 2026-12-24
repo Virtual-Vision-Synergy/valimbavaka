@@ -1,0 +1,72 @@
+<dialog
+  #dialog
+  class="dialog"
+  aria-labelledby="return-title"
+  aria-describedby="return-intro"
+  (cancel)="$event.preventDefault(); cancel()"
+>
+  <form (submit)="$event.preventDefault(); submit()" novalidate>
+    <h2 id="return-title">
+      {{ 'services.shooting.back.title' | translate: { number: shooting().number } }}
+    </h2>
+    <p id="return-intro" class="intro">{{ 'services.shooting.back.intro' | translate }}</p>
+
+    <ul class="lines">
+      @for (row of rows(); track row.line.articleId) {
+        <li [class.short]="row.left < 0">
+          <p class="article">
+            <strong>{{ row.line.name }}</strong>
+            <span class="muted num">{{
+              'services.shooting.back.out' | translate: { quantity: (row.line.remaining | decimal) }
+            }}</span>
+          </p>
+          <div class="quantities">
+            @for (outcome of outcomes; track outcome) {
+              <label class="quantity">
+                <span>{{ 'services.shooting.back.' + outcome | translate }}</span>
+                <input
+                  #field
+                  class="input num"
+                  inputmode="decimal"
+                  [value]="row.line[outcome]"
+                  [attr.aria-label]="
+                    ('services.shooting.back.' + outcome | translate) + ' : ' + row.line.name
+                  "
+                  [attr.aria-invalid]="row.left < 0"
+                  (focus)="field.select()"
+                  (change)="setQuantity(row.line.articleId, outcome, field)"
+                />
+              </label>
+            }
+          </div>
+          @if (row.left < 0) {
+            <p class="field-error" role="alert">
+              {{ 'services.shooting.back.tooMany' | translate }}
+            </p>
+          } @else if (row.left > 0) {
+            <p class="muted num">
+              {{ 'services.shooting.back.left' | translate: { quantity: (row.left | decimal) } }}
+            </p>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (failure(); as message) {
+      <p class="alert alert-danger failure" role="alert">{{ message }}</p>
+    }
+
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" [disabled]="submitting()" (click)="cancel()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button
+        class="btn btn-primary"
+        type="submit"
+        [disabled]="submitting() || tooMany() || nothing()"
+      >
+        {{ 'services.shooting.back.confirm' | translate }}
+      </button>
+    </div>
+  </form>
+</dialog>

@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.delivery.repository;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -15,6 +16,9 @@ import org.vvs.valimbavaka.shared.operation.OperationRepository;
 
 /** An order to deliver is never deleted (JNL-02): it is cancelled or fails; a number is never reused. */
 public interface DeliveryOrderRepository extends OperationRepository<DeliveryOrder, UUID> {
+
+    /** Writes the pending changes now, so that the answer carries the new version of the order (LIV-09). */
+    void flush();
 
     @Query(value = "select nextval('delivery_order_number_seq')", nativeQuery = true)
     long nextNumber();
@@ -42,6 +46,19 @@ public interface DeliveryOrderRepository extends OperationRepository<DeliveryOrd
             @Nullable LocalDate scheduledDate,
             @Nullable DeliveryStatus status,
             Pageable pageable);
+
+    /**
+     * Round of a day (LIV-09), {@code null} driver = every driver: the orders of the day, plus those of an earlier day
+     * that are unfinished or were finished since {@code dayStart} (what the driver collected today stays counted).
+     */
+    @Query("""
+            select d from DeliveryOrder d
+            where (:driverId is null or d.driverId = :driverId)
+              and (d.scheduledDate = :day
+                or (d.scheduledDate < :day and (d.status in (DeliveryStatus.TO_PREPARE, DeliveryStatus.ON_ROUND)
+                  or (d.status in (DeliveryStatus.DELIVERED, DeliveryStatus.FAILED) and d.updatedAt >= :dayStart))))
+            """)
+    Page<DeliveryOrder> findRound(@Nullable UUID driverId, LocalDate day, Instant dayStart, Pageable pageable);
 
     /** Number of orders of the day per status; a status without order is absent (JR-03). */
     @Query("""

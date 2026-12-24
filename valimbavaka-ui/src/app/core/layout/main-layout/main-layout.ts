@@ -102,6 +102,13 @@ export class MainLayout {
       .subscribe(() => this.drawerOpen.set(false));
   }
 
+  /** Le menu est plus haut que l'écran d'un portable : l'entrée de la page ouverte y reste visible. */
+  protected reveal(entry: HTMLElement, active: boolean): void {
+    if (active) {
+      entry.scrollIntoView?.({ block: 'nearest' });
+    }
+  }
+
   /** Un seul bouton, dans la barre du haut : il replie le menu sur ordinateur, ouvre le tiroir en dessous. */
   protected toggleMenu(): void {
     if (this.isDrawer()) {

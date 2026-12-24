@@ -14,4 +14,5 @@ export const BATCH_STATUS_TONES: Readonly<Record<ProductionBatchStatus, Tone>> =
   PLANNED: 'info',
   IN_PROGRESS: 'warning',
   COMPLETED: 'success',
+  CANCELLED: 'danger',
 };

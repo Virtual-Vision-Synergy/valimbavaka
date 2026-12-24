@@ -8,13 +8,13 @@ import { errorMessage } from '../../../../core/http/problem-detail';
 import { DateInput } from '../../../../shared/components/date-input/date-input';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { Pagination } from '../../../../shared/components/pagination/pagination';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { businessToday } from '../../../../shared/models/iso-day';
 import { Tone } from '../../../../shared/models/tone';
 import { JournalAction, JournalEntryRDto } from '../../data-access/journal-models';
 import { JournalService } from '../../data-access/journal-service';
-
-const PAGE_SIZE = 20;
+import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
 const ACTION_TONES: Readonly<Record<JournalAction, Tone>> = {
   CREATE: 'success',
@@ -27,7 +27,7 @@ const ACTION_TONES: Readonly<Record<JournalAction, Tone>> = {
 /** Consultation du journal (JNL-01) : par défaut les opérations du jour en ordre chronologique (JNL-03). */
 @Component({
   selector: 'vvs-journal-list-page',
-  imports: [DatePipe, TranslatePipe, Icon, PageHeader, StatusBadge, DateInput],
+  imports: [DatePipe, TranslatePipe, Icon, PageHeader, StatusBadge, DateInput, Pagination],
   templateUrl: './journal-list-page.html',
   styleUrl: './journal-list-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,7 +41,7 @@ export class JournalListPage {
   protected readonly entries = signal<JournalEntryRDto[]>([]);
   /** Page courante en base 1, comme le contrat de l'API. */
   protected readonly page = signal(1);
-  protected readonly totalPages = signal(0);
+  protected readonly pageSize = rememberedPageSize('journal', 20);
   protected readonly totalCount = signal(0);
   protected readonly search = signal('');
   /** Jour affiché (yyyy-MM-dd, heure de Madagascar) ; vide = tout le journal, du plus récent au plus ancien. */
@@ -65,16 +65,11 @@ export class JournalListPage {
     this.loadEntries();
   }
 
-  protected goToPage(page: number): void {
-    this.page.set(page);
-    this.loadEntries();
-  }
-
-  private loadEntries(): void {
+  protected loadEntries(): void {
     this.isLoading.set(true);
     this.errorMessage.set(null);
     this.journalService
-      .list({ search: this.search(), page: this.page(), size: PAGE_SIZE }, this.day())
+      .list({ search: this.search(), page: this.page(), size: this.pageSize() }, this.day())
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isLoading.set(false)),
@@ -82,7 +77,6 @@ export class JournalListPage {
       .subscribe({
         next: (result) => {
           this.entries.set(result.items);
-          this.totalPages.set(result.totalPages);
           this.totalCount.set(result.totalCount);
         },
         error: (error: unknown) => this.errorMessage.set(errorMessage(error)),

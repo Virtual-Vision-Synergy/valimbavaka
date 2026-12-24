@@ -135,6 +135,12 @@ export class PosCart {
       : (this.otherPayments().find((part) => part.paymentMethod === 'CASH')?.amount ?? 0),
   );
   readonly change = computed(() => changeDue(this.received(), this.cashDue()));
+  /** Lignes que le stock ne couvre plus : une collègue a vendu entre-temps (VTE-11). */
+  readonly shortages = computed(() =>
+    this.priced().filter((line) => line.quantity > line.article.stock),
+  );
+  /** Les articles et la vendeuse sont connus : on peut demander le paiement (VTE-11). */
+  readonly readyToPay = computed(() => !this.isEmpty() && this.seller() !== null);
   readonly appliedPromotion = computed(() =>
     this.discount() > 0 ? this.applied().promotion : null,
   );
@@ -146,11 +152,7 @@ export class PosCart {
     return typed && this.appliedPromotion()?.id === typed.promotion.id ? typed.code : null;
   });
   readonly canCheckout = computed(
-    () =>
-      !this.isEmpty() &&
-      this.seller() !== null &&
-      !this.splitTooHigh() &&
-      (this.cashDue() === 0 || this.change() >= 0),
+    () => this.readyToPay() && !this.splitTooHigh() && (this.cashDue() === 0 || this.change() >= 0),
   );
 
   /** Ouvre le poste ou reprend un ticket : promotions automatiques du jour et lignes au prix du catalogue. */
@@ -169,6 +171,14 @@ export class PosCart {
         const offeredQuantity = line.offeredQuantity ?? 0;
         return article ? [{ article, quantity: line.quantity, offeredQuantity }] : [];
       }),
+    );
+  }
+
+  /** Met les lignes au prix et au stock relus sur le serveur, sans toucher aux quantités voulues (VTE-11). */
+  refresh(articles: readonly PosArticleRDto[]): void {
+    const byId = new Map(articles.map((article) => [article.id, article]));
+    this.lines.update((lines) =>
+      lines.map((line) => ({ ...line, article: byId.get(line.article.id) ?? line.article })),
     );
   }
 
@@ -235,6 +245,44 @@ export class PosCart {
     this.announce(line.quantity <= 1 ? 'pos.ticket.removed' : 'pos.ticket.decreased', {
       name: line.article.name,
       quantity: line.quantity - 1,
+      total: formatAriary(this.total()),
+    });
+  }
+
+  /**
+   * Quantité tapée pour une ligne (VTE-11), ramenée au stock de l'emplacement. Une saisie vide, nulle ou illisible ne
+   * change rien : retirer une ligne reste un geste à part. Rend la quantité gardée.
+   */
+  setQuantity(articleId: string, typed: number): number {
+    const line = this.lines().find((item) => item.article.id === articleId);
+    if (!line) {
+      return 0;
+    }
+    if (!Number.isInteger(typed) || typed < 1 || this.refuseWhileLocked()) {
+      return line.quantity;
+    }
+    const quantity = Math.max(1, Math.min(typed, Math.floor(line.article.stock)));
+    const offeredQuantity = Math.min(line.offeredQuantity, quantity);
+    this.lines.update((lines) =>
+      lines.map((item) => (item === line ? { ...item, quantity, offeredQuantity } : item)),
+    );
+    this.announce('pos.ticket.quantitySet', {
+      name: line.article.name,
+      quantity,
+      total: formatAriary(this.total()),
+    });
+    return quantity;
+  }
+
+  /** Retire toute la ligne, quelle que soit sa quantité. */
+  remove(articleId: string): void {
+    const line = this.lines().find((item) => item.article.id === articleId);
+    if (!line || this.refuseWhileLocked()) {
+      return;
+    }
+    this.lines.update((lines) => lines.filter((item) => item !== line));
+    this.announce('pos.ticket.removed', {
+      name: line.article.name,
       total: formatAriary(this.total()),
     });
   }

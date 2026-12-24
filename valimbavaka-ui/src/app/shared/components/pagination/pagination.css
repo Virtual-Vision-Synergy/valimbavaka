@@ -2,14 +2,27 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-6);
   border-top: 1px solid var(--border-subtle);
 }
 .range {
+  margin-right: auto;
   color: var(--gris-moyen);
   font-size: var(--text-sm);
+}
+.size {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--gris-moyen);
+  font-size: var(--text-sm);
+}
+.size .input {
+  width: auto;
+  min-height: 36px;
+  padding-block: 0;
 }
 .buttons {
   display: flex;
@@ -21,4 +34,10 @@
   font-size: var(--text-sm);
   font-weight: 600;
   text-align: center;
+}
+
+@media (max-width: 640px) {
+  .pagination {
+    padding-inline: var(--space-4);
+  }
 }

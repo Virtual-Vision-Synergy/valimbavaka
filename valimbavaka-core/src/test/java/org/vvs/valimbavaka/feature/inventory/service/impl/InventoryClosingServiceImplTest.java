@@ -25,6 +25,8 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -125,19 +127,58 @@ class InventoryClosingServiceImplTest {
         verify(journalService).record(JournalAction.UPDATE, "INVENTORY_SESSION", SESSION_ID, closingLabel(3, 2));
     }
 
-    @Test
-    void closeSession_saleAfterCount_adjustsToCurrentStockNotToFrozenGap() {
+    /** Counted 10 out of 12: the gap is −2, whatever moved between the count and the closing. */
+    @ParameterizedTest
+    @ValueSource(strings = {"16", "11", "2"})
+    void closeSession_stockMovedAfterCount_appliesTheGapMeasuredAtTheCount(String currentStock) {
         // Arrange
         var line = line("ART-0031", "10", "12", InventoryReason.LOSS);
         givenLines(line);
-        givenStock(Map.of(line.getArticleId(), new BigDecimal("11")));
+        givenStock(Map.of(line.getArticleId(), new BigDecimal(currentStock)));
         givenClosedView(1);
 
         // Act
         sut.closeSession(SESSION_ID);
 
         // Assert
-        assertThat(recordedCommands(1).get(0).quantity()).isEqualByComparingTo("-1");
+        assertThat(recordedCommands(1).get(0).quantity()).isEqualByComparingTo("-2");
+    }
+
+    @Test
+    void closeSession_gapSettledByTheEveningClosing_doesNotApplyItTwice() {
+        // Arrange: the evening closing (JR-08) corrected the soap after its count, not the oil
+        var soap = line("ART-0031", "10", "12", InventoryReason.LOSS);
+        var oil = line("ART-0032", "4", "5", InventoryReason.LOSS);
+        givenLines(soap, oil);
+        givenStock(Map.of(soap.getArticleId(), new BigDecimal("10"), oil.getArticleId(), new BigDecimal("5")));
+        when(stockService.getLastCountCorrections(eq(LOCATION_ID), anyCollection()))
+                .thenReturn(Map.of(
+                        soap.getArticleId(),
+                        COUNTED_AT.plusSeconds(60),
+                        oil.getArticleId(),
+                        COUNTED_AT.minusSeconds(60)));
+        givenClosedView(2);
+
+        // Act
+        sut.closeSession(SESSION_ID);
+
+        // Assert
+        assertThat(recordedCommands(1).get(0).articleId()).isEqualTo(oil.getArticleId());
+    }
+
+    @Test
+    void closeSession_stockTooLowForTheGap_throwsConflictAskingToRecountAndChangesNothing() {
+        // Arrange: 2 missing at the count, only 1 left now
+        var line = line("ART-0031", "10", "12", InventoryReason.LOSS);
+        givenLines(line);
+        givenStock(Map.of(line.getArticleId(), BigDecimal.ONE));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.closeSession(SESSION_ID))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("recomptez ART-0031 (1)");
+        assertThat(session.getStatus()).isEqualTo(InventoryStatus.IN_PROGRESS);
+        verifyNoInteractions(stockMovementService, journalService);
     }
 
     @Test

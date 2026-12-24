@@ -1,0 +1,119 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <p>{{ 'stocks.correction.hint' | translate }}</p>
+  @if (receipt().lines.length > 1) {
+    <div class="field">
+      <label for="correction-article">{{ 'stocks.receipt.article' | translate }}</label>
+      <select
+        #article
+        id="correction-article"
+        class="input"
+        formControlName="articleId"
+        (change)="fill(article.value)"
+      >
+        @for (item of receipt().lines; track item.articleId) {
+          <option [value]="item.articleId">{{ item.articleCode }} · {{ item.articleName }}</option>
+        }
+      </select>
+    </div>
+  } @else {
+    <strong>{{ line()?.articleName }}</strong>
+  }
+
+  <div class="pair">
+    <div class="field">
+      <label for="correction-quantity">{{ 'stocks.correction.quantity' | translate }} *</label>
+      <input
+        id="correction-quantity"
+        class="input num"
+        inputmode="decimal"
+        formControlName="quantity"
+        aria-describedby="correction-quantity-hint"
+      />
+      <span
+        id="correction-quantity-hint"
+        aria-live="polite"
+        [class.field-error]="form.controls.quantity.invalid"
+        [class.field-hint]="form.controls.quantity.valid"
+      >
+        @if (form.controls.quantity.invalid) {
+          {{ 'stocks.correction.quantityInvalid' | translate }}
+        } @else if (moved() > 0) {
+          {{ 'stocks.correction.enters' | translate: { count: moved() } }}
+        } @else if (moved() < 0) {
+          {{ 'stocks.correction.leaves' | translate: { count: -moved() } }}
+        }
+      </span>
+    </div>
+    <div class="field">
+      <label for="correction-cost">{{ 'stocks.receipt.unitCost' | translate }} *</label>
+      <input
+        id="correction-cost"
+        class="input num"
+        inputmode="decimal"
+        formControlName="unitCost"
+        aria-describedby="correction-cost-error"
+      />
+      @if (form.controls.unitCost.invalid) {
+        <span id="correction-cost-error" class="field-error" aria-live="polite">{{
+          'stocks.receipt.unitCostInvalid' | translate
+        }}</span>
+      }
+    </div>
+  </div>
+
+  @if (moved() !== 0 && locations().length) {
+    <div class="field">
+      <label for="correction-location">{{ 'stocks.correction.location' | translate }}</label>
+      <select
+        #place
+        id="correction-location"
+        class="input"
+        aria-describedby="correction-location-error"
+        (change)="chooseLocation(place.value)"
+      >
+        @for (item of locations(); track item.locationId) {
+          <option [value]="item.locationId" [selected]="item.locationId === location()">
+            {{
+              'stocks.correction.locationOption'
+                | translate: { label: item.label, count: item.quantity }
+            }}
+          </option>
+        }
+      </select>
+      @if (tooLittle(); as place) {
+        <span id="correction-location-error" class="field-error" aria-live="polite">{{
+          'stocks.correction.tooLittle' | translate: { label: place.label, count: place.quantity }
+        }}</span>
+      }
+    </div>
+  }
+
+  <div class="field">
+    <label for="correction-reason">{{ 'stocks.correction.reason' | translate }} *</label>
+    <input
+      id="correction-reason"
+      class="input"
+      formControlName="reason"
+      aria-describedby="correction-reason-error"
+      [maxlength]="maxReason"
+    />
+    @if (form.controls.reason.touched && form.controls.reason.invalid) {
+      <span id="correction-reason-error" class="field-error" aria-live="polite">{{
+        'stocks.receipts.reasonRequired' | translate
+      }}</span>
+    }
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-secondary" type="button" (click)="cancelled.emit()">
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button
+      class="btn btn-primary"
+      type="submit"
+      [disabled]="saving() || unchanged() || !!tooLittle()"
+    >
+      {{ 'stocks.correction.submit' | translate }}
+    </button>
+  </div>
+</form>

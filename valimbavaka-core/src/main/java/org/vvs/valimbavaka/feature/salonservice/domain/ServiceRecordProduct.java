@@ -6,6 +6,8 @@ import java.util.UUID;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
+import org.jspecify.annotations.Nullable;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -32,6 +34,10 @@ public class ServiceRecordProduct {
     @Column(name = "quantity", nullable = false, updatable = false, precision = 12, scale = 3)
     private BigDecimal quantity;
 
+    /** Quantity of the recipe when recorded (SRV-05): 0 = not in the recipe, {@code null} = recorded before SRV-05. */
+    @Column(name = "recipe_quantity", updatable = false, precision = 12, scale = 3)
+    private @Nullable BigDecimal recipeQuantity;
+
     public static ServiceRecordProduct of(UUID articleId, String articleCode, String articleName, BigDecimal quantity) {
         var product = new ServiceRecordProduct();
         product.articleId = articleId;
@@ -39,5 +45,15 @@ public class ServiceRecordProduct {
         product.articleName = articleName;
         product.quantity = quantity;
         return product;
+    }
+
+    /** Keeps the quantity of the recipe next to the one really consumed. */
+    public ServiceRecordProduct withRecipe(BigDecimal recipeQuantity) {
+        this.recipeQuantity = recipeQuantity;
+        return this;
+    }
+
+    public boolean isAboveRecipe() {
+        return recipeQuantity != null && quantity.compareTo(recipeQuantity) > 0;
     }
 }

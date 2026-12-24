@@ -1,3 +1,4 @@
+import { PaymentMethod } from '../../../shared/models/commerce';
 import { PageQuery } from '../../../shared/models/page-response';
 import { ConsumedProductWDto } from './salon-catalog-models';
 
@@ -14,6 +15,9 @@ export interface ServiceRecordProductRDto {
   readonly articleCode: string;
   readonly articleName: string;
   readonly quantity: number;
+  /** Quantité de la recette à l'enregistrement : 0 = hors recette, `null` = inconnue (avant SRV-05). */
+  readonly recipeQuantity: number | null;
+  readonly aboveRecipe: boolean;
 }
 
 /** Miroir de ServiceRecordRDto : prestation enregistrée (SRV-02), prix et durée copiés du catalogue. */
@@ -36,6 +40,12 @@ export interface ServiceRecordRDto {
   readonly note: string | null;
   /** Instant ISO de l'enregistrement. */
   readonly performedAt: string;
+  /** `null` : prestation enregistrée avant SRV-05, « non saisi ». */
+  readonly paymentMethod: PaymentMethod | null;
+  readonly status: 'VALIDATED' | 'CANCELLED';
+  readonly aboveRecipe: boolean;
+  readonly cancelReason: string | null;
+  readonly cancelledAt: string | null;
 }
 
 /**
@@ -47,10 +57,22 @@ export interface ServiceRecordWDto {
   readonly customerName: string | null;
   readonly products: readonly ConsumedProductWDto[] | null;
   readonly note?: string | null;
+  /** Moyen de paiement (SRV-05) ; absent = espèces. */
+  readonly paymentMethod?: PaymentMethod;
 }
 
-/** Filtres de GET /api/v1/service-records : pagination et recherche (numéro, service, cliente, vendeuse). */
-export type ServiceRecordListQuery = PageQuery;
+/** Corps de POST /api/v1/service-records/{id}/cancellation (SRV-05, administrateur). */
+export interface ServiceCancellationWDto {
+  readonly reason: string;
+}
+
+/** Longueur maximale du motif acceptée par le serveur. */
+export const CANCEL_REASON_MAX = 200;
+
+/** Filtres de GET /api/v1/service-records : pagination, recherche et jour (`AAAA-MM-JJ`, tous si absent). */
+export interface ServiceRecordListQuery extends PageQuery {
+  readonly date?: string;
+}
 
 /**
  * Filtres de GET /api/v1/service-records/mine (SRV-03) : prestations du compte connecté sur un jour (heure de

@@ -22,12 +22,14 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.shared.domain.BaseEntity;
 
 /**
  * Products taken out of a stock location for a photo shooting (SHO-01), so that they are not mistaken for losses.
- * A validated operation (JNL-02): never deleted; it ends with the return of the products (SHO-02).
+ * A validated operation (JNL-02): never deleted; it ends when every product is returned, broken or
+ * lost (SHO-02, SRV-05).
  */
 @Entity
 @Table(name = "shootings")
@@ -81,17 +83,42 @@ public class Shooting extends BaseEntity {
     }
 
     /**
-     * Products back in stock (SHO-02): {@code RETURNED} is final, an exit is returned once (409 otherwise).
+     * Records what became of some articles (SRV-05): 409 if everything already came back, 422 if an article is not part
+     * of the exit or if more comes back than what is still out.
+     */
+    public void settle(List<ShootingSettlement> settlements) {
+        ensureOut();
+        for (var settlement : settlements) {
+            items.stream()
+                    .filter(item -> item.getArticleId().equals(settlement.articleId()))
+                    .findFirst()
+                    .orElseThrow(() -> new BusinessException(
+                            "Un article rendu ne fait pas partie de la sortie %s.".formatted(number)))
+                    .settle(settlement);
+        }
+    }
+
+    /** Nothing is out any more: every quantity was returned, broken or lost (SRV-05). */
+    public boolean isSettled() {
+        return items.stream().allMatch(item -> item.remaining().signum() == 0);
+    }
+
+    /**
+     * End of the exit (SHO-02), once everything is settled: {@code RETURNED} is final (409 otherwise).
      *
      * @param returnedByName full name of the account that records the return
      */
     public void markReturned(Instant returnedAt, String returnedByName) {
-        if (status != ShootingStatus.OUT) {
-            throw new ConflictException("La sortie shooting %s est déjà réintégrée.".formatted(number));
-        }
+        ensureOut();
         this.status = ShootingStatus.RETURNED;
         this.returnedAt = returnedAt;
         this.returnedByName = returnedByName;
+    }
+
+    private void ensureOut() {
+        if (status != ShootingStatus.OUT) {
+            throw new ConflictException("La sortie shooting %s est déjà réintégrée.".formatted(number));
+        }
     }
 
     /** Still out after its expected return (shown as late, counted by SHO-03). */

@@ -1,0 +1,58 @@
+<section class="done" aria-labelledby="done-title">
+  @let sale = finished().sale;
+  @let change = finished().change;
+  <svg
+    class="mark"
+    [class.queued]="!sale"
+    [vvsIcon]="sale ? icons.CircleCheck : icons.CloudOff"
+    [size]="40"
+  ></svg>
+  <h2 #heading id="done-title" tabindex="-1">
+    {{ (sale ? 'pos.done.title' : 'pos.done.queued') | translate }}
+  </h2>
+
+  @if (adjusted()) {
+    <p class="warning" role="alert">
+      {{
+        'pos.done.adjusted'
+          | translate
+            : {
+                amount: (finished().total | ariary),
+                displayed: (finished().displayedTotal | ariary),
+              }
+      }}
+    </p>
+  }
+
+  @if (change !== null) {
+    <p class="change" [class.missing]="change < 0">
+      @if (change > 0) {
+        <span>{{ 'pos.done.giveBack' | translate }}</span>
+        <strong class="num">{{ change | ariary }}</strong>
+      } @else if (change < 0) {
+        <span>{{ 'pos.done.askMore' | translate }}</span>
+        <strong class="num">{{ -change | ariary }}</strong>
+      } @else {
+        <span>{{ 'pos.done.exact' | translate }}</span>
+      }
+    </p>
+  }
+
+  @if (sale) {
+    <vvs-pos-last-sale class="sale" [sale]="sale" />
+  } @else {
+    <p class="help">{{ 'pos.done.queuedHelp' | translate }}</p>
+  }
+
+  <button
+    class="btn btn-primary btn-lg next"
+    type="button"
+    aria-keyshortcuts="F12"
+    (click)="next.emit()"
+  >
+    {{ 'pos.done.next' | translate }} <kbd aria-hidden="true">F12</kbd>
+  </button>
+  <p class="help">
+    {{ (canCredit ? 'pos.done.mistakeAdmin' : 'pos.done.mistakeSeller') | translate }}
+  </p>
+</section>

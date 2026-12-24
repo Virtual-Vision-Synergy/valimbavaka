@@ -56,6 +56,11 @@ public abstract class StockApiTestSupport {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    /** Only an article sold by weight accepts a fraction (STK-07). */
+    protected void weighInKilograms(UUID articleId) {
+        jdbcTemplate.update("update articles set unit = 'KILOGRAM' where id = ?", articleId);
+    }
+
     protected UUID createArticle(String name) throws Exception {
         return createArticle(name, "3120.5");
     }

@@ -1,0 +1,58 @@
+.sheet {
+  width: min(100% - 2 * var(--space-4), 480px);
+  margin: auto auto var(--space-4);
+  padding: var(--space-6);
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--blanc);
+  color: var(--gris-anthracite);
+  box-shadow: var(--shadow-lg);
+}
+.sheet::backdrop {
+  background: rgb(15 23 42 / 45%);
+}
+.sheet h2 {
+  font-size: var(--text-xl);
+}
+.intro {
+  margin-top: var(--space-1);
+  color: var(--gris-moyen);
+}
+.intro strong {
+  color: var(--gris-anthracite);
+}
+.choices {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-5) 0;
+}
+.choice {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--succes-dark);
+  border-radius: var(--radius-lg);
+  background: var(--blanc);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.choice:hover,
+.choice:active {
+  background: var(--succes-light);
+}
+.choice strong {
+  font-size: var(--text-lg);
+}
+.choice span {
+  color: var(--gris-moyen);
+  font-size: var(--text-sm);
+}
+.back {
+  width: 100%;
+  min-height: 48px;
+}

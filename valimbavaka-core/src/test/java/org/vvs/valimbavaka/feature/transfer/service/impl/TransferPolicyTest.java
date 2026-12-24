@@ -1,8 +1,10 @@
 package org.vvs.valimbavaka.feature.transfer.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -60,7 +62,7 @@ class TransferPolicyTest {
                 new StockLocationRDto(STORE, "STORE", "Boutique"),
                 new StockLocationRDto(WAREHOUSE, "WAREHOUSE", "Entrepôt"));
         when(referentialService.getStockLocations(any())).thenReturn(new PageResponse<>(locations, 1, 100, 2, 1));
-        when(articleService.getArticlesByIds(any())).thenAnswer(call -> {
+        lenient().when(articleService.getArticlesByIds(any())).thenAnswer(call -> {
             Collection<UUID> ids = call.getArgument(0);
             return ids.stream().map(TransferPolicyTest::article).toList();
         });
@@ -84,6 +86,28 @@ class TransferPolicyTest {
         assertThat(sut.check(toStore)).isEqualTo("Entrepôt → Boutique");
         signInWith("transfers.return");
         assertThat(sut.check(toWarehouse)).isEqualTo("Boutique → Entrepôt");
+    }
+
+    @Test
+    void check_fractionOfAPiece_throwsBusinessException() {
+        // Arrange
+        var command = command(STORE, WAREHOUSE, line("0.5"));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.check(command))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("ART-0001");
+    }
+
+    @Test
+    void check_fractionOfAWeighedArticle_isAccepted() {
+        // Arrange
+        var line = line("0.5");
+        when(articleService.getArticlesByIds(Set.of(line.articleId())))
+                .thenReturn(List.of(article(line.articleId(), ArticleUnit.KILOGRAM)));
+
+        // Act + Assert
+        assertThatCode(() -> sut.check(command(STORE, WAREHOUSE, line))).doesNotThrowAnyException();
     }
 
     private static void signInWith(String permission) {
@@ -162,6 +186,10 @@ class TransferPolicyTest {
     }
 
     private static ArticleRDto article(UUID id) {
+        return article(id, ArticleUnit.PIECE);
+    }
+
+    private static ArticleRDto article(UUID id, ArticleUnit unit) {
         return new ArticleRDto(
                 id,
                 "ART-0001",
@@ -169,7 +197,7 @@ class TransferPolicyTest {
                 null,
                 ArticleType.FINISHED,
                 null,
-                ArticleUnit.PIECE,
+                unit,
                 null,
                 null,
                 BigDecimal.ZERO,

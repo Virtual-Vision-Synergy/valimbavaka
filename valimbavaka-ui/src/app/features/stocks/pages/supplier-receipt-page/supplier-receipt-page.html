@@ -149,6 +149,18 @@
       </button>
     </fieldset>
 
+    @if (shortages().length) {
+      <div class="alert alert-warning shortages" role="status">
+        <strong>{{ 'stocks.receipt.shortTitle' | translate }}</strong>
+        <ul>
+          @for (line of shortages(); track line.articleId) {
+            <li>{{ 'stocks.receipt.shortLine' | translate: line }}</li>
+          }
+        </ul>
+        <span>{{ 'stocks.receipt.shortHint' | translate }}</span>
+      </div>
+    }
+
     <div class="field">
       <label for="note">{{ 'stocks.receipt.note' | translate }}</label>
       <textarea id="note" class="input" rows="2" formControlName="note"></textarea>
@@ -164,5 +176,8 @@
 
   @if (canReverse) {
     <vvs-recent-receipts />
+  }
+  @if (costOffer(); as receipt) {
+    <vvs-article-cost-offer [receipt]="receipt" (done)="leave()" />
   }
 </section>

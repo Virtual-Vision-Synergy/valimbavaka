@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.production.controller;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -28,16 +29,15 @@ class ProductionCostIT extends ProductionApiTestSupport {
     private StockMovementService stockMovementService;
 
     @Test
-    void getBatchCost_sellerOnCompletedBatch_returnsTheCostFrozenAtCompletion() throws Exception {
+    void getBatchCost_adminOnCompletedBatch_returnsTheCostFrozenAtCompletion() throws Exception {
         // Arrange: 10 soaps for 2 kg of oil at 1 200 Ar; the oil costs 5 000 Ar afterwards
-        var seller = bearer(tokenOf(createUser(RoleName.SELLER)));
         var oil = createArticle("RAW_MATERIAL");
         receive(oil, "2");
         var id = create("/api/v1/production/completed-batches", createArticle("FINISHED"), input(oil, "2"));
         jdbcTemplate.update("update articles set cost = 5000 where id = ?", oil);
 
         // Act + Assert
-        mockMvc.perform(get(BATCHES + "/" + id + "/cost").header(HttpHeaders.AUTHORIZATION, seller))
+        mockMvc.perform(get(BATCHES + "/" + id + "/cost").header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("COMPLETED"))
                 .andExpect(jsonPath("$.estimated").value(false))
@@ -49,6 +49,27 @@ class ProductionCostIT extends ProductionApiTestSupport {
                 .andExpect(jsonPath("$.uncostedInputs").value(0))
                 .andExpect(jsonPath("$.salePrice").value(8500.0))
                 .andExpect(jsonPath("$.marginPercent").value(97));
+    }
+
+    @Test
+    void getBatchCost_seller_seesQuantitiesButNoCost() throws Exception {
+        // Arrange
+        var seller = bearer(tokenOf(createUser(RoleName.SELLER)));
+        var oil = createArticle("RAW_MATERIAL");
+        receive(oil, "2");
+        var id = create("/api/v1/production/completed-batches", createArticle("FINISHED"), input(oil, "2"));
+
+        // Act + Assert
+        mockMvc.perform(get(BATCHES + "/" + id + "/cost").header(HttpHeaders.AUTHORIZATION, seller))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inputs[0].quantity").value(2.0))
+                .andExpect(jsonPath("$.inputs[0].unitCost").value(nullValue()))
+                .andExpect(jsonPath("$.inputs[0].lineCost").value(nullValue()))
+                .andExpect(jsonPath("$.materialCost").value(nullValue()))
+                .andExpect(jsonPath("$.unitCost").value(nullValue()))
+                .andExpect(jsonPath("$.marginPercent").value(nullValue()));
+        mockMvc.perform(get(BATCHES + "/" + id).header(HttpHeaders.AUTHORIZATION, seller))
+                .andExpect(jsonPath("$.inputs[0].unitCost").value(nullValue()));
     }
 
     @Test

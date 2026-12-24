@@ -5,6 +5,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTestTranslations } from '../i18n/i18n-testing';
 import { ConnectivityService } from './connectivity-service';
+import { ToastService } from '../../shared/components/toast/toast-service';
+import { OutboxEntry } from './outbox-models';
 import { OutboxService } from './outbox-service';
 import { SyncStatus } from './sync-status';
 
@@ -12,6 +14,8 @@ describe('SyncStatus', () => {
   const online = signal(true);
   const pending = signal(0);
   const failed = signal(0);
+  const refusal = signal<OutboxEntry | null>(null);
+  const others = signal<unknown[]>([]);
 
   async function render(): Promise<HTMLElement> {
     await TestBed.configureTestingModule({
@@ -24,7 +28,12 @@ describe('SyncStatus', () => {
         { provide: ConnectivityService, useValue: { isOnline: online.asReadonly() } },
         {
           provide: OutboxService,
-          useValue: { pendingCount: pending.asReadonly(), failedCount: failed.asReadonly() },
+          useValue: {
+            pendingCount: pending.asReadonly(),
+            failedCount: failed.asReadonly(),
+            lastRefusal: refusal.asReadonly(),
+            fromOthers: others.asReadonly(),
+          },
         },
       ],
     }).compileComponents();
@@ -37,6 +46,8 @@ describe('SyncStatus', () => {
     online.set(true);
     pending.set(0);
     failed.set(0);
+    refusal.set(null);
+    others.set([]);
   });
 
   it('should confirm that everything is synchronised when online with nothing pending', async () => {
@@ -61,6 +72,34 @@ describe('SyncStatus', () => {
     const element = await render();
 
     expect(element.textContent).toContain('3 saisies en attente');
-    expect(element.textContent).toContain('1 saisie refusée');
+    expect(element.textContent).toContain('1 saisie à traiter');
+  });
+
+  it('should not say everything is sent while another account left an entry on this device', async () => {
+    others.set([{}]);
+
+    const element = await render();
+
+    expect(element.textContent).not.toContain('Synchronisé');
+    expect(element.querySelector('a')?.textContent).toContain("1 saisie d'un autre compte");
+  });
+
+  it('should announce an entry the server did not record while it was replayed', async () => {
+    await render();
+    const show = vi.spyOn(TestBed.inject(ToastService), 'show');
+
+    refusal.set({
+      id: 'e1',
+      method: 'POST',
+      url: '/api/v1/sales',
+      body: {},
+      createdAt: 1,
+      attempts: 1,
+      status: 'FAILED',
+      errorMessage: 'Journée déjà clôturée.',
+    });
+    TestBed.tick();
+
+    expect(show).toHaveBeenCalledWith('sync.refusedToast', {}, 'warning');
   });
 });

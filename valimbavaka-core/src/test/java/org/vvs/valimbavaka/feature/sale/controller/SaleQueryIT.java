@@ -254,6 +254,31 @@ class SaleQueryIT extends StockApiTestSupport {
     }
 
     @Test
+    void getDaySummary_earlierSaleCreditedToday_isGivenApartAndTakenOffTheNet() throws Exception {
+        // Arrange : une vente d'hier (2 savons) rendue aujourd'hui, une vente d'aujourd'hui
+        createSale(sellerToken, "STORE", seller.getId(), "CASH", "3");
+        var earlier = createSale(sellerToken, "STORE", seller.getId(), "CASH", "2");
+        jdbcTemplate.update(
+                "update sales set status = 'REVERSED', reversed_on = business_date, business_date = business_date - 1"
+                        + " where id = ?",
+                earlier);
+        var filter = "/day-summary?sellerId=" + seller.getId();
+
+        // Act + Assert
+        list(sellerToken, filter)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantity").value(3.0))
+                .andExpect(jsonPath("$.amount").value(25500.0))
+                .andExpect(jsonPath("$.returnedArticles[0].articleName").value(soapName))
+                .andExpect(jsonPath("$.returnedQuantity").value(2.0))
+                .andExpect(jsonPath("$.returnedAmount").value(17000.0))
+                .andExpect(jsonPath("$.netAmount").value(8500.0));
+        list(sellerToken, filter + "&salesChannelId=" + channel("FACEBOOK"))
+                .andExpect(jsonPath("$.returnedArticles").isEmpty())
+                .andExpect(jsonPath("$.netAmount").value(0));
+    }
+
+    @Test
     void getDaySummary_withoutTokenOrAsDeliveryDriver_returns401Then403() throws Exception {
         mockMvc.perform(get(SALES + "/day-summary")).andExpect(status().isUnauthorized());
         list(tokenOf(RoleName.DELIVERY_DRIVER), "/day-summary").andExpect(status().isForbidden());

@@ -7,6 +7,8 @@ import java.util.UUID;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
 import org.vvs.valimbavaka.feature.stock.domain.StockPlace;
 import org.vvs.valimbavaka.feature.stock.dto.StockMovementRDto;
+import org.vvs.valimbavaka.shared.dto.PageQuery;
+import org.vvs.valimbavaka.shared.dto.PageResponse;
 
 /**
  * The only way to change a stock (STK-01). Business features call it from their own transaction: a transfer
@@ -38,4 +40,10 @@ public interface StockMovementService {
 
     /** The {@code limit} most recent movements of one article, all locations (ART-06); empty if it never moved. */
     List<StockMovementRDto> getRecentMovements(UUID articleId, int limit);
+
+    /**
+     * Every movement of one article, all locations, page by page (SYS-15); page and size are used, the order is
+     * fixed: most recent first.
+     */
+    PageResponse<StockMovementRDto> getMovements(UUID articleId, PageQuery query);
 }

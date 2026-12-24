@@ -5,7 +5,7 @@ import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
-/** Net turnover and number of sales of one seller over the month; {@code target} is {@code null} when not set. */
+/** Net turnover and number of sales of one seller over the month or period; {@code target} may be {@code null}. */
 public record SellerPerformanceRDto(
         UUID sellerId,
         String name,

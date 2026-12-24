@@ -17,6 +17,7 @@ import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.shooting.domain.Shooting;
 import org.vvs.valimbavaka.feature.shooting.domain.ShootingStatus;
 import org.vvs.valimbavaka.feature.shooting.dto.ShootingRDto;
+import org.vvs.valimbavaka.feature.shooting.dto.ShootingReturnWDto;
 import org.vvs.valimbavaka.feature.shooting.dto.ShootingWDto;
 import org.vvs.valimbavaka.feature.shooting.mapper.ShootingMapper;
 import org.vvs.valimbavaka.feature.shooting.repository.ShootingRepository;
@@ -104,25 +105,26 @@ public class ShootingServiceImpl implements ShootingService {
 
     @Override
     @Transactional
-    public ShootingRDto returnShooting(UUID shootingId) {
+    public ShootingRDto returnShooting(UUID shootingId, @Nullable ShootingReturnWDto request) {
         var shooting = shootingRepository.findByIdForUpdate(shootingId).orElseThrow(() -> notFound(shootingId));
-        policy.markReturned(shooting);
-        var movements = shooting.getItems().stream()
-                .map(item -> new StockMovementCommand(
-                        item.getArticleId(),
+        var settlements = policy.settlements(shooting, request);
+        shooting.settle(settlements);
+        if (shooting.isSettled()) {
+            policy.markReturned(shooting);
+        }
+        var movements = settlements.stream()
+                .filter(settlement -> settlement.returned().signum() > 0)
+                .map(settlement -> new StockMovementCommand(
+                        settlement.articleId(),
                         shooting.getLocationId(),
                         StockMovementType.RETURN,
-                        item.getQuantity(),
+                        settlement.returned(),
                         shooting.getId()))
                 .toList();
         stockMovementService.recordAll(movements);
         journalService.record(
-                JournalAction.UPDATE,
-                RESOURCE_TYPE,
-                shooting.getId(),
-                "Réintégration shooting %s : %d article(s) remis en stock"
-                        .formatted(shooting.getNumber(), shooting.getItems().size()));
-        log.info("Sortie shooting {} réintégrée", shooting.getId());
+                JournalAction.UPDATE, RESOURCE_TYPE, shooting.getId(), ShootingReturnText.of(shooting, settlements));
+        log.info("Retour de la sortie shooting {} enregistré", shooting.getId());
         return toRDto(shooting);
     }
 

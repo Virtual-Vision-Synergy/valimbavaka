@@ -1,13 +1,27 @@
+import { ProblemCode } from '../http/problem-detail';
+
 export type OutboxMethod = 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-/** PENDING : à envoyer ; FAILED : refusée ou relances épuisées, conservée pour décision de l'utilisateur. */
+/**
+ * PENDING : à envoyer, y compris après une coupure réseau, aussi longue soit-elle (SYS-17) ; FAILED : le serveur a
+ * répondu sans enregistrer, la saisie est conservée jusqu'à la décision de l'utilisateur.
+ */
 export type OutboxStatus = 'PENDING' | 'FAILED';
+
+/** Contenu lisible d'une saisie, fourni par l'écran qui la fait : le corps envoyé n'a que des identifiants. */
+export interface EntrySummary {
+  readonly lines?: readonly { readonly name: string; readonly quantity: number }[];
+  /** Montant affiché à la personne, en ariary. */
+  readonly amount?: number;
+}
 
 /** Saisie mise en file hors connexion ; `id` sert aussi de clé d'idempotence côté serveur. */
 export interface OutboxEntry {
   readonly id: string;
   /** Identifiant du compte créateur ; absent uniquement sur les anciennes entrées non attribuables. */
   readonly ownerId?: string;
+  /** Nom du compte créateur, pour dire à qui est la saisie quand un autre compte est connecté (SYS-17). */
+  readonly ownerName?: string;
   readonly method: OutboxMethod;
   readonly url: string;
   readonly body: unknown;
@@ -15,7 +29,13 @@ export interface OutboxEntry {
   readonly attempts: number;
   readonly status: OutboxStatus;
   readonly errorMessage?: string;
-  /** true si la saisie est FAILED après des relances réseau épuisées (et non refusée par le serveur), SYS-10. */
+  readonly errorCode?: ProblemCode;
+  /** Nombre de fois où le serveur a répondu par une erreur interne ; les coupures n'y comptent pas. */
+  readonly serverErrors?: number;
+  readonly summary?: EntrySummary;
+  /** Saisie d'un autre jour que la personne accepte de compter sur la journée d'aujourd'hui (SYS-17). */
+  readonly lateAccepted?: boolean;
+  /** Ancien format (avant SYS-17) : saisie FAILED après une coupure, remise en attente au chargement. */
   readonly networkFailure?: boolean;
 }
 

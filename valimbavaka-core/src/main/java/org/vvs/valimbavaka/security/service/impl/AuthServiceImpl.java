@@ -64,7 +64,8 @@ public class AuthServiceImpl implements AuthService {
         var hash = user.map(AuthenticatedUser::passwordHash).orElse(dummyHash);
         boolean matches = passwordEncoder.matches(rawPassword, hash);
         if (user.isEmpty() || !matches || !user.get().enabled() || isLocked(user.get())) {
-            user.ifPresentOrElse(this::recordFailure, () -> log.warn("Échec de connexion : compte inconnu"));
+            user.ifPresentOrElse(
+                    found -> refuse(found, matches), () -> log.warn("Échec de connexion : compte inconnu"));
             throw new BadCredentialsException(INVALID_CREDENTIALS);
         }
         users.recordSuccess(user.get().id());
@@ -77,7 +78,7 @@ public class AuthServiceImpl implements AuthService {
         var stored = refreshTokens
                 .findByHash(tokens.hashOf(rawRefreshToken))
                 .orElseThrow(() -> new UnauthorizedException(INVALID_SESSION));
-        if (stored.revoked()) {
+        if (stored.revoked() && !isJustRotated(stored)) {
             log.warn("Réutilisation d'un refresh token révoqué : session {} révoquée", stored.familyId());
             throw revokeFamilyAndReject(stored);
         }
@@ -87,7 +88,7 @@ public class AuthServiceImpl implements AuthService {
         if (!stored.expiresAt().isAfter(clock.instant())) {
             throw new UnauthorizedException(INVALID_SESSION);
         }
-        refreshTokens.revoke(stored.id());
+        rotate(stored, rawRefreshToken);
         return tokens.issue(user, stored.familyId());
     }
 
@@ -116,9 +117,42 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new UnauthorizedException(INVALID_SESSION));
     }
 
+    /**
+     * Le bon mot de passe pendant un verrouillage est refusé avec le même message, mais n'allonge pas l'attente :
+     * seule une erreur de mot de passe compte comme un échec (SYS-17).
+     */
+    private void refuse(AuthenticatedUser user, boolean passwordMatches) {
+        if (passwordMatches && isLocked(user)) {
+            log.warn("Connexion refusée pour l'utilisateur {} : compte encore verrouillé", user.id());
+            return;
+        }
+        recordFailure(user);
+    }
+
     private void recordFailure(AuthenticatedUser user) {
         users.recordFailure(user.id(), authProperties.lockPolicy());
         log.warn("Échec de connexion pour l'utilisateur {}", user.id());
+    }
+
+    /** Si une autre requête l'a remplacé entre-temps, le jeton relu doit l'avoir été à l'instant. */
+    private void rotate(StoredRefreshToken stored, String rawRefreshToken) {
+        if (refreshTokens.rotate(stored.id(), clock.instant())) {
+            return;
+        }
+        refreshTokens
+                .findByHash(tokens.hashOf(rawRefreshToken))
+                .filter(this::isJustRotated)
+                .orElseThrow(() -> revokeFamilyAndReject(stored));
+    }
+
+    /**
+     * Jeton remplacé il y a quelques secondes dans une session toujours ouverte : deux onglets l'ont envoyé en même
+     * temps, ou la réponse s'est perdue. Après une déconnexion, la session n'a plus de jeton actif : refusé.
+     */
+    private boolean isJustRotated(StoredRefreshToken stored) {
+        return stored.rotatedAt() != null
+                && stored.rotatedAt().plus(authProperties.refreshGrace()).isAfter(clock.instant())
+                && refreshTokens.hasActiveToken(stored.familyId());
     }
 
     private UnauthorizedException revokeFamilyAndReject(StoredRefreshToken stored) {

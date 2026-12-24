@@ -34,6 +34,7 @@ import org.vvs.valimbavaka.feature.article.dto.ArticleWDto;
 import org.vvs.valimbavaka.feature.article.mapper.ArticleMapper;
 import org.vvs.valimbavaka.feature.article.repository.ArticleCost;
 import org.vvs.valimbavaka.feature.article.repository.ArticleRepository;
+import org.vvs.valimbavaka.feature.article.service.ArticleStockCheck;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 
@@ -56,11 +57,14 @@ class ArticleServiceImplTest {
     @Mock
     private ArticleReferenceChecker referenceChecker;
 
+    @Mock
+    private ArticleStockCheck stockCheck;
+
     private ArticleServiceImpl sut;
 
     @BeforeEach
     void setUp() {
-        sut = new ArticleServiceImpl(articleRepository, articleMapper, journalService, referenceChecker);
+        sut = new ArticleServiceImpl(articleRepository, articleMapper, journalService, referenceChecker, stockCheck);
     }
 
     @Test
@@ -258,6 +262,82 @@ class ArticleServiceImplTest {
 
         // Assert
         verifyNoInteractions(journalService);
+    }
+
+    @Test
+    void updateArticle_toPieceWithAFractionInStock_throwsBusinessExceptionAndKeepsTheUnit() {
+        // Arrange
+        var article = weighedArticle();
+        when(articleRepository.findById(ARTICLE_ID)).thenReturn(Optional.of(article));
+        when(stockCheck.hasFractionalStock(any())).thenReturn(true);
+        var request = request("Huile de coco", ArticleType.FINISHED, null);
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.updateArticle(ARTICLE_ID, request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("pas entier");
+        assertThat(article.getUnit()).isEqualTo(ArticleUnit.KILOGRAM);
+        verifyNoInteractions(journalService);
+    }
+
+    @Test
+    void updateArticle_toPieceWithAWholeStock_changesTheUnit() {
+        // Arrange
+        var article = weighedArticle();
+        when(articleRepository.findById(ARTICLE_ID)).thenReturn(Optional.of(article));
+
+        // Act
+        sut.updateArticle(ARTICLE_ID, request("Huile de coco", ArticleType.FINISHED, null));
+
+        // Assert
+        assertThat(article.getUnit()).isEqualTo(ArticleUnit.PIECE);
+    }
+
+    @Test
+    void changeCost_otherCost_changesOnlyTheCostAndTracesIt() {
+        // Arrange
+        var article = existingArticle();
+        when(articleRepository.findById(ARTICLE_ID)).thenReturn(Optional.of(article));
+
+        // Act
+        sut.changeCost(ARTICLE_ID, new BigDecimal("3300"));
+
+        // Assert
+        assertThat(article.getCost()).isEqualByComparingTo("3300");
+        assertThat(article.getPrice()).isEqualByComparingTo("8500");
+        verify(journalService)
+                .record(
+                        JournalAction.UPDATE,
+                        "ARTICLE",
+                        ARTICLE_ID,
+                        "Coût d'achat de l'article ART-0031 · Savon noir 100 g : 3300 Ar");
+    }
+
+    @Test
+    void changeCost_sameCost_leavesNoTrace() {
+        // Arrange
+        when(articleRepository.findById(ARTICLE_ID)).thenReturn(Optional.of(existingArticle()));
+
+        // Act
+        sut.changeCost(ARTICLE_ID, new BigDecimal("3120.00"));
+
+        // Assert
+        verifyNoInteractions(journalService);
+    }
+
+    private static Article weighedArticle() {
+        return Article.create(
+                "ART-0040",
+                new ArticleDetails(
+                        "Huile de coco",
+                        null,
+                        ArticleType.FINISHED,
+                        RANGE_ID,
+                        ArticleUnit.KILOGRAM,
+                        new BigDecimal("3120"),
+                        new BigDecimal("8500"),
+                        new BigDecimal("40"),
+                        null));
     }
 
     private static Article existingArticle() {

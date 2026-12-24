@@ -14,11 +14,14 @@ import org.vvs.valimbavaka.feature.journal.domain.JournalEntry.Subject;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovement;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
+import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
 import org.vvs.valimbavaka.feature.stock.domain.StockPlace;
 import org.vvs.valimbavaka.feature.stock.dto.StockMovementRDto;
 import org.vvs.valimbavaka.feature.stock.mapper.StockMovementMapper;
 import org.vvs.valimbavaka.feature.stock.repository.StockMovementRepository;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
+import org.vvs.valimbavaka.shared.dto.PageQuery;
+import org.vvs.valimbavaka.shared.dto.PageResponse;
 
 @Service
 @Transactional(readOnly = true)
@@ -81,12 +84,35 @@ public class StockMovementServiceImpl implements StockMovementService {
     }
 
     private static Subject trace(StockMovement movement, ArticleRDto article) {
-        var description = "Mouvement %s de l'article %s · %s : %s"
+        var description = "%s de l'article %s · %s : %s"
                 .formatted(
-                        movement.getType(),
+                        label(movement.getType()),
                         article.code(),
                         article.name(),
                         movement.getQuantity().toPlainString());
         return new Subject(RESOURCE_TYPE, movement.getId(), description);
+    }
+
+    @Override
+    public PageResponse<StockMovementRDto> getMovements(UUID articleId, PageQuery query) {
+        var page = PageRequest.of(query.page() - 1, query.size());
+        return PageResponse.from(stockMovementRepository
+                .findAllByArticleIdOrderByOccurredAtDescIdDesc(articleId, page)
+                .map(stockMovementMapper::toRDto));
+    }
+
+    /** French label of the movement, as displayed in the operations journal. */
+    private static String label(StockMovementType type) {
+        return switch (type) {
+            case RECEIPT -> "Réception";
+            case TRANSFER -> "Transfert";
+            case SALE -> "Vente";
+            case DELIVERY -> "Livraison";
+            case RETURN -> "Retour";
+            case TRADE_SHOW -> "Salon ou foire";
+            case SHOOTING -> "Shooting";
+            case PRODUCTION -> "Production";
+            case INVENTORY -> "Ajustement d'inventaire";
+        };
     }
 }

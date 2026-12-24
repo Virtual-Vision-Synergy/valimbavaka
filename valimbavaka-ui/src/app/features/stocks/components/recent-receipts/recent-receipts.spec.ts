@@ -14,13 +14,25 @@ const RECEIPT = {
   supplierName: 'Lazaina',
   createdAt: '2026-12-23T08:00:00Z',
   totalCost: 42_000,
-  lines: [{ articleId: 'soap', articleName: 'Savon coco', quantity: 12 }],
+  lines: [
+    {
+      articleId: 'soap',
+      articleName: 'Savon coco',
+      quantity: 12,
+      unitCost: 3500,
+      articleCost: 3500,
+    },
+  ],
+  locationId: 'warehouse',
+  shortages: [],
 } as unknown as SupplierReceiptRDto;
 
 /** STK-06 : l'administrateur annule une réception saisie par erreur, avec un motif obligatoire. */
 describe('RecentReceipts', () => {
-  const recentReceipts = vi.fn();
+  const receipts = vi.fn();
   const reverseReceipt = vi.fn();
+  const correctReceipt = vi.fn();
+  afterEach(() => localStorage.clear());
   let fixture: ComponentFixture<RecentReceipts>;
   let element: HTMLElement;
 
@@ -29,13 +41,26 @@ describe('RecentReceipts', () => {
     fixture.detectChanges();
   };
   const open = async (receipt: SupplierReceiptRDto = RECEIPT): Promise<void> => {
-    recentReceipts.mockReset().mockReturnValue(of({ items: [receipt] }));
+    receipts
+      .mockReset()
+      .mockReturnValue(
+        of({ items: [receipt], page: 1, pageSize: 10, totalCount: 25, totalPages: 3 }),
+      );
     reverseReceipt.mockReset();
+    correctReceipt.mockReset();
     await TestBed.configureTestingModule({
       imports: [RecentReceipts],
       providers: [
         provideTestTranslations(),
-        { provide: StockService, useValue: { recentReceipts, reverseReceipt } },
+        {
+          provide: StockService,
+          useValue: {
+            receipts,
+            reverseReceipt,
+            correctReceipt,
+            stockOf: () => of({ locations: [] }),
+          },
+        },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(RecentReceipts);
@@ -43,8 +68,10 @@ describe('RecentReceipts', () => {
     fixture.detectChanges();
     await settle();
   };
+  const button = (text: string): HTMLButtonElement | undefined =>
+    Array.from(element.querySelectorAll('button')).find((item) => item.textContent?.includes(text));
   const submit = async (reason: string): Promise<void> => {
-    element.querySelector<HTMLButtonElement>('.line button')?.click();
+    button('Annuler la réception')?.click();
     await settle();
     const input = element.querySelector('#reverse-reason') as HTMLInputElement;
     input.value = reason;
@@ -60,7 +87,18 @@ describe('RecentReceipts', () => {
     await submit('  Saisie deux fois ');
 
     expect(reverseReceipt).toHaveBeenCalledWith('receipt-1', 'Saisie deux fois');
-    expect(recentReceipts).toHaveBeenCalledTimes(2);
+    expect(receipts).toHaveBeenCalledTimes(2);
+  });
+
+  it('relit la liste avec le nombre de lignes choisi (SYS-15)', async () => {
+    await open();
+
+    const select = element.querySelector('vvs-pagination select') as HTMLSelectElement;
+    select.value = '20';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+
+    expect(receipts).toHaveBeenLastCalledWith({ page: 1, size: 20 });
   });
 
   it('exige un motif', async () => {
@@ -91,5 +129,48 @@ describe('RecentReceipts', () => {
 
     expect(element.querySelector('.line button')).toBeNull();
     expect(element.textContent).toContain('Savon coco × 12');
+  });
+
+  it('montre ce qui manque par rapport au bon', async () => {
+    await open({
+      ...RECEIPT,
+      shortages: [
+        {
+          articleId: 'soap',
+          articleCode: 'ART-0001',
+          articleName: 'Savon coco',
+          orderedQuantity: 50,
+          receivedQuantity: 12,
+        },
+      ],
+    });
+
+    expect(element.querySelector('.short')?.textContent).toContain(
+      'Savon coco : 12 reçus sur 50 commandés',
+    );
+  });
+
+  it('corrige une ligne, relit la liste puis propose le nouveau coût', async () => {
+    await open();
+    const line = { ...RECEIPT.lines[0], unitCost: 4000 };
+    correctReceipt.mockReturnValue(of({ queued: false, body: { ...RECEIPT, lines: [line] } }));
+    button('Corriger')?.click();
+    await settle();
+    const type = (selector: string, value: string): void => {
+      const field = element.querySelector(selector) as HTMLInputElement;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+    };
+    type('#correction-cost', '4000');
+    type('#correction-reason', 'Facture relue');
+    element.querySelector('form')?.dispatchEvent(new Event('submit'));
+    await settle();
+
+    expect(correctReceipt).toHaveBeenCalledWith(
+      'receipt-1',
+      expect.objectContaining({ unitCost: 4000, quantity: 12 }),
+    );
+    expect(receipts).toHaveBeenCalledTimes(2);
+    expect(element.querySelector('vvs-article-cost-offer')).not.toBeNull();
   });
 });

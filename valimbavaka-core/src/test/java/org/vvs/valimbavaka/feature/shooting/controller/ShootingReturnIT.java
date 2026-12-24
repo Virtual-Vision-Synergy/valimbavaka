@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -18,6 +19,7 @@ import org.springframework.http.HttpHeaders;
 class ShootingReturnIT extends ShootingApiTestSupport {
 
     private static final String ITEM = "{\"articleId\":\"%s\",\"quantity\":%s}";
+    private static final String LINE = "{\"articleId\":\"%s\",\"returned\":%s,\"broken\":%s,\"lost\":%s}";
 
     @Test
     void returnShooting_outExit_restoresStockAndReturnsReturned() throws Exception {
@@ -45,7 +47,7 @@ class ShootingReturnIT extends ShootingApiTestSupport {
         var scrub = createArticle();
         receive(soap, "STORE", "5");
         receive(scrub, "STORE", "4");
-        var items = ITEM.formatted(soap, 2) + "," + ITEM.formatted(scrub, "1.5");
+        var items = ITEM.formatted(soap, 2) + "," + ITEM.formatted(scrub, 1);
         var shootingId = createShooting(shootingBody(location("STORE"), tomorrow(), items));
 
         // Act
@@ -132,6 +134,62 @@ class ShootingReturnIT extends ShootingApiTestSupport {
         assertThat(statuses).containsOnlyOnce(200).containsOnly(200, 409);
         assertThat(returnMovements(shootingId)).isEqualTo(1);
         assertThat(balance(articleId, "STORE")).isEqualByComparingTo("3");
+    }
+
+    @Test
+    void returnShooting_partlyBrokenAndLost_onlyWhatIsReturnedComesBack() throws Exception {
+        // Arrange
+        var articleId = createArticle();
+        receive(articleId, "STORE", "10");
+        var shootingId = createShooting(shootingBody(articleId, "5"));
+
+        // Act + Assert
+        postReturn(adminToken(), shootingId, LINE.formatted(articleId, "2", "1", "0"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("OUT"))
+                .andExpect(jsonPath("$.items[0].returnedQuantity").value(2.0))
+                .andExpect(jsonPath("$.items[0].brokenQuantity").value(1.0));
+        assertThat(balance(articleId, "STORE")).isEqualByComparingTo("7");
+        postReturn(adminToken(), shootingId, LINE.formatted(articleId, "1", "0", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RETURNED"))
+                .andExpect(jsonPath("$.items[0].lostQuantity").value(1.0));
+        assertThat(balance(articleId, "STORE")).isEqualByComparingTo("8");
+        var journal = jdbcTemplate.queryForList(
+                "select description from journal_entries where resource_id = ? and action = 'UPDATE' order by occurred_at",
+                String.class,
+                shootingId);
+        assertThat(journal).hasSize(2);
+        assertThat(journal.getFirst()).contains("2 rendu(s), 1 cassé(s)");
+        assertThat(journal.getLast()).contains("sortie terminée", "1 perdu(s)");
+    }
+
+    @Test
+    void returnShooting_invalidQuantities_return422AndChangeNothing() throws Exception {
+        // Arrange
+        var articleId = createArticle();
+        receive(articleId, "STORE", "10");
+        var shootingId = createShooting(shootingBody(articleId, "5"));
+        var line = LINE.formatted(articleId, "1", "0", "0");
+        var invalid = List.of(
+                LINE.formatted(articleId, "6", "0", "0"),
+                LINE.formatted(articleId, "4", "1", "1"),
+                LINE.formatted(articleId, "-1", "0", "0"),
+                LINE.formatted(articleId, "0", "0", "0"),
+                LINE.formatted(articleId, "1.0005", "0", "0"),
+                LINE.formatted(articleId, "0.5", "0.5", "0"),
+                LINE.formatted(UUID.randomUUID(), "1", "0", "0"),
+                line + "," + line,
+                "");
+
+        // Act + Assert
+        for (var items : invalid) {
+            postReturn(adminToken(), shootingId, items)
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
+        assertThat(balance(articleId, "STORE")).isEqualByComparingTo("5");
+        assertThat(returnMovements(shootingId)).isZero();
     }
 
     @Test

@@ -91,6 +91,10 @@ const SUMMARY: SaleDaySummaryRDto = {
       amount: 42500,
     },
   ],
+  returnedQuantity: 0,
+  returnedAmount: 0,
+  returnedArticles: [],
+  netAmount: 42500,
   sellers: [
     { id: 'miora', name: 'Miora Rakoto' },
     { id: buildUser('SELLER').id, name: 'Moi Même' },
@@ -213,6 +217,43 @@ describe('SalesPage', () => {
     const sold = element.querySelector('vvs-sold-articles')?.textContent;
     expect(sold).toContain('Savon coco');
     expect(sold).toContain('5');
+  });
+
+  it('montre à part ce qui est revenu d’un autre jour et le retire du net (VTE-12)', async () => {
+    await render(SALE);
+    expect(element.querySelectorAll('vvs-sold-articles details')).toHaveLength(1);
+
+    daySummary.mockReturnValue(
+      of({
+        ...SUMMARY,
+        returnedQuantity: 2,
+        returnedAmount: 24000,
+        returnedArticles: [
+          {
+            articleId: 'huile',
+            articleCode: 'ART-0002',
+            articleName: 'Huile de coco',
+            quantity: 2,
+            amount: 24000,
+          },
+        ],
+        netAmount: 18500,
+      }),
+    );
+    await chooseSeller('ME');
+    await chooseSeller('ALL');
+
+    const blocks = Array.from(element.querySelectorAll('vvs-sold-articles details'));
+    expect(blocks.map((block) => block.querySelector('h2')?.textContent)).toEqual([
+      'Articles vendus',
+      'Articles rendus',
+    ]);
+    expect(blocks[0].textContent).not.toContain('Huile de coco');
+    expect(blocks[1].textContent).toContain('Huile de coco');
+    const amounts = Array.from(element.querySelectorAll('.day-net dd')).map((dd) =>
+      dd.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(amounts).toEqual(['42 500 Ar', '−24 000 Ar', '−12 500 Ar', '6 000 Ar']);
   });
 
   it('laisse une vendeuse voir toutes les ventes, puis les siennes ou celles d’une collègue', async () => {

@@ -37,8 +37,11 @@ class ProductionBatchPolicy {
             throw new BusinessException(NOT_A_SELLER);
         }
         var output = articleService.requireProductionArticle(request.outputArticleId(), ProductionUsage.OUTPUT);
+        output.requireValidQuantity(request.quantity());
         request.inputs()
-                .forEach(input -> articleService.requireProductionArticle(input.articleId(), ProductionUsage.INPUT));
+                .forEach(input -> articleService
+                        .requireProductionArticle(input.articleId(), ProductionUsage.INPUT)
+                        .requireValidQuantity(input.quantity()));
         return output;
     }
 

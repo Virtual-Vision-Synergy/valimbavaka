@@ -21,6 +21,7 @@ import org.vvs.valimbavaka.core.exception.NotFoundException;
 import org.vvs.valimbavaka.feature.article.domain.Article;
 import org.vvs.valimbavaka.feature.article.domain.ArticleDetails;
 import org.vvs.valimbavaka.feature.article.domain.ArticleFilter;
+import org.vvs.valimbavaka.feature.article.domain.ArticleUnit;
 import org.vvs.valimbavaka.feature.article.domain.ProductionUsage;
 import org.vvs.valimbavaka.feature.article.dto.ArticleExportRDto;
 import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
@@ -29,6 +30,7 @@ import org.vvs.valimbavaka.feature.article.mapper.ArticleMapper;
 import org.vvs.valimbavaka.feature.article.repository.ArticleCost;
 import org.vvs.valimbavaka.feature.article.repository.ArticleRepository;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
+import org.vvs.valimbavaka.feature.article.service.ArticleStockCheck;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
@@ -43,6 +45,8 @@ public class ArticleServiceImpl implements ArticleService {
 
     private static final String RESOURCE_TYPE = "ARTICLE";
     private static final String BARCODE_ALREADY_USED = "Un article avec ce code-barres existe déjà.";
+    private static final String FRACTIONAL_STOCK =
+            "Le stock de cet article n'est pas entier : corrigez-le par un inventaire avant de le compter à la pièce.";
     private static final String STALE_VERSION =
             "L'article a été modifié entre-temps : rechargez la fiche puis réessayez.";
     private static final String NOT_AN_INPUT =
@@ -54,16 +58,19 @@ public class ArticleServiceImpl implements ArticleService {
     private final ArticleMapper articleMapper;
     private final JournalService journalService;
     private final ArticleReferenceChecker referenceChecker;
+    private final ArticleStockCheck stockCheck;
 
     public ArticleServiceImpl(
             ArticleRepository articleRepository,
             ArticleMapper articleMapper,
             JournalService journalService,
-            ArticleReferenceChecker referenceChecker) {
+            ArticleReferenceChecker referenceChecker,
+            ArticleStockCheck stockCheck) {
         this.articleRepository = articleRepository;
         this.articleMapper = articleMapper;
         this.journalService = journalService;
         this.referenceChecker = referenceChecker;
+        this.stockCheck = stockCheck;
     }
 
     @Override
@@ -158,6 +165,7 @@ public class ArticleServiceImpl implements ArticleService {
             throw new ConflictException(STALE_VERSION);
         }
         referenceChecker.check(request, article.getSupplierId());
+        requireWholeStock(article, request.unit());
         var details = toDetails(request);
         if (details.barcode() != null && articleRepository.existsByBarcodeAndIdNot(details.barcode(), articleId)) {
             throw new ConflictException(BARCODE_ALREADY_USED);
@@ -165,6 +173,20 @@ public class ArticleServiceImpl implements ArticleService {
         if (article.update(details)) {
             journalService.record(
                     JournalAction.UPDATE, RESOURCE_TYPE, articleId, "Modification de l'article " + article.label());
+        }
+        return articleMapper.toRDto(article);
+    }
+
+    @Override
+    @Transactional
+    public ArticleRDto changeCost(UUID articleId, BigDecimal cost) {
+        Article article = findArticle(articleId);
+        if (article.changeCost(cost)) {
+            journalService.record(
+                    JournalAction.UPDATE,
+                    RESOURCE_TYPE,
+                    articleId,
+                    "Coût d'achat de l'article %s : %s Ar".formatted(article.label(), cost.toPlainString()));
         }
         return articleMapper.toRDto(article);
     }
@@ -190,6 +212,13 @@ public class ArticleServiceImpl implements ArticleService {
     private Page<Article> search(PageQuery query, ArticleFilter filter, Pageable pageable) {
         return articleRepository.search(
                 query.searchTerm(), filter.type(), filter.rangeId(), filter.supplierId(), filter.active(), pageable);
+    }
+
+    private void requireWholeStock(Article article, ArticleUnit newUnit) {
+        var switched = newUnit == ArticleUnit.PIECE && article.getUnit() != ArticleUnit.PIECE;
+        if (switched && stockCheck.hasFractionalStock(article.getId())) {
+            throw new BusinessException(FRACTIONAL_STOCK);
+        }
     }
 
     private Article findArticle(UUID articleId) {

@@ -1,9 +1,12 @@
 import { OutboxEntry } from './outbox-models';
 
 const RETRY_BASE_DELAY_MS = 1_000;
-const RETRY_MAX_DELAY_MS = 8_000;
+const RETRY_MAX_DELAY_MS = 30_000;
 
-/** Heures des prochaines relances (1, 2, 4 puis 8 s), en mémoire : une relance ne retient que son couloir. */
+/**
+ * Heures des prochaines relances (1, 2, 4, 8, 16 puis toutes les 30 s), en mémoire : une relance ne retient que son
+ * couloir.
+ */
 export class RetrySchedule {
   private readonly retryAt = new Map<string, number>();
 
@@ -14,6 +17,11 @@ export class RetrySchedule {
   schedule(id: string, attempts: number): void {
     const delayMs = Math.min(RETRY_MAX_DELAY_MS, RETRY_BASE_DELAY_MS * 2 ** (attempts - 1));
     this.retryAt.set(id, Date.now() + delayMs);
+  }
+
+  /** Prochain essai immédiat, à la demande de la personne. */
+  dueNow(id: string): void {
+    this.retryAt.set(id, 0);
   }
 
   /** Une saisie déjà relancée (envoi direct échoué, redémarrage) attend son délai avant le prochain essai. */

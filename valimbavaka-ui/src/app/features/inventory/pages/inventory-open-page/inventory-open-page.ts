@@ -59,12 +59,12 @@ export class InventoryOpenPage {
       .pipe(catchError(() => of([]))),
     { initialValue: [] },
   );
-  /** Comptes actifs, triés par nom : tout compte actif peut être responsable du comptage. */
+  /** Administrateurs actifs, triés par nom : seuls à ouvrir la feuille de comptage, donc à pouvoir en répondre. */
   protected readonly users = toSignal(
     inject(UserService)
       .list({ page: 1, size: 100, sortBy: 'lastName', sortDirection: 'ASC' })
       .pipe(
-        map((page) => page.items.filter((user) => user.active)),
+        map((page) => page.items.filter((user) => user.active && user.role.name === 'ADMIN')),
         catchError(() => of([])),
       ),
     { initialValue: [] },
@@ -75,7 +75,7 @@ export class InventoryOpenPage {
       locationId: ['', Validators.required],
       scope: ['ALL' as InventoryScope, Validators.required],
       rangeId: [''],
-      // L'administrateur connecté est proposé par défaut ; il peut désigner un autre compte actif.
+      // L'administrateur connecté est proposé par défaut ; il peut en désigner un autre.
       responsibleId: [inject(AuthStore).currentUser()?.id ?? '', Validators.required],
       countDate: [this.today, Validators.required],
     },

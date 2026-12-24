@@ -58,7 +58,7 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 | Liste de la saisie protégée | modification de la liste passée à `plan` | le lot garde ses entrants, `getInputs()` non modifiable | `ProductionBatchTest.getInputs_listChangedByTheCaller_doesNotChangeTheBatch` | ✅ auto |
 | Hors ligne | réseau coupé à l'enregistrement | saisie en file, toast `common.queuedSaved`, envoyée au retour avec la même `Idempotency-Key` (SYS-07) | mécanisme commun `OutboxService` | 🧪 recette |
 | Entrant sans stock | MP à 0 en entrepôt | ligne en rouge, « Valider » grisé, « Enregistrer » possible (le lot est planifié) | — | 🧪 recette |
-| Article ou vendeuse hors liste | lot d'un produit désactivé depuis | « — » dans « Lots récents » | `production-mapping.spec.ts` « affiche « — »… » | ✅ auto |
+| Article ou vendeuse hors liste | lot d'un produit désactivé depuis | « — » dans « Lots de production » | `production-mapping.spec.ts` « affiche « — »… » | ✅ auto |
 | Concurrence | deux vendeuses créent un lot en même temps | numéros distincts (séquence PostgreSQL) | `createBatch_twoBatches_receiveDistinctNumbers` (séquentiel) | ✅ auto |
 
 ## Tests existants
@@ -75,7 +75,7 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 
 | Étape | Attendu | Statut |
 |---|---|---|
-| Vendeuse : menu « Production », choisir Savon noir, 30, Soa Rakoto, ajouter 2 matières, « Enregistrer » | toast « Lot LOT-000xx enregistré : planifié… », lot en tête de « Lots récents » avec le badge « Planifié » | 🧪 |
+| Vendeuse : menu « Production », choisir Savon noir, 30, Soa Rakoto, ajouter 2 matières, « Enregistrer » | toast « Lot LOT-000xx enregistré : planifié… », lot en tête de « Lots de production » avec le badge « Planifié » | 🧪 |
 | Même parcours, réseau coupé (DevTools hors ligne) | toast « Saisie enregistrée hors connexion… », lot créé au retour du réseau | 🧪 |
 | Livreur | menu « Production » absent, `/production` refusé | 🧪 |
 | Vérifier en base | `production_batches` + `production_batch_inputs` remplies, aucune ligne `stock_movements` | 🧪 |

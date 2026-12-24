@@ -1,5 +1,8 @@
 # Guide d'intégration — SYS-10 · Règle d'ordre de synchronisation en cas de blocage
 
+> Depuis [SYS-17](../SYS-17/guide.md), une coupure réseau ne met plus une saisie en `FAILED` : elle reste en attente, avec
+> un essai toutes les 30 s. Les passages sur les 5 tentatives et `networkFailure` décrivent l'ancien comportement.
+
 Statut : ✅ écrit le 2026-11-08 — tests exécutés en CI (voir « Résultat de l'exécution » du scénario) · Ticket : [#136](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/136) · [description](description.md) · [scénario de test](scenario-test.md)
 
 ## En bref

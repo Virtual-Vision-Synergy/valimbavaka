@@ -160,6 +160,24 @@ describe('ArticleService', () => {
     request.flush({});
   });
 
+  it('change le coût d’achat seul par PATCH /cost', () => {
+    service.changeCost('abc', 3200).subscribe();
+
+    const request = httpMock.expectOne(`${ARTICLES_URL}/abc/cost`);
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ cost: 3200 });
+    request.flush({});
+  });
+
+  it("lit la page demandée des mouvements d'un article (SYS-15)", () => {
+    service.movements('art-1', { page: 2, size: 50 }).subscribe();
+
+    const request = httpMock.expectOne((req) => req.url === `${ARTICLES_URL}/art-1/movements`);
+    expect(request.request.params.get('page')).toBe('2');
+    expect(request.request.params.get('size')).toBe('50');
+    request.flush(EMPTY_PAGE);
+  });
+
   it("envoie le fichier d'import en multipart avec le mode de conflit, sans passer par la file", () => {
     const file = new File(['name;type;unit;threshold\n'], 'articles.csv', { type: 'text/csv' });
 

@@ -20,6 +20,7 @@ export type ProblemCode =
   | 'VALIDATION_FAILED'
   | 'RATE_LIMITED'
   | 'REQUEST_IN_PROGRESS'
+  | 'LATE_ENTRY'
   | 'INTERNAL_ERROR';
 
 export interface FieldErrorDetail {

@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -26,8 +27,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
+import org.vvs.valimbavaka.feature.article.domain.ArticleType;
+import org.vvs.valimbavaka.feature.article.domain.ArticleUnit;
+import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.inventory.domain.InventoryArticle;
 import org.vvs.valimbavaka.feature.inventory.domain.InventoryLine;
@@ -79,6 +84,7 @@ class InventoryCountServiceImplTest {
                 articleService,
                 journalService,
                 Clock.fixed(NOW, ZoneOffset.UTC));
+        lenient().when(articleService.getArticleById(ARTICLE_ID)).thenReturn(article(ArticleUnit.PIECE));
         session = InventorySession.open("INV-0012", InventoryTestData.opening(null));
         line = InventoryLine.toCount(
                 SESSION_ID, new InventoryArticle(ARTICLE_ID, "ART-0031", "Savon noir 100 g", "3210000000031"));
@@ -244,6 +250,18 @@ class InventoryCountServiceImplTest {
         verify(journalService, never()).record(any(), anyString(), any(), anyString());
     }
 
+    @Test
+    void countLine_fractionOfAPiece_throwsBusinessExceptionAndKeepsTheLine() {
+        // Arrange
+        givenSessionAndLine();
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.countLine(SESSION_ID, LINE_ID, count("2.5")))
+                .isInstanceOf(BusinessException.class);
+        assertThat(line.getCountedQuantity()).isNull();
+        verify(lineRepository, never()).save(any());
+    }
+
     private void givenSessionAndLine() {
         when(sessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(session));
         when(lineRepository.findByIdAndSessionId(LINE_ID, SESSION_ID)).thenReturn(Optional.of(line));
@@ -252,6 +270,26 @@ class InventoryCountServiceImplTest {
     private void givenStock(String quantity) {
         when(stockService.getQuantities(eq(InventoryTestData.LOCATION_ID), anyCollection()))
                 .thenReturn(Map.of(ARTICLE_ID, new BigDecimal(quantity)));
+    }
+
+    private static ArticleRDto article(ArticleUnit unit) {
+        var now = Instant.parse("2026-11-08T08:00:00Z");
+        return new ArticleRDto(
+                UUID.randomUUID(),
+                "ART-0031",
+                "Savon noir",
+                null,
+                ArticleType.FINISHED,
+                null,
+                unit,
+                null,
+                null,
+                BigDecimal.TEN,
+                null,
+                true,
+                now,
+                now,
+                0);
     }
 
     private static InventoryCountWDto count(String quantity) {

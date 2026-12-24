@@ -70,13 +70,19 @@ export interface SaleDaySellerRDto {
 
 /**
  * Réponse de `GET /api/v1/sales/day-summary` : articles vendus selon les filtres, le plus vendu d'abord, ventes
- * annulées exclues ; `sellers` liste toutes les vendeuses du jour, quels que soient les filtres.
+ * annulées exclues, et à part ce qui est revenu ce jour-là de ventes d'un jour précédent (VTE-12, montants positifs).
+ * `netAmount` = `amount` − `returnedAmount`, le CA du tableau de bord ; `sellers` liste toutes les vendeuses du jour,
+ * quels que soient les filtres.
  */
 export interface SaleDaySummaryRDto {
   readonly businessDate: string;
   readonly quantity: number;
   readonly amount: number;
   readonly articles: readonly SoldArticleRDto[];
+  readonly returnedQuantity: number;
+  readonly returnedAmount: number;
+  readonly returnedArticles: readonly SoldArticleRDto[];
+  readonly netAmount: number;
   readonly sellers: readonly SaleDaySellerRDto[];
 }
 

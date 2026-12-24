@@ -21,6 +21,11 @@ public enum OperationStatus {
         ensureValidated("contre-passée");
     }
 
+    /** Correction d'une ligne : réservée à une opération encore validée. */
+    public void ensureCanCorrect() {
+        ensureValidated("corrigée");
+    }
+
     private void ensureValidated(String verb) {
         if (this != VALIDATED) {
             throw new ConflictException("L'opération ne peut pas être " + verb + " : statut " + name());

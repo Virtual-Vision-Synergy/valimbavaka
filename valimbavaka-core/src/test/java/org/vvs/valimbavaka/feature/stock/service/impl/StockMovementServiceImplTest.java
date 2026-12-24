@@ -93,7 +93,7 @@ class StockMovementServiceImplTest {
                         List.of(new Subject(
                                 "STOCK_MOVEMENT",
                                 saved.getId(),
-                                "Mouvement RECEIPT de l'article ART-0031 · Savon noir 100 g : 12")));
+                                "Réception de l'article ART-0031 · Savon noir 100 g : 12")));
     }
 
     @Test

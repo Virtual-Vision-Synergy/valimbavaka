@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 
 import org.jspecify.annotations.Nullable;
 
+import org.vvs.valimbavaka.security.json.PurchaseCost;
+
 /**
  * Production indicators of the current month of Madagascar (PRD-04). A batch counts when it is completed, dated by
  * {@code completedAt}; the material cost only covers the batches whose every input has a frozen cost (PRD-02), the
@@ -26,6 +28,6 @@ public record ProductionIndicatorsRDto(
         BigDecimal unitsProduced,
         BigDecimal previousMonthUnits,
         @Nullable Integer unitsTrendPercent,
-        BigDecimal materialCost,
-        @Nullable BigDecimal materialCostPerUnit,
+        @PurchaseCost BigDecimal materialCost,
+        @PurchaseCost @Nullable BigDecimal materialCostPerUnit,
         long uncostedBatches) {}

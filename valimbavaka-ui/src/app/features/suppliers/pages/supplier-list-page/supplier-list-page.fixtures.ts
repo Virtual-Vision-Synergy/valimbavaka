@@ -24,7 +24,7 @@ export const provenceEssences = supplier('Provence Essences', 'FOREIGN');
 export const pageOf = (items: SupplierRDto[], page = 1, totalCount = items.length) => ({
   items,
   page,
-  pageSize: 8,
+  pageSize: 10,
   totalCount,
-  totalPages: Math.max(1, Math.ceil(totalCount / 8)),
+  totalPages: Math.max(1, Math.ceil(totalCount / 10)),
 });

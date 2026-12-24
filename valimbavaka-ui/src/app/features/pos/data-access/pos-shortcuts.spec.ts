@@ -18,6 +18,7 @@ describe('shortcutAction', () => {
     ['+', 'increase'],
     ['-', 'decrease'],
     ['−', 'decrease'],
+    ['Escape', 'back'],
   ])('associe la touche %s à l’action %s', (key, action) => {
     expect(shortcutAction(press(key))).toBe(action);
   });

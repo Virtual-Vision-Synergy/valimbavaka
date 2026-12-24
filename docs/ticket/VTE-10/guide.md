@@ -31,5 +31,5 @@ de la vente. Rien ne change pour une vente sans cadeau.
 - **Ticket en attente** : repris par quelqu'un sans `sales.offer`, le cadeau redevient payant.
 - **Transfert vers l'entrepôt** : refusé sans `transfers.return` (`TransferPolicy`), sinon la vendeuse contournait la
   règle. Le retour d'une livraison en échec n'est pas concerné.
-- **Clôture et page Ventes** peuvent différer quand une vente d'un autre jour est remboursée : la clôture retire l'argent
-  rendu le jour même, la page Ventes compte les ventes de la date choisie.
+- **Clôture et page Ventes** donnent le même net depuis [VTE-12](../VTE-12/guide.md) : une vente d'un autre jour remboursée
+  aujourd'hui est retirée des deux.

@@ -110,6 +110,21 @@ public class ProductionBatchServiceImpl implements ProductionBatchService {
         return productionMapper.toRDto(complete(plan(request)));
     }
 
+    @Override
+    @Transactional
+    public ProductionBatchRDto cancelBatch(UUID batchId, String reason) {
+        var batch = productionBatchRepository.findByIdForUpdate(batchId).orElseThrow(() -> notFound(batchId));
+        completion.cancel(batch);
+        var saved = productionBatchRepository.saveAndFlush(batch);
+        journalService.record(
+                JournalAction.CANCEL,
+                RESOURCE_TYPE,
+                saved.getId(),
+                "Annulation du lot %s, entrants rendus à l'entrepôt : %s".formatted(saved.getNumber(), reason.strip()));
+        log.info("Lot de production {} annulé", saved.getId());
+        return productionMapper.toRDto(saved);
+    }
+
     /** Moves the stock, then traces the completion; any refusal rolls back the whole transaction. */
     private ProductionBatch complete(ProductionBatch batch) {
         completion.complete(batch);

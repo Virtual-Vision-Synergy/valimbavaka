@@ -45,6 +45,24 @@ Un refus métier (`FAILED` sans `networkFailure`) ne retient toujours rien.
 - Refresh **impossible** (réseau 0, 408, 429, 5xx) : la session est conservée, l'essai compte comme une erreur
   transitoire et la relance suivante retente le refresh.
 
+## Mise à jour du 2026-12-24 : aucune vente perdue pendant une coupure (SYS-17)
+Remplace, dans les sections ci-dessus, la limite de 5 tentatives et l'état « `FAILED` par le réseau ».
+- **Le serveur n'a pas répondu** (0, 401, 408, 429, 502, 503, 504) : la saisie reste `PENDING` sans limite. Essais
+  après 1, 2, 4, 8, 16 s, puis toutes les 30 s. Aucune opération ne passe devant, clôture comprise.
+- **Le serveur répond par une erreur interne** (autre 5xx, `REQUEST_IN_PROGRESS`) : 5 essais, puis `FAILED`. La garder
+  en attente bloquerait toute la caisse pour une saisie qui ne passera pas.
+- **Refus métier** : `FAILED` tout de suite, sans retenir la suite. L'écran dit « à traiter », pas « refusée ».
+- Une ancienne saisie `FAILED` avec `networkFailure` redevient `PENDING` au chargement.
+- **Heure de saisie** : au rejeu seulement, `X-Entered-At`. Une opération compte pour la journée où le serveur la
+  reçoit ; si elle vient d'un autre jour, il répond 409 `LATE_ENTRY` et n'enregistre rien. La personne la compte sur
+  aujourd'hui (`X-Late-Entry: accepted`, tracé au journal) ou l'abandonne. Ouverture, comptage et clôture sans date
+  explicite ne sont jamais rejoués un autre jour. Rejeté : l'enregistrer d'office le jour du renvoi, ou l'ajouter à une
+  journée verrouillée dont les chiffres sont figés.
+- **Abandon** : tracé au journal par `POST /api/v1/sync/discards`, envoyé par la file.
+- **Autres comptes** : les saisies du poste sont visibles par tous, avec le nom du compte ; seul un administrateur
+  abandonne celles d'un autre. Elles bloquent la clôture sur ce poste.
+- **Serveur sur le poste** (`localhost`, `127.0.0.1`) : l'état du Wi-Fi est ignoré.
+
 ## Côté serveur
 `IdempotencyFilter` (`security/idempotency`, après l'authentification) traite les écritures
 (POST/PUT/PATCH/DELETE) portant `Idempotency-Key` :
@@ -55,7 +73,7 @@ Un refus métier (`FAILED` sans `networkFailure`) ne retient toujours rien.
 - conservation 24 h (purge à chaque réservation). L'en-tête `Location` n'est pas rejoué.
 
 ## Côté interface
-Les entrées `FAILED` sont listées sur `/synchronisation` (badges du menu) : renvoyer ou abandonner.
+Les saisies du poste sont listées sur `/synchronisation` (badges du menu) : en attente, à traiter, autres comptes.
 
 ## Conséquences
 - Les features appellent `submit` au lieu de `HttpClient` pour leurs écritures.
