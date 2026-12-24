@@ -2,34 +2,21 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, map } from 'rxjs';
 import { toHttpParams } from '../../../shared/models/http-params';
-import { PageQuery, PageResponse } from '../../../shared/models/page-response';
+import { PageResponse } from '../../../shared/models/page-response';
 import { StockRDto } from '../../stocks/data-access/stock-models';
-import { SalonServiceListQuery } from './salon-catalog-models';
 import { SalonCatalogService } from './salon-catalog-service';
 import { ServicesContextRDto } from './service-models';
 import { toSalonProduct, toServiceRow, toTreatment } from './service-record-mapping';
-import { ServiceRecordDayQuery } from './service-record-models';
 import { ServiceRecordService } from './service-record-service';
+import { allPages } from '../../../shared/data-access/all-pages';
 
-const ACTIVE_SERVICES: SalonServiceListQuery = {
-  page: 1,
-  size: 100,
-  active: true,
-  sortBy: 'name',
-  sortDirection: 'ASC',
-};
-const ALL_ARTICLES: PageQuery = { page: 1, size: 100, sortBy: 'name', sortDirection: 'ASC' };
-const MY_DAY: ServiceRecordDayQuery = {
-  page: 1,
-  size: 100,
-  sortBy: 'createdAt',
-  sortDirection: 'DESC',
-};
+const BY_NAME = { sortBy: 'name', sortDirection: 'ASC' } as const;
+const NEWEST_FIRST = { sortBy: 'createdAt', sortDirection: 'DESC' } as const;
 
 /**
  * Salon : lit l'API : services actifs du catalogue, stock salon de chaque article actif (SRV-02) et prestations du
- * jour du compte connecté, filtrées par le serveur (SRV-03, les 100 plus récentes). Les sorties shooting passent
- * par `ShootingService` (SHO-01 à SHO-03).
+ * jour du compte connecté, filtrées par le serveur (SRV-03). Les sorties shooting passent par
+ * `ShootingService` (SHO-01 à SHO-03).
  */
 @Injectable({ providedIn: 'root' })
 export class SalonService {
@@ -39,11 +26,11 @@ export class SalonService {
 
   context(): Observable<ServicesContextRDto> {
     return forkJoin({
-      services: this.catalog.list(ACTIVE_SERVICES),
-      stocks: this.http.get<PageResponse<StockRDto>>('/api/v1/stocks', {
-        params: toHttpParams(ALL_ARTICLES),
-      }),
-      records: this.records.mine(MY_DAY),
+      services: allPages({ ...BY_NAME, active: true }, (query) => this.catalog.list(query)),
+      stocks: allPages(BY_NAME, (query) =>
+        this.http.get<PageResponse<StockRDto>>('/api/v1/stocks', { params: toHttpParams(query) }),
+      ),
+      records: allPages(NEWEST_FIRST, (query) => this.records.mine(query)),
     }).pipe(
       map(({ services, stocks, records }) => {
         const products = stocks.items.map(toSalonProduct);

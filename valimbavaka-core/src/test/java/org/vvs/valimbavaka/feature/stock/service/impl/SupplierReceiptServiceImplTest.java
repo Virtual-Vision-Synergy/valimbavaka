@@ -3,12 +3,15 @@ package org.vvs.valimbavaka.feature.stock.service.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,6 +26,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
+import org.vvs.valimbavaka.feature.article.domain.ArticleUnit;
+import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
@@ -30,6 +35,7 @@ import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
 import org.vvs.valimbavaka.feature.stock.domain.SupplierReceipt;
 import org.vvs.valimbavaka.feature.stock.domain.SupplierReceiptCommand;
 import org.vvs.valimbavaka.feature.stock.domain.SupplierReceiptLineCommand;
+import org.vvs.valimbavaka.feature.stock.dto.RestockOrderLineRDto;
 import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptLineWDto;
 import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptWDto;
 import org.vvs.valimbavaka.feature.stock.mapper.SupplierReceiptMapper;
@@ -59,6 +65,9 @@ class SupplierReceiptServiceImplTest {
     private RestockOrderService restockOrderService;
 
     @Mock
+    private ArticleService articleService;
+
+    @Mock
     private StockMovementService stockMovementService;
 
     @Mock
@@ -76,7 +85,7 @@ class SupplierReceiptServiceImplTest {
                 policy,
                 restockOrderService,
                 stockMovementService,
-                new SupplierReceiptMapper(),
+                new ReceiptViews(new SupplierReceiptMapper(), articleService, restockOrderService),
                 journalService);
     }
 
@@ -162,6 +171,64 @@ class SupplierReceiptServiceImplTest {
     }
 
     @Test
+    void reverse_receiptOfARestockOrder_reopensTheOrder() {
+        // Arrange
+        var receipt = SupplierReceipt.create("REC-000005", command(ORDER_ID));
+        ReflectionTestUtils.setField(receipt, "id", RECEIPT_ID);
+        when(supplierReceiptRepository.findById(RECEIPT_ID)).thenReturn(Optional.of(receipt));
+        when(supplierReceiptRepository.save(receipt)).thenReturn(receipt);
+
+        // Act
+        sut.reverse(RECEIPT_ID, "Erreur");
+
+        // Assert
+        verify(restockOrderService).reopen(ORDER_ID, "REC-000005");
+    }
+
+    @Test
+    void receive_fewerUnitsThanOrdered_showsTheShortageAndNamesItInTheJournal() {
+        // Arrange: 12 soaps received out of 20, the oil complete
+        var request = givenCheckedRequest(ORDER_ID);
+        givenSavedReceiptNumber(15);
+        when(restockOrderService.markReceived(ORDER_ID, "REC-000015")).thenReturn("BR-000009");
+        when(restockOrderService.getOrderedLines(any()))
+                .thenReturn(Map.of(
+                        ORDER_ID, List.of(ordered(SOAP_ID, "ART-0001", "20"), ordered(OIL_ID, "ART-0002", "2.5"))));
+
+        // Act
+        var result = sut.receive(request);
+
+        // Assert
+        assertThat(result.shortages()).singleElement().satisfies(shortage -> {
+            assertThat(shortage.articleId()).isEqualTo(SOAP_ID);
+            assertThat(shortage.orderedQuantity()).isEqualByComparingTo("20");
+            assertThat(shortage.receivedQuantity()).isEqualByComparingTo("12");
+        });
+        verify(journalService)
+                .record(
+                        eq(JournalAction.CREATE),
+                        eq("SUPPLIER_RECEIPT"),
+                        eq(RECEIPT_ID),
+                        contains("manque ART-0001 (12 sur 20)"));
+    }
+
+    @Test
+    void receive_costOtherThanTheSheet_returnsBothCosts() {
+        // Arrange
+        var request = givenCheckedRequest(null);
+        givenSavedReceiptNumber(16);
+        when(articleService.getCosts(any())).thenReturn(Map.of(SOAP_ID, new BigDecimal("2800")));
+
+        // Act
+        var result = sut.receive(request);
+
+        // Assert
+        assertThat(result.lines().getFirst().unitCost()).isEqualByComparingTo("3000");
+        assertThat(result.lines().getFirst().articleCost()).isEqualByComparingTo("2800");
+        assertThat(result.lines().getLast().articleCost()).isNull();
+    }
+
+    @Test
     void reverse_alreadyReversedReceipt_throwsConflictAndMovesNothing() {
         // Arrange
         var receipt = givenStoredReceipt();
@@ -212,6 +279,22 @@ class SupplierReceiptServiceImplTest {
         ReflectionTestUtils.setField(receipt, "id", RECEIPT_ID);
         when(supplierReceiptRepository.findById(RECEIPT_ID)).thenReturn(Optional.of(receipt));
         return receipt;
+    }
+
+    private static RestockOrderLineRDto ordered(UUID articleId, String code, String quantity) {
+        return new RestockOrderLineRDto(
+                1,
+                articleId,
+                code,
+                code,
+                ArticleUnit.PIECE,
+                BigDecimal.ZERO,
+                BigDecimal.TEN,
+                new BigDecimal(quantity),
+                null,
+                null,
+                null,
+                null);
     }
 
     private static SupplierReceiptCommand command(UUID restockOrderId) {

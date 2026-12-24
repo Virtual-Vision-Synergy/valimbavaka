@@ -83,13 +83,16 @@
           id="responsibleId"
           class="input"
           formControlName="responsibleId"
-          aria-describedby="responsibleId-error"
+          aria-describedby="responsibleId-hint responsibleId-error"
         >
           <option value="">{{ 'inventory.open.choose' | translate }}</option>
           @for (user of users(); track user.id) {
             <option [value]="user.id">{{ user.firstName }} {{ user.lastName }}</option>
           }
         </select>
+        <span id="responsibleId-hint" class="field-hint">{{
+          'inventory.open.responsibleHint' | translate
+        }}</span>
         @if (fieldError('responsibleId'); as error) {
           <span id="responsibleId-error" class="field-error" aria-live="polite">{{
             error | translate

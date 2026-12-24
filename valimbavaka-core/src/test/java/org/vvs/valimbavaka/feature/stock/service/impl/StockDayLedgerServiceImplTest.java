@@ -62,10 +62,10 @@ class StockDayLedgerServiceImplTest {
         var closingDay = UUID.randomUUID();
         var total = new StockTypeTotal(
                 UUID.randomUUID(), UUID.randomUUID(), StockMovementType.INVENTORY, new BigDecimal("-2"));
-        when(stockMovementRepository.totalsByReference(closingDay)).thenReturn(List.of(total));
+        when(stockMovementRepository.totalsByReference(closingDay, FROM, TO)).thenReturn(List.of(total));
 
         // Act
-        var totals = sut.getMovementTotalsOf(closingDay);
+        var totals = sut.getMovementTotalsOf(closingDay, FROM, TO);
 
         // Assert
         assertThat(totals).singleElement().satisfies(mapped -> {

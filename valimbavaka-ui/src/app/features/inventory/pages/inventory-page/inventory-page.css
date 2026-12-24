@@ -92,7 +92,7 @@
   outline: 2px solid var(--secondary-strong);
 }
 .scan-input {
-  width: 280px;
+  width: 320px;
   max-width: 100%;
   border: 0;
   background: transparent;
@@ -280,4 +280,25 @@ tr[data-gap='plus'] > * {
   display: grid;
   justify-items: start;
   gap: var(--space-3);
+}
+@media (max-width: 640px) {
+  .scan {
+    box-sizing: border-box;
+    width: 100%;
+  }
+  .scan-input {
+    flex: 1;
+    width: 0;
+    min-height: 44px;
+  }
+  /* En fiche, la couleur de l'écart couvre toute la ligne et non chaque case. */
+  tr[data-gap] > * {
+    background: transparent;
+  }
+  tr[data-gap='minus'] {
+    background: var(--danger-light);
+  }
+  tr[data-gap='plus'] {
+    background: var(--info-light);
+  }
 }

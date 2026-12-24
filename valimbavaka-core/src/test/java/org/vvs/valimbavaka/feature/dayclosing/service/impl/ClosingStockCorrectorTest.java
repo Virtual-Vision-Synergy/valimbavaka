@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.dayclosing.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -31,6 +32,8 @@ class ClosingStockCorrectorTest {
     /** 22:30 UTC: already the next day in Madagascar. */
     private static final Instant NOW = Instant.parse("2026-11-11T22:30:00Z");
 
+    private static final Instant EVENING = Instant.parse("2026-11-11T20:50:00Z");
+
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 12);
 
     @Mock
@@ -58,33 +61,57 @@ class ClosingStockCorrectorTest {
 
         // Assert
         assertThat(corrected).isEqualTo(2);
-        verify(stockMovementService).recordAll(List.of(missing, found));
+        verify(stockMovementService).recordAll(List.of(missing.movement(), found.movement()));
     }
 
     @Test
     void correct_forgottenDay_leavesTheArticlesThatMovedSince() {
         // Arrange: one article was sold and taken back this morning, its total is zero but it moved
-        var still = correction("-2");
-        var moved = correction("-1");
+        var still = correction("-2").movement();
+        var moved = correction("-1").movement();
         var midnight = Instant.parse("2026-11-11T21:00:00Z");
         when(stockDayLedgerService.getMovementTotals(midnight, NOW, Set.of(still.locationId(), moved.locationId())))
                 .thenReturn(List.of(new StockMovementTotalRDto(
                         moved.articleId(), moved.locationId(), StockMovementType.SALE, BigDecimal.ZERO)));
 
         // Act
-        var corrected = sut.correct(TODAY.minusDays(1), List.of(still, moved));
+        var corrected = sut.correct(
+                TODAY.minusDays(1), List.of(new ClosingCorrection(still, NOW), new ClosingCorrection(moved, NOW)));
 
         // Assert
         assertThat(corrected).isEqualTo(1);
         verify(stockMovementService).recordAll(List.of(still));
     }
 
-    private static StockMovementCommand correction(String quantity) {
-        return new StockMovementCommand(
+    @Test
+    void correct_countedBeforeMidnightAndLockedAfter_keepsTheGapDespiteANewSale() {
+        // Arrange: both counted in the evening; one sold this morning, the other already set right by an inventory
+        var sold = correction("-3");
+        var inventoried = correction("-1");
+        when(stockDayLedgerService.getMovementTotals(any(), any(), any()))
+                .thenReturn(
+                        List.of(total(sold, StockMovementType.SALE), total(inventoried, StockMovementType.INVENTORY)));
+
+        // Act
+        var corrected = sut.correct(TODAY.minusDays(1), List.of(sold, inventoried));
+
+        // Assert
+        assertThat(corrected).isEqualTo(1);
+        verify(stockMovementService).recordAll(List.of(sold.movement()));
+    }
+
+    private static StockMovementTotalRDto total(ClosingCorrection correction, StockMovementType type) {
+        var movement = correction.movement();
+        return new StockMovementTotalRDto(movement.articleId(), movement.locationId(), type, BigDecimal.ONE.negate());
+    }
+
+    private static ClosingCorrection correction(String quantity) {
+        var movement = new StockMovementCommand(
                 UUID.randomUUID(),
                 UUID.randomUUID(),
                 StockMovementType.INVENTORY,
                 new BigDecimal(quantity),
                 UUID.randomUUID());
+        return new ClosingCorrection(movement, EVENING);
     }
 }

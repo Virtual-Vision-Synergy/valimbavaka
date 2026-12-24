@@ -211,7 +211,7 @@ class DeliveryUndoServiceImplTest {
 
     private static DeliveryOrder delivered() {
         var order = order();
-        order.deliver(SALE_ID);
+        order.deliver(SALE_ID, null);
         ReflectionTestUtils.setField(order, "updatedAt", DONE_AT);
         return order;
     }

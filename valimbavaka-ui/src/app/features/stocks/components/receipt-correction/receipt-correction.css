@@ -1,0 +1,18 @@
+form {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+p {
+  margin: 0;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

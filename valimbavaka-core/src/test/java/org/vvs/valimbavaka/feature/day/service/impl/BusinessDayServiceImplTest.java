@@ -3,7 +3,9 @@ package org.vvs.valimbavaka.feature.day.service.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.assertArg;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -36,6 +38,8 @@ import org.vvs.valimbavaka.feature.day.mapper.BusinessDayMapper;
 import org.vvs.valimbavaka.feature.day.repository.BusinessDayRepository;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
+import org.vvs.valimbavaka.feature.stock.domain.StockKey;
+import org.vvs.valimbavaka.feature.stock.service.StockLockService;
 import org.vvs.valimbavaka.feature.transfer.domain.TransferCommand;
 import org.vvs.valimbavaka.feature.transfer.domain.TransferOrigin;
 import org.vvs.valimbavaka.feature.transfer.domain.TransferStatus;
@@ -65,6 +69,9 @@ class BusinessDayServiceImplTest {
     private DayOpeningGrid grid;
 
     @Mock
+    private StockLockService stockLockService;
+
+    @Mock
     private TransferService transferService;
 
     @Mock
@@ -74,7 +81,8 @@ class BusinessDayServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        sut = new BusinessDayServiceImpl(dayRepository, dayMapper, policy, grid, transferService, journalService);
+        sut = new BusinessDayServiceImpl(
+                dayRepository, dayMapper, policy, grid, stockLockService, transferService, journalService);
     }
 
     @Test
@@ -110,6 +118,26 @@ class BusinessDayServiceImplTest {
                 .containsExactly("TRF-0093", "TRF-0094");
         assertThat(day.getTransfers().getFirst().getLineCount()).isEqualTo(2);
         assertThat(day.getTransfers().getFirst().getQuantity()).isEqualByComparingTo("16");
+    }
+
+    @Test
+    void openDay_twoDestinations_locksEveryStockBeforeTheFirstTransfer() {
+        // Arrange
+        var request = new DayOpeningWDto(List.of());
+        when(policy.today()).thenReturn(TODAY);
+        when(policy.check(TODAY, request)).thenReturn(plan());
+        when(transferService.record(any())).thenReturn(transfer("TRF-0093", STORE), transfer("TRF-0094", DELIVERY));
+        when(dayRepository.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+
+        // Act
+        sut.openDay(request);
+
+        // Assert
+        var order = inOrder(stockLockService, transferService);
+        order.verify(stockLockService)
+                .lockAll(assertArg(keys ->
+                        assertThat(keys).extracting(StockKey::locationId).contains(WAREHOUSE, STORE, DELIVERY)));
+        order.verify(transferService, times(2)).record(any());
     }
 
     @Test

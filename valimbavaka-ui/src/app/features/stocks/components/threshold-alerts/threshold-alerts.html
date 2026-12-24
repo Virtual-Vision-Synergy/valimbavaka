@@ -1,16 +1,11 @@
 <section class="card alerts" aria-labelledby="threshold-alerts-title">
   <div class="head">
     <h2 id="threshold-alerts-title">
-      {{ 'stocks.thresholdAlerts.title' | translate: { count: total() } }}
+      {{ 'stocks.thresholdAlerts.title' | translate: { count: alerts().length } }}
     </h2>
-    @if (total() > alerts().length) {
-      <span class="subtitle">
-        {{ 'stocks.thresholdAlerts.partial' | translate: { shown: alerts().length } }}
-      </span>
-    }
   </div>
   <div class="table-wrap">
-    <table class="table">
+    <table class="table table-cards">
       <caption class="sr-only">
         {{
           'stocks.thresholdAlerts.label' | translate
@@ -35,7 +30,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (alert of alerts(); track alert.articleId) {
+        @for (alert of rows.items(); track alert.articleId) {
           <tr>
             <td>
               <span class="cell-title">{{ alert.name }}</span>
@@ -48,14 +43,35 @@
                 }
               </span>
             </td>
-            <td class="cell-num">{{ alert.quantity | decimal }}</td>
-            <td class="cell-num">{{ alert.threshold | decimal }}</td>
-            <td class="cell-num shortage">{{ alert.shortage | decimal }}</td>
-            <td class="cell-num">
+            <td
+              class="cell-num"
+              [attr.data-label]="'stocks.thresholdAlerts.col.quantity' | translate"
+            >
+              {{ alert.quantity | decimal }}
+            </td>
+            <td
+              class="cell-num"
+              [attr.data-label]="'stocks.thresholdAlerts.col.threshold' | translate"
+            >
+              {{ alert.threshold | decimal }}
+            </td>
+            <td
+              class="cell-num shortage"
+              [attr.data-label]="'stocks.thresholdAlerts.col.shortage' | translate"
+            >
+              {{ alert.shortage | decimal }}
+            </td>
+            <td
+              class="cell-num"
+              [attr.data-label]="'stocks.thresholdAlerts.col.suggested' | translate"
+            >
               <strong>{{ alert.suggestedQuantity | decimal }}</strong>
               <span class="unit">{{ 'articles.unit.' + alert.unit | translate }}</span>
             </td>
-            <td class="supplier">
+            <td
+              class="supplier"
+              [attr.data-label]="'stocks.thresholdAlerts.col.supplier' | translate"
+            >
               @if (alert.supplierName; as supplierName) {
                 <span class="cell-title">{{ supplierName }}</span>
                 <span class="cell-sub">{{
@@ -75,4 +91,7 @@
       </tbody>
     </table>
   </div>
+  @if (rows.paged()) {
+    <vvs-pagination [(page)]="rows.page" [(size)]="rows.size" [total]="rows.total()" />
+  }
 </section>

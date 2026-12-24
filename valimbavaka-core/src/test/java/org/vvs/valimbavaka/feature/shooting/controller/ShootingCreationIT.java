@@ -50,7 +50,7 @@ class ShootingCreationIT extends ShootingApiTestSupport {
         receive(articleId, "STORE", "4");
 
         // Act
-        var response = postShooting(adminToken(), shootingBody(articleId, "1.5"))
+        var response = postShooting(adminToken(), shootingBody(articleId, "2"))
                 .andExpect(status().isCreated())
                 .andReturn()
                 .getResponse()
@@ -60,7 +60,7 @@ class ShootingCreationIT extends ShootingApiTestSupport {
         var shootingId = UUID.fromString(JsonPath.read(response, "$.id"));
         var movements = jdbcTemplate.queryForObject(
                 "select count(*) from stock_movements where type = 'SHOOTING' and reference_id = ?"
-                        + " and quantity = -1.5",
+                        + " and quantity = -2",
                 Integer.class,
                 shootingId);
         var journal = jdbcTemplate.queryForObject(

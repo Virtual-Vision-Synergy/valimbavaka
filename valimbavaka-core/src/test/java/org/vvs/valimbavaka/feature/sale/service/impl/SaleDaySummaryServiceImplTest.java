@@ -97,6 +97,33 @@ class SaleDaySummaryServiceImplTest {
         assertThat(summary.sellers()).isEmpty();
         assertThat(summary.quantity()).isZero();
         assertThat(summary.amount()).isZero();
+        assertThat(summary.returnedArticles()).isEmpty();
+        assertThat(summary.netAmount()).isZero();
+    }
+
+    @Test
+    void getSummary_creditNoteOnAnEarlierSale_keepsWhatCameBackApartAndTakesItOffTheNet() {
+        // Arrange : 3 savons vendus aujourd'hui, 1 savon et 2 huiles d'un autre jour rendus
+        when(saleQueryRepository.soldArticles(TODAY, null, null)).thenReturn(List.of(total(SOAP, "3", "25500")));
+        when(saleQueryRepository.returnedArticles(TODAY, null, null))
+                .thenReturn(List.of(total(SOAP, "1", "8500"), total(OIL, "2", "24000.50")));
+        var soap = article(SOAP, "Savon coco");
+        var oil = article(OIL, "Huile de coco");
+        when(articleService.getArticlesByIds(Set.of(SOAP, OIL))).thenReturn(List.of(soap, oil));
+
+        // Act
+        var summary = sut.getSummary(new SaleFilter(TODAY, null, null));
+
+        // Assert
+        assertThat(summary.quantity()).isEqualByComparingTo("3");
+        assertThat(summary.amount()).isEqualByComparingTo("25500");
+        assertThat(summary.articles()).extracting(SoldArticleRDto::articleName).containsExactly("Savon coco");
+        assertThat(summary.returnedArticles())
+                .extracting(SoldArticleRDto::articleName)
+                .containsExactly("Huile de coco", "Savon coco");
+        assertThat(summary.returnedQuantity()).isEqualByComparingTo("3");
+        assertThat(summary.returnedAmount()).isEqualByComparingTo("32500.50");
+        assertThat(summary.netAmount()).isEqualByComparingTo("-7000.50");
     }
 
     private static SoldArticleTotal total(UUID articleId, String quantity, String amount) {

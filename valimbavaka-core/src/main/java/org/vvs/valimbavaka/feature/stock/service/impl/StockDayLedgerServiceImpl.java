@@ -33,8 +33,8 @@ public class StockDayLedgerServiceImpl implements StockDayLedgerService {
     }
 
     @Override
-    public List<StockMovementTotalRDto> getMovementTotalsOf(UUID referenceId) {
-        return toRDtos(stockMovementRepository.totalsByReference(referenceId));
+    public List<StockMovementTotalRDto> getMovementTotalsOf(UUID referenceId, Instant from, Instant to) {
+        return toRDtos(stockMovementRepository.totalsByReference(referenceId, from, to));
     }
 
     private static List<StockMovementTotalRDto> toRDtos(List<StockTypeTotal> totals) {

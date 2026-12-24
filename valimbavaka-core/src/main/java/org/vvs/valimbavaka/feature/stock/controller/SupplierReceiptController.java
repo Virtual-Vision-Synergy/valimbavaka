@@ -19,15 +19,20 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
+import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptCorrectionWDto;
 import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptRDto;
 import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptReversalWDto;
 import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptWDto;
+import org.vvs.valimbavaka.feature.stock.service.SupplierReceiptCorrectionService;
 import org.vvs.valimbavaka.feature.stock.service.SupplierReceiptService;
 import org.vvs.valimbavaka.security.annotation.HasPermission;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 
-/** Supplier receipts (STK-06): administrator only, permission {@code stocks.receive}. No update, no delete. */
+/**
+ * Supplier receipts (STK-06), recorded with {@code stocks.receive}. Never deleted: the administrator reverses a receipt
+ * or corrects one of its lines (STK-07).
+ */
 @Tag(name = "Supplier receipts")
 @ApiResponses({
     @ApiResponse(responseCode = "400", description = "Malformed request (MALFORMED_REQUEST)"),
@@ -40,9 +45,13 @@ import org.vvs.valimbavaka.shared.dto.PageResponse;
 public class SupplierReceiptController {
 
     private final SupplierReceiptService supplierReceiptService;
+    private final SupplierReceiptCorrectionService supplierReceiptCorrectionService;
 
-    public SupplierReceiptController(SupplierReceiptService supplierReceiptService) {
+    public SupplierReceiptController(
+            SupplierReceiptService supplierReceiptService,
+            SupplierReceiptCorrectionService supplierReceiptCorrectionService) {
         this.supplierReceiptService = supplierReceiptService;
+        this.supplierReceiptCorrectionService = supplierReceiptCorrectionService;
     }
 
     @PostMapping
@@ -85,5 +94,17 @@ public class SupplierReceiptController {
     @HasPermission("stocks.reverse")
     public SupplierReceiptRDto reverse(@PathVariable UUID id, @Valid @RequestBody SupplierReceiptReversalWDto request) {
         return supplierReceiptService.reverse(id, request.reason());
+    }
+
+    @PostMapping("/{id}/corrections")
+    @Operation(summary = "Corrects the quantity or the cost of one line: only the difference moves in the stock")
+    @ApiResponse(responseCode = "200", description = "Receipt corrected")
+    @ApiResponse(responseCode = "404", description = "Receipt not found or article not in it (NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Receipt reversed or goods no longer in the location (CONFLICT)")
+    @ApiResponse(responseCode = "422", description = "Nothing changed, or missing reason (VALIDATION_FAILED)")
+    @HasPermission("stocks.reverse")
+    public SupplierReceiptRDto correct(
+            @PathVariable UUID id, @Valid @RequestBody SupplierReceiptCorrectionWDto request) {
+        return supplierReceiptCorrectionService.correct(id, request);
     }
 }

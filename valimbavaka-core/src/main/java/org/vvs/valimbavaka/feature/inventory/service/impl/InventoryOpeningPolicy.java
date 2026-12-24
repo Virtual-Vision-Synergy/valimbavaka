@@ -16,6 +16,7 @@ import org.vvs.valimbavaka.feature.inventory.domain.InventoryStatus;
 import org.vvs.valimbavaka.feature.inventory.dto.InventorySessionWDto;
 import org.vvs.valimbavaka.feature.inventory.repository.InventorySessionRepository;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
+import org.vvs.valimbavaka.feature.user.domain.RoleName;
 import org.vvs.valimbavaka.feature.user.dto.UserRDto;
 import org.vvs.valimbavaka.feature.user.service.UserService;
 
@@ -88,6 +89,9 @@ class InventoryOpeningPolicy {
         }
         if (!user.active()) {
             throw new BusinessException("Le responsable choisi est un compte désactivé.");
+        }
+        if (user.role().name() != RoleName.ADMIN) {
+            throw new BusinessException("La personne responsable doit être administratrice : elle saisit le comptage.");
         }
         return user;
     }

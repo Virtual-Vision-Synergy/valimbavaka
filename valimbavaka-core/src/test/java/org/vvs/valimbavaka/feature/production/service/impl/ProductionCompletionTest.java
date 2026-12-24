@@ -129,6 +129,37 @@ class ProductionCompletionTest {
         assertThatThrownBy(() -> sut.complete(batch)).isInstanceOf(ConflictException.class);
     }
 
+    @Test
+    void cancel_completedBatch_recordsTheReverseMovementsAndMarksItCancelled() {
+        // Arrange
+        var batch = batch();
+        batch.complete(Map.of(), NOW);
+        when(referentialService.requireActiveStockLocationId("WAREHOUSE")).thenReturn(WAREHOUSE_ID);
+
+        // Act
+        sut.cancel(batch);
+
+        // Assert
+        var commands = recordedMovements();
+        assertThat(commands).extracting(StockMovementCommand::articleId).containsExactly(BASE_ID, OIL_ID, OUTPUT_ID);
+        assertThat(commands)
+                .extracting(StockMovementCommand::quantity)
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(new BigDecimal("1.5"), new BigDecimal("0.45"), new BigDecimal("-30"));
+        assertThat(batch.getStatus()).isEqualTo(ProductionBatchStatus.CANCELLED);
+        assertThat(batch.getCompletedAt()).isNull();
+    }
+
+    @Test
+    void cancel_plannedBatch_throwsConflictAndMovesNothing() {
+        // Arrange
+        var batch = batch();
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.cancel(batch)).isInstanceOf(ConflictException.class);
+        verifyNoInteractions(stockMovementService);
+    }
+
     /** Les mouvements partent en un seul lot : le service de stock verrouille dans un ordre stable. */
     @SuppressWarnings("unchecked")
     private List<StockMovementCommand> recordedMovements() {

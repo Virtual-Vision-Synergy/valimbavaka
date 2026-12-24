@@ -30,6 +30,7 @@ import org.vvs.valimbavaka.feature.article.domain.ArticleUnit;
 import org.vvs.valimbavaka.feature.article.domain.ProductionUsage;
 import org.vvs.valimbavaka.feature.article.mapper.ArticleMapper;
 import org.vvs.valimbavaka.feature.article.repository.ArticleRepository;
+import org.vvs.valimbavaka.feature.article.service.ArticleStockCheck;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 
@@ -51,11 +52,14 @@ class ArticleProductionServiceTest {
     @Mock
     private ArticleReferenceChecker referenceChecker;
 
+    @Mock
+    private ArticleStockCheck stockCheck;
+
     private ArticleServiceImpl sut;
 
     @BeforeEach
     void setUp() {
-        sut = new ArticleServiceImpl(articleRepository, articleMapper, journalService, referenceChecker);
+        sut = new ArticleServiceImpl(articleRepository, articleMapper, journalService, referenceChecker, stockCheck);
     }
 
     @Test

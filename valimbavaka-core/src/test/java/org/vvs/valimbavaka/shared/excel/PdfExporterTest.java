@@ -217,6 +217,21 @@ class PdfExporterTest {
         assertThat(page.replaceAll("\\s+", " ")).contains(reason);
     }
 
+    @Test
+    void export_quantityWithoutFormat_keepsThreeDecimals() throws IOException {
+        // Arrange
+        var rows = Stream.of(
+                new WeightRow(new BigDecimal("1.486")),
+                new WeightRow(new BigDecimal("2.000")),
+                new WeightRow(new BigDecimal("20000.33")));
+
+        // Act
+        String page = export(PdfExporter.report("Pesée", WeightRow.class, rows)).getFirst();
+
+        // Assert
+        assertThat(page).contains("1,486", "20 000,33").doesNotContain("1,49", "2,0");
+    }
+
     private List<String> export(PdfExporter.Report<?> report) throws IOException {
         var out = new ByteArrayOutputStream();
         sut.export(report, out);
@@ -262,6 +277,8 @@ class PdfExporterTest {
 
             @ExcelColumn(header = "Montant", order = 2, format = "#,##0.00", total = "amount")
             BigDecimal amount) {}
+
+    record WeightRow(@ExcelColumn(header = "Poids") BigDecimal weight) {}
 
     record EventRow(@ExcelColumn(header = "Quand") Instant at) {}
 }

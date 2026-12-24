@@ -38,14 +38,14 @@ class ProductionIndicatorsIT extends ProductionApiTestSupport {
     @Test
     void getIndicators_batchCompletedThisMonth_addsTheBatchItsUnitsAndItsMaterialCost() throws Exception {
         // Arrange: 10 soaps for 2 kg of oil at 1 200 Ar (cost of createArticle) = 2 400 Ar of material
-        var seller = bearer(tokenOf(createUser(RoleName.SELLER)));
-        var before = indicators(seller);
+        var admin = bearer(adminToken());
+        var before = indicators(admin);
         var oil = createArticle("RAW_MATERIAL");
         receive(oil, "2");
 
         // Act
         completeNewBatch(createArticle("FINISHED"), input(oil, "2"));
-        var after = indicators(seller);
+        var after = indicators(admin);
 
         // Assert
         assertThat(after.read("$.month", String.class))
@@ -56,6 +56,20 @@ class ProductionIndicatorsIT extends ProductionApiTestSupport {
         assertThat(delta(before, after, "uncostedBatches")).isEqualByComparingTo("0");
         assertThat(delta(before, after, "inProgressBatches")).isEqualByComparingTo("0");
         assertThat(after.read("$.materialCostPerUnit", Object.class)).isNotNull();
+    }
+
+    @Test
+    void getIndicators_seller_seesTheUnitsButNoCost() throws Exception {
+        // Arrange
+        var seller = bearer(tokenOf(createUser(RoleName.SELLER)));
+
+        // Act
+        var result = indicators(seller);
+
+        // Assert
+        assertThat(result.read("$.unitsProduced", Object.class)).isNotNull();
+        assertThat(result.read("$.materialCost", Object.class)).isNull();
+        assertThat(result.read("$.materialCostPerUnit", Object.class)).isNull();
     }
 
     @Test

@@ -1,7 +1,7 @@
 <section class="page">
   <header class="page-header">
-    <a class="back" routerLink="/users">← Retour à la liste</a>
-    <h1>{{ isEdit() ? "Modifier l'utilisateur" : 'Nouvel utilisateur' }}</h1>
+    <a class="back" routerLink="/users">{{ 'user.form.back' | translate }}</a>
+    <h1>{{ (isEdit() ? 'user.form.editTitle' : 'user.new') | translate }}</h1>
   </header>
 
   <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
@@ -11,7 +11,7 @@
 
     <div class="grid">
       <div class="field">
-        <label for="lastName">Nom</label>
+        <label for="lastName">{{ 'user.form.lastName' | translate }} *</label>
         <input
           id="lastName"
           class="input"
@@ -21,13 +21,13 @@
         />
         @if (hasError('lastName')) {
           <span id="lastName-error" class="field-error" aria-live="polite">
-            {{ serverError('lastName') ?? 'Le nom est obligatoire (100 caractères max).' }}
+            {{ serverError('lastName') ?? ('user.form.lastNameError' | translate) }}
           </span>
         }
       </div>
 
       <div class="field">
-        <label for="firstName">Prénom</label>
+        <label for="firstName">{{ 'user.form.firstName' | translate }} *</label>
         <input
           id="firstName"
           class="input"
@@ -37,13 +37,13 @@
         />
         @if (hasError('firstName')) {
           <span id="firstName-error" class="field-error" aria-live="polite">
-            {{ serverError('firstName') ?? 'Le prénom est obligatoire (100 caractères max).' }}
+            {{ serverError('firstName') ?? ('user.form.firstNameError' | translate) }}
           </span>
         }
       </div>
 
       <div class="field full">
-        <label for="email">Email</label>
+        <label for="email">{{ 'user.form.email' | translate }} *</label>
         <input
           id="email"
           class="input"
@@ -54,27 +54,31 @@
         />
         @if (hasError('email')) {
           <span id="email-error" class="field-error" aria-live="polite">
-            {{ serverError('email') ?? 'Une adresse email valide est obligatoire.' }}
+            {{ serverError('email') ?? ('user.form.emailError' | translate) }}
           </span>
         }
       </div>
 
       @if (!isEdit()) {
         <div class="field full">
-          <label for="password">Mot de passe provisoire</label>
+          <label for="password">{{ 'user.passwordReset.label' | translate }} *</label>
           <input
             id="password"
             class="input"
-            type="password"
+            type="text"
             formControlName="password"
-            autocomplete="new-password"
-            aria-describedby="password-error"
+            autocomplete="off"
+            spellcheck="false"
+            aria-describedby="password-hint password-error"
           />
+          <span id="password-hint" class="field-hint">{{
+            'user.form.passwordHint' | translate: { min: minPasswordLength }
+          }}</span>
           @if (hasError('password')) {
             <span id="password-error" class="field-error" aria-live="polite">
               {{
                 serverError('password') ??
-                  'Le mot de passe doit contenir au moins ' + minPasswordLength + ' caractères.'
+                  ('user.passwordReset.tooShort' | translate: { min: minPasswordLength })
               }}
             </span>
           }
@@ -82,43 +86,43 @@
       }
 
       <div class="field">
-        <label for="roleId">Rôle</label>
+        <label for="roleId">{{ 'user.col.role' | translate }} *</label>
         <select id="roleId" class="input" formControlName="roleId" aria-describedby="roleId-error">
-          <option value="" disabled>Choisir un rôle</option>
+          <option value="" disabled>{{ 'user.form.chooseRole' | translate }}</option>
           @for (role of roles(); track role.id) {
             <option [value]="role.id">{{ roleLabel(role) }}</option>
           }
         </select>
         @if (hasError('roleId')) {
           <span id="roleId-error" class="field-error" aria-live="polite">
-            {{ serverError('roleId') ?? 'Le rôle est obligatoire.' }}
+            {{ serverError('roleId') ?? ('user.form.roleError' | translate) }}
           </span>
         }
       </div>
 
       @if (isSeller()) {
         <div class="field">
-          <label for="salesChannelId">Canal de vente</label>
+          <label for="salesChannelId">{{ 'user.form.salesChannel' | translate }} *</label>
           <select
             id="salesChannelId"
             class="input"
             formControlName="salesChannelId"
             aria-describedby="salesChannelId-error"
           >
-            <option value="" disabled>Choisir un canal</option>
+            <option value="" disabled>{{ 'user.form.chooseChannel' | translate }}</option>
             @for (channel of salesChannels(); track channel.id) {
               <option [value]="channel.id">{{ channel.label }}</option>
             }
           </select>
           @if (hasError('salesChannelId')) {
             <span id="salesChannelId-error" class="field-error" aria-live="polite">
-              {{ serverError('salesChannelId') ?? 'Le canal de vente est obligatoire.' }}
+              {{ serverError('salesChannelId') ?? ('user.form.salesChannelError' | translate) }}
             </span>
           }
         </div>
 
         <div class="field">
-          <label for="commissionRate">Taux de commission (%)</label>
+          <label for="commissionRate">{{ 'user.form.commissionRate' | translate }} *</label>
           <input
             id="commissionRate"
             class="input"
@@ -131,13 +135,13 @@
           />
           @if (hasError('commissionRate')) {
             <span id="commissionRate-error" class="field-error" aria-live="polite">
-              {{ serverError('commissionRate') ?? 'Le taux doit être compris entre 0 et 100.' }}
+              {{ serverError('commissionRate') ?? ('user.form.commissionRateError' | translate) }}
             </span>
           }
         </div>
 
         <div class="field">
-          <label for="monthlyTarget">Objectif mensuel de ventes (Ar)</label>
+          <label for="monthlyTarget">{{ 'user.form.monthlyTarget' | translate }}</label>
           <input
             id="monthlyTarget"
             class="input"
@@ -147,13 +151,12 @@
             formControlName="monthlyTarget"
             aria-describedby="monthlyTarget-hint monthlyTarget-error"
           />
-          <span id="monthlyTarget-hint" class="field-hint">
-            Facultatif. Seul l'administrateur le fixe ; la vendeuse le voit dans « Mes commissions
-            ».
-          </span>
+          <span id="monthlyTarget-hint" class="field-hint">{{
+            'user.form.monthlyTargetHint' | translate
+          }}</span>
           @if (hasError('monthlyTarget')) {
             <span id="monthlyTarget-error" class="field-error" aria-live="polite">
-              {{ serverError('monthlyTarget') ?? "L'objectif doit être supérieur à 0." }}
+              {{ serverError('monthlyTarget') ?? ('user.form.monthlyTargetError' | translate) }}
             </span>
           }
         </div>
@@ -162,15 +165,15 @@
       @if (isEdit()) {
         <div class="field checkbox">
           <input id="active" type="checkbox" formControlName="active" />
-          <label for="active">Compte actif</label>
+          <label for="active">{{ 'user.form.active' | translate }}</label>
         </div>
       }
     </div>
 
     <footer class="form-actions">
-      <a class="btn btn-ghost" routerLink="/users">Annuler</a>
+      <a class="btn btn-ghost" routerLink="/users">{{ 'common.cancel' | translate }}</a>
       <button class="btn btn-primary" type="submit" [disabled]="isSaving()">
-        {{ isSaving() ? 'Enregistrement…' : 'Enregistrer' }}
+        {{ (isSaving() ? 'user.form.saving' : 'user.form.save') | translate }}
       </button>
     </footer>
   </form>

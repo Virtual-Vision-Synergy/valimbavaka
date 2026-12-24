@@ -87,6 +87,33 @@ class ReportPeriodTest {
     }
 
     @Test
+    void previous_freeRunOfDays_isAsManyDaysJustBeforeEvenAcrossAMonth() {
+        // Arrange
+        var sut = ReportPeriod.between(LocalDate.of(2026, 3, 3), LocalDate.of(2026, 3, 9));
+
+        // Act
+        var result = sut.previous();
+
+        // Assert
+        assertThat(result.from()).isEqualTo(LocalDate.of(2026, 2, 24));
+        assertThat(result.to()).isEqualTo(LocalDate.of(2026, 3, 2));
+    }
+
+    @Test
+    void points_freeRunOfDays_isEveryDayBothEndsIncluded() {
+        // Arrange
+        var sut = ReportPeriod.between(LocalDate.of(2026, 11, 29), LocalDate.of(2026, 12, 2));
+
+        // Act + Assert
+        assertThat(sut.points())
+                .containsExactly(
+                        LocalDate.of(2026, 11, 29),
+                        LocalDate.of(2026, 11, 30),
+                        LocalDate.of(2026, 12, 1),
+                        LocalDate.of(2026, 12, 2));
+    }
+
+    @Test
     void startsAfter_dayInsideThePeriod_isFalse() {
         // Arrange
         var sut = ReportPeriod.containing(ReportGranularity.MONTH, LocalDate.of(2026, 11, 20));

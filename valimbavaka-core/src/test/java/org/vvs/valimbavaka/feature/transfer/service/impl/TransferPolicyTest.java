@@ -1,11 +1,14 @@
 package org.vvs.valimbavaka.feature.transfer.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -24,6 +27,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
+import org.vvs.valimbavaka.feature.article.domain.ArticleType;
+import org.vvs.valimbavaka.feature.article.domain.ArticleUnit;
+import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.referential.dto.StockLocationRDto;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
@@ -53,6 +59,7 @@ class TransferPolicyTest {
         var locations = List.of(
                 new StockLocationRDto(STORE, "STORE", "Boutique"),
                 new StockLocationRDto(WAREHOUSE, "WAREHOUSE", "Entrepôt"));
+        lenient().when(articleService.getArticleById(any())).thenReturn(article(ArticleUnit.PIECE));
         when(referentialService.getStockLocations(any())).thenReturn(new PageResponse<>(locations, 1, 100, 2, 1));
     }
 
@@ -74,6 +81,27 @@ class TransferPolicyTest {
         assertThat(sut.check(toStore)).isEqualTo("Entrepôt → Boutique");
         signInWith("transfers.return");
         assertThat(sut.check(toWarehouse)).isEqualTo("Boutique → Entrepôt");
+    }
+
+    @Test
+    void check_fractionOfAPiece_throwsBusinessException() {
+        // Arrange
+        var command = command(STORE, WAREHOUSE, line("0.5"));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.check(command))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("ART-0031");
+    }
+
+    @Test
+    void check_fractionOfAWeighedArticle_isAccepted() {
+        // Arrange
+        var line = line("0.5");
+        when(articleService.getArticleById(line.articleId())).thenReturn(article(ArticleUnit.KILOGRAM));
+
+        // Act + Assert
+        assertThatCode(() -> sut.check(command(STORE, WAREHOUSE, line))).doesNotThrowAnyException();
     }
 
     private static void signInWith(String permission) {
@@ -145,6 +173,26 @@ class TransferPolicyTest {
         when(articleService.getArticleById(line.articleId())).thenThrow(new NotFoundException("Article introuvable"));
 
         assertThatThrownBy(() -> sut.check(command(STORE, WAREHOUSE, line))).isInstanceOf(NotFoundException.class);
+    }
+
+    private static ArticleRDto article(ArticleUnit unit) {
+        var now = Instant.parse("2026-11-08T08:00:00Z");
+        return new ArticleRDto(
+                UUID.randomUUID(),
+                "ART-0031",
+                "Savon noir",
+                null,
+                ArticleType.FINISHED,
+                null,
+                unit,
+                null,
+                null,
+                BigDecimal.TEN,
+                null,
+                true,
+                now,
+                now,
+                0);
     }
 
     private static TransferCommand command(UUID from, UUID to, TransferLineCommand... lines) {

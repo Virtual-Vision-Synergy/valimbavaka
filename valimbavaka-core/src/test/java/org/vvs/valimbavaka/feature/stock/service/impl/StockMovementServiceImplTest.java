@@ -83,7 +83,7 @@ class StockMovementServiceImplTest {
         assertThat(result).isSameAs(expected);
         var description = ArgumentCaptor.forClass(String.class);
         verify(journalService).record(eq(JournalAction.CREATE), eq("STOCK_MOVEMENT"), any(), description.capture());
-        assertThat(description.getValue()).isEqualTo("Mouvement RECEIPT de l'article ART-0031 · Savon noir 100 g : 12");
+        assertThat(description.getValue()).isEqualTo("Réception de l'article ART-0031 · Savon noir 100 g : 12");
     }
 
     @Test

@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -54,15 +55,15 @@ public interface StockMovementRepository extends Repository<StockMovement, UUID>
             """)
     List<StockTypeTotal> totalsByType(Instant from, Instant to, Collection<UUID> locationIds);
 
-    /** Movements caused by one business operation, summed by article, location and type (JR-08). */
+    /** Movements caused by one business operation in {@code [from, to[}, summed by article, location and type (JR-08). */
     @Query("""
             select new org.vvs.valimbavaka.feature.stock.repository.StockTypeTotal(
                 m.articleId, m.locationId, m.type, sum(m.quantity))
             from StockMovement m
-            where m.referenceId = :referenceId
+            where m.referenceId = :referenceId and m.occurredAt >= :from and m.occurredAt < :to
             group by m.articleId, m.locationId, m.type
             """)
-    List<StockTypeTotal> totalsByReference(UUID referenceId);
+    List<StockTypeTotal> totalsByReference(UUID referenceId, Instant from, Instant to);
 
     /** Non-zero balances in the given locations of the movements recorded strictly before {@code before} (JR-04). */
     @Query("""
@@ -75,8 +76,21 @@ public interface StockMovementRepository extends Repository<StockMovement, UUID>
             """)
     List<StockBalance> balancesBefore(Instant before, Collection<UUID> locationIds);
 
+    /** Last {@code INVENTORY} correction of each given article in the location; absent when never corrected (STK-07). */
+    @Query("""
+            select new org.vvs.valimbavaka.feature.stock.repository.LastCorrection(m.articleId, max(m.occurredAt))
+            from StockMovement m
+            where m.locationId = :locationId and m.articleId in :articleIds
+              and m.type = org.vvs.valimbavaka.feature.stock.domain.StockMovementType.INVENTORY
+            group by m.articleId
+            """)
+    List<LastCorrection> lastInventoryCorrections(UUID locationId, Collection<UUID> articleIds);
+
     /** Movements of one article, most recent first; the page gives how many (ART-06: journal of the article). */
     List<StockMovement> findByArticleIdOrderByOccurredAtDescIdDesc(UUID articleId, Pageable pageable);
+
+    /** Every movement of one article, most recent first, page by page (SYS-15). */
+    Page<StockMovement> findAllByArticleIdOrderByOccurredAtDescIdDesc(UUID articleId, Pageable pageable);
 
     /** Serialises concurrent movements on the same article and location until the end of the transaction. */
     @Query(value = "select pg_advisory_xact_lock(hashtextextended(:key, 0)) is not null", nativeQuery = true)

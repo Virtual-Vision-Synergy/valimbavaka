@@ -110,10 +110,17 @@ describe('CommissionsPage', () => {
     fixture.detectChanges();
     if (role === 'ADMIN') {
       httpMock.expectOne(isSellers).flush(pageOf(sellers));
-      if (!sellerId) {
-        await fixture.whenStable(); // avec une vendeuse, le suivi demandé n'a pas encore sa réponse
-        fixture.detectChanges();
+      if (!sellers.length) {
+        await fixture.whenStable();
       }
+      // Le suivi demandé n'a pas encore sa réponse : on attend l'affichage, pas la fin des requêtes.
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(element.querySelectorAll('#commission-seller option')).toHaveLength(
+          sellers.length + 1,
+        );
+      });
+      fixture.detectChanges();
     }
   };
 
@@ -215,12 +222,15 @@ describe('CommissionsPage', () => {
     httpMock.expectOne(isLines).flush(pageOf([]));
   });
 
-  it('should let an administrator pick a seller of the month and call nothing meanwhile', async () => {
+  it('should open on the first seller of the month and let an administrator pick another', async () => {
     await open('ADMIN');
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    httpMock.expectNone(isFollowUp);
-    httpMock.expectNone(isLines);
+    const request = httpMock.expectOne(isFollowUp);
+    expect(request.request.params.get('sellerId')).toBe('u1');
+    request.flush(followUp());
+    httpMock.expectOne(isLines).flush(pageOf([]));
+    fixture.detectChanges();
     expect(element.querySelector('h1')?.textContent).toContain("Suivi d'une vendeuse");
     const select = element.querySelector('#commission-seller') as HTMLSelectElement;
     expect([...select.options].map((option) => option.textContent?.trim())).toEqual([
@@ -228,6 +238,7 @@ describe('CommissionsPage', () => {
       'Miora Rakoto',
       'Hanta Rabe',
     ]);
+    expect(select.value).toBe('u1');
 
     select.value = 'u2';
     select.dispatchEvent(new Event('change'));
@@ -240,6 +251,8 @@ describe('CommissionsPage', () => {
   it('should tell an administrator when no seller has a commission this month', async () => {
     await open('ADMIN', undefined, []);
 
+    httpMock.expectNone(isFollowUp);
+    httpMock.expectNone(isLines);
     expect(element.textContent).toContain('Aucune vendeuse commissionnée ce mois-ci');
   });
 

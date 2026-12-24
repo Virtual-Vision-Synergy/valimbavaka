@@ -88,7 +88,7 @@ class TransferPolicy {
             if (line.quantity().signum() <= 0) {
                 throw new BusinessException("La quantité d'une ligne doit être supérieure à zéro.");
             }
-            articleService.getArticleById(line.articleId());
+            articleService.getArticleById(line.articleId()).requireValidQuantity(line.quantity());
         }
     }
 }

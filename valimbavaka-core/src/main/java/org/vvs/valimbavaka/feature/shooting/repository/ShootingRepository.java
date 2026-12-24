@@ -49,12 +49,13 @@ public interface ShootingRepository extends OperationRepository<Shooting, UUID> 
     /** Number of exits with this status whose expected return is before {@code instant} (SHO-03: late exits). */
     long countByStatusAndExpectedReturnAtBefore(ShootingStatus status, Instant instant);
 
-    /** Quantity of each article over every exit with this status (SHO-03: value tied up by the exits still out). */
+    /** Quantity of each article not returned, broken nor lost over every exit with this status (SHO-03: value tied up by the exits still out). */
     @Query("""
             select new org.vvs.valimbavaka.feature.shooting.repository.ShootingArticleQuantity(
-                i.articleId, sum(i.quantity))
+                i.articleId, sum(i.quantity - i.returnedQuantity - i.brokenQuantity - i.lostQuantity))
             from Shooting s join s.items i
             where s.status = :status
+              and i.quantity > i.returnedQuantity + i.brokenQuantity + i.lostQuantity
             group by i.articleId
             """)
     List<ShootingArticleQuantity> quantitiesByArticle(ShootingStatus status);

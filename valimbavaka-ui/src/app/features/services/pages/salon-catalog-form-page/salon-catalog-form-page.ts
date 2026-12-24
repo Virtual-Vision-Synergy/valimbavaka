@@ -39,16 +39,11 @@ import {
   SalonServiceWDto,
 } from '../../data-access/salon-catalog-models';
 import { SalonCatalogService } from '../../data-access/salon-catalog-service';
+import { allPages } from '../../../../shared/data-access/all-pages';
 
 const CATALOG_PATH = '/services/catalog';
-/** Articles proposés : actifs, triés par nom ; le serveur plafonne une page à 100. */
-const ARTICLE_QUERY = {
-  page: 1,
-  size: 100,
-  active: true,
-  sortBy: 'name',
-  sortDirection: 'ASC',
-} as const;
+/** Articles proposés : actifs, triés par nom. */
+const ARTICLE_QUERY = { active: true, sortBy: 'name', sortDirection: 'ASC' } as const;
 
 /** Clé de traduction et paramètres du message d'erreur d'un champ. */
 interface FieldError {
@@ -108,10 +103,11 @@ export class SalonCatalogFormPage implements OnInit {
   protected readonly icons = { Plus, Trash2 };
   protected readonly catalogPath = CATALOG_PATH;
   protected readonly maxProducts = MAX_CONSUMED_PRODUCTS;
+  private readonly articleService = inject(ArticleService);
   protected readonly articles = toSignal(
-    inject(ArticleService)
-      .list(ARTICLE_QUERY)
-      .pipe(map((page) => page.items)),
+    allPages(ARTICLE_QUERY, (query) => this.articleService.list(query)).pipe(
+      map((page) => page.items),
+    ),
     { initialValue: [] as ArticleRDto[] },
   );
   private readonly articlesById = computed(

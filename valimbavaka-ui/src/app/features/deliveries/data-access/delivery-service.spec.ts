@@ -7,6 +7,7 @@ import { AuthStore } from '../../../core/auth/auth-store';
 import { buildUser } from '../../../core/auth/auth-testing';
 import { OutboxEntry } from '../../../core/offline/outbox-models';
 import { OutboxService } from '../../../core/offline/outbox-service';
+import { businessToday } from './delivery-mapping';
 import {
   DeliveryBoardRDto,
   DeliveryEventRDto,
@@ -37,6 +38,8 @@ function serverOrder(id: string): DeliveryOrderRDto {
     failureReason: null,
     failureNote: null,
     returnTransferId: null,
+    paymentMethod: null,
+    cancellationReason: null,
     lines: [],
     createdAt: '2026-11-09T05:32:00Z',
     createdBy: 'seller',
@@ -149,7 +152,70 @@ describe('DeliveryService', () => {
     expect(board).toEqual({ rounds: [], deliveries: [] });
   });
 
-  it('lit l’historique d’une commande, une page de 100 étapes au plus', () => {
+  it('lit aussi, pour aujourd’hui, les commandes en retard des jours précédents (LIV-09)', () => {
+    TestBed.inject(DeliveryService).board().subscribe();
+    const http = TestBed.inject(HttpTestingController);
+
+    const orders = http.expectOne((req) => req.url === '/api/v1/deliveries/round');
+    expect(orders.request.params.get('date')).toBe(businessToday());
+    expect(orders.request.params.has('driverId')).toBe(false);
+    orders.flush(EMPTY_PAGE);
+    http.expectOne((req) => req.url === '/api/v1/deliveries/drivers').flush(EMPTY_PAGE);
+  });
+
+  it('modifie puis annule une commande à préparer (PUT, POST /cancel)', () => {
+    const service = TestBed.inject(DeliveryService);
+    const http = TestBed.inject(HttpTestingController);
+    const change = {
+      driverId: 'ando',
+      scheduledDate: '2026-11-10',
+      customerPhone: '033 11 222 33',
+      address: 'Lot 3',
+      district: null,
+      version: 2,
+    };
+
+    service.updateOrder('order-1', change).subscribe();
+    const put = http.expectOne({ method: 'PUT', url: '/api/v1/deliveries/order-1' });
+    expect(put.request.body).toEqual(change);
+    put.flush(serverOrder('order-1'));
+    service.cancelOrder('order-1', { reason: 'Doublon', goodsLeft: false }).subscribe();
+    const cancel = http.expectOne({ method: 'POST', url: '/api/v1/deliveries/order-1/cancel' });
+    expect(cancel.request.body).toEqual({ reason: 'Doublon', goodsLeft: false });
+    cancel.flush(serverOrder('order-1'));
+  });
+
+  it('envoie la façon de payer et « articles restés au magasin » par la file hors ligne (LIV-09)', () => {
+    const service = TestBed.inject(DeliveryService);
+
+    service
+      .updateStatus('order-1', {
+        status: 'DELIVERED',
+        failureReason: null,
+        note: null,
+        paymentMethod: 'MVOLA',
+      })
+      .subscribe();
+    service
+      .updateStatus('order-2', {
+        status: 'FAILED',
+        failureReason: 'REFUSED',
+        note: null,
+        goodsLeft: false,
+      })
+      .subscribe();
+
+    expect(submit).toHaveBeenCalledWith('POST', '/api/v1/deliveries/order-1/deliver', {
+      paymentMethod: 'MVOLA',
+    });
+    expect(submit).toHaveBeenCalledWith('POST', '/api/v1/deliveries/order-2/failure', {
+      reason: 'REFUSED',
+      note: null,
+      goodsLeft: false,
+    });
+  });
+
+  it('lit l’historique d’une commande, du début à la fin', () => {
     const step: DeliveryEventRDto = {
       occurredAt: '2026-11-08T06:15:00Z',
       actorName: 'Hanta Rabe',
@@ -180,11 +246,11 @@ describe('DeliveryService', () => {
       .subscribe((value) => (round = value));
     const http = TestBed.inject(HttpTestingController);
 
-    const orders = http.expectOne((req) => req.url === '/api/v1/deliveries');
+    const orders = http.expectOne((req) => req.url === '/api/v1/deliveries/round');
     expect(orders.request.params.get('driverId')).toBe(driver.id);
     expect(orders.request.params.get('date')).toBe('2026-11-09');
     expect(orders.request.params.get('size')).toBe('100');
-    expect(orders.request.params.get('sortBy')).toBe('stopNumber');
+    expect(orders.request.params.get('sortBy')).toBe('scheduledDate');
     expect(orders.request.params.get('sortDirection')).toBe('ASC');
     orders.flush(EMPTY_PAGE);
 
@@ -214,7 +280,7 @@ describe('DeliveryService', () => {
       .subscribe((value) => (round = value));
 
     TestBed.inject(HttpTestingController)
-      .expectOne((req) => req.url === '/api/v1/deliveries')
+      .expectOne((req) => req.url === '/api/v1/deliveries/round')
       .flush({ ...EMPTY_PAGE, items: [serverOrder('order-1')], totalCount: 1, totalPages: 1 });
 
     expect(round?.stops.map((s) => s.status)).toEqual(['DELIVERED']);

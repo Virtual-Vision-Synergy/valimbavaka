@@ -49,4 +49,9 @@ public class RestockOrder extends BaseEntity {
         }
         this.status = RestockOrderStatus.RECEIVED;
     }
+
+    /** Reversal of its receipt (STK-07): the order waits for its delivery again. */
+    public void reopen() {
+        this.status = RestockOrderStatus.PENDING;
+    }
 }

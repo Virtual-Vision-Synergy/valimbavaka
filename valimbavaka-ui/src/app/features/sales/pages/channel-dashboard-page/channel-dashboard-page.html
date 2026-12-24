@@ -35,7 +35,7 @@
 
     <section class="card flush" [attr.aria-label]="'sales.dashboard.listLabel' | translate">
       <div class="table-wrap">
-        <table class="table">
+        <table class="table table-cards">
           <caption class="sr-only">
             {{
               'sales.dashboard.listLabel' | translate
@@ -53,9 +53,19 @@
             @for (channel of result.channels; track channel.salesChannelId) {
               <tr>
                 <td>{{ channel.salesChannelLabel ?? ('sales.dashboard.retired' | translate) }}</td>
-                <td class="cell-num amount">{{ channel.revenue | ariary }}</td>
-                <td class="cell-num num">{{ channel.salesCount }}</td>
-                <td>
+                <td
+                  class="cell-num amount"
+                  [attr.data-label]="'sales.dashboard.revenue' | translate"
+                >
+                  {{ channel.revenue | ariary }}
+                </td>
+                <td
+                  class="cell-num num"
+                  [attr.data-label]="'sales.dashboard.salesCount' | translate"
+                >
+                  {{ channel.salesCount }}
+                </td>
+                <td [attr.data-label]="'sales.dashboard.share' | translate">
                   <div class="share">
                     <span class="bar" aria-hidden="true">
                       <span class="fill" [style.width.%]="channel.revenueSharePercent"></span>

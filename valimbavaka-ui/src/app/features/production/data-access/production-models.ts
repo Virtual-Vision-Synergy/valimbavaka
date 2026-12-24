@@ -2,12 +2,12 @@ import { ArticleUnit } from '../../article/data-access/article-models';
 
 /**
  * Statut affiché. Le serveur (PRD-01, PRD-03) dit PLANNED / IN_PROGRESS / COMPLETED : voir `toLotStatus`
- * dans `production-mapping.ts` (DRAFT = planifié, CURING = en cours, VALIDATED = terminé).
+ * dans `production-mapping.ts` (DRAFT = planifié, CURING = en cours, VALIDATED = terminé, CANCELLED = annulé).
  */
-export type LotStatus = 'DRAFT' | 'CURING' | 'VALIDATED';
+export type LotStatus = 'DRAFT' | 'CURING' | 'VALIDATED' | 'CANCELLED';
 
 /** Miroir de ProductionBatchStatus côté backend. */
-export type ProductionBatchStatus = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED';
+export type ProductionBatchStatus = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
 
 /** Miroir de ProductionInputWDto : un entrant (MP ou SF) et sa quantité. */
 export interface ProductionInputWDto {
@@ -109,7 +109,8 @@ export interface ProductionIndicatorsRDto {
   readonly previousMonthUnits: number;
   /** Évolution arrondie des unités vs le mois précédent ; null si rien n'a été produit le mois précédent. */
   readonly unitsTrendPercent: number | null;
-  readonly materialCost: number;
+  /** null sans `stocks.value` (vendeuse), comme les autres coûts. */
+  readonly materialCost: number | null;
   /** Coût matière moyen par unité ; null si aucun lot chiffré ce mois. */
   readonly materialCostPerUnit: number | null;
   readonly uncostedBatches: number;
@@ -205,7 +206,6 @@ export interface ProductionContextRDto {
   readonly operators: readonly OperatorOption[];
   readonly materials: readonly MaterialRDto[];
   readonly products: readonly ProducibleArticleRDto[];
-  readonly recentLots: readonly LotRDto[];
   readonly kpis: ProductionKpisRDto;
 }
 

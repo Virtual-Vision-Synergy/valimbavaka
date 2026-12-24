@@ -7,6 +7,7 @@ import { buildUser } from '../../../../core/auth/auth-testing';
 import { ApiError } from '../../../../core/http/problem-detail';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
+import { ArticleService } from '../../../article/data-access/article-service';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
 import { SupplierService } from '../../../supplier/data-access/supplier-service';
 import { RestockOrderRDto, StockRDto, SupplierReceiptRDto } from '../../data-access/stock-models';
@@ -38,12 +39,29 @@ const ORDER = {
   status: 'PENDING',
   createdAt: '2026-11-08T08:00:00Z',
   lines: [
-    { lineNumber: 1, articleId: 'soap', quantity: 40, supplierId: 'ravo' },
-    { lineNumber: 2, articleId: 'oil', quantity: 20, supplierId: 'ravo' },
+    {
+      lineNumber: 1,
+      articleId: 'soap',
+      articleName: 'Savon noir',
+      quantity: 40,
+      supplierId: 'ravo',
+    },
+    {
+      lineNumber: 2,
+      articleId: 'oil',
+      articleName: 'Huile de coco',
+      quantity: 20,
+      supplierId: 'ravo',
+    },
   ],
 } as unknown as RestockOrderRDto;
 
-const RECORDED = { id: 'receipt-id', number: 'REC-000012' } as SupplierReceiptRDto;
+const RECORDED = {
+  id: 'receipt-id',
+  number: 'REC-000012',
+  lines: [],
+  shortages: [],
+} as unknown as SupplierReceiptRDto;
 
 describe('SupplierReceiptPage', () => {
   const recordReceipt = vi.fn();
@@ -58,6 +76,7 @@ describe('SupplierReceiptPage', () => {
       providers: [
         provideRouter([]),
         provideTestTranslations(),
+        { provide: ArticleService, useValue: { changeCost: vi.fn() } },
         {
           provide: SupplierService,
           useValue: {
@@ -69,8 +88,7 @@ describe('SupplierReceiptPage', () => {
           provide: StockService,
           useValue: {
             recordReceipt,
-            recentReceipts: () =>
-              of({ items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0 }),
+            receipts: () => of({ items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0 }),
             pendingRestockOrders: () => of([ORDER]),
             quantities: () =>
               of([
@@ -216,5 +234,37 @@ describe('SupplierReceiptPage', () => {
 
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(refusal);
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('montre ce qui manque avant de valider la réception d’un bon', async () => {
+    await open('SELLER');
+    await choose('#restockOrderId', 'order-id');
+    expect(element.querySelector('.shortages')).toBeNull();
+
+    await type('#quantity-0', '35');
+
+    expect(element.querySelector('.shortages')?.textContent).toContain(
+      'Savon noir : 35 sur 40, manque 5',
+    );
+  });
+
+  it.each([
+    ['ADMIN', true],
+    ['SELLER', false],
+  ] as const)('coût différent de la fiche, %s : proposition %s', async (role, offered) => {
+    const lines = [
+      { articleId: 'soap', articleName: 'Savon', quantity: 4, unitCost: 3300, articleCost: 3000 },
+    ];
+    recordReceipt.mockReturnValue(of({ queued: false, body: { ...RECORDED, lines } }));
+    await open(role);
+    await choose('#supplierId', 'ravo');
+    await choose('#article-0', 'soap');
+    await type('#quantity-0', '4');
+
+    await submit();
+    fixture.detectChanges();
+
+    expect(element.querySelector('vvs-article-cost-offer') !== null).toBe(offered);
+    expect(navigate).toHaveBeenCalledTimes(offered ? 0 : 1);
   });
 });

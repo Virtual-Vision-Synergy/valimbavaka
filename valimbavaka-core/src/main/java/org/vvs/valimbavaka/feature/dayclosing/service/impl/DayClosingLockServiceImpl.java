@@ -168,11 +168,15 @@ public class DayClosingLockServiceImpl implements DayClosingLockService {
 
     private record Line(DayClosingCount count, ClosingLineRDto line) {
 
-        /** What brings the stock of the location to the counted quantity; zero when it already holds it. */
-        StockMovementCommand correction(UUID dayId) {
-            var quantity = count.getCountedQuantity().subtract(line.systemStock());
-            return new StockMovementCommand(
+        /**
+         * What brings the stock of the location to the counted quantity; zero without gap. The gap, and not the stock
+         * read apart, so that a transfer recorded at this very moment is kept.
+         */
+        ClosingCorrection correction(UUID dayId) {
+            var quantity = count.getCountedQuantity().subtract(line.theoretical());
+            var movement = new StockMovementCommand(
                     line.articleId(), count.getLocationId(), StockMovementType.INVENTORY, quantity, dayId);
+            return new ClosingCorrection(movement, count.getCountedAt());
         }
 
         /** E.g. {@code ART-0031 -2 Casse (flacon tombé)}: reference, counted minus theoretical, reason, note. */

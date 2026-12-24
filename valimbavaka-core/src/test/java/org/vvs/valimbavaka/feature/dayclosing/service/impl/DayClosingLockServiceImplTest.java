@@ -120,7 +120,7 @@ class DayClosingLockServiceImplTest {
         stubSaved(saved(SOAP_ID, "10", "8", ClosingGapReason.LOSS));
         var correction =
                 new StockMovementCommand(SOAP_ID, STORE_ID, StockMovementType.INVENTORY, new BigDecimal("-2"), DAY_ID);
-        when(stockCorrector.correct(LocalDate.of(2026, 11, 11), List.of(correction)))
+        when(stockCorrector.correct(LocalDate.of(2026, 11, 11), List.of(new ClosingCorrection(correction, EARLIER))))
                 .thenReturn(1);
 
         // Act

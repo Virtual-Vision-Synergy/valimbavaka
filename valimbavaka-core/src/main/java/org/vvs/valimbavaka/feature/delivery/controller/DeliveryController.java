@@ -68,6 +68,18 @@ public class DeliveryController {
         return deliveryOrderService.getOrders(query, new DeliveryOrderFilter(driverId, date, status));
     }
 
+    @GetMapping("/round")
+    @Operation(summary = "Round of a day: its orders plus the late ones; a driver only sees his own")
+    @ApiResponse(responseCode = "200", description = "Page of orders")
+    @ApiResponse(responseCode = "422", description = "Invalid paging (VALIDATION_FAILED)")
+    @HasPermission("deliveries.read")
+    public PageResponse<DeliveryOrderRDto> getRound(
+            @Valid PageQuery query,
+            @RequestParam(required = false) @Nullable UUID driverId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return deliveryOrderService.getRound(query, driverId, date);
+    }
+
     @GetMapping("/drivers")
     @Operation(summary = "Active delivery drivers that can be assigned to an order")
     @ApiResponse(responseCode = "200", description = "Page of drivers")

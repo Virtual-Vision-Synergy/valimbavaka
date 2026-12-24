@@ -25,7 +25,7 @@ const pageOf = (items: JournalEntryRDto[], totalPages = 1): PageResponse<Journal
   items,
   page: 1,
   pageSize: 20,
-  totalCount: items.length,
+  totalCount: totalPages > 1 ? totalPages * 20 : items.length,
   totalPages,
 });
 
@@ -51,7 +51,10 @@ describe('JournalListPage', () => {
     element = fixture.nativeElement as HTMLElement;
   });
 
-  afterEach(() => httpMock.verify());
+  afterEach(() => {
+    httpMock.verify();
+    localStorage.clear();
+  });
 
   it('should show who did what, with a translated action', async () => {
     httpMock.expectOne(isJournalRequest).flush(pageOf([entry()]));
@@ -130,12 +133,27 @@ describe('JournalListPage', () => {
     httpMock.expectOne(isJournalRequest).flush(pageOf([entry()], 2));
     await fixture.whenStable();
 
-    const next = element.querySelectorAll<HTMLButtonElement>('nav button')[1];
-    next.click();
+    element.querySelector<HTMLButtonElement>('button[aria-label="Page suivante"]')?.click();
 
     const request = httpMock.expectOne(isJournalRequest);
     expect(request.request.params.get('page')).toBe('2');
     request.flush(pageOf([entry()], 2));
+  });
+
+  it('should reload once with the chosen number of rows and keep it for the next visit', async () => {
+    httpMock.expectOne(isJournalRequest).flush(pageOf([entry()], 3));
+    await fixture.whenStable();
+
+    const select = element.querySelector('vvs-pagination select') as HTMLSelectElement;
+    select.value = '50';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    const request = httpMock.expectOne(isJournalRequest);
+    expect(request.request.params.get('size')).toBe('50');
+    expect(request.request.params.get('page')).toBe('1');
+    request.flush(pageOf([entry()], 3));
+    expect(localStorage.getItem('vvs-page-size:journal')).toBe('50');
   });
 
   it('should display the error when the journal cannot be read', async () => {

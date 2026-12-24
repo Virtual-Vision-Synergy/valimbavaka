@@ -3,7 +3,7 @@
     <span class="key current">{{ revenueLabel() }}</span>
   </figcaption>
   <div class="scroll">
-    <div class="plot" aria-hidden="true" [style.min-width.px]="bars().length * 28 + 56">
+    <div class="plot" aria-hidden="true" [style.--bars]="bars().length">
       <div class="axis">
         @for (tick of ticks(); track tick.value) {
           <span class="tick" [style.bottom.%]="tick.bottom">{{ tick.label }}</span>
@@ -17,8 +17,12 @@
             [style.bottom.%]="tick.bottom"
           ></span>
         }
-        @for (bar of bars(); track bar.key) {
-          <div class="column" [class.today]="bar.today">
+        @for (bar of bars(); track bar.key; let index = $index) {
+          <div
+            class="column"
+            [class.today]="bar.today"
+            [class.minor]="bars().length > 12 && index > 0 && (index + 1) % 5 !== 0"
+          >
             <div class="pair">
               <span
                 class="bar current"

@@ -130,8 +130,9 @@ class ShootingSecurityIT extends ShootingApiTestSupport {
         receive(articleId, "STORE", "2");
         var shootingId = createShooting(shootingBody(articleId, "1"));
         var body = """
-                {"status":"OUT","locationId":"%s","returnedBy":"Quelqu'un d'autre","returnedAt":"2020-01-01T00:00:00Z"}
-                """.formatted(location("WAREHOUSE"));
+                {"status":"OUT","locationId":"%s","returnedBy":"Quelqu'un d'autre","returnedAt":"2020-01-01T00:00:00Z",
+                 "items":[{"articleId":"%s","returned":1,"broken":0,"lost":0}]}
+                """.formatted(location("WAREHOUSE"), articleId);
 
         // Act
         var response = mockMvc.perform(post(SHOOTINGS + "/" + shootingId + "/return")

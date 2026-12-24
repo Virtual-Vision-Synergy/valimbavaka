@@ -287,7 +287,7 @@ class DayClosingServiceImplTest {
         stubLocations(STORE);
         var correction = total(soap, STORE, StockMovementType.INVENTORY, "-2");
         stubLedger(List.of(balance(soap, STORE, "10")), List.of(correction), List.of(balance(soap, STORE, "8")));
-        when(stockDayLedgerService.getMovementTotalsOf(any())).thenReturn(List.of(correction));
+        when(stockDayLedgerService.getMovementTotalsOf(any(), any(), any())).thenReturn(List.of(correction));
         when(articleService.getArticlesByIds(any())).thenReturn(List.of(soap));
 
         // Act

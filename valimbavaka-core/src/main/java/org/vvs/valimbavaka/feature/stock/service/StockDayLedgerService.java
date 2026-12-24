@@ -20,8 +20,11 @@ public interface StockDayLedgerService {
      */
     List<StockMovementTotalRDto> getMovementTotals(Instant from, Instant to, Collection<UUID> locationIds);
 
-    /** Movements caused by one business operation, summed the same way (JR-08: stock corrected by a closing). */
-    List<StockMovementTotalRDto> getMovementTotalsOf(UUID referenceId);
+    /**
+     * Movements caused by one business operation and recorded in {@code [from, to[}, summed the same way (JR-08: stock
+     * corrected by a closing).
+     */
+    List<StockMovementTotalRDto> getMovementTotalsOf(UUID referenceId, Instant from, Instant to);
 
     /**
      * Non-zero quantities held in the given locations by the movements recorded strictly before {@code before},

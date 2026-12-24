@@ -71,3 +71,10 @@ tbody th {
   font-size: var(--text-lg);
   font-weight: 700;
 }
+/* Téléphone : la référence passe sous le nom, le montant reste visible sans défilement. */
+@media (max-width: 480px) {
+  .code {
+    display: block;
+    margin-left: 0;
+  }
+}
