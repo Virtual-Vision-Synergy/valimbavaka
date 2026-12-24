@@ -5,10 +5,12 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
 import org.vvs.valimbavaka.feature.sale.domain.Sale;
+import org.vvs.valimbavaka.feature.sale.dto.SaleMethodTotalRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SalePaymentTotalRDto;
 import org.vvs.valimbavaka.shared.operation.OperationStatus;
 
@@ -34,4 +36,32 @@ public interface SalePaymentRepository extends Repository<Sale, UUID> {
             group by s.stockLocationId, p.paymentMethod
             """)
     List<SalePaymentTotalRDto> refundedOn(LocalDate day);
+
+    /** The sales of {@link #recordedOn} by payment method only, of one channel or seller; {@code null} = all. */
+    @Query("""
+            select new org.vvs.valimbavaka.feature.sale.dto.SaleMethodTotalRDto(
+                p.paymentMethod, count(distinct s.id), sum(p.amount))
+            from Sale s join s.payments p
+            where s.businessDate = :day and s.status in :statuses
+              and (:salesChannelId is null or s.salesChannelId = :salesChannelId)
+              and (:sellerId is null or s.sellerId = :sellerId)
+            group by p.paymentMethod
+            """)
+    List<SaleMethodTotalRDto> recordedByMethod(
+            LocalDate day,
+            Collection<OperationStatus> statuses,
+            @Nullable UUID salesChannelId,
+            @Nullable UUID sellerId);
+
+    /** The refunds of {@link #refundedOn} by payment method only, of one channel or seller; {@code null} = all. */
+    @Query("""
+            select new org.vvs.valimbavaka.feature.sale.dto.SaleMethodTotalRDto(
+                p.paymentMethod, count(distinct s.id), sum(p.amount))
+            from Sale s join s.payments p
+            where s.reversedOn = :day
+              and (:salesChannelId is null or s.salesChannelId = :salesChannelId)
+              and (:sellerId is null or s.sellerId = :sellerId)
+            group by p.paymentMethod
+            """)
+    List<SaleMethodTotalRDto> refundedByMethod(LocalDate day, @Nullable UUID salesChannelId, @Nullable UUID sellerId);
 }

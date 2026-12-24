@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { toHttpParams } from '../../../shared/models/http-params';
 import { PageResponse } from '../../../shared/models/page-response';
 import {
+  DayPaymentsRDto,
   SaleDayQuery,
   SaleDaySummaryRDto,
   SaleDetailRDto,
@@ -12,7 +13,7 @@ import {
 } from './sales-models';
 
 /** Filtres envoyés seulement s'ils sont renseignés. */
-const FILTERS = ['date', 'salesChannelId', 'sellerId'] as const;
+const FILTERS = ['date', 'salesChannelId', 'sellerId', 'paymentMethod'] as const;
 
 /**
  * Ventes enregistrées (VTE-07) : `GET /api/v1/sales` (permission `sales.read`), une page de ventes d'un jour, les plus
@@ -37,6 +38,13 @@ export class SalesService {
     });
   }
 
+  /** Argent du jour par moyen de paiement (VTE-13), prestations du salon et remboursements compris. */
+  dayPayments(query: SaleDayQuery): Observable<DayPaymentsRDto> {
+    return this.http.get<DayPaymentsRDto>('/api/v1/days/payments', {
+      params: withFilters(new HttpParams(), query),
+    });
+  }
+
   /**
    * Détail d'une vente (VTE-09) : `GET /api/v1/sales/{id}/detail` (`sales.read`), lignes nommées, promotion, facture et
    * commission avec la règle appliquée. Une vendeuse ne reçoit pas la commission d'une collègue (`null`).
@@ -46,7 +54,10 @@ export class SalesService {
   }
 }
 
-function withFilters(params: HttpParams, query: SaleDayQuery): HttpParams {
+function withFilters(
+  params: HttpParams,
+  query: SaleDayQuery & Pick<SalesQuery, 'paymentMethod'>,
+): HttpParams {
   let result = params;
   for (const key of FILTERS) {
     const value = query[key];

@@ -20,6 +20,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
+import org.vvs.valimbavaka.feature.sale.domain.PaymentMethod;
 import org.vvs.valimbavaka.feature.sale.domain.SaleFilter;
 import org.vvs.valimbavaka.feature.sale.dto.SaleDaySummaryRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
@@ -65,8 +66,12 @@ public class SaleQueryController {
                     @Nullable
                     LocalDate date,
             @RequestParam(required = false) @Nullable UUID salesChannelId,
-            @RequestParam(required = false) @Nullable UUID sellerId) {
-        return saleQueryService.getSales(query, new SaleFilter(date, salesChannelId, sellerId));
+            @RequestParam(required = false) @Nullable UUID sellerId,
+            @Parameter(description = "Sales paid with this method, even partly")
+                    @RequestParam(required = false)
+                    @Nullable
+                    PaymentMethod paymentMethod) {
+        return saleQueryService.getSales(query, new SaleFilter(date, salesChannelId, sellerId, paymentMethod));
     }
 
     @GetMapping("/day-summary")

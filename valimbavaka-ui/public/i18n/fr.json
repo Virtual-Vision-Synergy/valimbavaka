@@ -886,6 +886,16 @@
       "help": "Vendus un autre jour, remboursés ce jour-là par un avoir : leur montant est retiré du net.",
       "deducted": "Retours remboursés"
     },
+    "dayPayments": {
+      "title": "Argent du jour par paiement",
+      "filter": "Ventes à afficher selon le paiement",
+      "all": "Tous les paiements",
+      "count": "{{count}} vente(s)",
+      "services": "Prestations",
+      "refunded": "Remboursé",
+      "hidden": "Masqué",
+      "hiddenHelp": "Le total des espèces s'affiche après la clôture : comptez d'abord la caisse."
+    },
     "saleStatus": {
       "VALIDATED": "Validée",
       "CANCELLED": "Annulée",

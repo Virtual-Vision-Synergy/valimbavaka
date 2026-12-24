@@ -886,6 +886,16 @@
       "help": "Lafo tamin'ny andro hafa, naverina vola tamin'io andro io: esorina amin'ny sisa ny vidiny.",
       "deducted": "Vola naverina"
     },
+    "dayPayments": {
+      "title": "Vola androany isaky ny fomba fandoavana",
+      "filter": "Varotra aseho araka ny fandoavana",
+      "all": "Fandoavana rehetra",
+      "count": "Varotra {{count}}",
+      "services": "Asa salon",
+      "refunded": "Vola naverina",
+      "hidden": "Afenina",
+      "hiddenHelp": "Hiseho rehefa mihidy ny andro ny totalin'ny vola an-tanana: isao aloha ny kesika."
+    },
     "saleStatus": {
       "VALIDATED": "Voamarina",
       "CANCELLED": "Nofoanana",

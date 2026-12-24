@@ -10,6 +10,7 @@ import { ReferentialService } from '../../../referential/data-access/referential
 import { CreditNoteService } from '../../data-access/credit-note-service';
 import { InvoiceService } from '../../data-access/invoice-service';
 import {
+  DayPaymentsRDto,
   InvoiceRDto,
   SaleDaySummaryRDto,
   SaleDetailRDto,
@@ -102,11 +103,28 @@ const SUMMARY: SaleDaySummaryRDto = {
 };
 
 /** Ventes du jour (VTE-07) : tableau en pleine largeur, puis détail et facture de la vente choisie. */
+const PAYMENTS: DayPaymentsRDto = {
+  businessDate: '2026-12-24',
+  cashHidden: false,
+  payments: [
+    {
+      paymentMethod: 'CASH',
+      salesCount: 2,
+      sold: 22000,
+      refunded: 3000,
+      services: 1000,
+      net: 20000,
+    },
+    { paymentMethod: 'MVOLA', salesCount: 1, sold: 15500, refunded: 0, services: 0, net: 15500 },
+  ],
+};
+
 describe('SalesPage', () => {
   let fixture: ComponentFixture<SalesPage>;
   let element: HTMLElement;
   const list = vi.fn();
   const daySummary = vi.fn();
+  const dayPayments = vi.fn();
   const expenses = vi.fn();
 
   async function render(...sales: SaleSummaryRDto[]): Promise<void> {
@@ -120,6 +138,7 @@ describe('SalesPage', () => {
         of({ items: sales, page: 1, pageSize: 10, totalCount: sales.length, totalPages: 1 }),
       );
     daySummary.mockReset().mockReturnValue(of(SUMMARY));
+    dayPayments.mockReset().mockReturnValue(of(PAYMENTS));
     expenses.mockReset().mockReturnValue(of({ total: 12500 }));
     await TestBed.configureTestingModule({
       imports: [SalesPage],
@@ -135,6 +154,7 @@ describe('SalesPage', () => {
           useValue: {
             list,
             daySummary,
+            dayPayments,
             detail: () => of(DETAIL),
           },
         },
@@ -276,6 +296,39 @@ describe('SalesPage', () => {
     await render(SALE);
 
     expect(sellerSelect()?.textContent).not.toMatch(/^\s*Moi\s*$/m);
+  });
+
+  const text = (node: Element | null): string =>
+    node?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  const tiles = (): HTMLButtonElement[] =>
+    Array.from(element.querySelectorAll<HTMLButtonElement>('vvs-day-payments button'));
+
+  it('montre pour chaque vente le montant de chaque moyen (VTE-13)', async () => {
+    await render({
+      ...SALE,
+      payments: [
+        { paymentMethod: 'CASH', amount: 20000 },
+        { paymentMethod: 'MVOLA', amount: 15500 },
+      ],
+    });
+
+    expect(text(element.querySelector('td.c-payment'))).toBe('Espèces 20 000 Ar MVola 15 500 Ar');
+  });
+
+  it('ne garde que les ventes du moyen touché, sans changer les totaux', async () => {
+    await render(SALE);
+
+    tiles()[2].click();
+    await fixture.whenStable();
+
+    expect(list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ paymentMethod: 'MVOLA', page: 1 }),
+    );
+    expect(tiles()[2].getAttribute('aria-pressed')).toBe('true');
+    expect(dayPayments).toHaveBeenCalledTimes(1);
+
+    await chooseSeller('miora');
+    expect(dayPayments).toHaveBeenLastCalledWith(expect.objectContaining({ sellerId: 'miora' }));
   });
 
   it("n'annonce plus l'écran « en construction »", () => {
