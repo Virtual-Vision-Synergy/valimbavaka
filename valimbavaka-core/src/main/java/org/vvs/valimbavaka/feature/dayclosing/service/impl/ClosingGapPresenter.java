@@ -139,7 +139,7 @@ class ClosingGapPresenter {
         return names;
     }
 
-    private static Collection<UUID> ids(Stream<UUID> values) {
+    private static Collection<UUID> ids(Stream<@Nullable UUID> values) {
         return values.filter(Objects::nonNull).collect(Collectors.toSet());
     }
 

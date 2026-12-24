@@ -1,6 +1,6 @@
 # Guide d'intégration — JR-13 · Écart de stock exact et écrans vérifiés un par un
 
-Statut : écrit le 24/12/2026, tests automatiques à lancer en CI · [description](description.md) · [scénario](scenario-test.md)
+Statut : écrit le 24/12/2026, tests automatiques verts en CI (PR #333) · [description](description.md) · [scénario](scenario-test.md)
 
 ## API
 

@@ -132,7 +132,7 @@ final class PdfTableWriter implements Closeable {
             ensureSpace(DETAIL_HEIGHT);
             String line = text.fit(text.bold(), text.sanitize(value), WIDTH);
             float shift = report.summaryOnRight() ? WIDTH - PdfColumns.CELL_PADDING - text.width(text.bold(), line) : 0;
-            content().setNonStrokingColor(ExportPalette.TEXT);
+            useColor(content(), ExportPalette.TEXT);
             PdfText.show(content(), text.bold(), line, new PdfText.At(MARGIN + shift, y - DETAIL_HEIGHT + DESCENT + 1));
             y -= DETAIL_HEIGHT;
         }
@@ -196,7 +196,7 @@ final class PdfTableWriter implements Closeable {
             boolean right = table.rows().rightAligned(i);
             float baseline = y - ROW_PADDING / 2 - LINE_HEIGHT + DESCENT;
             for (String line : cells.get(i)) {
-                content().setNonStrokingColor(right && line.startsWith("-") ? ExportPalette.NEGATIVE : look.color());
+                useColor(content(), right && line.startsWith("-") ? ExportPalette.NEGATIVE : look.color());
                 float start = right
                         ? x + width - PdfColumns.CELL_PADDING - text.width(look.style(), line)
                         : x + PdfColumns.CELL_PADDING;
@@ -217,6 +217,11 @@ final class PdfTableWriter implements Closeable {
         }
     }
 
+    /** Couleur du texte et des fonds qui suivent ; le flux est fermé par {@link #closeContent()}. */
+    private static void useColor(PDPageContentStream stream, Color color) throws IOException {
+        stream.setNonStrokingColor(color);
+    }
+
     /** Le flux appartient à la page courante : il est fermé par {@link #closeContent()}, pas ici. */
     private void strokeLine(PDPageContentStream stream, Color color, float thickness) throws IOException {
         stream.setStrokingColor(color);
@@ -229,7 +234,7 @@ final class PdfTableWriter implements Closeable {
     private void writeLine(String value, PdfText.Style style, Color color, float height) throws IOException {
         ensureSpace(height);
         String line = text.fit(style, text.sanitize(value), WIDTH);
-        content().setNonStrokingColor(color);
+        useColor(content(), color);
         PdfText.show(content(), style, line, new PdfText.At(MARGIN, y - height + DESCENT + 1));
         y -= height;
     }
