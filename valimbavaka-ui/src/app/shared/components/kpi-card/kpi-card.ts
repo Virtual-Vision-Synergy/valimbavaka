@@ -7,6 +7,9 @@ export interface KpiTrend {
   readonly label: string;
 }
 
+/** Dès un million (« 1 284 000 »), la valeur est écrite plus petit pour tenir avec son unité dans la carte. */
+const LONG_VALUE = 9;
+
 /** Indicateur clé : libellé, valeur dominante, unité, tendance ; le détail (jauge, légende) est projeté. */
 @Component({
   selector: 'vvs-kpi-card',
@@ -20,4 +23,6 @@ export class KpiCard {
   readonly value = input.required<string>();
   readonly unit = input<string>();
   readonly trend = input<KpiTrend>();
+
+  protected readonly longValue = LONG_VALUE;
 }

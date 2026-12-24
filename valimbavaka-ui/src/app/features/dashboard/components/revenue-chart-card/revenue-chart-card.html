@@ -1,29 +1,18 @@
+@let title = (monthly() ? 'dashboard.chart.titleMonth' : 'dashboard.chart.titleDay') | translate;
 <section class="card" aria-labelledby="revenue-chart-title">
   <header class="card-header">
     <div>
-      <h2 id="revenue-chart-title">
-        {{ 'dashboard.chart.titleWeek' | translate }}
-      </h2>
-      @if (trend()) {
-        <p class="card-subtitle num">
-          {{
-            'dashboard.chart.summary'
-              | translate: { total: (total() | ariary), average: (average() | ariary) }
-          }}
-        </p>
-      }
+      <h2 id="revenue-chart-title">{{ title }}</h2>
+      <p class="card-subtitle num">
+        {{
+          'dashboard.chart.summary'
+            | translate: { total: (total() | ariary), average: (average() | ariary) }
+        }}
+      </p>
     </div>
   </header>
-  @if (failed()) {
-    <vvs-list-state kind="error" (retry)="retry.emit()" />
-  } @else if (!trend()) {
-    <vvs-list-state kind="loading" [rows]="4" />
-  } @else {
-    <vvs-bar-chart
-      [caption]="'dashboard.chart.titleWeek' | translate"
-      [bars]="bars()"
-      [ticks]="ticks()"
-    />
+  <vvs-bar-chart [caption]="title" [bars]="bars()" [ticks]="ticks()" [dense]="dense()" />
+  @if (showsToday()) {
     <ul class="legend" aria-hidden="true">
       <li class="previous">{{ 'dashboard.chart.previous' | translate }}</li>
       <li class="current">{{ 'dashboard.chart.today' | translate }}</li>

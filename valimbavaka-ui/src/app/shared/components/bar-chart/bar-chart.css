@@ -91,13 +91,10 @@
 .label {
   position: absolute;
   top: calc(100% + 10px);
-  right: 0;
-  left: 0;
-  overflow: hidden;
+  left: 50%;
   color: var(--gris-moyen);
-  font-size: var(--text-sm);
-  text-align: center;
-  text-overflow: ellipsis;
+  font-size: var(--text-xs);
+  transform: translateX(-50%);
   white-space: nowrap;
 }
 .highlight .label {
@@ -120,6 +117,23 @@
   transform: translateX(-50%);
   transition: opacity 120ms var(--ease-standard);
   white-space: nowrap;
+}
+/* Près d'un bord, l'infobulle s'ouvre vers l'intérieur du graphique. */
+.tip.start {
+  left: 0;
+  transform: none;
+}
+.tip.end {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+.dense .area {
+  gap: 2px;
+}
+.dense .bar {
+  min-height: 2px;
+  border-radius: 2px;
 }
 .column:hover .tip {
   opacity: 1;

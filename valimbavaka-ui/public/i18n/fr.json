@@ -316,7 +316,7 @@
     "tab": {
       "label": "Vues du tableau de bord",
       "overview": "Vue d'ensemble",
-      "analysis": "Analyse détaillée"
+      "analysis": "Analyse par période"
     },
     "hero": {
       "morning": "Bonjour {{name}} !",
@@ -385,18 +385,20 @@
     },
     "chart": {
       "today": "Aujourd'hui",
-      "titleWeek": "Chiffre d'affaires · 7 derniers jours",
-      "summary": "Total {{total}} · moyenne {{average}}",
-      "previous": "Jours précédents",
-      "tooltip": "{{date}} : {{amount}} · {{count}} vente(s)"
+      "titleDay": "Chiffre d'affaires par jour",
+      "titleMonth": "Chiffre d'affaires par mois",
+      "summary": "Total {{total}} · moyenne par jour {{average}}",
+      "previous": "Autres jours",
+      "tooltip": "{{date}} : {{amount}}",
+      "tooltipMonth": "Du {{from}} au {{to}} : {{amount}}"
     },
     "split": {
       "title": "Répartition du CA",
-      "subtitle": "Par gamme et par canal, aujourd'hui",
+      "subtitle": "Par gamme et par canal",
       "byChannel": "Par canal",
       "empty": {
-        "title": "Aucune vente validée aujourd'hui",
-        "message": "La répartition par gamme et par canal apparaîtra dès la première vente."
+        "title": "Aucune vente sur la période",
+        "message": "La répartition par gamme et par canal apparaît dès la première vente validée."
       }
     },
     "stockAlerts": {
@@ -417,15 +419,15 @@
       "openLive": "Ouvrir le suivi de la journée"
     },
     "top": {
-      "title": "Meilleurs articles du mois",
+      "title": "Meilleurs articles",
       "subtitle": "Classés par chiffre d'affaires, avoirs déduits",
       "units": "{{count}} vendu(s)",
-      "emptyTitle": "Aucun article vendu ce mois",
-      "emptyMessage": "Le classement apparaîtra dès la première vente du mois."
+      "emptyTitle": "Aucun article vendu sur la période",
+      "emptyMessage": "Le classement apparaît dès la première vente validée."
     },
     "sellers": {
       "title": "Résultats des vendeuses",
-      "subtitle": "Chiffre d'affaires du mois et objectif",
+      "subtitle": "Chiffre d'affaires et ventes de la période",
       "tickets": "{{count}} vente(s)",
       "progress": "Objectif de {{name}}",
       "emptyTitle": "Aucune vendeuse active",
@@ -437,6 +439,28 @@
       "goal": "Objectif du mois : {{amount}}",
       "noGoal": "Aucun objectif fixé par l'administrateur",
       "open": "Voir le détail"
+    },
+    "period": {
+      "label": "Période analysée",
+      "from": "Du",
+      "to": "Au",
+      "shortcuts": "Raccourcis de période",
+      "today": "Aujourd'hui",
+      "yesterday": "Hier",
+      "last7": "7 derniers jours",
+      "thisMonth": "Ce mois",
+      "lastMonth": "Mois dernier",
+      "compare": "Comparé à la période précédente, du {{from}} au {{to}}.",
+      "compareDay": "Comparé au {{from}}.",
+      "before": "Avant : {{value}}",
+      "basket": "Panier moyen {{amount}} · avant {{previous}}",
+      "expenses": "Dépenses",
+      "net": "Net",
+      "problem": {
+        "missing": "Indiquez la date de début et la date de fin.",
+        "reversed": "La date de début doit précéder la date de fin.",
+        "tooLong": "La période ne peut pas dépasser 366 jours."
+      }
     }
   },
   "pagination": {
