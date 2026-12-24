@@ -123,3 +123,16 @@
     right: -40px;
   }
 }
+/* Téléphone : les raccourcis en deux colonnes, le chiffre d'affaires remonte dans l'écran. */
+@media (max-width: 640px) {
+  .quick {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .quick-link {
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-md);
+    line-height: 1.25;
+  }
+}

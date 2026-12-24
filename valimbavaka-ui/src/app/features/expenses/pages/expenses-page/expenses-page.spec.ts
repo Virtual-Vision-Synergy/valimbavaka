@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -5,6 +6,7 @@ import { vi } from 'vitest';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { buildUser } from '../../../../core/auth/auth-testing';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
+import { ConnectivityService } from '../../../../core/offline/connectivity-service';
 import { businessToday } from '../../../../shared/models/iso-day';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
 import { ExpenseRDto } from '../../data-access/expense-models';
@@ -39,6 +41,8 @@ const CANCELLED: ExpenseRDto = {
 describe('ExpensesPage', () => {
   const list = vi.fn();
   const summary = vi.fn();
+  const listStockLocations = vi.fn(() => of([]));
+  const isOnline = signal(true);
   let fixture: ComponentFixture<ExpensesPage>;
   let element: HTMLElement;
 
@@ -64,7 +68,8 @@ describe('ExpensesPage', () => {
         provideRouter([]),
         provideTestTranslations(),
         { provide: ExpenseService, useValue: { list, summary } },
-        { provide: ReferentialService, useValue: { listStockLocations: () => of([]) } },
+        { provide: ReferentialService, useValue: { listStockLocations } },
+        { provide: ConnectivityService, useValue: { isOnline } },
       ],
     }).compileComponents();
     TestBed.inject(AuthStore).signIn('jeton', buildUser(role));
@@ -106,5 +111,18 @@ describe('ExpensesPage', () => {
 
     expect(list).not.toHaveBeenCalled();
     expect(element.querySelector('.invalid')).not.toBeNull();
+  });
+
+  it('relit les caisses et la liste au retour du réseau (AUTH-05)', async () => {
+    isOnline.set(false);
+    await render('SELLER');
+    listStockLocations.mockClear();
+    list.mockClear();
+
+    isOnline.set(true);
+    await fixture.whenStable();
+
+    expect(listStockLocations).toHaveBeenCalledTimes(1);
+    expect(list).toHaveBeenCalledTimes(1);
   });
 });

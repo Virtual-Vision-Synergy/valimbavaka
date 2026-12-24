@@ -137,7 +137,9 @@ public class UserServiceImpl implements UserService {
         }
         var profile = new UserProfile(request.email(), request.firstName(), request.lastName());
         var terms = sellerTerms(request.salesChannelId(), request.commissionRate(), request.monthlyTarget());
-        var user = User.create(profile, passwordEncoder.encode(request.password()), findRole(request.roleId()), terms);
+        // L'administrateur connaît ce mot de passe : la personne en choisit un autre à sa première connexion.
+        var user = User.createWithTemporaryPassword(
+                profile, passwordEncoder.encode(request.password()), findRole(request.roleId()), terms);
         User saved = userRepository.save(user);
         journalService.record(
                 JournalAction.CREATE, RESOURCE_TYPE, saved.getId(), "Création de l'utilisateur " + saved.getEmail());
@@ -157,12 +159,13 @@ public class UserServiceImpl implements UserService {
         ensureCanUpdate(user, role, request.active());
         var profile = new UserProfile(request.email(), request.firstName(), request.lastName());
         var terms = sellerTerms(request.salesChannelId(), request.commissionRate(), request.monthlyTarget());
-        var previousTarget = user.getMonthlyTarget();
+        var changes = UserChanges.between(user, profile, role, terms, request.active());
         var previousRate = user.getCommissionRate();
         user.update(profile, role, terms, request.active());
-        var description = "Modification de l'utilisateur " + user.getEmail()
-                + SellerTermsChanges.targetChange(previousTarget, terms);
-        journalService.record(JournalAction.UPDATE, RESOURCE_TYPE, userId, description);
+        if (!changes.isEmpty()) {
+            var description = "Modification de l'utilisateur %s · %s".formatted(user.getEmail(), changes.describe());
+            journalService.record(JournalAction.UPDATE, RESOURCE_TYPE, userId, description);
+        }
         termsChanges.publishRate(userId, previousRate, terms);
         return userMapper.toRDto(user);
     }

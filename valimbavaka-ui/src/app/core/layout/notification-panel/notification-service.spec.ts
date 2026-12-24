@@ -8,6 +8,7 @@ import { NotificationService } from './notification-service';
 
 const ALERTS_URL = '/api/v1/stocks/alerts';
 const DELIVERIES_URL = '/api/v1/deliveries';
+const GAPS_URL = '/api/v1/days/closing/gaps';
 const DAY_URL = '/api/v1/days/status';
 const FIVE_MINUTES = 5 * 60_000;
 
@@ -97,6 +98,9 @@ describe('NotificationService', () => {
     const service = start('ADMIN');
 
     flush(DAY_URL, PREVIOUS_DAY_OPEN);
+    const gaps = httpMock.expectOne((request) => request.url === GAPS_URL);
+    expect(gaps.request.params.get('status')).toBe('TO_REVIEW');
+    gaps.flush({ ...page(), totalCount: 2 });
     const deliveries = httpMock.expectOne((request) => request.url === DELIVERIES_URL);
     expect(deliveries.request.params.get('status')).toBe('FAILED');
     expect(deliveries.request.params.get('date')).toBe('2026-12-21');
@@ -105,18 +109,20 @@ describe('NotificationService', () => {
 
     expect(service.notifications().map((item) => item.id)).toEqual([
       'day:previous:2026-12-20',
+      'gap:review:2',
       'delivery:failed:commande-1',
       'stock:out:savon',
       'stock:low:1',
     ]);
-    expect(service.notifications()[1].minutesAgo).toBe(14);
-    expect(service.unreadCount()).toBe(4);
+    expect(service.notifications()[2].minutesAgo).toBe(14);
+    expect(service.unreadCount()).toBe(5);
   });
 
   it("n'appelle pour un livreur que ce que ses permissions autorisent", () => {
     start('DELIVERY_DRIVER');
 
     httpMock.expectNone(DAY_URL);
+    httpMock.expectNone((request) => request.url === GAPS_URL);
     httpMock.expectNone((request) => request.url === ALERTS_URL);
     flush(DELIVERIES_URL, page());
   });

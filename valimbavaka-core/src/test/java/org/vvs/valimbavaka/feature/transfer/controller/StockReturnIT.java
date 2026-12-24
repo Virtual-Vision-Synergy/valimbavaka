@@ -78,7 +78,7 @@ class StockReturnIT extends StockApiTestSupport {
                         + "and action = 'CREATE'",
                 String.class,
                 transferId);
-        assertThat(description).startsWith("Retour de stock RET-").contains("1 article(s), 2.5 unité(s)");
+        assertThat(description).startsWith("Retour de stock RET-").contains("1 article(s), 2,5 unité(s)");
     }
 
     @Test

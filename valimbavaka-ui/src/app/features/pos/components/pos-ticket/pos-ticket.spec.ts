@@ -163,6 +163,15 @@ describe('PosTicket', () => {
     expect(cart.isEmpty()).toBe(true);
   });
 
+  it('rappelle dans la barre du bas combien d’articles sont au ticket (SYS-18)', async () => {
+    expect(element.querySelector('.see')).toBeNull();
+    cart.add(SAVON);
+    cart.add(SAVON);
+    await settle();
+
+    expect(text('.see')).toBe('Voir le ticket (2 articles)');
+  });
+
   it('vide le ticket seulement après confirmation', async () => {
     cart.add(SAVON);
     await settle();

@@ -1,5 +1,7 @@
 package org.vvs.valimbavaka.feature.sale.service;
 
+import java.util.Collection;
+import java.util.Set;
 import java.util.UUID;
 
 import org.vvs.valimbavaka.feature.sale.domain.SaleFilter;
@@ -21,4 +23,7 @@ public interface SaleQueryService {
 
     /** One sale with its lines, whoever is credited with it; 404 if it is unknown. */
     SaleRDto getSaleById(UUID saleId);
+
+    /** Those of the given sales that no longer count: cancelled, or reversed by a credit note (JR-10). */
+    Set<UUID> findCancelledIds(Collection<UUID> saleIds);
 }

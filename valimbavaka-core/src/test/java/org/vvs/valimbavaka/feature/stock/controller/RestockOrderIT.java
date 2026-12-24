@@ -31,7 +31,7 @@ class RestockOrderIT extends StockApiTestSupport {
         // Arrange
         var articleId = createArticle(uniqueName());
         move(articleId, "WAREHOUSE", StockMovementType.RECEIPT, "10");
-        move(articleId, "STORE", StockMovementType.RECEIPT, "2.5");
+        move(articleId, "STORE", StockMovementType.RECEIPT, "3");
 
         // Act
         var result = mockMvc.perform(generate(articlesBody(articleId), adminToken()))
@@ -43,7 +43,7 @@ class RestockOrderIT extends StockApiTestSupport {
                 .andExpect(jsonPath("$.lines[0].lineNumber").value(1))
                 .andExpect(jsonPath("$.lines[0].articleId").value(articleId.toString()))
                 .andExpect(jsonPath("$.lines[0].unit").value("PIECE"))
-                .andExpect(jsonPath("$.lines[0].stockQuantity").value(12.5))
+                .andExpect(jsonPath("$.lines[0].stockQuantity").value(13.0))
                 .andExpect(jsonPath("$.lines[0].threshold").value(40.0))
                 .andExpect(jsonPath("$.lines[0].quantity").value(30.0))
                 .andExpect(jsonPath("$.lines[0].supplierId").isEmpty())

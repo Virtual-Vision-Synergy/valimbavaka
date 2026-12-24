@@ -70,3 +70,9 @@ export function statusOf(error: unknown): number | undefined {
   }
   return error instanceof Error && error.cause ? statusOf(error.cause) : undefined;
 }
+
+/** Serveur injoignable ou en panne : la lecture ne dit rien des données, la dernière reçue reste la meilleure. */
+export function isServerUnreachable(error: unknown): boolean {
+  const status = statusOf(error);
+  return status !== undefined && (status === 0 || status >= 500);
+}

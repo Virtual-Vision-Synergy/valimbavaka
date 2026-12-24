@@ -97,6 +97,7 @@ class ServiceRecordPolicy {
 
     private ServiceRecordProduct product(ConsumedProductWDto line) {
         var article = articleService.getArticleById(line.articleId());
+        article.requireValidQuantity(line.quantity());
         return ServiceRecordProduct.of(article.id(), article.code(), article.name(), line.quantity());
     }
 

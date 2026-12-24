@@ -206,6 +206,24 @@ tbody th {
   }
 }
 @media (max-width: 640px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .materials-head {
+    flex-wrap: wrap;
+  }
+  .add {
+    width: 100%;
+  }
+  .add select {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--target-touch);
+  }
+  .costs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .fields {
     grid-template-columns: minmax(0, 1fr);
   }

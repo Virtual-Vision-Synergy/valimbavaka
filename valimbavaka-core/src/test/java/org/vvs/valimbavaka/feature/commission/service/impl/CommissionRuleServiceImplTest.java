@@ -95,7 +95,7 @@ class CommissionRuleServiceImplTest {
                         eq(JournalAction.CREATE),
                         eq("COMMISSION_RULE"),
                         any(),
-                        eq("Création de la règle de commission Boutique standard (3.50 %)"));
+                        eq("Création de la règle de commission Boutique standard (3,5 %)"));
     }
 
     @Test
@@ -173,7 +173,7 @@ class CommissionRuleServiceImplTest {
                         JournalAction.UPDATE,
                         "COMMISSION_RULE",
                         RULE_ID,
-                        "Modification de la règle de commission Boutique standard (4.25 %)");
+                        "Modification de la règle de commission Boutique standard (4,25 %)");
     }
 
     @Test
@@ -212,7 +212,7 @@ class CommissionRuleServiceImplTest {
                         JournalAction.UPDATE,
                         "COMMISSION_RULE",
                         RULE_ID,
-                        "Modification de la règle de commission Boutique standard (3.00 %), à compter du 01/12/2026");
+                        "Modification de la règle de commission Boutique standard (3 %), à compter du 01/12/2026");
     }
 
     @Test
@@ -289,7 +289,7 @@ class CommissionRuleServiceImplTest {
                         JournalAction.UPDATE,
                         "COMMISSION_RULE",
                         RULE_ID,
-                        "Désactivation de la règle de commission Boutique standard (3.00 %)");
+                        "Désactivation de la règle de commission Boutique standard (3 %)");
     }
 
     @Test

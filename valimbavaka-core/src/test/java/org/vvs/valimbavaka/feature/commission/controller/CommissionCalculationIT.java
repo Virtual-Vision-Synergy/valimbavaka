@@ -149,7 +149,7 @@ class CommissionCalculationIT extends StockApiTestSupport {
                 "select description from journal_entries where resource_type = 'COMMISSION' and description like ?",
                 String.class,
                 "Commission " + saleNumber + " %");
-        var expected = "Commission %s · Miora Rakoto · 5.00 %% de 8500.00 Ar (CA) = 425.00 Ar".formatted(saleNumber);
+        var expected = "Commission %s · Miora Rakoto · 5 %% de 8 500 Ar (CA) = 425 Ar".formatted(saleNumber);
         assertThat(descriptions).containsExactly(expected);
     }
 

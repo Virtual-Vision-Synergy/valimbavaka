@@ -7,6 +7,7 @@ import { ListState } from '../../../../shared/components/list-state/list-state';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
+import { DeliveryArticles } from '../delivery-articles/delivery-articles';
 import { eventTime, paidKey } from '../../data-access/delivery-mapping';
 import { DeliveryRDto } from '../../data-access/delivery-models';
 import { DeliveryService } from '../../data-access/delivery-service';
@@ -18,7 +19,15 @@ import { DELIVERY_EVENT_TONES, DELIVERY_STATUS_TONES } from '../../data-access/d
  */
 @Component({
   selector: 'vvs-delivery-detail',
-  imports: [RouterLink, TranslatePipe, AriaryPipe, ShortDatePipe, StatusBadge, ListState],
+  imports: [
+    DeliveryArticles,
+    RouterLink,
+    TranslatePipe,
+    AriaryPipe,
+    ShortDatePipe,
+    StatusBadge,
+    ListState,
+  ],
   templateUrl: './delivery-detail.html',
   styleUrl: './delivery-detail.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

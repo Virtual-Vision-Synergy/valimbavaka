@@ -13,7 +13,7 @@
   @if (context.error()) {
     <div class="card"><vvs-list-state kind="error" (retry)="context.reload()" /></div>
   } @else if (loadedContext(); as data) {
-    <div class="layout">
+    <div class="layout" [class.list-only]="!canCreate && !(docked && selectedId())">
       <section class="list" [attr.aria-label]="'promotions.listLabel' | translate">
         @if (promotions.error()) {
           <div class="card"><vvs-list-state kind="error" (retry)="promotions.reload()" /></div>
@@ -55,13 +55,13 @@
               (stopped)="promotions.reload()"
             />
           </vvs-side-panel>
-          @if (docked) {
+          @if (docked && canCreate) {
             <button class="btn btn-ghost back" type="button" (click)="selectedId.set(null)">
               {{ 'promotions.detail.backToForm' | translate }}
             </button>
           }
         }
-        @if (!docked || !selectedId()) {
+        @if (canCreate && (!docked || !selectedId())) {
           @for (key of [formKey()]; track key) {
             <vvs-promotion-form
               [scopes]="data.scopes"

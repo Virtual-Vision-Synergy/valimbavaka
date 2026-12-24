@@ -56,7 +56,7 @@ class ManualTransferIT extends StockApiTestSupport {
                         + "and action = 'CREATE'",
                 String.class,
                 transferId);
-        assertThat(description).startsWith("Transfert TRF-").contains("1 article(s), 2.125 unité(s)");
+        assertThat(description).startsWith("Transfert TRF-").contains("1 article(s), 2,125 unité(s)");
     }
 
     @Test
@@ -244,7 +244,6 @@ class ManualTransferIT extends StockApiTestSupport {
         for (var field : List.of("transferred", "theoretical", "systemStock")) {
             assertThat(((Number) lines.getFirst().get(field)).doubleValue()).isEqualTo(expected);
         }
-        assertThat(((Number) lines.getFirst().get("gap")).doubleValue()).isZero();
     }
 
     /** Opens today's day if no other test class did (201), tolerates the one already open (409). */

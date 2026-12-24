@@ -64,15 +64,26 @@
     </label>
   </div>
 
+  @if (payments.error()) {
+    <div class="card"><vvs-list-state kind="error" (retry)="payments.reload()" /></div>
+  } @else if (loadedPayments(); as totals) {
+    <vvs-day-payments
+      [totals]="totals"
+      [summary]="loadedSummary()"
+      [expenses]="dayExpenses()"
+      [(value)]="payment"
+    />
+  }
+
   @if (loadedSummary(); as day) {
-    <vvs-sold-articles [summary]="day" [expenses]="dayExpenses()" />
+    <vvs-sold-articles [summary]="day" [amountHidden]="loadedPayments()?.cashHidden ?? false" />
   }
 
   @if (sales.error()) {
     <div class="card"><vvs-list-state kind="error" (retry)="sales.reload()" /></div>
   } @else if (loadedSales(); as result) {
     <div class="grid sales-grid" [class.with-side]="selectedSale()">
-      <section class="card flush" [attr.aria-label]="'sales.listLabel' | translate">
+      <section #list class="card flush" [attr.aria-label]="'sales.listLabel' | translate">
         <div class="table-wrap">
           <table class="table">
             <caption class="sr-only">
@@ -100,6 +111,7 @@
                 <tr [class.selected]="row.number === selected()">
                   <td class="mono c-sale">
                     <span class="number">{{ row.number }}</span>
+                    <span class="when">{{ row.time }}</span>
                     @if (row.status !== 'VALIDATED') {
                       <vvs-status-badge
                         [tone]="tones[row.status]"
@@ -111,7 +123,9 @@
                   <td class="c-channel">{{ row.channelLabel ?? '—' }}</td>
                   <td class="c-seller">{{ row.sellerName ?? ('sales.noSeller' | translate) }}</td>
                   <td class="c-articles" [attr.title]="row.articles">{{ row.articles }}</td>
-                  <td class="c-payment"><vvs-payment-label [payments]="row.payments" /></td>
+                  <td class="c-payment">
+                    <vvs-payment-label [payments]="row.payments" detailed stacked />
+                  </td>
                   <td class="cell-num c-promo">
                     @if (row.discount) {
                       −{{ row.discount | ariary }}
@@ -119,7 +133,15 @@
                       —
                     }
                   </td>
-                  <td class="cell-num amount">{{ row.total | ariary }}</td>
+                  <td class="cell-num amount">
+                    {{ row.total | ariary }}
+                    <vvs-payment-label
+                      class="payment-under"
+                      [payments]="row.payments"
+                      [detailed]="row.payments.length > 1"
+                      stacked
+                    />
+                  </td>
                   <td>
                     <button
                       class="row-link"
@@ -144,7 +166,11 @@
       </section>
 
       @if (selectedSale(); as sale) {
-        <div class="side">
+        <div #side class="side">
+          <button class="btn btn-secondary to-list" type="button" (click)="backToList()">
+            <svg [vvsIcon]="icons.ArrowLeft" [size]="18"></svg>
+            {{ 'sales.backToList' | translate }}
+          </button>
           <vvs-sale-detail-panel #detail [saleId]="sale.id" />
           <vvs-invoice-panel [sale]="sale" (credited)="onCredited(); detail.reload()" />
         </div>

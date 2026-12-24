@@ -36,6 +36,7 @@ import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 import org.vvs.valimbavaka.shared.dto.SortDirection;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -186,7 +187,7 @@ public class ArticleServiceImpl implements ArticleService {
                     JournalAction.UPDATE,
                     RESOURCE_TYPE,
                     articleId,
-                    "Coût d'achat de l'article %s : %s Ar".formatted(article.label(), cost.toPlainString()));
+                    "Coût d'achat de l'article %s : %s".formatted(article.label(), FrenchNumbers.ariary(cost)));
         }
         return articleMapper.toRDto(article);
     }

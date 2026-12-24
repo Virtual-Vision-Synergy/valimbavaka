@@ -120,4 +120,21 @@ describe('PasswordChangePage', () => {
       'Le mot de passe actuel est incorrect.',
     );
   });
+
+  it('should offer to log out while the change is required, not to cancel', () => {
+    expect(element.textContent).toContain('Votre mot de passe est provisoire');
+    expect(element.textContent).toContain('Se déconnecter');
+    expect(element.querySelector('a.btn')).toBeNull();
+  });
+
+  it('should let a signed-in user change the password or go back', async () => {
+    TestBed.inject(AuthStore).signIn('jeton', buildUser('SELLER'));
+    fixture = TestBed.createComponent(PasswordChangePage);
+    element = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+
+    expect(element.textContent).toContain('Changer votre mot de passe');
+    expect(element.textContent).not.toContain('provisoire');
+    expect(element.querySelector('a.btn')?.getAttribute('href')).toBe('/');
+  });
 });

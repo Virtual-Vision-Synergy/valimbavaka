@@ -84,7 +84,7 @@ class TransferLedgerTest {
                         JournalAction.CREATE,
                         "TRANSFER",
                         transfer.getId(),
-                        "Retour de stock RET-0001 · Boutique → Entrepôt : 2 article(s), 5.5 unité(s)");
+                        "Retour de stock RET-0001 · Boutique → Entrepôt : 2 article(s), 5,5 unité(s)");
     }
 
     @Test

@@ -122,11 +122,12 @@
               </span>
               @if (item.status) {
                 <vvs-status-badge
+                  class="state"
                   [tone]="tone(item.status)"
                   [label]="'day.live.feedStatus.' + item.status | translate"
                 />
               }
-              <span class="num amount">
+              <span class="num amount" [class.none]="item.amount === null">
                 @if (item.amount !== null) {
                   {{ item.amount | ariary }}
                 }

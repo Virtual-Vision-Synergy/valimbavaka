@@ -11,6 +11,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Download } from 'lucide';
 import { finalize } from 'rxjs';
 import { AuthStore } from '../../../../core/auth/auth-store';
+import { onBackOnline } from '../../../../core/offline/back-online';
 import { DateInput } from '../../../../shared/components/date-input/date-input';
 import { ChipOption, FilterChips } from '../../../../shared/components/filter-chips/filter-chips';
 import { Icon } from '../../../../shared/components/icon/icon';
@@ -130,6 +131,14 @@ export class ExpensesPage {
 
   protected readonly toCancel = signal<ExpenseRDto | null>(null);
   protected readonly exporting = signal(false);
+
+  constructor() {
+    // Ouverte pendant une coupure, la page n'a rien pu lire : tout est relu au retour du réseau.
+    onBackOnline(() => {
+      this.locations.reload();
+      this.reload();
+    });
+  }
 
   protected showToday(): void {
     this.from.set(businessToday());

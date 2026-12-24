@@ -37,7 +37,10 @@
       "mismatch": "Les deux mots de passe ne correspondent pas.",
       "submit": "Enregistrer le mot de passe",
       "submitting": "Enregistrement…",
-      "logout": "Se déconnecter"
+      "logout": "Se déconnecter",
+      "changed": "Mot de passe changé",
+      "changeTitle": "Changer votre mot de passe",
+      "changeIntro": "Vous restez connecté sur cet appareil ; vos autres appareils devront se reconnecter."
     }
   },
   "sync": {
@@ -127,7 +130,8 @@
     "closeMenu": "Fermer le menu",
     "breadcrumb": "Fil d'Ariane",
     "lightTheme": "Passer au thème clair",
-    "darkTheme": "Passer au thème sombre"
+    "darkTheme": "Passer au thème sombre",
+    "changePassword": "Changer mon mot de passe"
   },
   "menu": {
     "section": {
@@ -162,7 +166,8 @@
       "dayOpen": "Ouverture",
       "dayLive": "Suivi du jour",
       "dayClose": "Clôture",
-      "pos": "Caisse"
+      "pos": "Caisse",
+      "dayGaps": "Écarts à vérifier"
     }
   },
   "placeholder": {
@@ -369,7 +374,8 @@
       "deliveryFailed": "Échec de livraison {{reference}} ({{customer}})",
       "lowStock": "{{count}} article(s) sous le seuil minimum",
       "previousDayOpen": "La journée du {{date}} est restée ouverte",
-      "closingDue": "La journée du {{date}} n'est pas encore clôturée"
+      "closingDue": "La journée du {{date}} n'est pas encore clôturée",
+      "gapsToReview": "{{count}} écart(s) de clôture à vérifier"
     }
   },
   "dashboard": {
@@ -539,7 +545,7 @@
     "catalog": {
       "label": "Catalogue",
       "searchLabel": "Rechercher un article ou scanner un code-barres",
-      "searchPlaceholder": "Scanner un code-barres ou taper un nom…",
+      "searchPlaceholder": "Scanner ou taper un nom…",
       "filterLabel": "Catégorie d'articles",
       "category": {
         "ALL": "Tout",
@@ -564,6 +570,7 @@
       },
       "emptyTitle": "Ticket vide",
       "emptyMessage": "Scannez un article ou touchez une carte pour l'ajouter.",
+      "see": "Voir le ticket ({{count}} article(s))",
       "linesLabel": "Articles du ticket",
       "decrease": "Retirer une unité : {{name}}",
       "remove": "Retirer {{name}} du ticket",
@@ -785,6 +792,7 @@
     },
     "newSale": "Nouvelle vente",
     "listLabel": "Ventes de la journée",
+    "backToList": "Retour à la liste",
     "showInvoice": "Afficher la facture de {{number}}",
     "col": {
       "sale": "Vente",
@@ -871,20 +879,31 @@
     },
     "sold": {
       "title": "Articles vendus",
-      "total": "{{quantity}} vendu(s) ·",
+      "total": "{{quantity}} vendu(s)",
       "article": "Article",
       "quantity": "Quantité",
       "amount": "Montant",
       "empty": "Rien de vendu ce jour-là avec ces filtres.",
-      "sales": "Ventes du jour",
-      "expenses": "Dépenses internes",
-      "net": "Net du jour"
+      "sales": "Ventes",
+      "expenses": "Dépenses"
     },
     "returned": {
       "title": "Articles rendus",
-      "total": "{{quantity}} rendu(s) ·",
+      "total": "{{quantity}} rendu(s)",
       "help": "Vendus un autre jour, remboursés ce jour-là par un avoir : leur montant est retiré du net.",
       "deducted": "Retours remboursés"
+    },
+    "dayPayments": {
+      "title": "Argent du jour",
+      "filter": "Ventes à afficher selon le paiement",
+      "net": "Net du jour",
+      "all": "Total encaissé",
+      "allNote": "Toutes les ventes",
+      "count": "{{count}} vente(s)",
+      "services": "Prestations",
+      "refunded": "Remboursé",
+      "hidden": "Masqué",
+      "hiddenHelp": "Le total des espèces s'affiche après la clôture : comptez d'abord la caisse."
     },
     "saleStatus": {
       "VALIDATED": "Validée",
@@ -1265,7 +1284,8 @@
     "card": {
       "stop": "Arrêt {{stop}}",
       "prepaid": "Payée MVola",
-      "collected": "Encaissée"
+      "collected": "Encaissée",
+      "saleCancelled": "Vente annulée"
     },
     "reason": {
       "ABSENT": "Client absent",
@@ -1282,6 +1302,7 @@
     },
     "detail": {
       "articles": "{{count}} article(s)",
+      "articleList": "Articles à remettre",
       "prepaid": "déjà payés",
       "toCollect": "à encaisser",
       "discount": "Remise de la promotion déduite : {{amount}}",
@@ -1340,7 +1361,8 @@
       "historyEmpty": "Aucun arrêt terminé pour l'instant",
       "settings": "Réglages",
       "mobileMoneyHint": "{{amount}} reçus par MVola ou Orange Money.",
-      "stayedInStore": "Les articles ne sont pas partis de la boutique"
+      "stayedInStore": "Les articles ne sont pas partis de la boutique",
+      "lastKnown": "Serveur injoignable. Dernière tournée connue, reçue à {{time}}."
     },
     "late": "En retard · prévue le {{date}}",
     "paidBy": {
@@ -1476,18 +1498,19 @@
       "sold": "Vendu",
       "theoretical": "Théorique",
       "counted": "Compté",
-      "gap": "Écart",
       "reason": "Motif",
       "delivered": "Livré",
       "salon": "Salon",
-      "shooting": "Shooting"
+      "shooting": "Shooting",
+      "result": "Résultat",
+      "explanation": "Explication"
     },
     "reason": {
       "BREAKAGE": "Casse",
-      "LOSS": "Perte ou vol",
+      "LOSS": "Vol ou perte",
       "ENTRY_ERROR": "Erreur de saisie",
       "SAMPLE": "Échantillon offert",
-      "OTHER": "Autre motif"
+      "OTHER": "Autre"
     },
     "open": {
       "title": "Répartition du matin",
@@ -1535,10 +1558,9 @@
     },
     "close": {
       "title": "Clôture du {{date}}",
-      "subtitle": "Le système rapproche ce qui est sorti le matin de ce qui a été vendu, livré, consommé ou rendu.",
+      "subtitle": "Comptez, expliquez ce qui manque, puis verrouillez.",
       "locationFilter": "Emplacement à réconcilier",
-      "reconciliation": "Réconciliation · {{location}}",
-      "formula": "Théorique = Report + Reçu + Transféré + Retour − Vendu − Livré − Salon − Shooting",
+      "reconciliation": "Articles · {{location}}",
       "notOpened": "La journée du jour n'est pas ouverte : ouvrez-la (répartition du matin) avant de la clôturer.",
       "neverOpened": "Aucune journée n'a été ouverte le {{date}}.",
       "day": "Jour",
@@ -1552,22 +1574,14 @@
         "back": "Revenir à aujourd'hui"
       },
       "chooseReason": "Choisir un motif…",
-      "ok": "OK",
-      "noGap": "Aucun écart dans cet emplacement.",
-      "footer": "{{count}} article(s) · {{clean}} sans écart",
-      "onlyGaps": "Afficher uniquement les écarts",
-      "showAll": "Afficher tous les articles",
       "count": {
-        "title": "Comptage du soir",
+        "title": "Enregistrer",
         "save": "Enregistrer le comptage",
-        "saved": "Comptage enregistré ({{count}} ligne(s))",
-        "missing": "{{count}} écart sans motif : choisissez un motif pour enregistrer.",
+        "saved": "Comptage enregistré",
         "missingCash": "Espèces à compter : {{locations}}.",
         "missingFloat": "Indiquez le fond laissé en caisse : {{locations}} (0 si vous prenez tout).",
-        "savedFloatMissing": "Comptage enregistré, mais indiquez encore le fond laissé en caisse : {{locations}}",
         "invalidCash": "Un montant de caisse est illisible : corrigez-le pour enregistrer.",
-        "savedCashMissing": "Comptage enregistré, mais il reste des espèces à compter : {{locations}}",
-        "ready": "Stock motivé et espèces saisies : le comptage peut être enregistré.",
+        "ready": "Tout est compté et enregistré.",
         "outcome": {
           "stock": {
             "saved": "Stock : enregistré.",
@@ -1579,7 +1593,13 @@
             "queued": "Caisse : en attente du réseau.",
             "failed": "Caisse non enregistrée : {{message}}"
           }
-        }
+        },
+        "unsaved": "{{count}} article(s) à enregistrer.",
+        "blocking": "{{count}} article(s) à compter ou à expliquer.",
+        "invalidStock": "Une quantité est illisible : corrigez-la pour enregistrer.",
+        "missingNote": "Expliquez l'écart de caisse : {{locations}}.",
+        "savedRecount": "Comptage enregistré. {{count}} compte(s) ne tombent pas juste : recomptez.",
+        "unsavedCash": "Espèces à enregistrer."
       },
       "cash": {
         "openingFloat": "Fond de caisse du matin",
@@ -1598,13 +1618,16 @@
         "invalid": "Montant positif, 2 décimales au maximum.",
         "daySales": "Ventes du jour, toutes caisses",
         "dayExpenses": "Dépenses internes du jour",
-        "dayNet": "Net du jour"
+        "dayNet": "Net du jour",
+        "RECOUNT": "Le compte ne tombe pas juste : recomptez les espèces.",
+        "MOVED": "La caisse a bougé depuis le comptage : recomptez les espèces.",
+        "note": "Explication de l'écart",
+        "seenGap": "Premier écart vu"
       },
       "lockWarning": "Après verrouillage, aucune opération ne peut plus être saisie sur le {{date}}. Les corrections passeront par une contre-opération datée du lendemain.",
-      "stockCorrected": "Le stock de {{count}} ligne(s) prendra la quantité comptée. Si une vente a eu lieu après le comptage, recomptez d'abord.",
-      "stockKept": "Journée passée : ses écarts sont notés, mais le stock ne change pas. Il sera corrigé à la clôture d'aujourd'hui.",
+      "stockCorrected": "{{count}} écart(s) : le stock prendra les quantités comptées.",
       "lock": "Verrouiller la journée",
-      "lockHint": "Disponible quand chaque écart a son motif, que les espèces sont comptées et que le comptage est enregistré.",
+      "lockHint": "Disponible quand tout est compté, que chaque écart est expliqué et que le comptage est enregistré.",
       "lockReady": "Stock et caisse enregistrés : vous pouvez verrouiller.",
       "confirmTitle": "Verrouiller la journée ?",
       "lockedBanner": "Journée verrouillée à {{time}} · consultation seule.",
@@ -1615,12 +1638,12 @@
         "deliveries": "Livraisons soldées",
         "tickets": "Tickets en attente traités (sur ce poste)",
         "shootings": "Shootings réintégrés",
-        "reasons": "Motifs d'écart saisis",
+        "reasons": "Articles comptés et écarts expliqués",
         "cash": "Espèces comptées",
         "deliveriesValue": "{{done}} / {{total}}",
         "ticketsValue": "{{count}} restant",
         "shootingsLate": "{{count}} en retard · voir",
-        "missing": "{{count}} manquant · voir",
+        "missing": "{{count}} à faire · voir",
         "unknown": "—",
         "allDone": "Fait",
         "okSr": "validé",
@@ -1628,7 +1651,83 @@
         "unrecorded": "Saisies de ce poste enregistrées",
         "unrecordedValue": "{{count}} à envoyer ou à traiter · voir",
         "unrecordedHelp": "Attendez leur envoi, ou traitez-les dans Synchronisation : une vente oubliée ici manquerait à la journée."
-      }
+      },
+      "progress": "{{done}} comptés sur {{total}}",
+      "showDetail": "Voir le calcul",
+      "hideDetail": "Masquer le calcul",
+      "viewFilter": "Articles affichés",
+      "view": {
+        "ALL": "Tous",
+        "TO_COUNT": "À compter",
+        "GAPS": "Écarts"
+      },
+      "empty": {
+        "ALL": "Aucun article dans cet emplacement.",
+        "TO_COUNT": "Tout est compté ici.",
+        "GAPS": "Aucun écart dans cet emplacement."
+      },
+      "helpBlind": "Comptez ce qui est en rayon, puis enregistrez. Si le compte ne tombe pas juste, on vous demande de recompter une fois. Un article présent mais absent de la liste ? Saisissez d'abord son transfert depuis l'entrepôt.",
+      "helpAdmin": "Le champ reste vide tant que l'article n'est pas compté. Un article présent mais absent de la liste ? Saisissez d'abord son transfert depuis l'entrepôt.",
+      "expected": "attendu {{quantity}}",
+      "seenGap": "Premier écart vu : {{gap}}",
+      "state": {
+        "TO_COUNT": "À compter",
+        "RECOUNT": "À recompter",
+        "MOVED": "Le stock a bougé, recomptez",
+        "INVALID": "Quantité illisible",
+        "TYPED": "À enregistrer",
+        "GAP": "Écart",
+        "EXPLAINED": "Écart expliqué",
+        "MATCHED": "Juste"
+      },
+      "note": "Explication",
+      "noteRequired": "Que s'est-il passé ?",
+      "noteOptional": "Note (facultative)",
+      "forgottenSale": "Vente oubliée ? Saisissez-la à la caisse",
+      "stockPastDay": "{{count}} écart(s). Journée passée : le stock est corrigé pour ce qui a été compté ce soir-là ou n'a pas bougé depuis. Le reste se corrige à la clôture d'aujourd'hui.",
+      "gapsSent": "L'administrateur recevra ces écarts et décidera du motif retenu."
+    },
+    "gaps": {
+      "title": "Écarts à vérifier",
+      "subtitle": "Ce que les clôtures ont trouvé en plus ou en moins. Vous décidez du motif ; ni le stock ni la caisse ne changent.",
+      "statusFilter": "État des écarts",
+      "status": {
+        "TO_REVIEW": "À vérifier",
+        "TO_APPROVE": "À approuver",
+        "REVIEWED": "Vérifié"
+      },
+      "allDays": "Toutes les dates",
+      "from": "Du",
+      "to": "Au",
+      "invalidPeriod": "La date de fin doit suivre la date de début.",
+      "listLabel": "Écarts de clôture",
+      "emptyReview": "Aucun écart à vérifier.",
+      "empty": "Aucun écart pour ces filtres.",
+      "col": {
+        "day": "Jour",
+        "what": "Article ou caisse",
+        "gap": "Écart",
+        "said": "Explication donnée",
+        "decision": "Décision",
+        "action": "Action"
+      },
+      "cash": "Caisse",
+      "detail": "compté {{counted}}, attendu {{expected}}",
+      "seenGap": "premier écart vu {{gap}}",
+      "by": "par {{name}}",
+      "hint": {
+        "FORGOTTEN_SALE": "Piste : vente oubliée ? L'argent et l'article se compensent ({{article}}).",
+        "FORGOTTEN_SALE_CASH": "Piste : vente oubliée ? La caisse a en trop le prix de l'article.",
+        "SWAPPED": "Piste : article confondu avec {{article}} ?"
+      },
+      "review": "Décider",
+      "change": "Modifier",
+      "dialogTitle": "Quel motif retenir ?",
+      "reason": "Motif retenu",
+      "note": "Votre note (facultative)",
+      "confirm": "Enregistrer la décision",
+      "saved": "Décision enregistrée",
+      "noReason": "Sans motif"
     }
   },
   "suppliers": {
@@ -1863,7 +1962,7 @@
     "chooseReason": "Choisir un motif…",
     "reason": {
       "BREAKAGE": "Casse",
-      "LOSS": "Perte ou vol",
+      "LOSS": "Vol ou perte",
       "ENTRY_ERROR": "Erreur de saisie",
       "UNDECLARED_SHOOTING": "Shooting non déclaré",
       "OTHER": "Autre motif"

@@ -16,7 +16,7 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import { LogOut, X } from 'lucide';
+import { KeyRound, LogOut, X } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { filter } from 'rxjs';
 import { AvatarInitials } from '../../../shared/components/avatar-initials/avatar-initials';
@@ -65,7 +65,7 @@ const EXACT_PATH: IsActiveMatchOptions = { ...ANY_CHILD, paths: 'exact' };
   },
 })
 export class MainLayout {
-  protected readonly icons = { LogOut, X };
+  protected readonly icons = { KeyRound, LogOut, X };
   protected readonly version = APP_VERSION;
   /** « Commissions » ne s'allume pas sur « Commissions calculées », qui a sa propre entrée. */
   protected readonly activeOptions = (route: string): IsActiveMatchOptions =>

@@ -98,7 +98,7 @@ class InvoiceServiceImplTest {
                         eq(JournalAction.CREATE),
                         eq("INVOICE"),
                         any(),
-                        eq("Facture FAC-2026-0042 · vente VTE-0042 · 17000.00 Ar · MVola"));
+                        eq("Facture FAC-2026-0042 · vente VTE-0042 · 17 000 Ar · MVola"));
     }
 
     @Test
@@ -223,7 +223,7 @@ class InvoiceServiceImplTest {
                         eq(JournalAction.CREATE),
                         eq("INVOICE"),
                         any(),
-                        eq("Facture FAC-2026-0043 · vente VTE-0042 · 17000.00 Ar · MVola"));
+                        eq("Facture FAC-2026-0043 · vente VTE-0042 · 17 000 Ar · MVola"));
     }
 
     @Test

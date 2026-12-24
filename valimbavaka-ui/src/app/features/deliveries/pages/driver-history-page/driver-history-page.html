@@ -2,7 +2,12 @@
   <h1>{{ 'deliveries.driver.historyTitle' | translate }}</h1>
   <p>{{ 'deliveries.driver.historyHint' | translate }}</p>
 </header>
-@if (loadedRound()) {
+@if (loadedRound(); as data) {
+  @if (data.lastKnownAt; as time) {
+    <p class="known" role="status">
+      {{ 'deliveries.driver.lastKnown' | translate: { time: hour(time) } }}
+    </p>
+  }
   @if (done().length) {
     <ol class="list">
       @for (stop of done(); track stop.id) {

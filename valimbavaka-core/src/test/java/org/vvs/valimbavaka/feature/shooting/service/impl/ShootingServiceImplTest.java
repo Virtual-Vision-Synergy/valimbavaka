@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -41,6 +42,7 @@ import org.vvs.valimbavaka.feature.shooting.mapper.ShootingMapper;
 import org.vvs.valimbavaka.feature.shooting.repository.ShootingRepository;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
+import org.vvs.valimbavaka.feature.stock.service.CountedStockGuard;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
 
 @ExtendWith(MockitoExtension.class)
@@ -51,6 +53,9 @@ class ShootingServiceImplTest {
     private static final UUID SOAP_ID = UUID.randomUUID();
     private static final UUID SCRUB_ID = UUID.randomUUID();
     private static final Instant EXPECTED_RETURN = Instant.parse("2026-11-08T16:00:00Z");
+
+    @Mock
+    private CountedStockGuard countedStockGuard;
 
     @Mock
     private ShootingRepository shootingRepository;
@@ -71,7 +76,22 @@ class ShootingServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        sut = new ShootingServiceImpl(shootingRepository, shootingMapper, policy, stockMovementService, journalService);
+        sut = new ShootingServiceImpl(
+                shootingRepository, shootingMapper, policy, stockMovementService, countedStockGuard, journalService);
+    }
+
+    @Test
+    void createShooting_storeAlreadyCounted_isRefusedAndMovesNothing() {
+        // Arrange
+        var request = request();
+        when(policy.draft(request)).thenReturn(draft());
+        doThrow(new ConflictException("La journée est clôturée"))
+                .when(countedStockGuard)
+                .requireStillOpen(any(), anyString());
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.createShooting(request)).isInstanceOf(ConflictException.class);
+        verifyNoInteractions(shootingRepository, stockMovementService);
     }
 
     @Test
@@ -190,7 +210,7 @@ class ShootingServiceImplTest {
                         "SHOOTING",
                         SHOOTING_ID,
                         "Retour shooting SHO-0042, sortie terminée : Savon noir 100 g 1 perdu(s) ; "
-                                + "Gommage café 200 g 1.5 rendu(s), 1 cassé(s)");
+                                + "Gommage café 200 g 1,5 rendu(s), 1 cassé(s)");
     }
 
     @Test
@@ -230,7 +250,7 @@ class ShootingServiceImplTest {
 
         // Act + Assert
         assertThatThrownBy(() -> sut.returnShooting(SHOOTING_ID, null)).isInstanceOf(NotFoundException.class);
-        verifyNoInteractions(policy, stockMovementService, journalService);
+        verifyNoInteractions(policy, stockMovementService, countedStockGuard, journalService);
     }
 
     /** Les mouvements partent en un seul lot : le service de stock verrouille dans un ordre stable. */

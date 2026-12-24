@@ -32,6 +32,7 @@ class LateEntryIT extends StockApiTestSupport {
 
     @BeforeEach
     void openToday() throws Exception {
+        removeTheExpenses(); // left by another test class of the same database
         admin = bearer(adminToken());
         seller = bearer(tokenOf(RoleName.SELLER));
         var status = mockMvc.perform(json(post("/api/v1/days"), admin, "{\"lines\":[]}"))

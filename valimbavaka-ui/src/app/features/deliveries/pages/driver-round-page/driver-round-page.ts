@@ -18,6 +18,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
 import { LanguageService } from '../../../../core/i18n/language-service';
+import { onBackOnline } from '../../../../core/offline/back-online';
 import { ConnectivityService } from '../../../../core/offline/connectivity-service';
 import { OutboxService } from '../../../../core/offline/outbox-service';
 import { Icon } from '../../../../shared/components/icon/icon';
@@ -27,8 +28,9 @@ import { StatusBadge } from '../../../../shared/components/status-badge/status-b
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
 import { DeliveryPaymentSheet } from '../../components/delivery-payment-sheet/delivery-payment-sheet';
+import { DeliveryArticles } from '../../components/delivery-articles/delivery-articles';
 import { mapsHref, telHref } from '../../data-access/delivery-links';
-import { isPendingStop } from '../../data-access/delivery-mapping';
+import { isPendingStop, timeOf } from '../../data-access/delivery-mapping';
 import {
   DeliveryPayment,
   DeliveryRDto,
@@ -66,6 +68,7 @@ interface PendingChange {
 @Component({
   selector: 'vvs-driver-round-page',
   imports: [
+    DeliveryArticles,
     ReactiveFormsModule,
     TranslatePipe,
     AriaryPipe,
@@ -100,6 +103,7 @@ export class DriverRoundPage {
   protected readonly reasons = FAILURE_REASONS;
   protected readonly telHref = telHref;
   protected readonly mapsHref = mapsHref;
+  protected readonly hour = timeOf;
   protected readonly online = this.connectivity.isOnline;
   protected readonly pendingSync = inject(OutboxService).pendingCount;
 
@@ -154,6 +158,14 @@ export class DriverRoundPage {
       const queued = this.pendingSync();
       untracked(() => this.reloadWhenQueueDrained(queued));
     });
+    onBackOnline(() => this.refreshKnownRound());
+  }
+
+  /** Retour du réseau : la tournée gardée est relue, sauf si des saisies partent encore (la file s'en charge). */
+  private refreshKnownRound(): void {
+    if (!this.pendingSync() && !this.pending()) {
+      this.round.reload();
+    }
   }
 
   /** Payée d'avance, la commande est livrée d'un geste ; sinon le livreur dit comment le client a payé. */

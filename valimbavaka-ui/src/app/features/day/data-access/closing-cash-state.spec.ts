@@ -1,40 +1,23 @@
 import { TestBed } from '@angular/core/testing';
+import { AuthStore } from '../../../core/auth/auth-store';
+import { buildUser } from '../../../core/auth/auth-testing';
 import { ClosingCashLineRDto } from './closing-cash-models';
 import { ClosingCashState, toAmount } from './closing-cash-state';
-
-const STORE: ClosingCashLineRDto = {
-  locationId: 'store-id',
-  code: 'STORE',
-  label: 'Boutique',
-  expected: 1000.5,
-  otherMethods: 0,
-  cashExpenses: 0,
-  openingFloat: 0,
-  counted: null,
-  floatLeft: null,
-  gap: null,
-  countedAt: null,
-};
+import { TILL, cashOf } from './closing-testing';
 
 describe('ClosingCashState', () => {
   let sut: ClosingCashState;
 
   const load = (line: Partial<ClosingCashLineRDto>): void =>
-    sut.data.set({
-      businessDate: '2026-12-21',
-      status: 'OPEN',
-      locations: [{ ...STORE, ...line }],
-      servicesCount: 0,
-      servicesTotal: 0,
-      salesTotal: 0,
-      expensesTotal: 0,
-      netTotal: 0,
-    });
-
-  beforeEach(() => {
+    sut.data.set({ ...cashOf(), locations: [{ ...TILL, expected: 1000.5, ...line }] });
+  const start = (role: 'ADMIN' | 'SELLER'): void => {
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [ClosingCashState] });
+    TestBed.inject(AuthStore).signIn('jeton', buildUser(role));
     sut = TestBed.inject(ClosingCashState);
-  });
+  };
+
+  beforeEach(() => start('ADMIN'));
 
   it('should read spaces and a decimal comma, and refuse anything else', () => {
     expect(toAmount('485 000')).toBe(485000);
@@ -54,7 +37,7 @@ describe('ClosingCashState', () => {
     expect(sut.missing()).toHaveLength(1);
     expect(sut.toRequest()).toBeNull();
 
-    load({ expected: 0 });
+    load({ expected: 0, required: false });
     expect(sut.missing()).toHaveLength(0);
     expect(sut.ready()).toBe(true);
   });
@@ -68,19 +51,19 @@ describe('ClosingCashState', () => {
     expect(sut.ready()).toBe(false);
     expect(sut.rows()[0].withdrawn).toBe(900.5);
     expect(sut.toRequest()).toEqual({
-      counts: [{ locationId: 'store-id', counted: 1000.5, floatLeft: 100 }],
+      counts: [{ locationId: 'store-id', counted: 1000.5, floatLeft: 100, note: null }],
     });
 
-    load({ counted: 1000.5, floatLeft: 100 });
+    load({ counted: 1000.5, floatLeft: 100, status: 'MATCHED' });
     expect(sut.ready()).toBe(true);
   });
 
   it('should ask how much stays in the till, unless nothing is counted', () => {
-    load({ counted: 500 });
+    load({ counted: 500, status: 'EXPLAINED' });
     expect(sut.floatMissing()).toHaveLength(1);
     expect(sut.ready()).toBe(false);
 
-    load({ expected: 0, counted: 0 });
+    load({ expected: 0, counted: 0, status: 'MATCHED' });
     expect(sut.floatMissing()).toHaveLength(0);
     expect(sut.ready()).toBe(true);
   });
@@ -110,10 +93,36 @@ describe('ClosingCashState', () => {
   });
 
   it('should ask again for a saved amount that was erased', () => {
-    load({ expected: 0, counted: 500 });
+    load({ expected: 0, counted: 500, status: 'EXPLAINED' });
 
     sut.setCounted('store-id', '');
 
+    expect(sut.missing()).toHaveLength(1);
+    expect(sut.ready()).toBe(false);
+  });
+
+  it('should ask a seller to explain a gap, once she sees it', () => {
+    start('SELLER');
+    load({ expected: null });
+    sut.setCounted('store-id', '900');
+    sut.setFloatLeft('store-id', '0');
+    expect(sut.noteMissing()).toHaveLength(0);
+
+    load({ counted: 900, floatLeft: 0, status: 'UNEXPLAINED' });
+    expect(sut.rows()[0]).toMatchObject({ gap: -100.5, noteMissing: true });
+    expect(sut.pending()).toEqual({ part: 'Note', locations: 'Boutique' });
+    expect(sut.ready()).toBe(false);
+
+    sut.setNote('store-id', ' Monnaie rendue en trop ');
+    expect(sut.toRequest()?.counts[0].note).toBe('Monnaie rendue en trop');
+  });
+
+  it.each(['RECOUNT', 'MOVED'] as const)('should empty the counted cash to %s', (status) => {
+    start('SELLER');
+
+    load({ expected: null, counted: 900, floatLeft: 50, status });
+
+    expect(sut.rows()[0]).toMatchObject({ text: '', floatText: '50', unsaved: false });
     expect(sut.missing()).toHaveLength(1);
     expect(sut.ready()).toBe(false);
   });

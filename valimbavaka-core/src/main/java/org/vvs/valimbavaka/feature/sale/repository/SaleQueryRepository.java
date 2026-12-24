@@ -3,6 +3,7 @@ package org.vvs.valimbavaka.feature.sale.repository;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
@@ -12,6 +13,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
 import org.vvs.valimbavaka.feature.sale.domain.Sale;
+import org.vvs.valimbavaka.feature.sale.domain.SaleFilter;
 
 /**
  * Read side of the sales (VTE-07): the list is paged on the ids, then the page is read with its lines in one query
@@ -20,24 +22,34 @@ import org.vvs.valimbavaka.feature.sale.domain.Sale;
  */
 public interface SaleQueryRepository extends Repository<Sale, UUID> {
 
-    /** Ids of the sales of one business day; a {@code null} channel or seller = all. */
+    /** Ids of the sales of one business day; the day of the filter is ignored, its {@code null} criteria = all. */
     @Query(value = """
             select s.id from Sale s
             where s.businessDate = :businessDate
-              and (:salesChannelId is null or s.salesChannelId = :salesChannelId)
-              and (:sellerId is null or s.sellerId = :sellerId)
+              and (:#{#filter.salesChannelId} is null or s.salesChannelId = :#{#filter.salesChannelId})
+              and (:#{#filter.sellerId} is null or s.sellerId = :#{#filter.sellerId})
+              and (:#{#filter.paymentMethod} is null
+                or exists (select 1 from s.payments p where p.paymentMethod = :#{#filter.paymentMethod}))
             """, countQuery = """
             select count(s) from Sale s
             where s.businessDate = :businessDate
-              and (:salesChannelId is null or s.salesChannelId = :salesChannelId)
-              and (:sellerId is null or s.sellerId = :sellerId)
+              and (:#{#filter.salesChannelId} is null or s.salesChannelId = :#{#filter.salesChannelId})
+              and (:#{#filter.sellerId} is null or s.sellerId = :#{#filter.sellerId})
+              and (:#{#filter.paymentMethod} is null
+                or exists (select 1 from s.payments p where p.paymentMethod = :#{#filter.paymentMethod}))
             """)
-    Page<UUID> searchIds(
-            LocalDate businessDate, @Nullable UUID salesChannelId, @Nullable UUID sellerId, Pageable pageable);
+    Page<UUID> searchIds(LocalDate businessDate, SaleFilter filter, Pageable pageable);
 
     /** Sales with their lines, in no particular order. */
     @Query("select distinct s from Sale s left join fetch s.lines where s.id in :ids")
     List<Sale> findWithLinesByIdIn(Collection<UUID> ids);
+
+    @Query("""
+            select s.id from Sale s
+            where s.id in :ids
+              and s.status <> org.vvs.valimbavaka.shared.operation.OperationStatus.VALIDATED
+            """)
+    Set<UUID> findCancelledIds(Collection<UUID> ids);
 
     /** Quantity and net amount per article of the sales of a day, cancelled ones left out; {@code null} = all. */
     @Query("""

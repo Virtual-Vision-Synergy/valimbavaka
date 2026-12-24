@@ -27,6 +27,15 @@
 .calendar:hover {
   color: var(--gris-anthracite);
 }
+@media (max-width: 640px) {
+  .box > .input {
+    padding-right: 34px;
+    padding-left: 10px;
+  }
+  .calendar {
+    width: 34px;
+  }
+}
 /* Champ natif transparent sur l'icône : son bouton de calendrier occupe toute la zone. */
 .native {
   position: absolute;

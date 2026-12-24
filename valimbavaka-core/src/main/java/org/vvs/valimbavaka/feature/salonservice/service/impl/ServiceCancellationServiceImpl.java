@@ -20,6 +20,7 @@ import org.vvs.valimbavaka.feature.salonservice.mapper.ServiceRecordMapper;
 import org.vvs.valimbavaka.feature.salonservice.repository.ServiceRecordRepository;
 import org.vvs.valimbavaka.feature.salonservice.service.ServiceCancellationService;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -74,12 +75,12 @@ public class ServiceCancellationServiceImpl implements ServiceCancellationServic
     }
 
     private static String description(ServiceRecord serviceRecord, String motive) {
-        return "Prestation %s annulée (%s) : %s (%s Ar), %d produit(s) remis au salon"
+        return "Prestation %s annulée (%s) : %s (%s), %d produit(s) remis au salon"
                 .formatted(
                         serviceRecord.getNumber(),
                         motive,
                         serviceRecord.getServiceName(),
-                        serviceRecord.getPrice().toPlainString(),
+                        FrenchNumbers.ariary(serviceRecord.getPrice()),
                         serviceRecord.getProducts().size());
     }
 }

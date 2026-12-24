@@ -15,7 +15,6 @@ import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryCancellationWDto;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryOrderRDto;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryOrderUpdateWDto;
-import org.vvs.valimbavaka.feature.delivery.mapper.DeliveryMapper;
 import org.vvs.valimbavaka.feature.delivery.repository.DeliveryOrderRepository;
 import org.vvs.valimbavaka.feature.delivery.service.DeliveryChangeService;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
@@ -28,7 +27,7 @@ public class DeliveryChangeServiceImpl implements DeliveryChangeService {
     private static final Logger log = LoggerFactory.getLogger(DeliveryChangeServiceImpl.class);
 
     private final DeliveryOrderRepository orderRepository;
-    private final DeliveryMapper deliveryMapper;
+    private final DeliveryOrderAssembler orderAssembler;
     private final DeliveryOrderPolicy policy;
     private final DeliveryStops deliveryStops;
     private final DeliveryReturn deliveryReturn;
@@ -37,14 +36,14 @@ public class DeliveryChangeServiceImpl implements DeliveryChangeService {
 
     DeliveryChangeServiceImpl(
             DeliveryOrderRepository orderRepository,
-            DeliveryMapper deliveryMapper,
+            DeliveryOrderAssembler orderAssembler,
             DeliveryOrderPolicy policy,
             DeliveryStops deliveryStops,
             DeliveryReturn deliveryReturn,
             DeliveryChangeLabels labels,
             JournalService journalService) {
         this.orderRepository = orderRepository;
-        this.deliveryMapper = deliveryMapper;
+        this.orderAssembler = orderAssembler;
         this.policy = policy;
         this.deliveryStops = deliveryStops;
         this.deliveryReturn = deliveryReturn;
@@ -63,7 +62,7 @@ public class DeliveryChangeServiceImpl implements DeliveryChangeService {
         var change = policy.checkChange(order, request);
         var changes = labels.of(order, change);
         if (changes.isEmpty()) {
-            return deliveryMapper.toRDto(order);
+            return orderAssembler.toRDto(order);
         }
         var stopNumber = order.changesRound(change)
                 ? deliveryStops.next(change.driverId(), change.scheduledDate())
@@ -74,7 +73,7 @@ public class DeliveryChangeServiceImpl implements DeliveryChangeService {
         journalService.record(JournalAction.UPDATE, DeliveryOrderServiceImpl.RESOURCE_TYPE, order.getId(), description);
         log.info("Commande à livrer {} modifiée", order.getNumber());
         orderRepository.flush();
-        return deliveryMapper.toRDto(order);
+        return orderAssembler.toRDto(order);
     }
 
     @Override
@@ -90,7 +89,7 @@ public class DeliveryChangeServiceImpl implements DeliveryChangeService {
                 .formatted(order.getNumber(), goods.describe(order.getLines().size()), reason);
         journalService.record(JournalAction.CANCEL, DeliveryOrderServiceImpl.RESOURCE_TYPE, order.getId(), description);
         log.info("Commande à livrer {} annulée ({})", order.getNumber(), goods.extent());
-        return deliveryMapper.toRDto(order);
+        return orderAssembler.toRDto(order);
     }
 
     private DeliveryOrder find(UUID orderId) {

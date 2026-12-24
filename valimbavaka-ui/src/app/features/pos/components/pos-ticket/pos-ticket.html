@@ -1,4 +1,4 @@
-<section class="ticket" aria-labelledby="ticket-title">
+<section #ticket class="ticket" aria-labelledby="ticket-title">
   <header class="head">
     <div>
       <h2 id="ticket-title">
@@ -249,6 +249,11 @@
   <footer class="foot">
     <div class="net">
       <span>{{ 'pos.ticket.total' | translate }}</span>
+      @if (!cart.isEmpty()) {
+        <button class="see" type="button" (click)="showLines()">
+          {{ 'pos.ticket.see' | translate: { count: articleCount() } }}
+        </button>
+      }
       <strong class="num">{{ cart.total() | ariary }}</strong>
     </div>
     @if (!cart.isEmpty() && cart.seller() === null) {

@@ -256,3 +256,13 @@ tr[data-level='error'] .qty {
     position: static;
   }
 }
+/* Téléphone : le détail du bon passe sous sa destination. */
+@media (max-width: 640px) {
+  .vouchers li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-3);
+  }
+  .vouchers .muted {
+    grid-area: 2 / 2 / 3 / 4;
+  }
+}

@@ -9,6 +9,7 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
+import { AuthStore } from '../../../../core/auth/auth-store';
 import { ApiError, errorMessage } from '../../../../core/http/problem-detail';
 import { ChipOption, FilterChips } from '../../../../shared/components/filter-chips/filter-chips';
 import { ListState } from '../../../../shared/components/list-state/list-state';
@@ -43,7 +44,7 @@ const STATUS_OPTIONS: readonly ChipOption<PromotionStatus | 'ALL'>[] = [
 
 /**
  * Promotions (PRO-01, PRO-04) : liste paginée et filtrée par statut côté serveur, fiche détaillée au clic
- * sur une carte, formulaire de création à droite.
+ * sur une carte, formulaire de création à droite pour qui peut créer (`promotions.create`).
  */
 @Component({
   selector: 'vvs-promotion-list-page',
@@ -66,6 +67,7 @@ export class PromotionListPage {
   private readonly promotionService = inject(PromotionService);
   private readonly toast = inject(ToastService);
 
+  protected readonly canCreate = inject(AuthStore).hasPermission('promotions.create');
   /** Ancré (très grand écran), le panneau prend la place du formulaire ; sinon c'est un tiroir. */
   protected readonly docked = isPanelDocked();
   protected readonly pageSize = rememberedPageSize('promotions', 12, CARD_PAGE_SIZES);

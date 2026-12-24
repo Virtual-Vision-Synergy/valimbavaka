@@ -108,7 +108,7 @@
               <th scope="col">{{ 'articles.col.article' | translate }}</th>
               <th scope="col" class="c-range">{{ 'articles.col.range' | translate }}</th>
               <th scope="col" class="c-type">{{ 'articles.col.type' | translate }}</th>
-              <th scope="col" class="cell-num">{{ 'articles.col.price' | translate }}</th>
+              <th scope="col" class="cell-num c-price">{{ 'articles.col.price' | translate }}</th>
               <th scope="col">{{ 'articles.col.status' | translate }}</th>
             </tr>
           </thead>
@@ -129,6 +129,9 @@
                     <span>
                       <a class="cell-title name" [routerLink]="article.id">{{ article.name }}</a>
                       <span class="cell-sub mono">{{ article.code }}</span>
+                      <span class="price-under num">
+                        {{ article.price ? (article.price | ariary) : '' }}
+                      </span>
                     </span>
                   </span>
                 </td>
@@ -140,7 +143,7 @@
                   }
                 </td>
                 <td class="c-type">{{ 'articles.type.' + article.type | translate }}</td>
-                <td class="cell-num price">
+                <td class="cell-num price c-price">
                   @if (article.price) {
                     {{ article.price | ariary }}
                   } @else {

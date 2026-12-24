@@ -3,6 +3,8 @@ package org.vvs.valimbavaka.feature.stock.service.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -40,6 +42,7 @@ import org.vvs.valimbavaka.feature.stock.domain.SupplierReceiptLineCommand;
 import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptCorrectionWDto;
 import org.vvs.valimbavaka.feature.stock.mapper.SupplierReceiptMapper;
 import org.vvs.valimbavaka.feature.stock.repository.SupplierReceiptRepository;
+import org.vvs.valimbavaka.feature.stock.service.CountedStockGuard;
 import org.vvs.valimbavaka.feature.stock.service.RestockOrderService;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
 
@@ -50,6 +53,9 @@ class SupplierReceiptCorrectionServiceImplTest {
     private static final UUID SOAP_ID = UUID.randomUUID();
     private static final UUID WAREHOUSE_ID = UUID.randomUUID();
     private static final UUID STORE_ID = UUID.randomUUID();
+
+    @Mock
+    private CountedStockGuard countedStockGuard;
 
     @Mock
     private SupplierReceiptRepository supplierReceiptRepository;
@@ -75,6 +81,7 @@ class SupplierReceiptCorrectionServiceImplTest {
                 supplierReceiptRepository,
                 articleService,
                 stockMovementService,
+                countedStockGuard,
                 new ReceiptViews(new SupplierReceiptMapper(), articleService, restockOrderService),
                 journalService);
         var line = new SupplierReceiptLineCommand(
@@ -86,6 +93,28 @@ class SupplierReceiptCorrectionServiceImplTest {
         lenient().when(supplierReceiptRepository.findById(RECEIPT_ID)).thenReturn(Optional.of(receipt));
         lenient().when(supplierReceiptRepository.save(receipt)).thenReturn(receipt);
         lenient().when(articleService.getArticleById(SOAP_ID)).thenReturn(soap());
+    }
+
+    @Test
+    void correct_quantityInAStoreAlreadyCounted_isRefusedAndMovesNothing() {
+        // Arrange
+        doThrow(new ConflictException("La journée est clôturée"))
+                .when(countedStockGuard)
+                .requireStillOpen(any(), anyString());
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.correct(RECEIPT_ID, correction("10", "3000", STORE_ID)))
+                .isInstanceOf(ConflictException.class);
+        verifyNoInteractions(stockMovementService);
+    }
+
+    @Test
+    void correct_costOnly_isAllowedWhateverTheDay() {
+        // Act
+        sut.correct(RECEIPT_ID, correction("100", "3200", null));
+
+        // Assert
+        verifyNoInteractions(countedStockGuard, stockMovementService);
     }
 
     @Test
@@ -130,7 +159,7 @@ class SupplierReceiptCorrectionServiceImplTest {
                         JournalAction.UPDATE,
                         "SUPPLIER_RECEIPT",
                         RECEIPT_ID,
-                        "Correction de la réception REC-000003, ART-0001, coût 3000 → 3200 Ar : erreur de saisie");
+                        "Correction de la réception REC-000003, ART-0001, coût 3 000 → 3 200 Ar : erreur de saisie");
     }
 
     @Test

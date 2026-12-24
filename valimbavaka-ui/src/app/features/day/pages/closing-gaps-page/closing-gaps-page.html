@@ -1,0 +1,179 @@
+<div class="page">
+  <vvs-page-header
+    [heading]="'day.gaps.title' | translate"
+    [subtitle]="'day.gaps.subtitle' | translate"
+  />
+
+  <div class="filters">
+    <vvs-filter-chips
+      [label]="'day.gaps.statusFilter' | translate"
+      [options]="statusOptions"
+      [(value)]="status"
+    />
+    <button class="btn btn-secondary" type="button" (click)="showAllDays()">
+      {{ 'day.gaps.allDays' | translate }}
+    </button>
+    <label class="date-field">
+      <span>{{ 'day.gaps.from' | translate }}</span>
+      <vvs-date-input [value]="from()" (valueChange)="from.set($event)" />
+    </label>
+    <label class="date-field">
+      <span>{{ 'day.gaps.to' | translate }}</span>
+      <vvs-date-input [value]="to()" (valueChange)="to.set($event)" />
+    </label>
+  </div>
+
+  @if (invalidPeriod()) {
+    <p class="card pad" role="alert">{{ 'day.gaps.invalidPeriod' | translate }}</p>
+  } @else if (gaps.error()) {
+    <div class="card"><vvs-list-state kind="error" (retry)="gaps.reload()" /></div>
+  } @else if (loaded(); as result) {
+    <section class="card flush" [attr.aria-label]="'day.gaps.listLabel' | translate">
+      <div class="table-wrap">
+        <table class="table table-cards">
+          <caption class="sr-only">
+            {{
+              'day.gaps.listLabel' | translate
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'day.gaps.col.what' | translate }}</th>
+              <th scope="col">{{ 'day.gaps.col.day' | translate }}</th>
+              <th scope="col">{{ 'day.gaps.col.gap' | translate }}</th>
+              <th scope="col">{{ 'day.gaps.col.said' | translate }}</th>
+              <th scope="col">{{ 'day.gaps.col.decision' | translate }}</th>
+              <th scope="col">
+                <span class="sr-only">{{ 'day.gaps.col.action' | translate }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (gap of result.items; track gap.id) {
+              <tr>
+                <th scope="row">
+                  {{ gap.articleId === null ? ('day.gaps.cash' | translate) : gap.name }}
+                  <span class="detail">
+                    {{ gap.location }}
+                    @if (gap.reference) {
+                      · <span class="mono">{{ gap.reference }}</span>
+                    }
+                  </span>
+                </th>
+                <td [attr.data-label]="'day.gaps.col.day' | translate">
+                  {{ gap.businessDate | shortDate }}
+                </td>
+                <td [attr.data-label]="'day.gaps.col.gap' | translate">
+                  <strong class="num" [class.minus]="gap.gap < 0" [class.plus]="gap.gap > 0">
+                    {{ signed(gap, gap.gap) }}
+                  </strong>
+                  @if (gap.articleId !== null && gap.value) {
+                    <span class="detail num">{{ signedAmount(gap.value) }}</span>
+                  }
+                  <span class="detail">
+                    {{
+                      'day.gaps.detail'
+                        | translate
+                          : {
+                              counted: quantity(gap, gap.counted),
+                              expected: quantity(gap, gap.expected),
+                            }
+                    }}
+                  </span>
+                  @if (gap.seenGap !== null) {
+                    <span class="detail">
+                      {{ 'day.gaps.seenGap' | translate: { gap: signed(gap, gap.seenGap) } }}
+                    </span>
+                  }
+                </td>
+                <td class="full">
+                  {{
+                    gap.reason
+                      ? ('day.reason.' + gap.reason | translate)
+                      : ('day.gaps.noReason' | translate)
+                  }}
+                  @if (gap.note) {
+                    <span class="detail">« {{ gap.note }} »</span>
+                  }
+                  @if (gap.countedBy) {
+                    <span class="detail">
+                      {{ 'day.gaps.by' | translate: { name: gap.countedBy } }}
+                    </span>
+                  }
+                  @for (hint of gap.hints; track $index) {
+                    <span class="hint">
+                      {{ hintKey(hint) | translate: { article: hint.article } }}
+                    </span>
+                  }
+                </td>
+                <td [attr.data-label]="'day.gaps.col.decision' | translate">
+                  @if (gap.status === 'REVIEWED') {
+                    <vvs-status-badge
+                      tone="success"
+                      [label]="'day.gaps.status.REVIEWED' | translate"
+                    />
+                    <span class="detail">
+                      {{
+                        gap.finalReason
+                          ? ('day.reason.' + gap.finalReason | translate)
+                          : ('day.gaps.noReason' | translate)
+                      }}
+                      @if (gap.reviewedBy) {
+                        · {{ 'day.gaps.by' | translate: { name: gap.reviewedBy } }}
+                      }
+                    </span>
+                    @if (gap.reviewNote) {
+                      <span class="detail">« {{ gap.reviewNote }} »</span>
+                    }
+                  } @else {
+                    <vvs-status-badge
+                      [tone]="gap.reason === 'OTHER' ? 'danger' : 'warning'"
+                      [label]="
+                        'day.gaps.status.' + (gap.reason === 'OTHER' ? 'TO_APPROVE' : 'TO_REVIEW')
+                          | translate
+                      "
+                    />
+                  }
+                </td>
+                <td class="full action">
+                  <button
+                    class="btn btn-sm"
+                    [class.btn-primary]="gap.status === 'TO_REVIEW'"
+                    [class.btn-secondary]="gap.status === 'REVIEWED'"
+                    type="button"
+                    (click)="deciding.set(gap)"
+                  >
+                    {{
+                      (gap.status === 'TO_REVIEW' ? 'day.gaps.review' : 'day.gaps.change')
+                        | translate
+                    }}
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6">
+                  <vvs-list-state
+                    kind="empty"
+                    [titleKey]="
+                      status() === 'TO_REVIEW' && !from() && !to()
+                        ? 'day.gaps.emptyReview'
+                        : 'day.gaps.empty'
+                    "
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <vvs-pagination [(page)]="page" [(size)]="pageSize" [total]="result.totalCount" />
+    </section>
+  } @else {
+    <div class="card"><vvs-list-state kind="loading" [rows]="6" /></div>
+  }
+</div>
+
+@if (deciding(); as gap) {
+  <vvs-closing-gap-dialog [gap]="gap" (reviewed)="onReviewed()" (cancelled)="deciding.set(null)" />
+}

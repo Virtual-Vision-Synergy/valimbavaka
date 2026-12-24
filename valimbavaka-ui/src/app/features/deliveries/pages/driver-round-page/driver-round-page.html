@@ -39,6 +39,17 @@
     </div>
   </header>
 
+  @if (data.lastKnownAt; as time) {
+    <p class="sync" role="status">
+      <svg [vvsIcon]="icons.WifiOff" [size]="18"></svg>
+      <span class="known">
+        {{ 'deliveries.driver.lastKnown' | translate: { time: hour(time) } }}
+      </span>
+      <button class="retry" type="button" (click)="round.reload()">
+        {{ 'listState.error.retry' | translate }}
+      </button>
+    </p>
+  }
   @if (pendingSync() > 0 || !online()) {
     <p class="sync" role="status">
       <svg [vvsIcon]="icons.CloudUpload" [size]="18"></svg>
@@ -74,12 +85,13 @@
           {{ 'deliveries.driver.directions' | translate }}
         </a>
       </div>
+      <vvs-delivery-articles [articles]="stop.articles" />
       <p class="amount" [class.prepaid]="stop.prepaid">
         <span>
           {{
             (stop.prepaid ? 'deliveries.driver.prepaid' : 'deliveries.driver.toCollect') | translate
           }}
-          · {{ 'deliveries.detail.articles' | translate: { count: stop.articleCount } }}
+          · {{ 'deliveries.detail.articles' | translate: { count: stop.articles.length } }}
         </span>
         <strong class="num">{{ stop.amount | ariary }}</strong>
       </p>

@@ -8,10 +8,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
-import org.springframework.data.domain.AuditorAware;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +21,7 @@ import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CashCount;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CashTotals;
+import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingCountStatus;
 import org.vvs.valimbavaka.feature.dayclosing.domain.DayClosingCash;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingCashCountWDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingCashLineRDto;
@@ -50,7 +49,7 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
     private final ClosingCashReader reader;
     private final DayClosingCashRepository cashRepository;
     private final JournalService journalService;
-    private final AuditorAware<UUID> auditorAware;
+    private final ClosingAuthor closingAuthor;
     private final Clock clock;
 
     DayClosingCashServiceImpl(
@@ -60,7 +59,7 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
             ClosingCashReader reader,
             DayClosingCashRepository cashRepository,
             JournalService journalService,
-            AuditorAware<UUID> auditorAware,
+            ClosingAuthor closingAuthor,
             Clock clock) {
         this.businessDayService = businessDayService;
         this.referentialService = referentialService;
@@ -68,7 +67,7 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
         this.reader = reader;
         this.cashRepository = cashRepository;
         this.journalService = journalService;
-        this.auditorAware = auditorAware;
+        this.closingAuthor = closingAuthor;
         this.clock = clock;
     }
 
@@ -125,7 +124,7 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
     private List<String> persist(BusinessDayRDto day, Map<StockLocationRDto, ClosingCashCountWDto> amounts) {
         var totals = reader.totals(day.businessDate());
         var saved = reader.saved(day.id());
-        var author = auditorAware.getCurrentAuditor().orElse(null);
+        var author = closingAuthor.current();
         var now = clock.instant();
         var lines = new ArrayList<DayClosingCash>();
         var changed = new ArrayList<String>();
@@ -134,8 +133,8 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
             var expected = totals.getOrDefault(location.id(), CashTotals.NONE);
             var line = saved.getOrDefault(location.id(), DayClosingCash.create(day.id(), location.id(), expected));
             var count = entry.getValue();
-            if (line.count(new CashCount(count.counted(), count.floatLeft(), now, author))) {
-                line.freeze(expected);
+            var counted = new CashCount(count.counted(), count.floatLeft(), count.cleanNote(), now, author);
+            if (line.count(counted, expected)) {
                 lines.add(line);
                 changed.add("%s %s Ar%s"
                         .formatted(
@@ -152,24 +151,28 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
     private ClosingCashRDto read(BusinessDayRDto day) {
         var saved = reader.saved(day.id());
         var totals = day.status() == DayStatus.CLOSED ? null : reader.totals(day.businessDate());
+        var blind = totals != null && closingAuthor.current().blind();
         var lines = new ArrayList<ClosingCashLineRDto>();
         for (var location : ClosingLocations.active(referentialService)) {
             var line = saved.get(location.id());
             var amounts = totals == null ? frozen(line) : totals.getOrDefault(location.id(), CashTotals.NONE);
-            lines.add(toRDto(location, line, amounts));
+            var view = toRDto(location, line, amounts);
+            lines.add(blind ? hidden(view) : view);
         }
         var services = servicesOf(day.businessDate());
         var servicesTotal = services.stream().map(ServiceRecordRDto::price).reduce(BigDecimal.ZERO, BigDecimal::add);
         var net = reader.net(day.businessDate());
+        // The total of the sales would give the expected cash away
+        var hidden = blind && lines.stream().anyMatch(line -> line.required() && line.expected() == null);
         return new ClosingCashRDto(
                 day.businessDate(),
                 day.status(),
                 lines,
                 services.size(),
                 servicesTotal,
-                net.sales(),
+                hidden ? null : net.sales(),
                 net.expenses(),
-                net.net());
+                hidden ? null : net.net());
     }
 
     /** Amounts frozen by the lock; {@code null} for a day closed before the cash was recorded. */
@@ -192,7 +195,32 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
                 counted,
                 saved == null ? null : saved.getFloatLeftAmount(),
                 counted == null || expected == null ? null : counted.subtract(expected),
-                saved == null ? null : saved.getCountedAt());
+                saved == null ? null : saved.getCountedAt(),
+                saved == null || totals == null ? ClosingCountStatus.NOT_COUNTED : saved.status(totals),
+                expected != null && expected.signum() != 0,
+                saved == null ? null : saved.getNote(),
+                saved == null ? null : saved.getSeenGap());
+    }
+
+    /** What a user who counts blind may see (JR-09). */
+    private static ClosingCashLineRDto hidden(ClosingCashLineRDto line) {
+        var shown = line.status().revealsExpected();
+        return new ClosingCashLineRDto(
+                line.locationId(),
+                line.code(),
+                line.label(),
+                shown ? line.expected() : null,
+                line.otherMethods(),
+                line.cashExpenses(),
+                line.openingFloat(),
+                line.counted(),
+                line.floatLeft(),
+                shown ? line.gap() : null,
+                line.countedAt(),
+                line.status(),
+                line.required(),
+                line.note(),
+                null);
     }
 
     private List<ServiceRecordRDto> servicesOf(LocalDate date) {

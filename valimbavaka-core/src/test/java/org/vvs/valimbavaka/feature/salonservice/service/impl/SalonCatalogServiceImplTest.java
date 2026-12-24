@@ -7,6 +7,8 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.startsWith;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -15,6 +17,7 @@ import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +30,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
+import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.commission.service.SalonServiceRateRecorder;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
@@ -70,6 +74,21 @@ class SalonCatalogServiceImplTest {
     }
 
     @Test
+    void createService_halfPieceInTheRecipe_throwsBusinessExceptionWithoutSaving() {
+        // Arrange
+        when(articleService.isActiveArticle(CLAY_MASK)).thenReturn(true);
+        var mask = mock(ArticleRDto.class);
+        when(mask.id()).thenReturn(CLAY_MASK);
+        doThrow(new BusinessException("à la pièce")).when(mask).requireValidQuantity(new BigDecimal("0.500"));
+        when(articleService.getArticlesByIds(Set.of(CLAY_MASK))).thenReturn(List.of(mask));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.createService(request("Soin visage", null, List.of(line(CLAY_MASK, "0.5")), null)))
+                .isInstanceOf(BusinessException.class);
+        verify(serviceRepository, never()).save(any());
+    }
+
+    @Test
     void createService_validRequest_savesNormalizedActiveServiceAndTracesInJournal() {
         // Arrange
         when(articleService.isActiveArticle(COCONUT_OIL)).thenReturn(true);
@@ -95,7 +114,7 @@ class SalonCatalogServiceImplTest {
                         eq(JournalAction.CREATE),
                         eq("SALON_SERVICE"),
                         any(),
-                        eq("Création du service salon Soin visage éclat (35000.00 Ar)"));
+                        eq("Création du service salon Soin visage éclat (35 000 Ar)"));
     }
 
     @Test
@@ -244,7 +263,7 @@ class SalonCatalogServiceImplTest {
                         JournalAction.UPDATE,
                         "SALON_SERVICE",
                         SERVICE_ID,
-                        "Désactivation du service salon Soin visage (35000.00 Ar)");
+                        "Désactivation du service salon Soin visage (35 000 Ar)");
     }
 
     private static SalonService existing(List<ConsumedProduct> products) {

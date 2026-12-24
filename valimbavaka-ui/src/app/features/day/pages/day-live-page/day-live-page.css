@@ -78,8 +78,18 @@
   .kpis {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* Heure, qui et quoi, montant ; l'état dessous. */
   .feed-item {
     grid-template-columns: 64px minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-3);
+    padding-block: var(--space-3);
+  }
+  .amount {
+    grid-area: 1 / 3;
+    white-space: nowrap;
+  }
+  .state {
+    grid-area: 2 / 2;
   }
   .kind,
   .ref {

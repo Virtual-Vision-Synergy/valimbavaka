@@ -2,6 +2,7 @@ package org.vvs.valimbavaka.feature.delivery.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -167,6 +168,27 @@ class DeliveryCompletionIT extends DeliveryApiTestSupport {
     }
 
     @Test
+    void getOrder_saleCreditedAfterTheDelivery_saysTheSaleNoLongerCounts() throws Exception {
+        // Arrange
+        var driverId = createDriver();
+        var name = uniqueName();
+        var articleId = createArticle(name);
+        move(articleId, "DELIVERY", StockMovementType.RECEIPT, "1");
+        var orderId = createdOrderId(adminToken(), body(driverId, today(), line(articleId, "1")));
+        var saleId = deliveredSaleId(tokenOfDriver(driverId), orderId);
+
+        // Act
+        jdbcTemplate.update("update sales set status = 'REVERSED' where id = ?", saleId);
+
+        // Assert
+        mockMvc.perform(get(DELIVERIES + "/" + orderId).header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DELIVERED"))
+                .andExpect(jsonPath("$.saleCancelled").value(true))
+                .andExpect(jsonPath("$.lines[0].articleName").value(name));
+    }
+
+    @Test
     void markDelivered_validDelivery_isTracedInTheJournal() throws Exception {
         // Arrange
         var driverId = createDriver();
@@ -186,7 +208,7 @@ class DeliveryCompletionIT extends DeliveryApiTestSupport {
         assertThat(description)
                 .startsWith("Commande LIV-")
                 .contains(" livrée : vente VTE-")
-                .endsWith(", 1 article(s), 8500.00 Ar à la livraison")
+                .endsWith(", 1 article(s), 8 500 Ar à la livraison")
                 .doesNotContain("Rakoto");
     }
 

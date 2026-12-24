@@ -272,4 +272,27 @@ describe('PromotionListPage', () => {
 
     expect(element.textContent).toContain('Aucune promotion dans ce filtre');
   });
+
+  it('n’affiche pas le formulaire de création sans promotions.create (AUTH-05)', async () => {
+    nextList().flush(pageOf([ACTIVE]));
+    await settle();
+    expect(element.querySelector('vvs-promotion-form')).not.toBeNull();
+
+    TestBed.inject(AuthStore).signIn('jeton', buildUser('SELLER'));
+    fixture = TestBed.createComponent(PromotionListPage);
+    element = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    httpMock
+      .match((req) => !req.url.startsWith(PROMOTIONS_URL))
+      .forEach((request) =>
+        request.flush(
+          request.request.url.endsWith('/sellable-counts') ? { total: 0, ranges: [] } : pageOf([]),
+        ),
+      );
+    nextList().flush(pageOf([ACTIVE]));
+    await settle();
+
+    expect(element.textContent).toContain(ACTIVE.name);
+    expect(element.querySelector('vvs-promotion-form')).toBeNull();
+  });
 });

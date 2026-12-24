@@ -1,10 +1,12 @@
 @for (block of blocks(); track block.key) {
-  <details class="card sold" open>
+  <details class="card sold" [open]="roomy">
     <summary>
       <h2>{{ 'sales.' + block.key + '.title' | translate }}</h2>
       <span class="total">
         {{ 'sales.' + block.key + '.total' | translate: { quantity: (block.quantity | decimal) } }}
-        <strong class="num">{{ block.amount | ariary }}</strong>
+        @if (!amountHidden()) {
+          · <strong class="num">{{ block.amount | ariary }}</strong>
+        }
       </span>
     </summary>
     @if (block.key === 'returned') {
@@ -43,29 +45,4 @@
       <p class="empty">{{ 'sales.sold.empty' | translate }}</p>
     }
   </details>
-}
-
-@if (expenses() !== undefined || summary().returnedAmount) {
-  <dl class="day-net">
-    <div>
-      <dt>{{ 'sales.sold.sales' | translate }}</dt>
-      <dd class="num">{{ summary().amount | ariary }}</dd>
-    </div>
-    @if (summary().returnedAmount) {
-      <div>
-        <dt>{{ 'sales.returned.deducted' | translate }}</dt>
-        <dd class="num">−{{ summary().returnedAmount | ariary }}</dd>
-      </div>
-    }
-    @if (expenses() !== undefined) {
-      <div>
-        <dt>{{ 'sales.sold.expenses' | translate }}</dt>
-        <dd class="num">{{ expenses() ? '−' : '' }}{{ expenses() ?? 0 | ariary }}</dd>
-      </div>
-    }
-    <div>
-      <dt>{{ 'sales.sold.net' | translate }}</dt>
-      <dd class="num strong">{{ net() | ariary }}</dd>
-    </div>
-  </dl>
 }

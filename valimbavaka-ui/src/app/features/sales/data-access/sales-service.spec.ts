@@ -58,6 +58,22 @@ describe('SalesService', () => {
     });
   });
 
+  it('filtre la liste sur un moyen de paiement (VTE-13)', () => {
+    service.list({ page: 1, size: 10, paymentMethod: 'MVOLA' }).subscribe();
+
+    const request = httpMock.expectOne((req) => req.url === SALES_URL);
+    expect(request.request.params.get('paymentMethod')).toBe('MVOLA');
+    request.flush(EMPTY_PAGE);
+  });
+
+  it("lit l'argent du jour par moyen de paiement, avec les filtres renseignés", () => {
+    service.dayPayments({ date: '2026-12-24', sellerId: 'miora' }).subscribe();
+
+    const request = httpMock.expectOne((req) => req.url === '/api/v1/days/payments');
+    expect(request.request.params.toString()).toBe('date=2026-12-24&sellerId=miora');
+    request.flush({ businessDate: '2026-12-24', cashHidden: false, payments: [] });
+  });
+
   it("lit le détail d'une vente par son identifiant", () => {
     service.detail('vente-42').subscribe();
 

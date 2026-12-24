@@ -10,6 +10,7 @@ import { ReferentialService } from '../../../referential/data-access/referential
 import { CreditNoteService } from '../../data-access/credit-note-service';
 import { InvoiceService } from '../../data-access/invoice-service';
 import {
+  DayPaymentsRDto,
   InvoiceRDto,
   SaleDaySummaryRDto,
   SaleDetailRDto,
@@ -102,11 +103,28 @@ const SUMMARY: SaleDaySummaryRDto = {
 };
 
 /** Ventes du jour (VTE-07) : tableau en pleine largeur, puis détail et facture de la vente choisie. */
+const PAYMENTS: DayPaymentsRDto = {
+  businessDate: '2026-12-24',
+  cashHidden: false,
+  payments: [
+    {
+      paymentMethod: 'CASH',
+      salesCount: 2,
+      sold: 22000,
+      refunded: 3000,
+      services: 1000,
+      net: 20000,
+    },
+    { paymentMethod: 'MVOLA', salesCount: 1, sold: 15500, refunded: 0, services: 0, net: 15500 },
+  ],
+};
+
 describe('SalesPage', () => {
   let fixture: ComponentFixture<SalesPage>;
   let element: HTMLElement;
   const list = vi.fn();
   const daySummary = vi.fn();
+  const dayPayments = vi.fn();
   const expenses = vi.fn();
 
   async function render(...sales: SaleSummaryRDto[]): Promise<void> {
@@ -120,6 +138,7 @@ describe('SalesPage', () => {
         of({ items: sales, page: 1, pageSize: 10, totalCount: sales.length, totalPages: 1 }),
       );
     daySummary.mockReset().mockReturnValue(of(SUMMARY));
+    dayPayments.mockReset().mockReturnValue(of(PAYMENTS));
     expenses.mockReset().mockReturnValue(of({ total: 12500 }));
     await TestBed.configureTestingModule({
       imports: [SalesPage],
@@ -135,6 +154,7 @@ describe('SalesPage', () => {
           useValue: {
             list,
             daySummary,
+            dayPayments,
             detail: () => of(DETAIL),
           },
         },
@@ -147,6 +167,8 @@ describe('SalesPage', () => {
   }
 
   const cell = (): string => element.querySelector('td.c-sale')?.textContent ?? '';
+  const net = (): string =>
+    element.querySelector('.net strong')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
   it("donne toute la largeur au tableau tant qu'aucune vente n'est choisie", async () => {
     await render(SALE);
@@ -162,7 +184,8 @@ describe('SalesPage', () => {
     const amounts = Array.from(element.querySelectorAll('.day-net dd')).map((dd) =>
       dd.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(amounts).toEqual(['42 500 Ar', '−12 500 Ar', '30 000 Ar']);
+    expect(amounts).toEqual(['42 500 Ar', '−12 500 Ar']);
+    expect(net()).toBe('30 000 Ar');
   });
 
   it('ne retire pas les dépenses des ventes d’une seule vendeuse', async () => {
@@ -172,7 +195,8 @@ describe('SalesPage', () => {
     field.dispatchEvent(new Event('change'));
     await fixture.whenStable();
 
-    expect(element.querySelector('.day-net')).toBeNull();
+    expect(element.querySelectorAll('.day-net dd')).toHaveLength(1);
+    expect(net()).toBe('42 500 Ar');
   });
 
   it('ouvre le détail et la facture à côté du tableau, « Voir » restant affiché', async () => {
@@ -185,6 +209,16 @@ describe('SalesPage', () => {
     expect(element.querySelector('vvs-sale-detail-panel')).not.toBeNull();
     expect(element.querySelector('vvs-invoice-panel')).not.toBeNull();
     expect(element.querySelector('button.row-link')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('ramène à la vente quittée depuis son détail (SYS-18)', async () => {
+    await render(SALE);
+    element.querySelector<HTMLButtonElement>('button.row-link')?.click();
+    await fixture.whenStable();
+
+    element.querySelector<HTMLButtonElement>('.to-list')?.click();
+
+    expect(document.activeElement).toBe(element.querySelector('button.row-link'));
   });
 
   it("distingue « Avoir émis » (vente d'une journée clôturée) de « Annulée »", async () => {
@@ -253,7 +287,8 @@ describe('SalesPage', () => {
     const amounts = Array.from(element.querySelectorAll('.day-net dd')).map((dd) =>
       dd.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(amounts).toEqual(['42 500 Ar', '−24 000 Ar', '−12 500 Ar', '6 000 Ar']);
+    expect(amounts).toEqual(['42 500 Ar', '−24 000 Ar', '−12 500 Ar']);
+    expect(net()).toBe('6 000 Ar');
   });
 
   it('laisse une vendeuse voir toutes les ventes, puis les siennes ou celles d’une collègue', async () => {
@@ -276,6 +311,39 @@ describe('SalesPage', () => {
     await render(SALE);
 
     expect(sellerSelect()?.textContent).not.toMatch(/^\s*Moi\s*$/m);
+  });
+
+  const text = (node: Element | null): string =>
+    node?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  const tiles = (): HTMLButtonElement[] =>
+    Array.from(element.querySelectorAll<HTMLButtonElement>('vvs-day-payments button'));
+
+  it('montre pour chaque vente le montant de chaque moyen (VTE-13)', async () => {
+    await render({
+      ...SALE,
+      payments: [
+        { paymentMethod: 'CASH', amount: 20000 },
+        { paymentMethod: 'MVOLA', amount: 15500 },
+      ],
+    });
+
+    expect(text(element.querySelector('td.c-payment'))).toBe('Espèces 20 000 Ar MVola 15 500 Ar');
+  });
+
+  it('ne garde que les ventes du moyen touché, sans changer les totaux', async () => {
+    await render(SALE);
+
+    tiles()[2].click();
+    await fixture.whenStable();
+
+    expect(list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ paymentMethod: 'MVOLA', page: 1 }),
+    );
+    expect(tiles()[2].getAttribute('aria-pressed')).toBe('true');
+    expect(dayPayments).toHaveBeenCalledTimes(1);
+
+    await chooseSeller('miora');
+    expect(dayPayments).toHaveBeenLastCalledWith(expect.objectContaining({ sellerId: 'miora' }));
   });
 
   it("n'annonce plus l'écran « en construction »", () => {

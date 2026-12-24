@@ -48,11 +48,18 @@ function order(
     paymentMethod: null,
     cancellationReason: null,
     lines: [
-      { articleId: 'soap', quantity: stopNumber, unitPrice: 8500, amount: 8500 * stopNumber },
+      {
+        articleId: 'soap',
+        articleName: 'Savon noir',
+        quantity: stopNumber,
+        unitPrice: 8500,
+        amount: 8500 * stopNumber,
+      },
     ],
     createdAt: '2026-11-09T05:32:00Z',
     createdBy: 'seller',
     saleId: null,
+    saleCancelled: false,
     previousStatus: null,
     updatedAt: '2026-11-09T05:32:00Z',
     version: 0,
@@ -152,6 +159,7 @@ describe('DriverRoundPage', () => {
     expect(element.querySelector('.next .amount strong')?.textContent?.trim()).toBe(
       formatAriary(17000),
     );
+    expect(text('.next vvs-delivery-articles')).toContain('2 × Savon noir');
   });
 
   it('montre l’erreur et « Réessayer » quand la tournée ne se charge pas, puis la tournée', async () => {

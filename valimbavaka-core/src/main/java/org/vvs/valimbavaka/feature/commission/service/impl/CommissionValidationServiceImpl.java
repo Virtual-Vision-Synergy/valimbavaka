@@ -32,6 +32,7 @@ import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -85,11 +86,11 @@ public class CommissionValidationServiceImpl implements CommissionValidationServ
 
     private void validate(Commission commission, Instant now) {
         commission.validate(now);
-        var description = "Commission %s · %s validée : %s Ar"
+        var description = "Commission %s · %s validée : %s"
                 .formatted(
                         commission.getSourceNumber(),
                         commission.getSellerName(),
-                        commission.getAmount().toPlainString());
+                        FrenchNumbers.ariary(commission.getAmount()));
         journalService.record(
                 JournalAction.UPDATE, CommissionServiceImpl.RESOURCE_TYPE, commission.getId(), description);
     }

@@ -7,7 +7,7 @@ import {
   output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CalendarClock, PackageX, Truck } from 'lucide';
+import { CalendarClock, PackageX, Scale, Truck } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RelativeTimePipe } from '../../../shared/pipes/relative-time-pipe';
 import { NotificationService } from './notification-service';
@@ -18,6 +18,7 @@ const ICONS = {
   stock: PackageX,
   delivery: Truck,
   day: CalendarClock,
+  gap: Scale,
 } satisfies Record<NotificationKind, unknown>;
 
 /** Panneau déroulant de la cloche : Échap ou clic extérieur le referment, le focus revient à la cloche. */

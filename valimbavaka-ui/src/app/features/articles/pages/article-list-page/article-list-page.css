@@ -62,3 +62,19 @@ tr.selected {
     display: none;
   }
 }
+/* Téléphone : le prix se lit sous le nom, l'état reste dans le cadre. */
+.price-under {
+  display: none;
+  font-weight: 600;
+}
+@container (max-width: 480px) {
+  .c-price {
+    display: none;
+  }
+  .price-under {
+    display: block;
+  }
+  .check {
+    width: 44px;
+  }
+}

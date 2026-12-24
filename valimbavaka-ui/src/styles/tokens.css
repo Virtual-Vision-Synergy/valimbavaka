@@ -145,3 +145,11 @@
   --content-max: 1600px;
   --page-gutter: clamp(16px, 3vw, 40px);
 }
+/* Téléphone : les grandes marges se resserrent partout d'un coup, la place va au contenu. */
+@media (max-width: 640px) {
+  :root {
+    --space-5: 16px;
+    --space-6: 16px;
+    --space-8: 24px;
+  }
+}

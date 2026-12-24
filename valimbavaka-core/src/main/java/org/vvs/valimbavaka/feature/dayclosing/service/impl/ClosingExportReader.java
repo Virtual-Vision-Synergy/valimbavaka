@@ -5,7 +5,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -17,7 +16,6 @@ import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
-import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingGapReason;
 import org.vvs.valimbavaka.feature.dayclosing.domain.DayClosingCount;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingCashLineRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingCashRDto;
@@ -34,12 +32,6 @@ class ClosingExportReader {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String UNKNOWN = "—";
-    private static final Map<ClosingGapReason, String> REASONS = Map.of(
-            ClosingGapReason.BREAKAGE, "Casse",
-            ClosingGapReason.LOSS, "Perte",
-            ClosingGapReason.ENTRY_ERROR, "Erreur de saisie",
-            ClosingGapReason.SAMPLE, "Échantillon",
-            ClosingGapReason.OTHER, "Autre");
 
     private final BusinessDayService businessDayService;
     private final DayClosingCashService cashService;
@@ -109,7 +101,7 @@ class ClosingExportReader {
                 count.getTheoreticalQuantity(),
                 count.getCountedQuantity(),
                 count.getCountedQuantity().subtract(count.getTheoreticalQuantity()),
-                reason == null ? null : REASONS.get(reason));
+                reason == null ? null : reason.label());
     }
 
     private String nameOf(@Nullable UUID userId) {

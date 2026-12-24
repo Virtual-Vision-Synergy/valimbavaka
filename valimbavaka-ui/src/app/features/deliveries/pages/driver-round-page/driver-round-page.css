@@ -92,6 +92,19 @@
   font-size: var(--text-sm);
   font-weight: 600;
 }
+.known {
+  flex: 1;
+}
+.retry {
+  min-height: var(--target-touch);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .next,
 .finished,
 .later {

@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
@@ -35,6 +36,18 @@ public class ConsumedProductChecker {
             if (!alreadyListed.contains(articleId) && !articleService.isActiveArticle(articleId)) {
                 throw new BusinessException("Article introuvable ou inactif : " + articleId);
             }
+        }
+        requireWholePieces(products);
+    }
+
+    /** 422 for a fraction of an article counted by the piece, even on a line saved before this rule (JR-10). */
+    private void requireWholePieces(List<ConsumedProduct> products) {
+        var quantities = products.stream()
+                .collect(Collectors.toMap(ConsumedProduct::getArticleId, ConsumedProduct::getQuantity));
+        if (!quantities.isEmpty()) {
+            articleService
+                    .getArticlesByIds(quantities.keySet())
+                    .forEach(article -> article.requireValidQuantity(quantities.get(article.id())));
         }
     }
 }

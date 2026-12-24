@@ -1,7 +1,6 @@
 package org.vvs.valimbavaka.feature.user.service.impl;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
@@ -10,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import org.vvs.valimbavaka.feature.user.domain.SellerRateChangedEvent;
 import org.vvs.valimbavaka.feature.user.domain.SellerTerms;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 /** Suites d'un changement des conditions d'une vendeuse : événement du taux (COM-05), trace de l'objectif (COM-04). */
 @Component
@@ -35,7 +35,7 @@ class SellerTermsChanges {
         if (isSame(previous, current)) {
             return "";
         }
-        return " · objectif mensuel : %s → %s Ar".formatted(amountLabel(previous), amountLabel(current));
+        return "objectif mensuel : %s → %s".formatted(amountLabel(previous), amountLabel(current));
     }
 
     private static boolean isSame(@Nullable BigDecimal previous, @Nullable BigDecimal current) {
@@ -43,8 +43,6 @@ class SellerTermsChanges {
     }
 
     private static String amountLabel(@Nullable BigDecimal amount) {
-        return amount == null
-                ? "aucun"
-                : amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
+        return amount == null ? "aucun" : FrenchNumbers.ariary(amount);
     }
 }

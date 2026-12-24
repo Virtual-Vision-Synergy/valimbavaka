@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import org.vvs.valimbavaka.feature.shooting.domain.Shooting;
 import org.vvs.valimbavaka.feature.shooting.domain.ShootingItem;
 import org.vvs.valimbavaka.feature.shooting.domain.ShootingSettlement;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 /** Journal line of a return (SRV-05): what came back, broke or got lost, article by article. */
 final class ShootingReturnText {
@@ -38,7 +39,7 @@ final class ShootingReturnText {
 
     private static void add(List<String> parts, BigDecimal quantity, String label) {
         if (quantity.signum() > 0) {
-            parts.add(quantity.stripTrailingZeros().toPlainString() + " " + label);
+            parts.add(FrenchNumbers.number(quantity) + " " + label);
         }
     }
 }

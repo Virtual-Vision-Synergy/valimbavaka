@@ -41,3 +41,18 @@
     padding-inline: var(--space-4);
   }
 }
+@media (max-width: 640px), (pointer: coarse) {
+  .size .input,
+  .buttons .btn {
+    min-height: var(--target-touch);
+  }
+}
+@media (max-width: 640px) {
+  .size .input {
+    font-size: var(--text-md);
+  }
+  .buttons {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

@@ -118,4 +118,10 @@ describe('MainLayout', () => {
 
     expect(element.querySelector('header.bar a.journal-link')).toBeNull();
   });
+
+  it('should link to the change of password from the account block (AUTH-05)', async () => {
+    const element = await render('SELLER');
+
+    expect(element.querySelector('.password-link')?.getAttribute('href')).toBe('/password');
+  });
 });

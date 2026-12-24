@@ -106,7 +106,7 @@ class CommissionServiceImplTest {
                         eq(JournalAction.CREATE),
                         eq("COMMISSION"),
                         eq(COMMISSION_ID),
-                        contains("Commission VTE-0042 · Miora Rakoto · 4.00 % de 25500.00 Ar (CA) = 1020.00 Ar"));
+                        contains("Commission VTE-0042 · Miora Rakoto · 4 % de 25 500 Ar (CA) = 1 020 Ar"));
     }
 
     @Test

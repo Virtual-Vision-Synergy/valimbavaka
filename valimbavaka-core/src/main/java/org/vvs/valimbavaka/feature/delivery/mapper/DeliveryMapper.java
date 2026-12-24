@@ -1,8 +1,14 @@
 package org.vvs.valimbavaka.feature.delivery.mapper;
 
+import java.util.Map;
+import java.util.UUID;
+
+import org.mapstruct.Context;
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
+import org.mapstruct.Named;
 import org.mapstruct.ReportingPolicy;
 
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrder;
@@ -20,9 +26,19 @@ import org.vvs.valimbavaka.feature.user.dto.UserRDto;
         injectionStrategy = InjectionStrategy.CONSTRUCTOR)
 public interface DeliveryMapper {
 
-    DeliveryOrderRDto toRDto(DeliveryOrder order);
+    /**
+     * @param saleCancelled the sale of the order was cancelled or credited after the delivery
+     * @param articleNames names of the articles of the lines, by article
+     */
+    DeliveryOrderRDto toRDto(DeliveryOrder order, boolean saleCancelled, @Context Map<UUID, String> articleNames);
 
-    DeliveryOrderLineRDto toLineRDto(DeliveryOrderLine line);
+    @Mapping(target = "articleName", source = "articleId", qualifiedByName = "articleName")
+    DeliveryOrderLineRDto toLineRDto(DeliveryOrderLine line, @Context Map<UUID, String> articleNames);
+
+    @Named("articleName")
+    default String toArticleName(UUID articleId, @Context Map<UUID, String> articleNames) {
+        return articleNames.getOrDefault(articleId, "—");
+    }
 
     DeliveryDriverRDto toDriverRDto(UserRDto user);
 

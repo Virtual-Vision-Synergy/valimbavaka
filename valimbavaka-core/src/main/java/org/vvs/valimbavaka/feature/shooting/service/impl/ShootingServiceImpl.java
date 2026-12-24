@@ -2,6 +2,7 @@ package org.vvs.valimbavaka.feature.shooting.service.impl;
 
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -24,6 +25,7 @@ import org.vvs.valimbavaka.feature.shooting.repository.ShootingRepository;
 import org.vvs.valimbavaka.feature.shooting.service.ShootingService;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
+import org.vvs.valimbavaka.feature.stock.service.CountedStockGuard;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
@@ -47,6 +49,7 @@ public class ShootingServiceImpl implements ShootingService {
     private final ShootingMapper shootingMapper;
     private final ShootingPolicy policy;
     private final StockMovementService stockMovementService;
+    private final CountedStockGuard countedStockGuard;
     private final JournalService journalService;
 
     ShootingServiceImpl(
@@ -54,11 +57,13 @@ public class ShootingServiceImpl implements ShootingService {
             ShootingMapper shootingMapper,
             ShootingPolicy policy,
             StockMovementService stockMovementService,
+            CountedStockGuard countedStockGuard,
             JournalService journalService) {
         this.shootingRepository = shootingRepository;
         this.shootingMapper = shootingMapper;
         this.policy = policy;
         this.stockMovementService = stockMovementService;
+        this.countedStockGuard = countedStockGuard;
         this.journalService = journalService;
     }
 
@@ -79,6 +84,7 @@ public class ShootingServiceImpl implements ShootingService {
     @Transactional
     public ShootingRDto createShooting(ShootingWDto request) {
         var draft = policy.draft(request);
+        countedStockGuard.requireStillOpen(List.of(request.locationId()), "enregistrez cette sortie demain");
         var number = "SHO-%04d".formatted(shootingRepository.nextNumber());
         var shooting = shootingRepository.save(Shooting.open(number, draft));
         var movements = shooting.getItems().stream()

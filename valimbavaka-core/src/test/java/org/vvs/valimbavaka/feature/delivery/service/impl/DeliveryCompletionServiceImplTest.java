@@ -33,7 +33,6 @@ import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderLineCommand;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryPayment;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryCompletionWDto;
-import org.vvs.valimbavaka.feature.delivery.mapper.DeliveryMapper;
 import org.vvs.valimbavaka.feature.delivery.repository.DeliveryOrderRepository;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
@@ -53,7 +52,7 @@ class DeliveryCompletionServiceImplTest {
     private DeliveryOrderRepository orderRepository;
 
     @Mock
-    private DeliveryMapper deliveryMapper;
+    private DeliveryOrderAssembler orderAssembler;
 
     @Mock
     private DeliverySale deliverySale;
@@ -72,7 +71,7 @@ class DeliveryCompletionServiceImplTest {
     @BeforeEach
     void setUp() {
         sut = new DeliveryCompletionServiceImpl(
-                orderRepository, deliveryMapper, deliverySale, journalService, userService, auditorAware);
+                orderRepository, orderAssembler, deliverySale, journalService, userService, auditorAware);
     }
 
     @Test
@@ -94,7 +93,7 @@ class DeliveryCompletionServiceImplTest {
                         eq(JournalAction.UPDATE),
                         eq("DELIVERY_ORDER"),
                         isNull(),
-                        eq("Commande LIV-0042 livrée : vente VTE-0007, 1 article(s), 17000.00 Ar à la livraison"));
+                        eq("Commande LIV-0042 livrée : vente VTE-0007, 1 article(s), 17 000 Ar à la livraison"));
     }
 
     @Test
@@ -197,7 +196,7 @@ class DeliveryCompletionServiceImplTest {
 
         // Assert
         assertThat(order.getPaymentMethod()).isEqualTo(DeliveryPayment.MVOLA);
-        verify(journalService).record(any(), any(), any(), endsWith("17000.00 Ar à la livraison (MVola)"));
+        verify(journalService).record(any(), any(), any(), endsWith("17 000 Ar à la livraison (MVola)"));
     }
 
     private static DeliveryOrder order() {

@@ -56,6 +56,13 @@ export interface DeliveryRoundRDto {
   readonly driverName: string;
 }
 
+/** Un article à remettre au client : « 2 × Savon noir » (JR-10). */
+export interface DeliveryArticle {
+  readonly id: string;
+  readonly name: string;
+  readonly quantity: number;
+}
+
 /** Commande à livrer telle qu'affichée sur le tableau de suivi (vue construite par `delivery-mapping.ts`). */
 export interface DeliveryRDto {
   readonly id: string;
@@ -69,7 +76,7 @@ export interface DeliveryRDto {
   readonly phone: string;
   /** Canal de prise de commande ; null pour une commande lue sur l'API (le serveur ne le connaît pas). */
   readonly channel: SaleChannel | null;
-  readonly articleCount: number;
+  readonly articles: readonly DeliveryArticle[];
   readonly amount: number;
   /** Remise de la promotion, déjà retirée de `amount` (0 sans promotion). */
   readonly discount: number;
@@ -87,6 +94,8 @@ export interface DeliveryRDto {
   /** Paiement dit par le livreur ; null tant qu'elle n'est pas livrée ou s'il n'a rien précisé. */
   readonly paymentMethod: DeliveryPayment | null;
   readonly cancellationReason: string | null;
+  /** Livrée, mais sa vente a été annulée ou a fait l'objet d'un avoir depuis (JR-10). */
+  readonly saleCancelled: boolean;
   readonly version: number;
   /** Instant de la dernière modification côté serveur (ISO) ; sert au délai d'annulation (LIV-05). */
   readonly changedAt: string;
@@ -103,6 +112,8 @@ export interface DriverRoundRDto {
   readonly round: DeliveryRoundRDto;
   readonly date: string;
   readonly stops: readonly DeliveryRDto[];
+  /** Serveur injoignable : instant auquel cette tournée gardée en mémoire a été reçue. */
+  readonly lastKnownAt?: string;
 }
 
 /** Changement de statut saisi par le livreur (mis en file hors ligne si besoin). */
@@ -141,6 +152,7 @@ export interface DeliveryCancellationWDto {
 /** Miroir de DeliveryOrderLineRDto : prix unitaire figé à la création, `amount` = quantité × prix. */
 export interface DeliveryOrderLineRDto {
   readonly articleId: string;
+  readonly articleName: string;
   readonly quantity: number;
   readonly unitPrice: number;
   readonly amount: number;
@@ -174,6 +186,8 @@ export interface DeliveryOrderRDto {
   readonly createdBy: string | null;
   /** Vente (canal Livraison) créée quand la commande a été marquée livrée (LIV-03). */
   readonly saleId: string | null;
+  /** Cette vente a été annulée, directement ou par un avoir (JR-10). */
+  readonly saleCancelled: boolean;
   /** Statut avant la dernière action (livrée ou échec) : celui que l'annulation restaure (LIV-05). */
   readonly previousStatus: DeliveryOrderStatus | null;
   /** Dernière modification : début du délai pendant lequel la dernière action peut être annulée (LIV-05). */

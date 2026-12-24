@@ -1,15 +1,19 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   input,
   linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { ChartColumn, Download, Plus, Receipt } from 'lucide';
+import { ArrowLeft, ChartColumn, Download, Plus, Receipt } from 'lucide';
 import { PaymentLabel } from '../../components/payment-label/payment-label';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
@@ -24,13 +28,19 @@ import { Pagination } from '../../../../shared/components/pagination/pagination'
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { Tone } from '../../../../shared/models/tone';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
+import { DayPayments, PaymentChoice } from '../../components/day-payments/day-payments';
 import { InvoicePanel } from '../../components/invoice-panel/invoice-panel';
 import { SaleDetailPanel } from '../../components/sale-detail-panel/sale-detail-panel';
 import { SoldArticles } from '../../components/sold-articles/sold-articles';
 import { SalesBookExport } from '../../components/sales-book-export/sales-book-export';
 import { localIsoDate, toSaleRow } from '../../data-access/sales-mapping';
 import { businessDate } from '../../../../shared/models/iso-day';
-import { SaleDayQuery, SaleDaySummaryRDto, SaleStatus } from '../../data-access/sales-models';
+import {
+  DayPaymentsRDto,
+  SaleDayQuery,
+  SaleDaySummaryRDto,
+  SaleStatus,
+} from '../../data-access/sales-models';
 import { SalesService } from '../../data-access/sales-service';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
 import { rememberedPageSize } from '../../../../shared/utils/page-size';
@@ -47,13 +57,14 @@ const STATUS_TONES: Readonly<Record<SaleStatus, Tone>> = {
 };
 
 /**
- * Ventes du jour (VTE-07) : articles vendus, puis liste paginée par le serveur, filtrées par jour, canal et vendeuse
- * (« Moi » pour une vendeuse), puis détail (VTE-09) et facture de la vente sélectionnée. Tout le monde voit toutes
- * les ventes.
+ * Ventes du jour (VTE-07) : articles vendus, argent par moyen de paiement (VTE-13), puis liste paginée par le
+ * serveur, filtrées par jour, canal et vendeuse (« Moi » pour une vendeuse), puis détail (VTE-09) et facture de la
+ * vente sélectionnée. Tout le monde voit toutes les ventes.
  */
 @Component({
   selector: 'vvs-sales-page',
   imports: [
+    DayPayments,
     PaymentLabel,
     RouterLink,
     TranslatePipe,
@@ -80,6 +91,9 @@ export class SalesPage {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthStore);
   private readonly expenseService = inject(ExpenseService);
+  private readonly injector = inject(Injector);
+  private readonly list = viewChild<ElementRef<HTMLElement>>('list');
+  private readonly side = viewChild<ElementRef<HTMLElement>>('side');
   private readonly canReadExpenses = this.auth.hasPermission('expenses.read');
   protected readonly canSeeChannels = this.auth.hasPermission('reports.read');
   /** Le livre des ventes est réservé à l'administrateur (`invoices.export`) ; le serveur décide. */
@@ -89,15 +103,17 @@ export class SalesPage {
   /** Paramètre `?sale=` : lien partageable vers la facture d'une vente de la page. */
   readonly sale = input<string>();
 
-  protected readonly icons = { ChartColumn, Download, Plus, Receipt };
+  protected readonly icons = { ArrowLeft, ChartColumn, Download, Plus, Receipt };
   protected readonly tones = STATUS_TONES;
   protected readonly pageSize = rememberedPageSize('sales', 10);
   protected readonly date = signal(localIsoDate(businessDate()));
   protected readonly channel = signal(ALL_CHANNELS);
   /** Toutes, moi, ou l'identifiant d'une vendeuse du jour affiché. */
   protected readonly seller = signal(ALL_SELLERS);
+  /** Ne garde que les ventes payées avec ce moyen, même en partie ; les totaux du jour ne changent pas. */
+  protected readonly payment = signal<PaymentChoice>('ALL');
   protected readonly page = linkedSignal({
-    source: () => [this.date(), this.channel(), this.seller()],
+    source: () => [this.date(), this.channel(), this.seller(), this.payment()],
     computation: () => 1,
   });
 
@@ -119,7 +135,11 @@ export class SalesPage {
     sellerId: this.sellerId(),
   }));
   protected readonly sales = rxResource({
-    params: () => ({ page: this.page(), size: this.pageSize(), ...this.filters() }),
+    params: () => {
+      const chosen = this.payment();
+      const paymentMethod = chosen === 'ALL' ? undefined : chosen;
+      return { page: this.page(), size: this.pageSize(), ...this.filters(), paymentMethod };
+    },
     stream: ({ params }) => this.salesService.list(params),
   });
   protected readonly summary = rxResource({
@@ -132,6 +152,17 @@ export class SalesPage {
     SaleDaySummaryRDto | undefined
   >({
     source: () => loadedValue(this.summary),
+    computation: (current, previous) => current ?? previous?.value,
+  });
+  protected readonly payments = rxResource({
+    params: () => this.filters(),
+    stream: ({ params }) => this.salesService.dayPayments(params),
+  });
+  protected readonly loadedPayments = linkedSignal<
+    DayPaymentsRDto | undefined,
+    DayPaymentsRDto | undefined
+  >({
+    source: () => loadedValue(this.payments),
     computation: (current, previous) => current ?? previous?.value,
   });
   /** Dépenses internes du jour (DEP-01) : lues seulement quand toutes les ventes du jour sont affichées. */
@@ -160,6 +191,7 @@ export class SalesPage {
 
   protected onDateChange(date: string): void {
     this.date.set(date);
+    this.payment.set('ALL');
     // Une vendeuse choisie n'a pas forcément vendu l'autre jour : on repart de toutes les ventes.
     if (this.seller() !== MINE) {
       this.seller.set(ALL_SELLERS);
@@ -174,6 +206,7 @@ export class SalesPage {
   protected onCredited(): void {
     this.sales.reload();
     this.summary.reload();
+    this.payments.reload();
   }
 
   private sellerId(): string | undefined {
@@ -190,6 +223,23 @@ export class SalesPage {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+    afterNextRender(() => this.showSide(), { injector: this.injector });
+  }
+
+  /** Sans ce saut, toucher une vente sur un téléphone ne montrerait rien : la facture est sous la liste. */
+  private showSide(): void {
+    const list = this.list()?.nativeElement;
+    const side = this.side()?.nativeElement;
+    if (list && side && side.getBoundingClientRect().top >= list.getBoundingClientRect().bottom) {
+      side.scrollIntoView?.({ block: 'start' });
+    }
+  }
+
+  /** Remet la vente quittée sous les yeux, sa ligne reste choisie. */
+  protected backToList(): void {
+    const row = this.list()?.nativeElement.querySelector<HTMLElement>('[aria-pressed="true"]');
+    row?.scrollIntoView?.({ block: 'center' });
+    row?.focus({ preventScroll: true });
   }
 
   protected toggleBook(): void {

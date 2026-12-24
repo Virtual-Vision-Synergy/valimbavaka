@@ -33,6 +33,7 @@ import org.vvs.valimbavaka.feature.user.repository.UserRepository;
 class SaleQueryIT extends StockApiTestSupport {
 
     private static final String SALES = "/api/v1/sales";
+    private static final String PAYMENTS = "/api/v1/days/payments";
     private static final String SELLER_PASSWORD = "mot-de-passe-vendeuse-long";
 
     @Autowired
@@ -138,6 +139,53 @@ class SaleQueryIT extends StockApiTestSupport {
                 .andExpect(jsonPath("$.items[0].id").value(facebookSale.toString()))
                 .andExpect(jsonPath("$.items[0].salesChannelLabel").value("Facebook"))
                 .andExpect(jsonPath("$.items[0].paymentMethod").value("MVOLA"));
+    }
+
+    @Test
+    void getSales_paymentMethod_keepsTheSalesPaidEvenPartlyWithIt() throws Exception {
+        // Arrange : une vente en MVola, une en espèces, une partagée
+        createSale(sellerToken, "STORE", seller.getId(), "MVOLA", "1");
+        createSale(sellerToken, "STORE", seller.getId(), "CASH", "1");
+        createSharedSale("3500");
+        var bySeller = "?sellerId=" + seller.getId();
+
+        // Act + Assert
+        list(sellerToken, bySeller + "&paymentMethod=MVOLA&size=1")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalCount").value(2))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.items[0].payments.length()").value(2));
+        list(sellerToken, bySeller + "&paymentMethod=CARD")
+                .andExpect(jsonPath("$.totalCount").value(0));
+        list(sellerToken, bySeller + "&paymentMethod=CHEQUE").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getPayments_filteredOnTheSeller_addsUpEachMethodAndHidesTheCashOfTheOpenDay() throws Exception {
+        // Arrange : 17 000 en espèces, 8 500 en MVola, puis 5 000 en espèces et 3 500 en MVola
+        createSale(sellerToken, "STORE", seller.getId(), "CASH", "2");
+        createSale(sellerToken, "STORE", seller.getId(), "MVOLA", "1");
+        createSharedSale("3500");
+        var cancelled = createSale(sellerToken, "STORE", seller.getId(), "MVOLA", "1");
+        jdbcTemplate.update("update sales set status = 'CANCELLED' where id = ?", cancelled);
+
+        // Act + Assert
+        payments(sellerToken, "?sellerId=" + seller.getId())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cashHidden").value(true))
+                .andExpect(jsonPath("$.payments.length()").value(2))
+                .andExpect(jsonPath("$.payments[0].paymentMethod").value("CASH"))
+                .andExpect(jsonPath("$.payments[0].salesCount").value(2))
+                .andExpect(jsonPath("$.payments[0].net").isEmpty())
+                .andExpect(jsonPath("$.payments[1].salesCount").value(2))
+                .andExpect(jsonPath("$.payments[1].sold").value(12000.0))
+                .andExpect(jsonPath("$.payments[1].net").value(12000.0));
+    }
+
+    @Test
+    void getPayments_withoutTokenOrAsDeliveryDriver_returns401Then403() throws Exception {
+        mockMvc.perform(get(PAYMENTS)).andExpect(status().isUnauthorized());
+        payments(tokenOf(RoleName.DELIVERY_DRIVER), "").andExpect(status().isForbidden());
     }
 
     @Test
@@ -286,6 +334,23 @@ class SaleQueryIT extends StockApiTestSupport {
 
     private ResultActions list(String token, String parameters) throws Exception {
         return mockMvc.perform(get(SALES + parameters).header(HttpHeaders.AUTHORIZATION, bearer(token)));
+    }
+
+    private ResultActions payments(String token, String parameters) throws Exception {
+        return mockMvc.perform(get(PAYMENTS + parameters).header(HttpHeaders.AUTHORIZATION, bearer(token)));
+    }
+
+    /** One soap (8 500 Ar): the given amount with MVola, the rest in cash. */
+    private void createSharedSale(String mvola) throws Exception {
+        var body = """
+                {"salesChannelId":"%s","sellerId":"%s","lines":[%s],"paymentMethod":"CASH",
+                 "otherPayments":[{"paymentMethod":"MVOLA","amount":%s}]}
+                """.formatted(channel("STORE"), seller.getId(), line("1"), mvola);
+        mockMvc.perform(post(SALES)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(sellerToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated());
     }
 
     private UUID createSale(String token, String channelCode, UUID sellerId, String payment, String quantity)

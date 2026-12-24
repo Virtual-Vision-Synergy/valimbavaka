@@ -93,7 +93,7 @@ class CommissionRecalculationServiceImplTest {
                         eq(JournalAction.UPDATE),
                         eq("COMMISSION"),
                         any(),
-                        contains("VTE-0042 · Miora Rakoto recalculée : 1020.00 → 1275.00 Ar (taux 4.00 % → 5.00 %)"));
+                        contains("VTE-0042 · Miora Rakoto recalculée : 1 020 → 1 275 Ar (taux 4 % → 5 %)"));
     }
 
     @Test
