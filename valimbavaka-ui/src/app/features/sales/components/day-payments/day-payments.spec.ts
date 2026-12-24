@@ -68,7 +68,7 @@ describe('DayPayments', () => {
     await render(TOTALS);
 
     expect(texts()).toEqual([
-      'Total encaissé35 500 Ar Toutes les ventes',
+      'Total encaissé35 500 ArToutes les ventes',
       'Espèces20 000 Ar 2 ventes 22 000 Ar Prestations +1 000 Ar Remboursé −3 000 Ar',
       'MVola15 500 Ar 1 vente',
     ]);
@@ -98,7 +98,7 @@ describe('DayPayments', () => {
     await render({ ...TOTALS, cashHidden: true, payments: [{ ...CASH, ...hidden }, MVOLA] });
 
     expect(texts()).toEqual([
-      'Total encaisséMasqué Toutes les ventes',
+      'Total encaisséMasquéToutes les ventes',
       'EspècesMasqué 2 ventes',
       'MVola15 500 Ar 1 vente',
     ]);
