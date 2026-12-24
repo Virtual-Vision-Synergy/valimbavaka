@@ -126,8 +126,8 @@ class StockMovementServiceImplTest {
         assertThat(subjects.getValue())
                 .extracting(Subject::description)
                 .containsExactly(
-                        "Mouvement TRANSFER de l'article ART-0031 · Savon noir 100 g : -2",
-                        "Mouvement TRANSFER de l'article ART-0031 · Savon noir 100 g : 2");
+                        "Transfert de l'article ART-0031 · Savon noir 100 g : -2",
+                        "Transfert de l'article ART-0031 · Savon noir 100 g : 2");
     }
 
     @Test
