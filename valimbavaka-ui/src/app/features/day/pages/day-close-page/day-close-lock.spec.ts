@@ -189,6 +189,14 @@ describe('DayClosePage lock', () => {
     expect(host().querySelector<HTMLInputElement>('tbody input')?.disabled).toBe(true);
   });
 
+  it('should announce how many lines of stock the lock will correct', async () => {
+    await open(closing('OPEN', true));
+
+    expect(host().querySelector('dialog .correction')?.textContent).toContain(
+      'Le stock de 1 ligne prendra la quantité comptée',
+    );
+  });
+
   it('should show the refusal of the server when the lock is refused (422)', async () => {
     await open(closing('OPEN', true));
     const refusal = new ApiError(422, 'VALIDATION_FAILED', 'Un motif est obligatoire : ART-0031.');

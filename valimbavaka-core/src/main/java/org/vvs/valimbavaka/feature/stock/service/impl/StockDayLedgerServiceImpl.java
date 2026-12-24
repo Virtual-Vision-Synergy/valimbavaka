@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.vvs.valimbavaka.feature.stock.dto.StockBalanceRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockMovementTotalRDto;
 import org.vvs.valimbavaka.feature.stock.repository.StockMovementRepository;
+import org.vvs.valimbavaka.feature.stock.repository.StockTypeTotal;
 import org.vvs.valimbavaka.feature.stock.service.StockDayLedgerService;
 
 @Service
@@ -28,7 +29,16 @@ public class StockDayLedgerServiceImpl implements StockDayLedgerService {
         if (locationIds.isEmpty()) {
             return List.of();
         }
-        return stockMovementRepository.totalsByType(from, to, locationIds).stream()
+        return toRDtos(stockMovementRepository.totalsByType(from, to, locationIds));
+    }
+
+    @Override
+    public List<StockMovementTotalRDto> getMovementTotalsOf(UUID referenceId) {
+        return toRDtos(stockMovementRepository.totalsByReference(referenceId));
+    }
+
+    private static List<StockMovementTotalRDto> toRDtos(List<StockTypeTotal> totals) {
+        return totals.stream()
                 .map(total -> new StockMovementTotalRDto(
                         total.articleId(), total.locationId(), total.type(), total.quantity()))
                 .toList();

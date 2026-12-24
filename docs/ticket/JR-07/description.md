@@ -23,7 +23,7 @@ motif.
 
 ## Hors périmètre
 
-- Un écart de comptage ne corrige pas le stock : seul un inventaire le fait (règle de [JR-06](../JR-06/guide.md)).
+- Corriger le stock selon le comptage : voir [JR-08](../JR-08/description.md).
 
 ## Dépend de
 

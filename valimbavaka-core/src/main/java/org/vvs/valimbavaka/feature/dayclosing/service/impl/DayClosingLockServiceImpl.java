@@ -26,8 +26,13 @@ import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingLockService;
 import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingService;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
+import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
+import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
 
-/** Locks today's closing on the saved counts (stock, then cash) and closes the business day (JR-06). */
+/**
+ * Locks today's closing on the saved counts (stock, then cash), corrects the stock with them (JR-08) and closes the
+ * business day (JR-06).
+ */
 @Service
 @Transactional(readOnly = true)
 public class DayClosingLockServiceImpl implements DayClosingLockService {
@@ -42,6 +47,7 @@ public class DayClosingLockServiceImpl implements DayClosingLockService {
     private final DayClosingService dayClosingService;
     private final DayClosingCountRepository countRepository;
     private final ClosingCashFreezer cashFreezer;
+    private final ClosingStockCorrector stockCorrector;
     private final JournalService journalService;
     private final Clock clock;
 
@@ -50,12 +56,14 @@ public class DayClosingLockServiceImpl implements DayClosingLockService {
             DayClosingService dayClosingService,
             DayClosingCountRepository countRepository,
             ClosingCashFreezer cashFreezer,
+            ClosingStockCorrector stockCorrector,
             JournalService journalService,
             Clock clock) {
         this.businessDayService = businessDayService;
         this.dayClosingService = dayClosingService;
         this.countRepository = countRepository;
         this.cashFreezer = cashFreezer;
+        this.stockCorrector = stockCorrector;
         this.journalService = journalService;
         this.clock = clock;
     }
@@ -69,9 +77,10 @@ public class DayClosingLockServiceImpl implements DayClosingLockService {
         var frozen = freeze(closing);
         countRepository.saveAll(frozen.changed());
         cashFreezer.freeze(closing.businessDayId(), closing.businessDate());
+        var corrected = stockCorrector.correct(closing.businessDate(), frozen.corrections(closing.businessDayId()));
         businessDayService.closeDay(date);
         journalService.record(
-                JournalAction.UPDATE, RESOURCE_TYPE, closing.businessDayId(), description(closing, frozen));
+                JournalAction.UPDATE, RESOURCE_TYPE, closing.businessDayId(), description(closing, frozen, corrected));
         return dayClosingService.getClosing(date);
     }
 
@@ -123,8 +132,11 @@ public class DayClosingLockServiceImpl implements DayClosingLockService {
         return saved;
     }
 
-    /** E.g. {@code Clôture de la journée du 11/11/2026 : 12 ligne(s) comptée(s), 1 écart(s) (ART-0031 -2 LOSS)}. */
-    private static String description(DayClosingRDto closing, Frozen frozen) {
+    /**
+     * E.g. {@code Clôture de la journée du 11/11/2026 : 12 ligne(s) comptée(s), 1 écart(s) (ART-0031 -2 LOSS), stock
+     * corrigé pour 1 ligne(s)}.
+     */
+    private static String description(DayClosingRDto closing, Frozen frozen, int corrected) {
         var gaps = new ArrayList<String>();
         for (var line : frozen.lines()) {
             if (line.hasGap()) {
@@ -136,7 +148,8 @@ public class DayClosingLockServiceImpl implements DayClosingLockService {
                         DATE_FORMAT.format(closing.businessDate()),
                         frozen.lines().size(),
                         gaps.size());
-        return gaps.isEmpty() ? text : text + " (" + listed(gaps) + ")";
+        var details = gaps.isEmpty() ? text : text + " (" + listed(gaps) + ")";
+        return corrected == 0 ? details : details + ", stock corrigé pour %d ligne(s)".formatted(corrected);
     }
 
     private static String listed(List<String> items) {
@@ -165,6 +178,13 @@ public class DayClosingLockServiceImpl implements DayClosingLockService {
             return result.hasGap() && result.reason() == null;
         }
 
+        /** What brings the stock of the location to the counted quantity; zero when it already holds it. */
+        StockMovementCommand correction(UUID dayId) {
+            var quantity = result.counted().subtract(line.systemStock());
+            return new StockMovementCommand(
+                    line.articleId(), count.getLocationId(), StockMovementType.INVENTORY, quantity, dayId);
+        }
+
         /** E.g. {@code ART-0031 -2 LOSS}: reference, counted minus theoretical, reason. */
         String gapLabel() {
             var gap = result.counted().subtract(result.theoretical());
@@ -177,5 +197,10 @@ public class DayClosingLockServiceImpl implements DayClosingLockService {
         }
     }
 
-    private record Frozen(List<Line> lines, List<DayClosingCount> changed) {}
+    private record Frozen(List<Line> lines, List<DayClosingCount> changed) {
+
+        List<StockMovementCommand> corrections(UUID dayId) {
+            return lines.stream().map(line -> line.correction(dayId)).toList();
+        }
+    }
 }

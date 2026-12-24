@@ -92,7 +92,7 @@ Vérifié dans le code existant, rien n'a été recodé :
 - **Signalement** : `ClosingChecklistRDto.forgottenDate` porte la plus ancienne journée passée encore ouverte (`BusinessDayService.findForgottenDate`), `null` sinon. L'écran affiche un avis avec le bouton « Clôturer cette journée » (`components/closing-day-notice`, `DayClosePage.showDay`), y compris quand la journée d'aujourd'hui n'est pas ouverte.
 - **Règles inchangées** : l'ouverture n'est pas bloquée par une veille non clôturée ; une journée close ne se rouvre pas. Le théorique et la caisse d'une journée oubliée ne contiennent que ses propres mouvements : il faut compter ce qu'il restait ce soir-là.
 - **Course vente / verrouillage** : `requireOpenDay()` lit la journée sous verrou partagé (`BusinessDayRepository.findByBusinessDateForShare`). Les ventes ne s'attendent pas entre elles ; le verrouillage attend la fin des ventes en cours, et une vente arrivée pendant le verrouillage attend puis reçoit 409. `requireOpenDay()` s'appelle donc dans une transaction d'écriture.
-- **Reste vrai** : un écart de comptage est consigné mais ne corrige pas le stock ; sans inventaire, le même écart revient le lendemain.
+- **Correction du stock** : depuis [JR-08](../JR-08/guide.md), le verrouillage du jour donne au stock la quantité comptée. Une journée oubliée ne le corrige pas.
 
 ## Fichiers concernés
 

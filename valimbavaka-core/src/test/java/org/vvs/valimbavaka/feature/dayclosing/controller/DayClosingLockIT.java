@@ -148,6 +148,30 @@ class DayClosingLockIT extends StockApiTestSupport {
     }
 
     @Test
+    void lock_gapWithReason_bringsTheStockToTheCountAndKeepsShowingTheGap() throws Exception {
+        // Arrange: 10 expected, 8 counted
+        countEverything("8", "LOSS");
+
+        // Act
+        var json = lock().andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+        // Assert
+        var stock = jdbcTemplate.queryForObject(
+                "select sum(quantity) from stock_movements where article_id = ? and location_id = ?",
+                BigDecimal.class,
+                soap,
+                location("STORE"));
+        assertThat(stock).isEqualByComparingTo("8");
+        List<Map<String, Object>> lines =
+                JsonPath.read(json, "$.locations[*].lines[?(@.articleId == '%s')]".formatted(soap));
+        assertThat(lines).singleElement().satisfies(line -> {
+            assertThat(new BigDecimal(String.valueOf(line.get("theoretical")))).isEqualByComparingTo("10");
+            assertThat(new BigDecimal(String.valueOf(line.get("counted")))).isEqualByComparingTo("8");
+            assertThat(line.get("reason")).isEqualTo("LOSS");
+        });
+    }
+
+    @Test
     void lock_lineNotCounted_returns422AndTheDayStaysOpen() throws Exception {
         // Arrange
         var before = closingJournalLines();

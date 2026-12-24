@@ -35,6 +35,17 @@ final class ClosingTallies {
         }
     }
 
+    /**
+     * Takes the corrections written by the lock of this very day (JR-08) back out of its movements: the closed day
+     * keeps showing the gap that was counted.
+     */
+    void removeCorrections(List<StockMovementTotalRDto> corrections) {
+        for (var correction : corrections) {
+            tally(correction.locationId(), correction.articleId())
+                    .add(correction.type(), correction.quantity().negate(), false);
+        }
+    }
+
     /** Quantities held at the end of the reading, the starting point of the evening count. */
     void addSystemStock(List<StockBalanceRDto> balances) {
         for (var balance : balances) {

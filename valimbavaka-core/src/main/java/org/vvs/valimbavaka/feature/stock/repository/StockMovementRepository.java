@@ -54,6 +54,16 @@ public interface StockMovementRepository extends Repository<StockMovement, UUID>
             """)
     List<StockTypeTotal> totalsByType(Instant from, Instant to, Collection<UUID> locationIds);
 
+    /** Movements caused by one business operation, summed by article, location and type (JR-08). */
+    @Query("""
+            select new org.vvs.valimbavaka.feature.stock.repository.StockTypeTotal(
+                m.articleId, m.locationId, m.type, sum(m.quantity))
+            from StockMovement m
+            where m.referenceId = :referenceId
+            group by m.articleId, m.locationId, m.type
+            """)
+    List<StockTypeTotal> totalsByReference(UUID referenceId);
+
     /** Non-zero balances in the given locations of the movements recorded strictly before {@code before} (JR-04). */
     @Query("""
             select new org.vvs.valimbavaka.feature.stock.repository.StockBalance(

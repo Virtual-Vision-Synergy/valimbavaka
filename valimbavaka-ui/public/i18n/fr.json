@@ -1400,6 +1400,8 @@
         "dayNet": "Net du jour"
       },
       "lockWarning": "Après verrouillage, aucune opération ne peut plus être saisie sur le {{date}}. Les corrections passeront par une contre-opération datée du lendemain.",
+      "stockCorrected": "Le stock de {{count}} ligne(s) prendra la quantité comptée. Si une vente a eu lieu après le comptage, recomptez d'abord.",
+      "stockKept": "Journée passée : ses écarts sont notés, mais le stock ne change pas. Il sera corrigé à la clôture d'aujourd'hui.",
       "lock": "Verrouiller la journée",
       "lockHint": "Disponible quand chaque écart a son motif, que les espèces sont comptées et que le comptage est enregistré.",
       "lockReady": "Stock et caisse enregistrés : vous pouvez verrouiller.",
