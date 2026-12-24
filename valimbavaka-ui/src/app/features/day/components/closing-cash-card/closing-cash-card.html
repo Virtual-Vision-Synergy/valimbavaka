@@ -119,7 +119,11 @@
   }
 </p>
 @if (!locked()) {
-  <p class="cash-hint">{{ 'day.close.cash.floatHint' | translate }}</p>
+  <p class="cash-hint">
+    {{
+      (canWithdraw() ? 'day.close.cash.floatHint' : 'day.close.cash.floatHintSeller') | translate
+    }}
+  </p>
   @if (canSpend() || canWithdraw()) {
     <div class="cash-out">
       @if (canSpend()) {

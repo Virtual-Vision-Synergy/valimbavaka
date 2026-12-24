@@ -83,8 +83,6 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'days.close',
     'expenses.read',
     'expenses.create',
-    'withdrawals.read',
-    'withdrawals.create',
     'production.update',
     'production.complete',
     'sales.read',

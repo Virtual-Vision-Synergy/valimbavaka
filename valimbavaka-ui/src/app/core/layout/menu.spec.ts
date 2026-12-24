@@ -20,6 +20,7 @@ describe('visibleSections', () => {
     expect(labels).toContain('menu.item.dayLive');
     expect(labels).toContain('menu.item.dayClose');
     expect(labels).toContain('menu.item.dayGaps');
+    expect(labels).toContain('menu.item.withdrawals');
   });
 
   it('should show day opening and closing, sales, deliveries, catalogue and production but no administration to a seller', () => {
@@ -35,7 +36,6 @@ describe('visibleSections', () => {
         'menu.item.production',
         'menu.item.sales',
         'menu.item.expenses',
-        'menu.item.withdrawals',
         'menu.item.deliveries',
         'menu.item.commissions',
         'menu.item.salonCatalog',
@@ -43,6 +43,7 @@ describe('visibleSections', () => {
     );
     expect(labels).not.toContain('menu.item.users');
     expect(labels).not.toContain('menu.item.journal');
+    expect(labels).not.toContain('menu.item.withdrawals');
     expect(labels).not.toContain('menu.item.dayLive');
     expect(labels).not.toContain('menu.item.dayGaps');
     expect(labels).not.toContain('menu.item.commissionRules');

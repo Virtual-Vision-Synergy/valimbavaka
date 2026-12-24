@@ -12,7 +12,7 @@ const TILLS = [
   { id: 'delivery', code: 'DELIVERY', label: 'Livraison' },
 ];
 
-/** Saisie d'un décaissement (DEP-02) : ce que la vendeuse voit et ce qui part au serveur. */
+/** Saisie d'un décaissement (DEP-02) : ce que l'administrateur voit et ce qui part au serveur. */
 describe('WithdrawalForm', () => {
   const record = vi.fn();
   let fixture: ComponentFixture<WithdrawalForm>;

@@ -48,7 +48,7 @@ describe('WithdrawalsPage', () => {
   let fixture: ComponentFixture<WithdrawalsPage>;
   let element: HTMLElement;
 
-  const render = async (role: 'ADMIN' | 'SELLER'): Promise<void> => {
+  const render = async (): Promise<void> => {
     list.mockReset().mockReturnValue(
       of({
         items: [HANDED_OVER, CANCELLED],
@@ -77,14 +77,14 @@ describe('WithdrawalsPage', () => {
         { provide: ConnectivityService, useValue: { isOnline } },
       ],
     }).compileComponents();
-    TestBed.inject(AuthStore).signIn('jeton', buildUser(role));
+    TestBed.inject(AuthStore).signIn('jeton', buildUser('ADMIN'));
     fixture = TestBed.createComponent(WithdrawalsPage);
     await fixture.whenStable();
     element = fixture.nativeElement as HTMLElement;
   };
 
-  it("montre à la vendeuse les décaissements d'aujourd'hui, sans bouton d'annulation", async () => {
-    await render('SELLER');
+  it("montre les décaissements d'aujourd'hui, ce qu'il reste dans la caisse et le total", async () => {
+    await render();
 
     expect(list).toHaveBeenCalledWith(
       expect.objectContaining({ page: 1, from: businessToday(), to: businessToday() }),
@@ -92,12 +92,11 @@ describe('WithdrawalsPage', () => {
     expect(element.querySelectorAll('tbody tr')).toHaveLength(2);
     expect(element.querySelector('.totals')?.textContent).toContain('300');
     expect(element.querySelector('tbody')?.textContent).toContain('doublon');
-    expect(element.querySelectorAll('tbody button')).toHaveLength(0);
     expect(element.querySelector('.till-cash')?.textContent).toMatch(/530\s000/);
   });
 
-  it("propose à l'administrateur d'annuler un décaissement encore valable seulement", async () => {
-    await render('ADMIN');
+  it("propose d'annuler un décaissement encore valable seulement", async () => {
+    await render();
 
     const buttons = element.querySelectorAll<HTMLButtonElement>('tbody button');
     expect(buttons).toHaveLength(1);
@@ -108,7 +107,7 @@ describe('WithdrawalsPage', () => {
   });
 
   it("n'interroge pas le serveur pour une période à l'envers", async () => {
-    await render('SELLER');
+    await render();
     list.mockClear();
     const from = element.querySelector<HTMLInputElement>('input[type="date"]') as HTMLInputElement;
     from.value = '2999-01-01';
@@ -121,7 +120,7 @@ describe('WithdrawalsPage', () => {
 
   it('relit les caisses et la liste au retour du réseau (AUTH-05)', async () => {
     isOnline.set(false);
-    await render('SELLER');
+    await render();
     listStockLocations.mockClear();
     list.mockClear();
 
