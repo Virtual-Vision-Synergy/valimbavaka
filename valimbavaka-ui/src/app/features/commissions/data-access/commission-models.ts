@@ -81,6 +81,8 @@ export interface SellerCommissionRDto {
   sellerId: string;
   sellerName: string;
   status: SellerCommissionStatus;
+  /** Total de ses ventes et prestations sur la période, quel que soit le statut des commissions (COM-07). */
+  revenue: number;
   toValidateCount: number;
   toValidateAmount: number;
   validatedCount: number;

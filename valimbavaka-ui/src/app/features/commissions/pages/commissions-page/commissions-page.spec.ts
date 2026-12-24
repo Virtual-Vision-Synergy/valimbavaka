@@ -75,6 +75,7 @@ const sellerSummary = (sellerId: string, sellerName: string): SellerCommissionRD
   sellerId,
   sellerName,
   status: 'TO_VALIDATE',
+  revenue: 17000,
   toValidateCount: 1,
   toValidateAmount: 425,
   validatedCount: 0,
@@ -160,6 +161,16 @@ describe('CommissionsPage', () => {
     expect(text()).toContain('20000');
   });
 
+  it('should show the total of the sales next to the commission', async () => {
+    await open('SELLER');
+
+    await answer(followUp());
+
+    const total = element.querySelector('.split div');
+    expect(total?.querySelector('dt')?.textContent).toBe('Total des ventes');
+    expect(total?.querySelector('dd')?.textContent).toMatch(/^\s*17\s000\s*$/);
+  });
+
   it('should show the base, the rate, the commission and the status of each sale', async () => {
     await open('SELLER');
 
@@ -185,7 +196,7 @@ describe('CommissionsPage', () => {
     await answer(followUp({ monthlyTarget: null, targetProgressPercent: null }));
 
     expect(element.querySelector('.ring')).toBeNull();
-    expect(element.textContent).toContain('aucun objectif');
+    expect(element.textContent).toContain('Aucun objectif');
   });
 
   it('should let the ring stop at 100 % while the text keeps the real progress', async () => {

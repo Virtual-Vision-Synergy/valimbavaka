@@ -186,6 +186,11 @@ class CommissionFollowUpServiceImplTest {
             public BigDecimal getTotalAmount() {
                 return new BigDecimal(amount);
             }
+
+            @Override
+            public BigDecimal getTotalRevenue() {
+                return BigDecimal.ZERO;
+            }
         };
     }
 

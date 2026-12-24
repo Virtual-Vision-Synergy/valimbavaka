@@ -91,6 +91,7 @@ class CommissionValidationIT extends StockApiTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath(mine("sellerName")).value("Miora Rakoto"))
                 .andExpect(jsonPath(mine("status")).value("TO_VALIDATE"))
+                .andExpect(jsonPath(mine("revenue")).value(17000.0))
                 .andExpect(jsonPath(mine("toValidateCount")).value(2))
                 .andExpect(jsonPath(mine("toValidateAmount")).value(850.0))
                 .andExpect(jsonPath(mine("validatedCount")).value(0))
@@ -159,7 +160,10 @@ class CommissionValidationIT extends StockApiTestSupport {
         createSale();
 
         // Act + Assert
-        sellers().andExpect(jsonPath(mine("status")).value("TO_VALIDATE"));
+        // Le total des ventes réunit la vente validée et celle à valider (COM-07)
+        sellers()
+                .andExpect(jsonPath(mine("status")).value("TO_VALIDATE"))
+                .andExpect(jsonPath(mine("revenue")).value(17000.0));
         validation(sellerId, FROM, TO)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.validatedCount").value(1))

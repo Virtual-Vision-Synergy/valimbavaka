@@ -3,7 +3,7 @@
 }
 .hero {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-8, 32px);
   padding: var(--space-6) var(--space-8, 32px);
@@ -69,15 +69,16 @@
   background: var(--primary-xlight, #fff1e8);
   font-size: var(--text-sm);
 }
+/* Sur sa propre ligne : le total d'un mois compte huit chiffres. */
 .split {
   display: grid;
-  grid-auto-flow: column;
-  gap: var(--space-6);
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: var(--space-4);
   margin: 0;
-}
-.split div {
-  padding-left: var(--space-5);
-  border-left: 1px solid var(--border-subtle);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border-subtle);
 }
 .split dt {
   color: var(--gris-moyen);
@@ -102,7 +103,7 @@
   font-size: var(--text-sm);
 }
 .hero.no-goal {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
 }
 .detail {
   margin-top: var(--space-6);
@@ -131,17 +132,6 @@
 tbody th {
   font-weight: 400;
 }
-@media (max-width: 1100px) {
-  .hero {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .hero.no-goal {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .split {
-    grid-column: 1 / -1;
-  }
-}
 @media (max-width: 640px) {
   .hero,
   .hero.no-goal {
@@ -150,12 +140,8 @@ tbody th {
     text-align: center;
   }
   .split {
-    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
-  }
-  .split div {
-    padding: 0;
-    border: 0;
   }
   .estimate-value {
     font-size: 34px;

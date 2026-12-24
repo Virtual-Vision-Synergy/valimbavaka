@@ -87,17 +87,12 @@
         @if (data.monthlyTarget !== null) {
           <p class="muted">
             {{
-              'commissions.salesGoal'
-                | translate
-                  : {
-                      sales: (data.revenue | ariary: 'plain'),
-                      goal: (data.monthlyTarget | ariary: 'plain'),
-                    }
+              'commissions.salesGoal' | translate: { goal: (data.monthlyTarget | ariary: 'plain') }
             }}
           </p>
         } @else {
           <p class="muted">
-            {{ 'commissions.noGoal' | translate: { sales: (data.revenue | ariary: 'plain') } }}
+            {{ 'commissions.noGoal' | translate }}
           </p>
         }
         @if (remaining(); as rest) {
@@ -116,6 +111,11 @@
       </div>
 
       <dl class="split">
+        <div>
+          <dt>{{ 'commissions.salesTotal' | translate }}</dt>
+          <dd class="num">{{ data.revenue | ariary: 'plain' }}</dd>
+          <dd class="unit">Ar</dd>
+        </div>
         <div>
           <dt>{{ 'commissions.validated' | translate }}</dt>
           <dd class="num ok">{{ data.validatedAmount | ariary: 'plain' }}</dd>

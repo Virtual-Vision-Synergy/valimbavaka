@@ -125,6 +125,7 @@ public class CommissionValidationServiceImpl implements CommissionValidationServ
                 seller.getSellerId(),
                 seller.getSellerName(),
                 status,
+                revenueOf(toValidate).add(revenueOf(validated)),
                 countOf(toValidate),
                 amountOf(toValidate),
                 countOf(validated),
@@ -137,6 +138,10 @@ public class CommissionValidationServiceImpl implements CommissionValidationServ
 
     private static BigDecimal amountOf(@Nullable SellerStatusTotal total) {
         return total == null ? ZERO_AMOUNT : total.getTotalAmount();
+    }
+
+    private static BigDecimal revenueOf(@Nullable SellerStatusTotal total) {
+        return total == null ? ZERO_AMOUNT : total.getTotalRevenue();
     }
 
     private static void checkPeriod(LocalDate from, LocalDate to) {

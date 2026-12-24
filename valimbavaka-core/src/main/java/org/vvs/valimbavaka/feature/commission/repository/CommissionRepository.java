@@ -64,9 +64,10 @@ public interface CommissionRepository extends OperationRepository<Commission, UU
             """)
     Page<SellerKey> searchSellers(LocalDate from, LocalDate to, Pageable pageable);
 
-    /** Count and total per seller and status over {@code [from, to]}, cancelled commissions left out. */
+    /** Count, commissions and revenue per seller and status over {@code [from, to]}, cancelled commissions left out. */
     @Query("""
-            select c.sellerId as sellerId, c.status as status, count(c) as commissionCount, sum(c.amount) as totalAmount
+            select c.sellerId as sellerId, c.status as status, count(c) as commissionCount,
+                   sum(c.amount) as totalAmount, sum(c.revenue) as totalRevenue
             from Commission c
             where c.sellerId in :sellerIds
               and c.status <> org.vvs.valimbavaka.feature.commission.domain.CommissionStatus.CANCELLED
