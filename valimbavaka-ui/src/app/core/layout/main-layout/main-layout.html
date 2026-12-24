@@ -67,7 +67,17 @@
           <span class="nav-label">{{ 'layout.logout' | translate }}</span>
         </button>
       </div>
-      <p class="version">{{ version }}</p>
+      <div class="account-foot">
+        <a
+          class="password-link"
+          routerLink="/password"
+          [attr.title]="collapsed() ? ('layout.changePassword' | translate) : null"
+        >
+          <svg [vvsIcon]="icons.KeyRound" [size]="16"></svg>
+          <span class="nav-label">{{ 'layout.changePassword' | translate }}</span>
+        </a>
+        <p class="version">{{ version }}</p>
+      </div>
     </div>
   }
 </aside>

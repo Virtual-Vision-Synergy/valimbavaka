@@ -13,7 +13,7 @@ import { ListState } from '../../../../shared/components/list-state/list-state';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
-import { isUndoable } from '../../data-access/delivery-mapping';
+import { isUndoable, timeOf } from '../../data-access/delivery-mapping';
 import { DeliveryRDto } from '../../data-access/delivery-models';
 import { DeliveryService } from '../../data-access/delivery-service';
 import { DELIVERY_STATUS_TONES } from '../../data-access/delivery-tones';
@@ -39,6 +39,7 @@ export class DriverHistoryPage {
   protected readonly round = rxResource({ stream: () => this.deliveryService.myRound() });
   protected readonly loadedRound = computed(() => loadedValue(this.round));
   private readonly now = signal(Date.now());
+  protected readonly hour = timeOf;
   protected readonly tones = DELIVERY_STATUS_TONES;
   protected readonly done = computed(() =>
     (this.loadedRound()?.stops ?? [])

@@ -4,6 +4,9 @@
   align-items: start;
   gap: var(--space-6);
 }
+.layout.list-only {
+  grid-template-columns: minmax(0, 1fr);
+}
 .grid-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));

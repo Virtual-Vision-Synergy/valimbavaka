@@ -31,6 +31,24 @@ describe('authInterceptor', () => {
     request.flush({});
   });
 
+  it('should leave the token out of the calls that open, renew or close the session', () => {
+    for (const route of ['login', 'refresh', 'logout']) {
+      http.post(`/api/v1/auth/${route}`, null).subscribe();
+
+      const request = httpMock.expectOne(`/api/v1/auth/${route}`);
+      expect(request.request.headers.has('Authorization')).toBe(false);
+      request.flush({});
+    }
+  });
+
+  it('should send the token to change the password', () => {
+    http.post('/api/v1/auth/password', {}).subscribe();
+
+    const request = httpMock.expectOne('/api/v1/auth/password');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer jeton-acces');
+    request.flush(null);
+  });
+
   it('should never send the token to a third-party domain', () => {
     http.get('https://cdn.example.com/data.json').subscribe();
 

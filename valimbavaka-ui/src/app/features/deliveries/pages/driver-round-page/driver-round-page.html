@@ -39,6 +39,17 @@
     </div>
   </header>
 
+  @if (data.lastKnownAt; as time) {
+    <p class="sync" role="status">
+      <svg [vvsIcon]="icons.WifiOff" [size]="18"></svg>
+      <span class="known">
+        {{ 'deliveries.driver.lastKnown' | translate: { time: hour(time) } }}
+      </span>
+      <button class="retry" type="button" (click)="round.reload()">
+        {{ 'listState.error.retry' | translate }}
+      </button>
+    </p>
+  }
   @if (pendingSync() > 0 || !online()) {
     <p class="sync" role="status">
       <svg [vvsIcon]="icons.CloudUpload" [size]="18"></svg>

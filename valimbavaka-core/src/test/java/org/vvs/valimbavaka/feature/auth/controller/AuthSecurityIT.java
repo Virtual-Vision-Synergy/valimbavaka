@@ -216,6 +216,37 @@ class AuthSecurityIT {
     }
 
     @Test
+    void refresh_invalidAccessTokenSentAlong_renewsTheSessionFromTheCookie() throws Exception {
+        // Arrange
+        var cookie =
+                login(ADMIN_EMAIL, ADMIN_PASSWORD).andReturn().getResponse().getCookie("vvs_refresh");
+
+        // Act + Assert : le jeton d'accès, expiré ou illisible, ne compte pas ici
+        mockMvc.perform(post("/api/v1/auth/refresh").cookie(cookie).header(HttpHeaders.AUTHORIZATION, "Bearer expiré"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void logout_invalidAccessTokenSentAlong_closesTheSession() throws Exception {
+        // Arrange
+        var cookie =
+                login(ADMIN_EMAIL, ADMIN_PASSWORD).andReturn().getResponse().getCookie("vvs_refresh");
+
+        // Act
+        mockMvc.perform(post("/api/v1/auth/logout").cookie(cookie).header(HttpHeaders.AUTHORIZATION, "Bearer expiré"))
+                .andExpect(status().isNoContent());
+
+        // Assert
+        refresh(cookie).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void me_invalidAccessToken_returns401() throws Exception {
+        mockMvc.perform(get("/api/v1/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer expiré"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void refresh_withoutCookie_returns401() throws Exception {
         mockMvc.perform(post("/api/v1/auth/refresh")).andExpect(status().isUnauthorized());
     }

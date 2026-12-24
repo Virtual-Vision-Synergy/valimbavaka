@@ -103,6 +103,8 @@ export interface DriverRoundRDto {
   readonly round: DeliveryRoundRDto;
   readonly date: string;
   readonly stops: readonly DeliveryRDto[];
+  /** Serveur injoignable : instant auquel cette tournée gardée en mémoire a été reçue. */
+  readonly lastKnownAt?: string;
 }
 
 /** Changement de statut saisi par le livreur (mis en file hors ligne si besoin). */

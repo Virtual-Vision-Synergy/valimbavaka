@@ -273,8 +273,8 @@ class UserServiceImplTest {
         var saved = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(saved.capture());
         assertThat(saved.getValue())
-                .extracting(User::getSalesChannelId, User::getCommissionRate)
-                .containsExactly(salesChannelId, new BigDecimal("7.50"));
+                .extracting(User::getSalesChannelId, User::getCommissionRate, User::isPasswordChangeRequired)
+                .containsExactly(salesChannelId, new BigDecimal("7.50"), true);
         verify(events).publishEvent(new SellerRateChangedEvent(saved.getValue().getId(), new BigDecimal("7.50")));
     }
 

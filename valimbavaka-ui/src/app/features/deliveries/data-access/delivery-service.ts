@@ -1,13 +1,15 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, forkJoin, map } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, tap, throwError } from 'rxjs';
 import { AuthStore } from '../../../core/auth/auth-store';
+import { isServerUnreachable } from '../../../core/http/problem-detail';
 import { SubmitResult } from '../../../core/offline/outbox-models';
 import { OutboxService } from '../../../core/offline/outbox-service';
 import { PageQuery, PageResponse } from '../../../shared/models/page-response';
 import { SaleFormRDto, SalePromotionRDto } from '../../pos/data-access/pos-models';
 import { businessToday, toBoard, toDriverRound } from './delivery-mapping';
 import { withQueuedActions } from './delivery-queue';
+import { RoundMemory } from './round-memory';
 import {
   DeliveryBoardRDto,
   DeliveryCancellationWDto,
@@ -38,6 +40,7 @@ export class DeliveryService {
   private readonly http = inject(HttpClient);
   private readonly outbox = inject(OutboxService);
   private readonly authStore = inject(AuthStore);
+  private readonly memory = inject(RoundMemory);
   private readonly baseUrl = '/api/v1/deliveries';
 
   /**
@@ -56,7 +59,8 @@ export class DeliveryService {
   /**
    * Tournée du jour du livreur connecté (LIV-02) : ses commandes, arrêt par arrêt, avec celles des jours précédents
    * encore à faire ou terminées ce jour (LIV-09). Le serveur limite déjà un
-   * livreur à ses commandes ; `driverId` évite qu'un administrateur voie toutes les tournées mélangées.
+   * livreur à ses commandes ; `driverId` évite qu'un administrateur voie toutes les tournées mélangées. Serveur
+   * injoignable : la dernière tournée reçue, marquée `lastKnownAt` (AUTH-05).
    */
   myRound(day: string = businessToday()): Observable<DriverRoundRDto> {
     const user = this.authStore.currentUser();
@@ -66,7 +70,13 @@ export class DeliveryService {
       lastName: user?.lastName ?? '',
     };
     return this.roundOf(day, driver.id).pipe(
-      map((orders) => this.withQueue(toDriverRound(orders, driver, day))),
+      map((orders) => toDriverRound(orders, driver, day)),
+      tap((round) => this.memory.keep(driver.id, round)),
+      catchError((error: unknown) => {
+        const known = isServerUnreachable(error) ? this.memory.recall(driver.id, day) : null;
+        return known ? of(known) : throwError(() => error);
+      }),
+      map((round) => this.withQueue(round)),
     );
   }
 
@@ -149,9 +159,11 @@ export class DeliveryService {
     paymentMethod?: DeliveryPayment,
   ): Observable<SubmitResult<DeliveryOrderRDto>> {
     const url = `${this.orderUrl(deliveryId)}/deliver`;
-    return paymentMethod
-      ? this.outbox.submit<DeliveryOrderRDto>('POST', url, { paymentMethod })
-      : this.outbox.submit<DeliveryOrderRDto>('POST', url);
+    return this.remembered(
+      paymentMethod
+        ? this.outbox.submit<DeliveryOrderRDto>('POST', url, { paymentMethod })
+        : this.outbox.submit<DeliveryOrderRDto>('POST', url),
+    );
   }
 
   /**
@@ -162,10 +174,8 @@ export class DeliveryService {
     deliveryId: string,
     body: DeliveryFailureWDto,
   ): Observable<SubmitResult<DeliveryOrderRDto>> {
-    return this.outbox.submit<DeliveryOrderRDto>(
-      'POST',
-      `${this.orderUrl(deliveryId)}/failure`,
-      body,
+    return this.remembered(
+      this.outbox.submit<DeliveryOrderRDto>('POST', `${this.orderUrl(deliveryId)}/failure`, body),
     );
   }
 
@@ -174,7 +184,9 @@ export class DeliveryService {
    * d'avant, la vente ou le retour de stock est annulé ; `queued` si l'annulation attend le réseau.
    */
   undoLastAction(deliveryId: string): Observable<SubmitResult<DeliveryOrderRDto>> {
-    return this.outbox.submit<DeliveryOrderRDto>('POST', `${this.orderUrl(deliveryId)}/undo`);
+    return this.remembered(
+      this.outbox.submit<DeliveryOrderRDto>('POST', `${this.orderUrl(deliveryId)}/undo`),
+    );
   }
 
   /** Saisie du livreur : « livrée » (LIV-03) et l'échec (LIV-04) partent vers l'API par la file hors ligne. */
@@ -188,6 +200,13 @@ export class DeliveryService {
         ? { reason, note: change.note }
         : { reason, note: change.note, goodsLeft: change.goodsLeft };
     return this.reportFailure(deliveryId, body).pipe(map(() => deliveryId));
+  }
+
+  /** Action enregistrée par le serveur : la tournée gardée la connaît aussi. En file, la file la reporte elle-même. */
+  private remembered(
+    action: Observable<SubmitResult<DeliveryOrderRDto>>,
+  ): Observable<SubmitResult<DeliveryOrderRDto>> {
+    return action.pipe(tap(({ body }) => body && this.memory.update(body)));
   }
 
   private orderUrl(orderId: string): string {

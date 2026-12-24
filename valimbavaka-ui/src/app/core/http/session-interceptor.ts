@@ -2,7 +2,7 @@ import { HttpEvent, HttpHandlerFn, HttpInterceptorFn, HttpRequest } from '@angul
 import { Injector, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, catchError, switchMap, throwError } from 'rxjs';
-import { AUTH_URL_PREFIX, AuthService } from '../auth/auth-service';
+import { AuthService, isSessionUrl } from '../auth/auth-service';
 import { AuthStore } from '../auth/auth-store';
 import { ApiError } from './problem-detail';
 
@@ -38,8 +38,7 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
   const injector = inject(Injector);
   const requestUserId = authStore.currentUser()?.id ?? null;
   const requestRevision = authStore.sessionRevision();
-  const isRetryable =
-    request.url.startsWith(API_PREFIX) && !request.url.startsWith(AUTH_URL_PREFIX);
+  const isRetryable = request.url.startsWith(API_PREFIX) && !isSessionUrl(request.url);
 
   return next(request).pipe(
     catchError((error: unknown) => {

@@ -137,7 +137,9 @@ public class UserServiceImpl implements UserService {
         }
         var profile = new UserProfile(request.email(), request.firstName(), request.lastName());
         var terms = sellerTerms(request.salesChannelId(), request.commissionRate(), request.monthlyTarget());
-        var user = User.create(profile, passwordEncoder.encode(request.password()), findRole(request.roleId()), terms);
+        // L'administrateur connaît ce mot de passe : la personne en choisit un autre à sa première connexion.
+        var user = User.createWithTemporaryPassword(
+                profile, passwordEncoder.encode(request.password()), findRole(request.roleId()), terms);
         User saved = userRepository.save(user);
         journalService.record(
                 JournalAction.CREATE, RESOURCE_TYPE, saved.getId(), "Création de l'utilisateur " + saved.getEmail());

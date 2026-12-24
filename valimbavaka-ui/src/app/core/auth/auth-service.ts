@@ -6,6 +6,15 @@ import { AuthStore } from './auth-store';
 
 export const AUTH_URL_PREFIX = '/api/v1/auth';
 
+/** Routes qui lisent le cookie de session ou les identifiants, jamais le jeton d'accès. */
+const SESSION_URLS: readonly string[] = ['login', 'refresh', 'logout'].map(
+  (route) => `${AUTH_URL_PREFIX}/${route}`,
+);
+
+export function isSessionUrl(url: string): boolean {
+  return SESSION_URLS.includes(url);
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);

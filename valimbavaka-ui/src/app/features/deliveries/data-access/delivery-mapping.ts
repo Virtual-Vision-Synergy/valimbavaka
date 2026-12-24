@@ -23,7 +23,7 @@ export function driverLabel(driver: DeliveryDriverRDto): string {
   return initial ? `${driver.firstName} ${initial}.` : driver.firstName;
 }
 
-function timeOf(instant: string): string {
+export function timeOf(instant: string): string {
   return new Intl.DateTimeFormat('fr-FR', {
     timeZone: BUSINESS_TIME_ZONE,
     hour: '2-digit',

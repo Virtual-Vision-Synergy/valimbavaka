@@ -17,6 +17,12 @@
       {{ (preferences.theme() === 'dark' ? 'layout.lightTheme' : 'layout.darkTheme') | translate }}
     </button>
   </div>
+  <div class="row">
+    <a class="btn btn-ghost btn-block" routerLink="/password">
+      <svg [vvsIcon]="icons.KeyRound" [size]="18"></svg>
+      {{ 'layout.changePassword' | translate }}
+    </a>
+  </div>
 </section>
 <button class="btn btn-danger btn-block logout" type="button" (click)="logout()">
   <svg [vvsIcon]="icons.LogOut" [size]="18"></svg>

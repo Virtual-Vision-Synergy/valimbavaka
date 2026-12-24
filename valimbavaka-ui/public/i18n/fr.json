@@ -37,7 +37,10 @@
       "mismatch": "Les deux mots de passe ne correspondent pas.",
       "submit": "Enregistrer le mot de passe",
       "submitting": "Enregistrement…",
-      "logout": "Se déconnecter"
+      "logout": "Se déconnecter",
+      "changed": "Mot de passe changé",
+      "changeTitle": "Changer votre mot de passe",
+      "changeIntro": "Vous restez connecté sur cet appareil ; vos autres appareils devront se reconnecter."
     }
   },
   "sync": {
@@ -127,7 +130,8 @@
     "closeMenu": "Fermer le menu",
     "breadcrumb": "Fil d'Ariane",
     "lightTheme": "Passer au thème clair",
-    "darkTheme": "Passer au thème sombre"
+    "darkTheme": "Passer au thème sombre",
+    "changePassword": "Changer mon mot de passe"
   },
   "menu": {
     "section": {
@@ -1340,7 +1344,8 @@
       "historyEmpty": "Aucun arrêt terminé pour l'instant",
       "settings": "Réglages",
       "mobileMoneyHint": "{{amount}} reçus par MVola ou Orange Money.",
-      "stayedInStore": "Les articles ne sont pas partis de la boutique"
+      "stayedInStore": "Les articles ne sont pas partis de la boutique",
+      "lastKnown": "Serveur injoignable. Dernière tournée connue, reçue à {{time}}."
     },
     "late": "En retard · prévue le {{date}}",
     "paidBy": {

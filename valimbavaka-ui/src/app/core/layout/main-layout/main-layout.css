@@ -83,6 +83,7 @@ ul {
 }
 .nav-link:focus-visible,
 .logout:focus-visible,
+.password-link:focus-visible,
 .brand-link:focus-visible,
 .close-drawer:focus-visible {
   outline-color: #fff;
@@ -137,6 +138,31 @@ ul {
   font-size: var(--text-md);
   cursor: pointer;
 }
+.account-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.password-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-lg);
+  color: var(--nav-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.password-link svg {
+  flex-shrink: 0;
+}
+.password-link:hover {
+  background: var(--nav-hover);
+  color: #fff;
+}
 .version {
   color: var(--nav-muted);
   font-size: var(--text-xs);
@@ -160,13 +186,14 @@ ul {
     padding-top: var(--space-2);
     border-top: 1px solid var(--nav-line);
   }
-  :host(.collapsed) :is(.nav-link, .logout, .identity, .account-tools) {
+  :host(.collapsed) :is(.nav-link, .logout, .identity, .account-tools, .account-foot) {
     justify-content: center;
   }
 }
 @media (pointer: coarse) {
   .nav-link,
-  .logout {
+  .logout,
+  .password-link {
     min-height: var(--target-touch);
   }
 }

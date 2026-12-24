@@ -37,7 +37,10 @@
       "mismatch": "Tsy mitovy ny tenimiafina roa.",
       "submit": "Raketo ny tenimiafina",
       "submitting": "Mirakitra…",
-      "logout": "Hivoaka"
+      "logout": "Hivoaka",
+      "changed": "Voaova ny tenimiafina",
+      "changeTitle": "Ovao ny tenimiafinao",
+      "changeIntro": "Mbola mifandray amin'ity fitaovana ity ianao ; mila miditra indray ny fitaovanao hafa."
     }
   },
   "sync": {
@@ -127,7 +130,8 @@
     "closeMenu": "Hidio ny menio",
     "breadcrumb": "Lalana nalehana",
     "lightTheme": "Lohahevitra mazava",
-    "darkTheme": "Lohahevitra maizina"
+    "darkTheme": "Lohahevitra maizina",
+    "changePassword": "Hanova ny tenimiafiko"
   },
   "menu": {
     "section": {
@@ -1340,7 +1344,8 @@
       "historyEmpty": "Mbola tsy misy fijanonana vita",
       "settings": "Fikirana",
       "mobileMoneyHint": "{{amount}} voaray tamin'ny MVola na Orange Money.",
-      "stayedInStore": "Tsy niala tao amin'ny fivarotana ny entana"
+      "stayedInStore": "Tsy niala tao amin'ny fivarotana ny entana",
+      "lastKnown": "Tsy azo ny mpizara. Ny fihodinana farany fantatra, voaray tamin'ny {{time}}."
     },
     "late": "Tara · tokony ho tamin'ny {{date}}",
     "paidBy": {

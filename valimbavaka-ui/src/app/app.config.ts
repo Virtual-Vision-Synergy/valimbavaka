@@ -7,10 +7,12 @@ import {
 } from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import {
+  PreloadAllModules,
   TitleStrategy,
   provideRouter,
   withComponentInputBinding,
   withNavigationErrorHandler,
+  withPreloading,
 } from '@angular/router';
 import { provideTranslateParser, provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
@@ -34,6 +36,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withComponentInputBinding(),
+      // Pages chargées en tâche de fond après la première : elles s'ouvrent même si le réseau tombe ensuite.
+      withPreloading(PreloadAllModules),
       withNavigationErrorHandler((failure) => inject(MissingPageService).handle(failure)),
     ),
     { provide: TitleStrategy, useExisting: TranslatedTitleStrategy },

@@ -6,12 +6,13 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth-service';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
+import { ToastService } from '../../../../shared/components/toast/toast-service';
 
 /** 15 caractères minimum sans MFA (convention §9.2), comme le serveur. */
 export const MIN_PASSWORD_LENGTH = 15;
@@ -21,12 +22,12 @@ const sameAsNewPassword = (group: AbstractControl): ValidationErrors | null =>
   group.get('newPassword')?.value === group.get('confirmation')?.value ? null : { mismatch: true };
 
 /**
- * Changement obligatoire du mot de passe provisoire (AUTH-01, SYS-05). Tant qu'il n'est pas fait, le serveur
- * n'accorde aucune permission ; une fois changé, un refresh rend au jeton les droits du rôle.
+ * Changement du mot de passe : obligatoire quand il est provisoire (AUTH-01, SYS-05), le serveur n'accordant alors
+ * aucune permission, ou choisi depuis le menu du compte (AUTH-05). Un refresh rend au jeton les droits du rôle.
  */
 @Component({
   selector: 'vvs-password-change-page',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
   templateUrl: './password-change-page.html',
   styleUrl: './password-change-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,8 +35,11 @@ const sameAsNewPassword = (group: AbstractControl): ValidationErrors | null =>
 export class PasswordChangePage {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   protected readonly user = inject(AuthStore).currentUser;
+  /** Lu à l'ouverture : la réponse du serveur lève l'obligation avant le changement de page. */
+  protected readonly required = this.user()?.passwordChangeRequired ?? false;
   protected readonly minLength = MIN_PASSWORD_LENGTH;
   protected readonly isSubmitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
@@ -68,7 +72,10 @@ export class PasswordChangePage {
       .changePassword({ currentPassword, newPassword })
       .pipe(finalize(() => this.isSubmitting.set(false)))
       .subscribe({
-        next: () => void this.router.navigateByUrl('/'),
+        next: () => {
+          this.toast.show('auth.password.changed');
+          void this.router.navigateByUrl('/');
+        },
         error: (error: unknown) => this.errorMessage.set(errorMessage(error)),
       });
   }

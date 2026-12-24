@@ -57,18 +57,18 @@ describe('auth guards', () => {
     expect(urlOf(result as UrlTree)).toBe('/password');
   });
 
-  it('passwordChangeGuard should open the password page only when the change is required', () => {
+  it('passwordChangeGuard should open the password page to any signed-in account', () => {
     setup(true);
     signInWithTemporaryPassword();
     let required: boolean | UrlTree | undefined;
     run(passwordChangeGuard).subscribe((value) => (required = value));
 
     TestBed.inject(AuthStore).signIn('jeton', buildUser('ADMIN'));
-    let done: boolean | UrlTree | undefined;
-    run(passwordChangeGuard).subscribe((value) => (done = value));
+    let chosen: boolean | UrlTree | undefined;
+    run(passwordChangeGuard).subscribe((value) => (chosen = value));
 
     expect(required).toBe(true);
-    expect(urlOf(done as UrlTree)).toBe('/');
+    expect(chosen).toBe(true);
   });
 
   it('passwordChangeGuard should send an anonymous visitor to the login page', () => {

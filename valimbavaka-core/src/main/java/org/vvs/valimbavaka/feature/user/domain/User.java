@@ -90,7 +90,12 @@ public class User extends BaseEntity {
 
     /** Compte créé avec un mot de passe provisoire (premier administrateur, création par un tiers). */
     public static User createWithTemporaryPassword(UserProfile profile, String passwordHash, Role role) {
-        var user = create(profile, passwordHash, role);
+        return createWithTemporaryPassword(profile, passwordHash, role, SellerTerms.NONE);
+    }
+
+    public static User createWithTemporaryPassword(
+            UserProfile profile, String passwordHash, Role role, SellerTerms terms) {
+        var user = create(profile, passwordHash, role, terms);
         user.passwordChangeRequired = true;
         return user;
     }
