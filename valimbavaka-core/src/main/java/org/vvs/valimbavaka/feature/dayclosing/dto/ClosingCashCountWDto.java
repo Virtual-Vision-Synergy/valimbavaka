@@ -11,8 +11,8 @@ import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Cash counted in one location; the expected amount and the gap are computed by the server. {@code note} explains a gap; it
- * is ignored without one.
+ * Cash counted in one location; the expected amount and the gap are computed by the server. {@code note} explains a
+ * gap; it is ignored without one.
  */
 public record ClosingCashCountWDto(
         @NotNull(message = "L'emplacement est obligatoire") UUID locationId,

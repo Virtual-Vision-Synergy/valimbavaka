@@ -180,3 +180,7 @@ Aucune étape restante.
 | F10 · Retour arrière | migration `2026_12_23-10` annulée puis rejouée sur 6 lignes | montants existants inchangés | — | ✅ main |
 
 **Résultat de l'exécution** : tests automatiques à lancer en CI. Essai manuel du 23/12/2026 (vrai serveur, base jetable) : trois journées de suite, écran PC et téléphone, exports PDF et Excel : montants justes au journal, à l'écran et dans les fichiers.
+
+## Complément du 24/12/2026 (v1.7.0)
+
+- F2, F6 et F7 sont remplacés par les cas 10 à 12 de [DEP-02](../DEP-02/scenario-test.md) : plus de fond à saisir.

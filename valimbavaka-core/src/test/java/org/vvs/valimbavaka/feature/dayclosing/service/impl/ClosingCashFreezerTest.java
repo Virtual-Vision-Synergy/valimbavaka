@@ -136,8 +136,8 @@ class ClosingCashFreezerTest {
                         "BUSINESS_DAY",
                         DAY_ID,
                         "Caisse de la journée du 21/12/2026 : "
-                                + "Boutique attendu 175000 Ar (dépenses 25000 Ar déduites, décaissements 75000 Ar déduits), "
-                                + "compté 175000 Ar, écart 0 Ar");
+                                + "Boutique attendu 175000 Ar (dépenses 25000 Ar déduites, "
+                                + "décaissements 75000 Ar déduits), compté 175000 Ar, écart 0 Ar");
     }
 
     @Test

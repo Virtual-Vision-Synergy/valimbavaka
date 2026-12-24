@@ -57,8 +57,8 @@ public class DayClosingCash extends BaseEntity {
     private @Nullable BigDecimal countedAmount;
 
     /**
-     * Cash that stays in the till, the opening float of the next day: all that was counted (DEP-02). Days counted before
-     * may have left less.
+     * Cash that stays in the till, the opening float of the next day: all that was counted (DEP-02). Days counted
+     * before may have left less.
      */
     @Column(name = "float_left_amount", precision = 19, scale = 2)
     private @Nullable BigDecimal floatLeftAmount;

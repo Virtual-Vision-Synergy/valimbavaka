@@ -78,7 +78,7 @@ dl {
 .invalid {
   margin: 0;
 }
-@container (max-width: 760px) {
+@container (max-width: 560px) {
   .c-author {
     display: none;
   }
