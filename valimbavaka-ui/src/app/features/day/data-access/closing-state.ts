@@ -45,6 +45,11 @@ interface Typed {
   readonly note?: string;
 }
 
+interface TypedDay {
+  readonly date: string | undefined;
+  readonly entries: Readonly<Record<string, Typed>>;
+}
+
 /**
  * Saisies de la clôture (comptages, motifs et explications du stock), par-dessus les données du serveur. Le champ part
  * toujours vide : un comptage se saisit, il ne se confirme pas (JR-09). Une vendeuse ne voit l'attendu qu'après deux
@@ -56,17 +61,18 @@ export class ClosingState {
   /** Sans la revue des écarts, on compte à l'aveugle et on choisit parmi les motifs des vendeuses. */
   readonly blind = !inject(AuthStore).hasPermission('days.review-gaps');
 
-  /** Saisies pas encore enregistrées ; une relecture de la même journée les garde. */
-  private readonly typed = linkedSignal<string | undefined, Readonly<Record<string, Typed>>>({
+  /** Saisies pas encore enregistrées ; relire la même journée les garde, même après une lecture en échec. */
+  private readonly typed = linkedSignal<string | undefined, TypedDay>({
     source: () => this.data()?.date,
-    computation: () => ({}),
+    computation: (date, previous) =>
+      previous && (!date || date === previous.value.date) ? previous.value : { date, entries: {} },
   });
 
   readonly rows = computed<readonly ClosingRow[]>(() =>
     (this.data()?.locations ?? []).flatMap(({ location, locationId, lines }) =>
       lines.map((line) => {
         const key = `${location}:${line.articleId}`;
-        const typed = this.typed()[key] ?? {};
+        const typed = this.typed().entries[key] ?? {};
         return { key, location, locationId, line, ...toEntry(line, typed, this) };
       }),
     ),
@@ -110,13 +116,17 @@ export class ClosingState {
     const keys = this.rows()
       .filter((row) => saved.has(`${row.locationId}:${row.line.articleId}`))
       .map((row) => row.key);
-    this.typed.update((all) =>
-      Object.fromEntries(Object.entries(all).filter(([key]) => !keys.includes(key))),
-    );
+    this.typed.update(({ date, entries }) => ({
+      date,
+      entries: Object.fromEntries(Object.entries(entries).filter(([key]) => !keys.includes(key))),
+    }));
   }
 
   private change(key: string, change: Typed): void {
-    this.typed.update((all) => ({ ...all, [key]: { ...all[key], ...change } }));
+    this.typed.update(({ date, entries }) => ({
+      date,
+      entries: { ...entries, [key]: { ...entries[key], ...change } },
+    }));
   }
 }
 

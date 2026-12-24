@@ -84,7 +84,7 @@ describe('ClosingGapDialog', () => {
     httpMock
       .expectOne('/api/v1/days/closing/gaps/gap-1/review')
       .flush(
-        { code: 'NOT_FOUND', detail: 'Écart introuvable.' },
+        { status: 404, code: 'NOT_FOUND', detail: 'Écart introuvable.' },
         { status: 404, statusText: 'Not Found' },
       );
     fixture.detectChanges();

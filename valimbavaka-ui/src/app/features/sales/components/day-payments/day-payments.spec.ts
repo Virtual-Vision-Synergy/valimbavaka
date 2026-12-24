@@ -49,9 +49,9 @@ describe('DayPayments', () => {
     await render(TOTALS);
 
     expect(texts()).toEqual([
-      'Tous les paiements 35 500 Ar',
-      'Espèces 20 000 Ar 2 vente(s) 22 000 Ar Prestations +1 000 Ar Remboursé −3 000 Ar',
-      'MVola 15 500 Ar 1 vente(s)',
+      'Tous les paiements35 500 Ar',
+      'Espèces20 000 Ar 2 ventes 22 000 Ar Prestations +1 000 Ar Remboursé −3 000 Ar',
+      'MVola15 500 Ar 1 vente',
     ]);
     expect(element.querySelector('.help')).toBeNull();
   });
@@ -71,7 +71,7 @@ describe('DayPayments', () => {
   it('garde affiché le moyen choisi quand un autre filtre ne lui laisse rien', async () => {
     await render({ ...TOTALS, payments: [CASH] }, 'MVOLA');
 
-    expect(texts()[2]).toBe('MVola 0 Ar 0 vente(s)');
+    expect(texts()[2]).toBe('MVola0 Ar 0 vente');
   });
 
   it('dit pourquoi les espèces sont masquées et ne donne pas le total', async () => {
@@ -80,8 +80,8 @@ describe('DayPayments', () => {
 
     expect(texts()).toEqual([
       'Tous les paiements',
-      'Espèces Masqué 2 vente(s)',
-      'MVola 15 500 Ar 1 vente(s)',
+      'EspècesMasqué 2 ventes',
+      'MVola15 500 Ar 1 vente',
     ]);
     expect(element.querySelector('.help')?.textContent).toContain('après la clôture');
   });
