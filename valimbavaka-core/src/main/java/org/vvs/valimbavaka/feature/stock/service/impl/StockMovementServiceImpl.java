@@ -11,6 +11,7 @@ import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovement;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
+import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
 import org.vvs.valimbavaka.feature.stock.dto.StockMovementRDto;
 import org.vvs.valimbavaka.feature.stock.mapper.StockMovementMapper;
 import org.vvs.valimbavaka.feature.stock.repository.StockMovementRepository;
@@ -47,9 +48,9 @@ public class StockMovementServiceImpl implements StockMovementService {
                 JournalAction.CREATE,
                 RESOURCE_TYPE,
                 movement.getId(),
-                "Mouvement %s de l'article %s · %s : %s"
+                "%s de l'article %s · %s : %s"
                         .formatted(
-                                command.type(),
+                                label(command.type()),
                                 article.code(),
                                 article.name(),
                                 command.quantity().toPlainString()));
@@ -68,5 +69,20 @@ public class StockMovementServiceImpl implements StockMovementService {
         var page = PageRequest.of(0, limit);
         var movements = stockMovementRepository.findByArticleIdOrderByOccurredAtDescIdDesc(articleId, page);
         return movements.stream().map(stockMovementMapper::toRDto).toList();
+    }
+
+    /** French label of the movement, as displayed in the operations journal. */
+    private static String label(StockMovementType type) {
+        return switch (type) {
+            case RECEIPT -> "Réception";
+            case TRANSFER -> "Transfert";
+            case SALE -> "Vente";
+            case DELIVERY -> "Livraison";
+            case RETURN -> "Retour";
+            case TRADE_SHOW -> "Salon ou foire";
+            case SHOOTING -> "Shooting";
+            case PRODUCTION -> "Production";
+            case INVENTORY -> "Ajustement d'inventaire";
+        };
     }
 }
