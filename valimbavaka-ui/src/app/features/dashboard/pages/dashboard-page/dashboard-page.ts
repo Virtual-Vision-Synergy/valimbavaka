@@ -7,7 +7,7 @@ import {
   linkedSignal,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { Params, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { ListState } from '../../../../shared/components/list-state/list-state';
@@ -18,10 +18,9 @@ import { ActivityFeedCard } from '../../components/activity-feed-card/activity-f
 import { DashboardHero } from '../../components/dashboard-hero/dashboard-hero';
 import { DashboardKpis } from '../../components/dashboard-kpis/dashboard-kpis';
 import { MyCommissionCard } from '../../components/my-commission-card/my-commission-card';
-import { RevenueChartCard } from '../../components/revenue-chart-card/revenue-chart-card';
-import { RevenueSplitCard } from '../../components/revenue-split-card/revenue-split-card';
+import { PeriodAnalysis } from '../../components/period-analysis/period-analysis';
 import { StockAlertsCard } from '../../components/stock-alerts-card/stock-alerts-card';
-import { TopArticlesCard } from '../../components/top-articles-card/top-articles-card';
+import { DashboardPeriod } from '../../data-access/dashboard-period';
 import { DashboardService } from '../../data-access/dashboard-service';
 import { daySteps } from '../../data-access/day-steps';
 import { monthKey } from '../../../commissions/data-access/commission-months';
@@ -39,9 +38,9 @@ const TABS: readonly TabItem<DashboardTab>[] = [
 ];
 
 /**
- * Tableau de bord. Administrateur (`reports.read`) : cockpit du jour (DSH-01 à DSH-04), un appel par bloc (4
- * indicateurs, cadre de la journée et du mois, CA sur 7 jours, répartition du CA, activité du jour, alertes de stock),
- * donc un bloc en échec n'empêche pas les autres. Vendeuse : raccourcis, suivi de sa commission et alertes de stock.
+ * Tableau de bord. Administrateur (`reports.read`) : cockpit du jour (DSH-01), un appel par bloc (4 indicateurs, cadre
+ * de la journée et du mois, activité du jour, alertes de stock), donc un bloc en échec n'empêche pas les autres ; puis
+ * analyse des dates de son choix (DSH-05). Vendeuse : raccourcis, suivi de sa commission et alertes de stock.
  */
 @Component({
   selector: 'vvs-dashboard-page',
@@ -54,11 +53,9 @@ const TABS: readonly TabItem<DashboardTab>[] = [
     DashboardHero,
     DashboardKpis,
     MyCommissionCard,
-    RevenueChartCard,
-    RevenueSplitCard,
     StockAlertsCard,
     ActivityFeedCard,
-    TopArticlesCard,
+    PeriodAnalysis,
   ],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.css',
@@ -74,6 +71,9 @@ export class DashboardPage {
 
   /** Paramètre `?tab=` (lien partageable vers un onglet). */
   readonly tab = input<string>();
+  /** Paramètres `?from=&to=` (AAAA-MM-JJ) : période de l'onglet d'analyse. */
+  readonly from = input<string>();
+  readonly to = input<string>();
 
   protected readonly tabs = TABS;
   protected readonly selectedTab = linkedSignal<DashboardTab>(() =>
@@ -108,24 +108,6 @@ export class DashboardPage {
     this.live.hasValue() ? this.live.value() : undefined,
   );
   protected readonly liveFailed = computed(() => this.live.status() === 'error');
-  /** CA des 7 derniers jours (DSH-02), lu à part de l'agrégat : un échec n'empêche pas le reste de s'afficher. */
-  protected readonly revenueTrend = rxResource({
-    params: () => (this.canSeeCockpit() ? true : undefined),
-    stream: () => this.dashboardService.revenueTrend(),
-  });
-  protected readonly revenueTrendValue = computed(() =>
-    this.revenueTrend.hasValue() ? this.revenueTrend.value() : undefined,
-  );
-  protected readonly revenueTrendFailed = computed(() => this.revenueTrend.status() === 'error');
-  /** Répartition du CA du jour (DSH-04), lue à part de l'agrégat : un échec n'empêche pas le reste de s'afficher. */
-  protected readonly revenueSplit = rxResource({
-    params: () => (this.canSeeCockpit() ? true : undefined),
-    stream: () => this.dashboardService.revenueSplit(),
-  });
-  protected readonly revenueSplitValue = computed(() =>
-    this.revenueSplit.hasValue() ? this.revenueSplit.value() : undefined,
-  );
-  protected readonly revenueSplitFailed = computed(() => this.revenueSplit.status() === 'error');
   /** Commission du mois de la vendeuse ; l'administrateur n'en a pas, il a l'écran des commissions. */
   protected readonly canSeeCommission = computed(
     () => !this.canSeeCockpit() && this.authStore.hasPermission('commissions.read'),
@@ -178,8 +160,16 @@ export class DashboardPage {
 
   protected selectTab(tab: DashboardTab): void {
     this.selectedTab.set(tab);
+    this.updateUrl({ tab });
+  }
+
+  protected selectPeriod({ from, to }: DashboardPeriod): void {
+    this.updateUrl({ tab: 'analysis', from, to });
+  }
+
+  private updateUrl(queryParams: Params): void {
     void this.router.navigate([], {
-      queryParams: { tab },
+      queryParams,
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });

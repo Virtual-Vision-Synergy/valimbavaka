@@ -4,17 +4,12 @@ import { ArrowRight } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { KpiCard, KpiTrend } from '../../../../shared/components/kpi-card/kpi-card';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
+import { signed } from '../../../../shared/utils/signed-number';
 import { DashboardRDto } from '../../data-access/dashboard-models';
 import { Icon } from '../../../../shared/components/icon/icon';
 
 /** Nombre de teintes de canal (boutique, Facebook, téléphone) : au-delà, les canaux reprennent les teintes. */
 const CHANNEL_SLOTS = 3;
-
-/** Nombre avec un vrai signe (plus, ou moins typographique U+2212), au plus 2 décimales. */
-function signed(value: number): string {
-  const text = Math.abs(value).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
-  return value > 0 ? `+${text}` : value < 0 ? `−${text}` : '0';
-}
 
 /**
  * Les 4 indicateurs du jour : chiffre d'affaires, ventes, livraisons, écart de stock (DSH-01). Présentationnel : il

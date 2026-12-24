@@ -2,6 +2,8 @@
 
 Statut : ✅ CI verte · Ticket : [#95](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/95) · [description](description.md) · [scénario de test](scenario-test.md)
 
+> Depuis [DSH-05](../DSH-05/guide.md) (24/12/2026) : le graphique suit la période choisie ; l’endpoint `/revenue-trend` reste, l’écran ne l’appelle plus.
+
 ## En bref
 
 Le cockpit (`/dashboard`, onglet « Analyse ») dessine le chiffre d'affaires des 7 derniers jours, aujourd'hui inclus : une barre par jour, la valeur exacte (date, CA, nombre de ventes) dans une infobulle au survol. Les données viennent d'un endpoint dédié de `feature/dashboard`, lu à part de l'agrégat de DSH-01 : un échec du graphique ne casse pas les indicateurs.
