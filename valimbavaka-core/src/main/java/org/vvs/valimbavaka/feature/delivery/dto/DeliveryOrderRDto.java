@@ -13,7 +13,7 @@ import org.vvs.valimbavaka.feature.delivery.domain.DeliveryPayment;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
 
 /**
- * Order to deliver. {@code saleCancelled}: the sale of the delivered order was cancelled or credited afterwards (JR-10).
+ * Order to deliver. {@code saleCancelled}: the sale of the delivered order was cancelled or credited since (JR-10).
  * {@code scheduledDate} + {@code driverId} identify the round, {@code stopNumber} the position in
  * it; {@code amount} is the amount to collect, once {@code discountAmount} of the promotion is taken off;
  * {@code createdBy} is the seller who entered the order. A failed order carries its {@code failureReason}, the driver's
