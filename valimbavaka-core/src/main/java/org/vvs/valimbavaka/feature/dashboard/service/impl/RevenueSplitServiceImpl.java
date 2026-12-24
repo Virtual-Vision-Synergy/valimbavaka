@@ -17,7 +17,6 @@ import org.vvs.valimbavaka.feature.dashboard.dto.RevenueSplitRDto;
 import org.vvs.valimbavaka.feature.dashboard.service.RevenueSplitService;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.feature.report.domain.ReportFilter;
-import org.vvs.valimbavaka.feature.report.domain.ReportGranularity;
 import org.vvs.valimbavaka.feature.report.domain.ReportPeriod;
 import org.vvs.valimbavaka.feature.report.domain.ReportShare;
 import org.vvs.valimbavaka.feature.report.dto.ReportRangeRDto;
@@ -53,12 +52,13 @@ public class RevenueSplitServiceImpl implements RevenueSplitService {
     @Override
     public RevenueSplitRDto getToday() {
         var today = LocalDate.now(clock.withZone(DashboardServiceImpl.BUSINESS_ZONE));
-        return new RevenueSplitRDto(today, byRange(today), byChannel(today));
+        var period = ReportPeriod.between(today, today);
+        return new RevenueSplitRDto(today, getRanges(period), getChannels(period));
     }
 
-    /** Ranges of the day read in one query (« Sans gamme » included), then the active ranges that sold nothing. */
-    private List<RangeShareRDto> byRange(LocalDate day) {
-        var period = ReportPeriod.containing(ReportGranularity.DAY, day);
+    /** Ranges read in one query (« Sans gamme » included), then the active ranges that sold nothing. */
+    @Override
+    public List<RangeShareRDto> getRanges(ReportPeriod period) {
         var sold = reportSalesService
                 .getRanges(new ReportFilter(period, null, null))
                 .items();
@@ -75,9 +75,11 @@ public class RevenueSplitServiceImpl implements RevenueSplitService {
         return new RangeShareRDto(range.rangeId(), range.code(), range.label(), range.revenue(), range.share());
     }
 
-    /** Channels of the day (the channel dashboard keeps its order: best turnover first), shares re-balanced to 100. */
-    private List<ChannelShareRDto> byChannel(LocalDate day) {
-        var channels = channelDashboardService.getDashboard(day, day).channels();
+    /** The channel dashboard keeps its order (best turnover first), shares re-balanced to 100. */
+    @Override
+    public List<ChannelShareRDto> getChannels(ReportPeriod period) {
+        var channels =
+                channelDashboardService.getDashboard(period.from(), period.to()).channels();
         var revenues = channels.stream().map(ChannelSalesRDto::revenue).toList();
         var shares = ReportShare.distribute(revenues);
         return IntStream.range(0, channels.size())
