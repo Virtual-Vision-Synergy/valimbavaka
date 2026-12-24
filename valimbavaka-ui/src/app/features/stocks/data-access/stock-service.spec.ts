@@ -205,6 +205,7 @@ describe('StockService', () => {
   });
 
   it('corrige une ligne de réception par POST avec une clé d’idempotence', () => {
+    TestBed.inject(AuthStore).signIn('jeton', buildUser('ADMIN'));
     const body = {
       articleId: 'soap',
       quantity: 10,
