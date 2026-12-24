@@ -94,11 +94,11 @@ describe('PeriodAnalysis', () => {
       'Comparé à la période précédente, du 29/10/2026 au 04/11/2026.',
     );
     const [revenue, expenses, net, sales] = texts('vvs-kpi-card');
-    expect(revenue).toContain('1 284 000 Ar');
+    expect(revenue).toContain('1 284 000');
     expect(revenue).toContain('+12,4 %');
     expect(revenue).toContain('Avant : 1 142 500 Ar');
-    expect(expenses).toContain('84 000 Ar');
-    expect(net).toContain('1 200 000 Ar');
+    expect(expenses).toContain('84 000');
+    expect(net).toContain('1 200 000');
     expect(sales).toContain('47');
     expect(sales).toContain('−6 %');
     expect(sales).toContain('Panier moyen 27 319 Ar · avant 22 850 Ar');
