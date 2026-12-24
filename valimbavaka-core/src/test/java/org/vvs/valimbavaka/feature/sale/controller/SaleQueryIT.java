@@ -161,7 +161,7 @@ class SaleQueryIT extends StockApiTestSupport {
     }
 
     @Test
-    void getPayments_filteredOnTheSeller_addsUpEachMethodAndHidesTheCashOfTheOpenDay() throws Exception {
+    void getPayments_filteredOnTheSeller_addsUpEachMethodOfTheOpenDay() throws Exception {
         // Arrange : 17 000 en espèces, 8 500 en MVola, puis 5 000 en espèces et 3 500 en MVola
         createSale(sellerToken, "STORE", seller.getId(), "CASH", "2");
         createSale(sellerToken, "STORE", seller.getId(), "MVOLA", "1");
@@ -172,11 +172,10 @@ class SaleQueryIT extends StockApiTestSupport {
         // Act + Assert
         payments(sellerToken, "?sellerId=" + seller.getId())
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.cashHidden").value(true))
                 .andExpect(jsonPath("$.payments.length()").value(2))
                 .andExpect(jsonPath("$.payments[0].paymentMethod").value("CASH"))
                 .andExpect(jsonPath("$.payments[0].salesCount").value(2))
-                .andExpect(jsonPath("$.payments[0].net").isEmpty())
+                .andExpect(jsonPath("$.payments[0].net").value(22000.0))
                 .andExpect(jsonPath("$.payments[1].salesCount").value(2))
                 .andExpect(jsonPath("$.payments[1].sold").value(12000.0))
                 .andExpect(jsonPath("$.payments[1].net").value(12000.0));

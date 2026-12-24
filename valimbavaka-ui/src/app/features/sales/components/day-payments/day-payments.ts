@@ -52,11 +52,8 @@ export class DayPayments {
     );
   });
 
-  /** Inconnu tant que les espèces sont masquées : il les donnerait par soustraction. */
   protected readonly total = computed(() =>
-    this.totals().cashHidden
-      ? null
-      : this.totals().payments.reduce((sum, payment) => sum + (payment.net ?? 0), 0),
+    this.totals().payments.reduce((sum, payment) => sum + payment.net, 0),
   );
 
   protected toggle(method: PaymentMethod): void {

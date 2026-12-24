@@ -106,7 +106,6 @@ const SUMMARY: SaleDaySummaryRDto = {
 /** Ventes du jour (VTE-07) : tableau en pleine largeur, puis détail et facture de la vente choisie. */
 const PAYMENTS: DayPaymentsRDto = {
   businessDate: '2026-12-24',
-  cashHidden: false,
   payments: [
     {
       paymentMethod: 'CASH',

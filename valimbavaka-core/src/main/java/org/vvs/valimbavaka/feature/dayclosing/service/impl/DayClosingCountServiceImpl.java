@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.dayclosing.service.impl;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -23,6 +24,7 @@ import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.day.domain.DayStatus;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
+import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingGapReason;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CountAuthor;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CountResult;
 import org.vvs.valimbavaka.feature.dayclosing.domain.DayClosingCount;
@@ -38,7 +40,7 @@ import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingViewService;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 
-/** Saves the evening counts of a closing (JR-05), blind for a user who may not review the gaps (JR-09). */
+/** Saves the evening counts of a closing (JR-05). */
 @Service
 @Transactional(readOnly = true)
 public class DayClosingCountServiceImpl implements DayClosingCountService {
@@ -126,7 +128,7 @@ public class DayClosingCountServiceImpl implements DayClosingCountService {
         return lines;
     }
 
-    /** A piece is counted whole; a user who counts blind explains it in words, with the reasons of a seller. */
+    /** A piece is counted whole; a seller gives the reasons of a seller (JR-11). */
     private void check(Map<LineKey, Entry> entries, CountAuthor author) {
         var ids = entries.keySet().stream().map(LineKey::articleId).collect(Collectors.toSet());
         var units = articleService.getArticlesByIds(ids).stream()
@@ -137,21 +139,28 @@ public class DayClosingCountServiceImpl implements DayClosingCountService {
             if (unit != null) {
                 unit.requireValid(entry.count().counted(), line.reference() + " · " + line.name());
             }
-            if (author.blind()) {
-                requireExplained(entry);
+            if (!author.reviewer()) {
+                requireSellerReason(entry);
             }
         }
     }
 
-    private static void requireExplained(Entry entry) {
+    /** The reason is optional here, the lock asks for it; without gap, it is ignored. */
+    private static void requireSellerReason(Entry entry) {
         var reason = entry.count().reason();
-        if (reason != null && !reason.isForSeller()) {
-            throw new BusinessException("Seul l'administrateur peut retenir le motif « %s » : %s."
-                    .formatted(reason.label(), entry.line().reference()));
+        var gap = entry.gap();
+        if (reason == null || gap.signum() == 0) {
+            return;
         }
-        if (reason != null && entry.count().cleanNote() == null) {
-            throw new BusinessException("Écrivez ce qui s'est passé pour expliquer l'écart : %s."
-                    .formatted(entry.line().reference()));
+        var reference = entry.line().reference();
+        if (!reason.isForSeller(gap)) {
+            var message = gap.signum() < 0
+                    ? "Il manque des articles : choisissez « Casse » ou « Vol ou perte » : %s."
+                    : "Il y a des articles en trop : choisissez « Autre » et dites pourquoi : %s.";
+            throw new BusinessException(message.formatted(reference));
+        }
+        if (reason == ClosingGapReason.OTHER && entry.count().cleanNote() == null) {
+            throw new BusinessException("Écrivez ce qui s'est passé pour expliquer l'écart : %s.".formatted(reference));
         }
     }
 
@@ -186,6 +195,10 @@ public class DayClosingCountServiceImpl implements DayClosingCountService {
     private record LineKey(UUID locationId, UUID articleId) {}
 
     private record Entry(ClosingCountWDto count, ClosingLineRDto line) {
+
+        BigDecimal gap() {
+            return count.counted().subtract(line.theoretical());
+        }
 
         CountResult result(Instant at, CountAuthor author) {
             return new CountResult(count.counted(), line.theoretical(), count.reason(), count.cleanNote(), at, author);

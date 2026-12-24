@@ -42,9 +42,7 @@ public class DayPaymentsController {
     @GetMapping("/payments")
     @Operation(
             summary = "Money of one business day by payment method",
-            description =
-                    "Sales, refunds and salon services, by the rules of the closing. Today by default. The cash of"
-                            + " a day still open is left out for a user who counts the till blind.")
+            description = "Sales, refunds and salon services, by the rules of the closing. Today by default.")
     @ApiResponse(responseCode = "200", description = "Totals of the methods used that day")
     @HasPermission("sales.read")
     public DayPaymentsRDto getPayments(

@@ -50,7 +50,7 @@ describe('DayClosePage lock', () => {
 
     expect(lockButton()?.disabled).toBe(true);
     expect(page.text('.lock .hint')).toContain('comptage est enregistré');
-    expect(page.text('#count-hint')).toBe('2 articles à compter ou à expliquer.');
+    expect(page.text('#count-hint')).toBe('2 articles à enregistrer.');
   });
 
   it('should keep the lock disabled while a gap is not explained', async () => {
@@ -59,14 +59,12 @@ describe('DayClosePage lock', () => {
     expect(lockButton()?.disabled).toBe(true);
   });
 
-  it.each(['RECOUNT', 'MOVED'] as const)(
-    'should keep the lock disabled while a line is to %s',
-    async (status) => {
-      await open(closingOf([{ ...SAVED_LINES[1], status }]));
+  it('should keep the lock disabled once the stock of a counted line moved', async () => {
+    await open(closingOf([{ ...SAVED_LINES[1], status: 'MOVED' }]));
 
-      expect(lockButton()?.disabled).toBe(true);
-    },
-  );
+    expect(lockButton()?.disabled).toBe(true);
+    expect(page.text('#count-hint')).toBe('1 article à compter ou à expliquer.');
+  });
 
   it('should enable the lock once every count is saved and lock the day shown', async () => {
     await open();

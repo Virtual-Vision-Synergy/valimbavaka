@@ -24,6 +24,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -99,7 +101,7 @@ class DayClosingCountServiceImplTest {
                 closingAuthor,
                 journalService,
                 Clock.fixed(NOW, ZoneOffset.UTC));
-        lenient().when(closingAuthor.current()).thenReturn(new CountAuthor(USER_ID, false));
+        lenient().when(closingAuthor.current()).thenReturn(new CountAuthor(USER_ID, true));
     }
 
     @Test
@@ -118,47 +120,64 @@ class DayClosingCountServiceImplTest {
     }
 
     @Test
-    void saveCounts_blindUserWithAGap_isAskedToCountAgainAndTheReasonIsIgnored() {
+    void saveCounts_sellerWithAMissingArticle_savesTheReasonWithoutNote() {
         // Arrange
-        when(closingAuthor.current()).thenReturn(new CountAuthor(USER_ID, true));
-        stubClosing(DayStatus.OPEN, line(SOAP_ID, "ART-0031", "10"));
+        signInSeller();
         stubNoSavedCount();
 
         // Act
-        sut.saveCounts(null, request(explained("8", ClosingGapReason.LOSS, "je ne sais pas")));
+        sut.saveCounts(null, request(explained("8", ClosingGapReason.LOSS, null)));
 
         // Assert
         var saved = savedCounts().getFirst();
-        assertThat(saved.status(BigDecimal.TEN)).isEqualTo(ClosingCountStatus.RECOUNT);
-        assertThat(saved.getReason()).isNull();
-        assertThat(saved.getNote()).isNull();
+        assertThat(saved.status(BigDecimal.TEN)).isEqualTo(ClosingCountStatus.EXPLAINED);
+        assertThat(saved.getReason()).isEqualTo(ClosingGapReason.LOSS);
     }
 
-    @Test
-    void saveCounts_blindUserBlamingTheEntry_isRefused() {
+    @ParameterizedTest
+    @EnumSource(
+            value = ClosingGapReason.class,
+            names = {"ENTRY_ERROR", "SAMPLE", "OTHER"})
+    void saveCounts_sellerWithAnotherReasonForAMissingArticle_isRefused(ClosingGapReason reason) {
         // Arrange
-        when(closingAuthor.current()).thenReturn(new CountAuthor(USER_ID, true));
-        stubClosing(DayStatus.OPEN, line(SOAP_ID, "ART-0031", "10"));
-        var request = request(explained("8", ClosingGapReason.ENTRY_ERROR, "erreur"));
+        signInSeller();
+        var request = request(explained("8", reason, "erreur"));
 
         // Act + Assert
         assertThatThrownBy(() -> sut.saveCounts(null, request))
                 .isInstanceOf(BusinessException.class)
-                .hasMessage("Seul l'administrateur peut retenir le motif « Erreur de saisie » : ART-0031.");
+                .hasMessage("Il manque des articles : choisissez « Casse » ou « Vol ou perte » : ART-0031.");
         verify(countRepository, never()).saveAll(anyList());
     }
 
     @Test
-    void saveCounts_blindUserGivingAReasonWithoutNote_isRefused() {
+    void saveCounts_sellerWithOneArticleTooMany_mustChooseOtherAndSayWhy() {
         // Arrange
-        when(closingAuthor.current()).thenReturn(new CountAuthor(USER_ID, true));
-        stubClosing(DayStatus.OPEN, line(SOAP_ID, "ART-0031", "10"));
-        var request = request(explained("8", ClosingGapReason.LOSS, "  "));
+        signInSeller();
+        stubNoSavedCount();
+        var broken = request(explained("11", ClosingGapReason.BREAKAGE, "cassé"));
+        var silent = request(explained("11", ClosingGapReason.OTHER, "  "));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.saveCounts(null, request))
-                .isInstanceOf(BusinessException.class)
+        assertThatThrownBy(() -> sut.saveCounts(null, broken))
+                .hasMessage("Il y a des articles en trop : choisissez « Autre » et dites pourquoi : ART-0031.");
+        assertThatThrownBy(() -> sut.saveCounts(null, silent))
                 .hasMessage("Écrivez ce qui s'est passé pour expliquer l'écart : ART-0031.");
+        sut.saveCounts(null, request(explained("11", ClosingGapReason.OTHER, "retrouvé en réserve")));
+        assertThat(savedCounts().getFirst().getNote()).isEqualTo("retrouvé en réserve");
+    }
+
+    @Test
+    void saveCounts_sellerReasonWithoutGap_isIgnored() {
+        // Arrange
+        signInSeller();
+        stubNoSavedCount();
+
+        // Act
+        sut.saveCounts(null, request(explained("10", ClosingGapReason.SAMPLE, null)));
+
+        // Assert
+        assertThat(savedCounts().getFirst().getReason()).isNull();
     }
 
     @Test
@@ -314,6 +333,12 @@ class DayClosingCountServiceImplTest {
         // Assert
         assertThat(result).isSameAs(view);
         verify(journalService).record(eq(JournalAction.UPDATE), anyString(), any(UUID.class), anyString());
+    }
+
+    /** A seller counts, 10 units of ART-0031 expected. */
+    private void signInSeller() {
+        when(closingAuthor.current()).thenReturn(new CountAuthor(USER_ID, false));
+        stubClosing(DayStatus.OPEN, line(SOAP_ID, "ART-0031", "10"));
     }
 
     private void stubNoSavedCount() {

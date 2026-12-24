@@ -126,49 +126,43 @@ export const DISCREPANCY_REASONS: readonly DiscrepancyReason[] = [
   'OTHER',
 ];
 
-/** Motifs offerts aux vendeuses (JR-09) ; « Autre » attend l'accord de l'administrateur. */
-export const SELLER_REASONS: readonly DiscrepancyReason[] = ['BREAKAGE', 'LOSS', 'OTHER'];
+/** Motifs d'une vendeuse quand il manque un article (JR-11) : cassé, volé ou perdu. */
+export const SELLER_REASONS: readonly DiscrepancyReason[] = ['BREAKAGE', 'LOSS'];
 
 /**
- * État d'un comptage donné par le serveur (JR-09) : pas compté, à recompter (le premier comptage à l'aveugle diffère),
- * périmé (le stock ou la caisse a bougé depuis), écart à expliquer, écart expliqué, juste.
+ * État d'un comptage donné par le serveur (JR-09) : pas compté, périmé (le stock ou la caisse a bougé depuis), écart à
+ * expliquer, écart expliqué, juste.
  */
-export type ClosingCountStatus =
-  'NOT_COUNTED' | 'RECOUNT' | 'MOVED' | 'UNEXPLAINED' | 'EXPLAINED' | 'MATCHED';
+export type ClosingCountStatus = 'NOT_COUNTED' | 'MOVED' | 'UNEXPLAINED' | 'EXPLAINED' | 'MATCHED';
 
 /** Ce comptage ne vaut plus rien : il faut en saisir un autre. */
 export function needsCount(status: ClosingCountStatus): boolean {
-  return status === 'NOT_COUNTED' || status === 'RECOUNT' || status === 'MOVED';
+  return status === 'NOT_COUNTED' || status === 'MOVED';
 }
 
-/**
- * Un article d'un emplacement à la clôture (`ClosingViewLineRDto`). Les quantités attendues valent `null` tant que la
- * vendeuse ne doit pas les connaître : elle compte à l'aveugle (JR-09).
- */
+/** Un article d'un emplacement à la clôture (`ClosingViewLineRDto`). */
 export interface ClosingLineRDto {
   readonly articleId: string;
   readonly reference: string;
   readonly name: string;
   /** Stock présent à l'ouverture de la journée (reste des jours précédents). */
-  readonly opening: number | null;
+  readonly opening: number;
   /** Entré directement dans l'emplacement : réceptions, productions et corrections d'inventaire (parfois négatif). */
-  readonly received: number | null;
-  readonly transferred: number | null;
-  readonly returned: number | null;
-  readonly sold: number | null;
-  readonly delivered: number | null;
-  readonly salon: number | null;
-  readonly shooting: number | null;
+  readonly received: number;
+  readonly transferred: number;
+  readonly returned: number;
+  readonly sold: number;
+  readonly delivered: number;
+  readonly salon: number;
+  readonly shooting: number;
   /** Théorique = report + reçu + transféré + retour − vendu − livré − salon − shooting. */
-  readonly theoretical: number | null;
-  readonly systemStock: number | null;
+  readonly theoretical: number;
+  readonly systemStock: number;
   readonly status: ClosingCountStatus;
   /** Comptage du soir enregistré (JR-05) ; `null` tant que la ligne n'est pas comptée. */
   readonly counted: number | null;
   readonly reason: DiscrepancyReason | null;
   readonly note: string | null;
-  /** Premier écart vu par la vendeuse avant qu'elle ne change son comptage ; montré à l'administrateur seulement. */
-  readonly seenGap: number | null;
 }
 
 export interface ClosingLocationRDto {

@@ -26,15 +26,17 @@
   color: var(--gris-moyen);
   font-size: var(--text-sm);
 }
-.btn[aria-pressed='true'] {
-  background: var(--secondary-xlight);
-  color: var(--secondary-strong);
-}
 .scroller {
   overflow-x: auto;
 }
+.accent {
+  color: var(--secondary-strong);
+}
+.zero {
+  color: var(--gris-moyen);
+}
 tbody th {
-  min-width: 180px;
+  min-width: 160px;
   font-weight: 400;
   text-align: left;
 }
@@ -50,7 +52,7 @@ tbody th {
   font-weight: 700;
 }
 .qty {
-  width: 104px;
+  width: 72px;
   min-height: 44px;
   padding: 0 var(--space-3);
   border: 1px solid var(--border-strong, var(--border-subtle));
@@ -64,11 +66,18 @@ tbody th {
 [aria-invalid='true'] {
   border: 2px solid var(--danger-dark);
 }
-.result {
-  min-width: 170px;
+[data-sign='zero'],
+tr[data-state='MATCHED'] .state {
+  color: var(--succes-dark);
 }
-.explanation {
-  min-width: 220px;
+[data-sign='−'] {
+  color: var(--danger-dark);
+}
+[data-sign='+'] {
+  color: var(--warning-dark);
+}
+.table .explanation {
+  min-width: 170px;
 }
 .explanation .input + .input {
   margin-top: var(--space-2);
@@ -78,25 +87,48 @@ tbody th {
   margin-top: var(--space-2);
   font-size: var(--text-sm);
 }
-tr[data-state='MATCHED'] .result {
-  color: var(--succes-dark);
-  font-weight: 600;
-}
-tr[data-state='TO_COUNT'] .result,
-tr[data-state='TYPED'] .result {
+tr[data-state='TO_COUNT'] .state {
   color: var(--gris-moyen);
 }
-tr:is([data-state='RECOUNT'], [data-state='MOVED'], [data-state='EXPLAINED']) {
+tr:is([data-state='MOVED'], [data-state='EXPLAINED']) {
   background: var(--warning-light);
 }
 tr:is([data-state='GAP'], [data-state='INVALID']) {
   background: var(--danger-light);
 }
-tr:is([data-state='RECOUNT'], [data-state='MOVED'], [data-state='INVALID']) .result {
+tr:is([data-state='MOVED'], [data-state='INVALID'], [data-state='MATCHED']) .state {
   font-weight: 600;
 }
 .empty {
   padding: var(--space-6);
   color: var(--gris-moyen);
   text-align: center;
+}
+/* Colonnes serrées : l'écart et son motif doivent rester visibles sur un portable. */
+@media (min-width: 641px) {
+  .table :is(th, td) {
+    padding: var(--space-2);
+  }
+  .table :is(th, td):first-child {
+    padding-left: var(--space-5);
+  }
+  .table .cell-num {
+    padding-inline: var(--space-1);
+  }
+  .table .explanation {
+    padding-inline: var(--space-3) var(--space-4);
+  }
+}
+/* Téléphone : les mouvements nuls disparaissent, le reste tient sur trois colonnes. */
+@media (max-width: 640px) {
+  .table.table-cards > tbody > tr {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .table.table-cards > tbody > tr > .movement.zero {
+    display: none;
+  }
+  .qty {
+    width: 100%;
+    text-align: left;
+  }
 }

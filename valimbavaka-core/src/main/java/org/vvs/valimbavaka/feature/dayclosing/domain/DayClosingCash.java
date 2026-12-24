@@ -60,14 +60,6 @@ public class DayClosingCash extends BaseEntity {
     @Column(name = "note", length = 300)
     private @Nullable String note;
 
-    /** False while a blind count with a gap waits for the second count (JR-09). */
-    @Column(name = "confirmed", nullable = false)
-    private boolean confirmed = true;
-
-    /** First gap shown to a user who counts blind; kept even when it disappears later. */
-    @Column(name = "seen_gap", precision = 19, scale = 2)
-    private @Nullable BigDecimal seenGap;
-
     @Column(name = "counted_at")
     private @Nullable Instant countedAt;
 
@@ -84,30 +76,19 @@ public class DayClosingCash extends BaseEntity {
     }
 
     /**
-     * A new count replaces the previous one, author and time included. Against an expected amount that changed since,
-     * it is a first count again.
+     * A new count replaces the previous one, author and time included.
      *
      * @param totals what the till should hold now
      * @return false when the same count is sent again (offline replay): nothing changes
      */
     public boolean count(CashCount count, CashTotals totals) {
-        var blind = count.author().blind();
-        var first = countedAmount == null || movedFrom(totals);
-        var confirms = !first && blind && status(totals) == ClosingCountStatus.RECOUNT;
-        var gap = count.amount().subtract(totals.expected());
-        // The gap was not shown yet: an explanation would be a guess
-        var shown = !blind || (!first && !confirms);
-        var text = gap.signum() != 0 && shown ? count.note() : null;
-        if (!first && !confirms && sameAs(count, text)) {
+        var text = count.amount().compareTo(totals.expected()) == 0 ? null : count.note();
+        if (countedAmount != null && !movedFrom(totals) && sameAs(count, text)) {
             return false;
         }
         countedAmount = count.amount();
         floatLeftAmount = count.floatLeft();
         note = text;
-        confirmed = !first || !blind;
-        if (blind && confirmed && gap.signum() != 0 && seenGap == null) {
-            seenGap = gap;
-        }
         countedAt = count.at();
         countedBy = count.author().userId();
         freeze(totals);
@@ -125,10 +106,7 @@ public class DayClosingCash extends BaseEntity {
         if (sameAmount(countedAmount, expectedAmount)) {
             return ClosingCountStatus.MATCHED;
         }
-        if (note != null) {
-            return ClosingCountStatus.EXPLAINED;
-        }
-        return confirmed ? ClosingCountStatus.UNEXPLAINED : ClosingCountStatus.RECOUNT;
+        return note == null ? ClosingCountStatus.UNEXPLAINED : ClosingCountStatus.EXPLAINED;
     }
 
     /** True when the cash is counted and differs from the expected amount. */

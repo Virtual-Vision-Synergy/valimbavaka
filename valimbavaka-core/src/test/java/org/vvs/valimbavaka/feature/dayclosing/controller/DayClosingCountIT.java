@@ -101,33 +101,29 @@ class DayClosingCountIT extends StockApiTestSupport {
     }
 
     @Test
-    void saveCounts_seller_seesTheExpectedQuantityOnlyAfterTwoCounts() throws Exception {
-        // Arrange
-        var seller = bearer(tokenOf(RoleName.SELLER));
-        assertThat(lineOf(seller).get("status")).isEqualTo("NOT_COUNTED");
-        assertThat(lineOf(seller).get("theoretical")).isNull();
+    void getClosing_seller_seesTheExpectedQuantityBeforeCounting() throws Exception {
+        // Act
+        var line = lineOf(bearer(tokenOf(RoleName.SELLER)));
 
-        // Act + Assert: a first count that differs tells nothing about the gap
-        saveAs(seller, body("8", null)).andExpect(status().isOk());
-        assertThat(lineOf(seller).get("status")).isEqualTo("RECOUNT");
-        assertThat(lineOf(seller).get("theoretical")).isNull();
-        assertThat(lineOf(seller).get("systemStock")).isNull();
-
-        saveAs(seller, body("8", null)).andExpect(status().isOk());
-        assertThat(lineOf(seller).get("status")).isEqualTo("UNEXPLAINED");
-        assertThat(number(lineOf(seller), "theoretical")).isEqualTo(10.0);
+        // Assert
+        assertThat(line.get("status")).isEqualTo("NOT_COUNTED");
+        assertThat(number(line, "theoretical")).isEqualTo(10.0);
+        assertThat(number(line, "transferred")).isEqualTo(10.0);
     }
 
     @Test
-    void saveCounts_sellerBlamingTheEntryOrWithoutNote_returns422() throws Exception {
+    void saveCounts_sellerWithAMissingArticle_choosesBreakageOrLossOnly() throws Exception {
         // Arrange
         var seller = bearer(tokenOf(RoleName.SELLER));
 
         // Act + Assert
         saveAs(seller, body("8", "ENTRY_ERROR"))
                 .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.detail").value(containsString("Seul l'administrateur")));
-        saveAs(seller, body("8", "LOSS")).andExpect(status().isUnprocessableContent());
+                .andExpect(jsonPath("$.detail").value(containsString("« Vol ou perte »")));
+        saveAs(seller, body("8", "OTHER")).andExpect(status().isUnprocessableContent());
+        assertThat(savedRows()).isZero();
+        saveAs(seller, body("8", "LOSS")).andExpect(status().isOk());
+        assertThat(lineOf(seller).get("status")).isEqualTo("EXPLAINED");
     }
 
     @Test

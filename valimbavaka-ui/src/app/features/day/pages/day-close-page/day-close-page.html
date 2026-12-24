@@ -161,7 +161,7 @@
       <p class="correction">
         {{ (day() ? 'day.close.stockPastDay' : 'day.close.stockCorrected') | translate: { count } }}
       </p>
-      @if (state.blind) {
+      @if (state.seller) {
         <p>{{ 'day.close.gapsSent' | translate }}</p>
       }
     }

@@ -2,6 +2,8 @@
 
 > Ticket GitHub [#288](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/288) · Décidé par And-Matia le 24/12/2026 · Version visée : v1.6.0
 
+> Les critères 1 à 3 sont remplacés par [JR-11](../JR-11/description.md) : la vendeuse revoit tout et compte une fois.
+
 Dossier : [scénario de test](scenario-test.md) · [guide d'intégration](guide.md) · [index des tickets](../README.md)
 
 ## User story

@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * Cash counted in one location; the expected amount and the gap are computed by the server. {@code floatLeft} is the
  * part that stays in the till for the next day: at most the counted amount, nothing when absent. {@code note} explains
- * a gap; it is ignored without one, or before the gap was shown to a user who counts blind (JR-09).
+ * a gap; it is ignored without one.
  */
 public record ClosingCashCountWDto(
         @NotNull(message = "L'emplacement est obligatoire") UUID locationId,

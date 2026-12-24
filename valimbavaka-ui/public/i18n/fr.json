@@ -910,9 +910,7 @@
       "allNote": "Toutes les ventes",
       "count": "{{count}} vente(s)",
       "services": "Prestations",
-      "refunded": "Remboursé",
-      "hidden": "Masqué",
-      "hiddenHelp": "Le total des espèces s'affiche après la clôture : comptez d'abord la caisse."
+      "refunded": "Remboursé"
     },
     "saleStatus": {
       "VALIDATED": "Validée",
@@ -1507,12 +1505,11 @@
       "sold": "Vendu",
       "theoretical": "Théorique",
       "counted": "Compté",
+      "gap": "Écart",
       "reason": "Motif",
       "delivered": "Livré",
       "salon": "Salon",
-      "shooting": "Shooting",
-      "result": "Résultat",
-      "explanation": "Explication"
+      "shooting": "Shooting"
     },
     "reason": {
       "BREAKAGE": "Casse",
@@ -1606,8 +1603,6 @@
         "unsaved": "{{count}} article(s) à enregistrer.",
         "blocking": "{{count}} article(s) à compter ou à expliquer.",
         "invalidStock": "Une quantité est illisible : corrigez-la pour enregistrer.",
-        "missingNote": "Expliquez l'écart de caisse : {{locations}}.",
-        "savedRecount": "Comptage enregistré. {{count}} compte(s) ne tombent pas juste : recomptez.",
         "unsavedCash": "Espèces à enregistrer."
       },
       "cash": {
@@ -1628,10 +1623,8 @@
         "daySales": "Ventes du jour, toutes caisses",
         "dayExpenses": "Dépenses internes du jour",
         "dayNet": "Net du jour",
-        "RECOUNT": "Le compte ne tombe pas juste : recomptez les espèces.",
         "MOVED": "La caisse a bougé depuis le comptage : recomptez les espèces.",
-        "note": "Explication de l'écart",
-        "seenGap": "Premier écart vu"
+        "note": "Explication de l'écart"
       },
       "lockWarning": "Après verrouillage, aucune opération ne peut plus être saisie sur le {{date}}. Les corrections passeront par une contre-opération datée du lendemain.",
       "stockCorrected": "{{count}} écart(s) : le stock prendra les quantités comptées.",
@@ -1662,8 +1655,6 @@
         "unrecordedHelp": "Attendez leur envoi, ou traitez-les dans Synchronisation : une vente oubliée ici manquerait à la journée."
       },
       "progress": "{{done}} comptés sur {{total}}",
-      "showDetail": "Voir le calcul",
-      "hideDetail": "Masquer le calcul",
       "viewFilter": "Articles affichés",
       "view": {
         "ALL": "Tous",
@@ -1675,18 +1666,12 @@
         "TO_COUNT": "Tout est compté ici.",
         "GAPS": "Aucun écart dans cet emplacement."
       },
-      "helpBlind": "Comptez ce qui est en rayon, puis enregistrez. Si le compte ne tombe pas juste, on vous demande de recompter une fois. Un article présent mais absent de la liste ? Saisissez d'abord son transfert depuis l'entrepôt.",
-      "helpAdmin": "Le champ reste vide tant que l'article n'est pas compté. Un article présent mais absent de la liste ? Saisissez d'abord son transfert depuis l'entrepôt.",
-      "expected": "attendu {{quantity}}",
-      "seenGap": "Premier écart vu : {{gap}}",
+      "help": "La quantité attendue est déjà inscrite : corrigez-la si vous en comptez une autre, puis enregistrez. Un article présent mais absent de la liste ? Saisissez d'abord son transfert depuis l'entrepôt.",
+      "formula": "Théorique = Report + Reçu + Transféré + Retour − Vendu − Livré − Salon − Shooting",
       "state": {
         "TO_COUNT": "À compter",
-        "RECOUNT": "À recompter",
         "MOVED": "Le stock a bougé, recomptez",
         "INVALID": "Quantité illisible",
-        "TYPED": "À enregistrer",
-        "GAP": "Écart",
-        "EXPLAINED": "Écart expliqué",
         "MATCHED": "Juste"
       },
       "note": "Explication",

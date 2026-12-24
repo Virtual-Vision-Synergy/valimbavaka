@@ -1,6 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import { AuthStore } from '../../../core/auth/auth-store';
-import { buildUser } from '../../../core/auth/auth-testing';
 import { ClosingCashLineRDto } from './closing-cash-models';
 import { ClosingCashState, toAmount } from './closing-cash-state';
 import { TILL, cashOf } from './closing-testing';
@@ -10,14 +8,11 @@ describe('ClosingCashState', () => {
 
   const load = (line: Partial<ClosingCashLineRDto>): void =>
     sut.data.set({ ...cashOf(), locations: [{ ...TILL, expected: 1000.5, ...line }] });
-  const start = (role: 'ADMIN' | 'SELLER'): void => {
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [ClosingCashState] });
-    TestBed.inject(AuthStore).signIn('jeton', buildUser(role));
-    sut = TestBed.inject(ClosingCashState);
-  };
 
-  beforeEach(() => start('ADMIN'));
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [ClosingCashState] });
+    sut = TestBed.inject(ClosingCashState);
+  });
 
   it('should read spaces and a decimal comma, and refuse anything else', () => {
     expect(toAmount('485 000')).toBe(485000);
@@ -101,26 +96,17 @@ describe('ClosingCashState', () => {
     expect(sut.ready()).toBe(false);
   });
 
-  it('should ask a seller to explain a gap, once she sees it', () => {
-    start('SELLER');
-    load({ expected: null });
-    sut.setCounted('store-id', '900');
-    sut.setFloatLeft('store-id', '0');
-    expect(sut.noteMissing()).toHaveLength(0);
-
+  it('should leave the explanation of a gap to the seller', () => {
     load({ counted: 900, floatLeft: 0, status: 'UNEXPLAINED' });
-    expect(sut.rows()[0]).toMatchObject({ gap: -100.5, noteMissing: true });
-    expect(sut.pending()).toEqual({ part: 'Note', locations: 'Boutique' });
-    expect(sut.ready()).toBe(false);
+    expect(sut.rows()[0].gap).toBe(-100.5);
+    expect(sut.ready()).toBe(true);
 
     sut.setNote('store-id', ' Monnaie rendue en trop ');
     expect(sut.toRequest()?.counts[0].note).toBe('Monnaie rendue en trop');
   });
 
-  it.each(['RECOUNT', 'MOVED'] as const)('should empty the counted cash to %s', (status) => {
-    start('SELLER');
-
-    load({ expected: null, counted: 900, floatLeft: 50, status });
+  it('should empty the counted cash once the till has moved', () => {
+    load({ counted: 900, floatLeft: 50, status: 'MOVED' });
 
     expect(sut.rows()[0]).toMatchObject({ text: '', floatText: '50', unsaved: false });
     expect(sut.missing()).toHaveLength(1);

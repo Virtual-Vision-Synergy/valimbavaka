@@ -76,7 +76,7 @@
   }
 
   @if (loadedSummary(); as day) {
-    <vvs-sold-articles [summary]="day" [amountHidden]="loadedPayments()?.cashHidden ?? false" />
+    <vvs-sold-articles [summary]="day" />
   }
 
   @if (sales.error()) {

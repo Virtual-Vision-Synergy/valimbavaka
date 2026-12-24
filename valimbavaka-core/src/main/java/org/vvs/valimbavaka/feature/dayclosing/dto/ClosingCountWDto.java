@@ -14,8 +14,8 @@ import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingGapReason;
 
 /**
  * Evening count of one article in one location (JR-05). Only what the user types: the theoretical quantity and the gap
- * are computed by the server. A gap can be saved without reason, not locked (JR-09); a user who counts blind writes a
- * note with the reason. Both are ignored without a gap, or before the gap was shown.
+ * are computed by the server. A gap can be saved without reason, not locked (JR-09). The reason and
+ * its note are ignored without a gap.
  */
 public record ClosingCountWDto(
         @NotNull(message = "L'emplacement est obligatoire") UUID locationId,

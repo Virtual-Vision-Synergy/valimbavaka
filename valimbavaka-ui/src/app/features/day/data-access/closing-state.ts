@@ -18,23 +18,22 @@ const QUANTITY_PATTERN = /^\d{1,9}([.,]\d{1,3})?$/;
 const SURPLUS_REASONS: readonly DiscrepancyReason[] = ['ENTRY_ERROR', 'OTHER'];
 
 /** Ce que l'écran dit d'une ligne : l'état du serveur, ou la saisie pas encore enregistrée. */
-export type ClosingRowState =
-  'TO_COUNT' | 'RECOUNT' | 'MOVED' | 'INVALID' | 'TYPED' | 'GAP' | 'EXPLAINED' | 'MATCHED';
+export type ClosingRowState = 'TO_COUNT' | 'MOVED' | 'INVALID' | 'GAP' | 'EXPLAINED' | 'MATCHED';
 
 export interface ClosingRow {
   readonly key: string;
   readonly location: DispatchDestination;
   readonly locationId: string;
   readonly line: ClosingLineRDto;
-  /** Texte du champ : vide tant qu'un comptage est attendu. */
+  /** Texte du champ : la quantité attendue tant que rien n'est compté, vide si le stock a bougé depuis. */
   readonly text: string;
   readonly counted: number | null;
-  /** Compté − attendu ; `null` tant que l'un des deux est inconnu. */
+  /** Compté − attendu ; `null` si la quantité est vide ou illisible. */
   readonly gap: number | null;
   readonly reason: DiscrepancyReason | null;
   readonly note: string;
   readonly state: ClosingRowState;
-  /** L'écart est connu, mais il manque le motif ou, pour une vendeuse, l'explication écrite. */
+  /** L'écart est connu, mais il manque le motif ou, pour une vendeuse, ce que veut dire « Autre ». */
   readonly unexplained: boolean;
   readonly unsaved: boolean;
 }
@@ -52,14 +51,14 @@ interface TypedDay {
 
 /**
  * Saisies de la clôture (comptages, motifs et explications du stock), par-dessus les données du serveur. Le champ part
- * toujours vide : un comptage se saisit, il ne se confirme pas (JR-09). Une vendeuse ne voit l'attendu qu'après deux
- * comptages ; le serveur décide de ce qu'il montre.
+ * de la quantité attendue : on corrige ce qui diffère, puis on enregistre (JR-11). Un comptage périmé se vide : le
+ * reprendre tel quel cacherait la vente ou le transfert arrivé depuis.
  */
 @Injectable()
 export class ClosingState {
   readonly data = signal<DayClosing | undefined>(undefined);
-  /** Sans la revue des écarts, on compte à l'aveugle et on choisit parmi les motifs des vendeuses. */
-  readonly blind = !inject(AuthStore).hasPermission('days.review-gaps');
+  /** Sans la revue des écarts, on choisit parmi les motifs des vendeuses. */
+  readonly seller = !inject(AuthStore).hasPermission('days.review-gaps');
 
   /** Saisies pas encore enregistrées ; relire la même journée les garde, même après une lecture en échec. */
   private readonly typed = linkedSignal<string | undefined, TypedDay>({
@@ -79,17 +78,19 @@ export class ClosingState {
   );
   readonly toCount = computed(() => this.rows().filter((row) => isToCount(row)));
   readonly gaps = computed(() => this.rows().filter((row) => !!row.gap));
-  /** Lignes que le verrouillage refuserait : pas comptées, à recompter, illisibles ou sans explication. */
+  /** Lignes que le verrouillage refuserait : pas comptées, périmées, illisibles ou sans explication. */
   readonly blocking = computed(() =>
     this.rows().filter((row) => isToCount(row) || row.state === 'INVALID' || row.unexplained),
   );
   readonly unsaved = computed(() => this.rows().filter((row) => row.unsaved));
   readonly hasInvalid = computed(() => this.rows().some((row) => row.state === 'INVALID'));
 
-  /** Un article en trop n'est ni cassé, ni volé, ni offert. */
+  /** Un article en trop n'est ni cassé, ni volé, ni offert : une vendeuse dit « Autre », l'administrateur approuve. */
   reasonsFor(gap: number): readonly DiscrepancyReason[] {
-    const offered = this.blind ? SELLER_REASONS : DISCREPANCY_REASONS;
-    return gap > 0 ? offered.filter((reason) => SURPLUS_REASONS.includes(reason)) : offered;
+    if (this.seller) {
+      return gap > 0 ? ['OTHER'] : SELLER_REASONS;
+    }
+    return gap > 0 ? SURPLUS_REASONS : DISCREPANCY_REASONS;
   }
 
   setCount(key: string, count: string): void {
@@ -110,7 +111,7 @@ export class ClosingState {
     return counts.length ? { counts } : null;
   }
 
-  /** Le serveur a pris ces lignes : l'écran repart de sa réponse, le champ d'une ligne à recompter se vide. */
+  /** Le serveur a pris ces lignes : l'écran repart de sa réponse. */
   accepted(request: DayClosingCountsWDto): void {
     const saved = new Set(request.counts.map((count) => `${count.locationId}:${count.articleId}`));
     const keys = this.rows()
@@ -131,7 +132,7 @@ export class ClosingState {
 }
 
 function isToCount(row: ClosingRow): boolean {
-  return row.state === 'TO_COUNT' || row.state === 'RECOUNT' || row.state === 'MOVED';
+  return row.state === 'TO_COUNT' || row.state === 'MOVED';
 }
 
 function toCount(row: ClosingRow): ClosingCountWDto {
@@ -156,7 +157,8 @@ type Entry = Omit<ClosingRow, 'key' | 'location' | 'locationId' | 'line'>;
 type Explanation = Pick<ClosingRow, 'reason' | 'note'> & { readonly unexplained: boolean };
 
 function toEntry(line: ClosingLineRDto, typed: Typed, state: ClosingState): Entry {
-  const text = typed.count ?? (needsCount(line.status) ? '' : quantityText(line.counted));
+  const text =
+    typed.count ?? (state.data()?.status === 'OPEN' ? openText(line) : quantityText(line.counted));
   const counted = toQuantity(text);
   const gap = gapOf(counted, line.theoretical);
   const explanation = explain(line, typed, gap, state);
@@ -165,15 +167,28 @@ function toEntry(line: ClosingLineRDto, typed: Typed, state: ClosingState): Entr
     counted,
     gap,
     ...explanation,
-    state: text.trim() ? typedState(counted, gap, explanation.unexplained) : emptyState(line),
+    state: isUntouched(line, typed, text)
+      ? waitingState(line)
+      : typedState(counted, gap, explanation.unexplained),
     unsaved: counted !== null && isNew(line, counted, gap, explanation),
   };
 }
 
-function gapOf(counted: number | null, expected: number | null): number | null {
-  return counted === null || expected === null
-    ? null
-    : Math.round((counted - expected) * 1000) / 1000;
+/** Rien de compté : la quantité attendue, sauf un stock négatif, qui ne se compte pas. */
+function openText(line: ClosingLineRDto): string {
+  if (line.status === 'NOT_COUNTED') {
+    return line.theoretical < 0 ? '' : quantityText(line.theoretical);
+  }
+  return line.status === 'MOVED' ? '' : quantityText(line.counted);
+}
+
+/** Champ vide, ou quantité proposée que personne n'a encore confirmée. */
+function isUntouched(line: ClosingLineRDto, typed: Typed, text: string): boolean {
+  return !text.trim() || (typed.count === undefined && needsCount(line.status));
+}
+
+function gapOf(counted: number | null, expected: number): number | null {
+  return counted === null ? null : Math.round((counted - expected) * 1000) / 1000;
 }
 
 /** Un motif qui ne va plus avec l'écart (« Casse » pour un article en trop) est à choisir de nouveau. */
@@ -186,7 +201,12 @@ function explain(
   const given = typed.reason === undefined ? line.reason : typed.reason;
   const reason = given && gap && !state.reasonsFor(gap).includes(given) ? null : given;
   const note = typed.note ?? line.note ?? '';
-  return { reason, note, unexplained: !!gap && (!reason || (state.blind && !note.trim())) };
+  return { reason, note, unexplained: !!gap && !isExplained(reason, note, state) };
+}
+
+/** « Autre » ne dit rien seul : la vendeuse écrit ce qui s'est passé, l'administrateur approuve. */
+function isExplained(reason: DiscrepancyReason | null, note: string, state: ClosingState): boolean {
+  return !!reason && (reason !== 'OTHER' || !state.seller || !!note.trim());
 }
 
 /** Une explication commencée ne part pas seule : le serveur la refuserait. */
@@ -203,8 +223,8 @@ function isNew(
   return !!gap && !unexplained && (reason !== line.reason || note.trim() !== (line.note ?? ''));
 }
 
-function emptyState(line: ClosingLineRDto): ClosingRowState {
-  return line.status === 'RECOUNT' || line.status === 'MOVED' ? line.status : 'TO_COUNT';
+function waitingState(line: ClosingLineRDto): ClosingRowState {
+  return line.status === 'MOVED' ? 'MOVED' : 'TO_COUNT';
 }
 
 function typedState(
@@ -216,7 +236,7 @@ function typedState(
     return 'INVALID';
   }
   if (!gap) {
-    return gap === null ? 'TYPED' : 'MATCHED';
+    return 'MATCHED';
   }
   return unexplained ? 'GAP' : 'EXPLAINED';
 }

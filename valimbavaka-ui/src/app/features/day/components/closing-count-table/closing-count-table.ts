@@ -1,41 +1,28 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  model,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ChipOption, FilterChips } from '../../../../shared/components/filter-chips/filter-chips';
-import { DecimalPipe, formatDecimal } from '../../../../shared/pipes/decimal-pipe';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 import { ClosingRow, ClosingState } from '../../data-access/closing-state';
-import { ClosingLineRDto, DispatchDestination } from '../../data-access/day-models';
+import { DispatchDestination } from '../../data-access/day-models';
 
 export type ClosingView = 'ALL' | 'TO_COUNT' | 'GAPS';
 
-interface CalculationTerm {
-  readonly key: string;
-  readonly quantity: string;
-}
-
-/** Mouvements de la journée et leur sens, dans l'ordre du calcul du théorique. */
+/** Mouvements de la journée, dans l'ordre du calcul du théorique. */
 const MOVEMENTS = [
-  ['opening', 1],
-  ['received', 1],
-  ['transferred', 1],
-  ['returned', 1],
-  ['sold', -1],
-  ['delivered', -1],
-  ['salon', -1],
-  ['shooting', -1],
+  'opening',
+  'received',
+  'transferred',
+  'returned',
+  'sold',
+  'delivered',
+  'salon',
+  'shooting',
 ] as const;
 
 /**
- * Comptage des articles d'un emplacement (JR-05, JR-09) : ce qui est compté, ce que cela donne et l'explication d'un
- * écart. Le champ part vide et l'attendu reste caché à la vendeuse jusqu'au second comptage.
+ * Réconciliation des articles d'un emplacement (JR-05, JR-11) : les mouvements du jour, la quantité attendue, la
+ * quantité comptée, l'écart et son motif, pour la vendeuse comme pour l'administrateur.
  */
 @Component({
   selector: 'vvs-closing-count-table',
@@ -54,10 +41,7 @@ export class ClosingCountTable {
 
   /** Fourni par la page : le stock et la caisse s'enregistrent ensemble. */
   protected readonly state = inject(ClosingState);
-  protected readonly showDetail = signal(false);
-  /** Le calcul donne la quantité attendue : caché à qui compte à l'aveugle. */
-  protected readonly canDetail = computed(() => this.locked() || !this.state.blind);
-  protected readonly detail = computed(() => this.canDetail() && this.showDetail());
+  protected readonly movements = MOVEMENTS;
 
   protected readonly rows = computed(() =>
     this.state.rows().filter((row) => row.location === this.location()),
@@ -81,19 +65,6 @@ export class ClosingCountTable {
     ),
   );
 
-  /** Ce qui a bougé dans la journée, avec son signe ; le report de la veille est toujours dit. */
-  protected calculation(line: ClosingLineRDto): readonly CalculationTerm[] {
-    return MOVEMENTS.flatMap(([key, direction]): CalculationTerm[] => {
-      const quantity = (line[key] ?? 0) * direction;
-      if (key === 'opening') {
-        return [{ key, quantity: formatDecimal(quantity) }];
-      }
-      return quantity
-        ? [{ key, quantity: this.sign(quantity) + formatDecimal(Math.abs(quantity)) }]
-        : [];
-    });
-  }
-
   protected sign(gap: number): string {
     return gap > 0 ? '+' : '−';
   }
@@ -114,5 +85,5 @@ export class ClosingCountTable {
 }
 
 function isWaiting(row: ClosingRow): boolean {
-  return ['TO_COUNT', 'RECOUNT', 'MOVED', 'INVALID'].includes(row.state);
+  return ['TO_COUNT', 'MOVED', 'INVALID'].includes(row.state);
 }

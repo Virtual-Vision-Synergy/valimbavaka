@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CountAuthor;
 import org.vvs.valimbavaka.security.CurrentPermissions;
 
-/** The signed-in user as an author of counts: without {@value #REVIEW_GAPS}, the count is blind (JR-09). */
+/** The signed-in user as an author of counts: a reviewer has {@value #REVIEW_GAPS} (JR-09). */
 @Component
 class ClosingAuthor {
 
@@ -21,6 +21,6 @@ class ClosingAuthor {
     }
 
     CountAuthor current() {
-        return new CountAuthor(auditorAware.getCurrentAuditor().orElse(null), !CurrentPermissions.has(REVIEW_GAPS));
+        return new CountAuthor(auditorAware.getCurrentAuditor().orElse(null), CurrentPermissions.has(REVIEW_GAPS));
     }
 }

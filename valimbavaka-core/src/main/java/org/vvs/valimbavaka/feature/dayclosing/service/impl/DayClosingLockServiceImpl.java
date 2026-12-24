@@ -95,7 +95,7 @@ public class DayClosingLockServiceImpl implements DayClosingLockService {
     /**
      * Matches every line of the reconciliation with its saved count. A missing count refuses the lock (422), then a
      * count older than the last movement of its line: the stock would be brought back to a quantity from before that
-     * movement (JR-09). Then a gap that was not counted again or has no reason.
+     * movement (JR-09). Then a gap without reason.
      */
     private List<Line> countedLines(DayClosingRDto closing) {
         var saved = savedCounts(closing.businessDayId());
@@ -113,7 +113,6 @@ public class DayClosingLockServiceImpl implements DayClosingLockService {
         }
         refuse("Toutes les lignes doivent être comptées avant le verrouillage : ", notCounted);
         refuse("Le stock a bougé depuis le comptage, recomptez : ", references(lines, ClosingCountStatus.MOVED));
-        refuse("Articles à recompter avant le verrouillage : ", references(lines, ClosingCountStatus.RECOUNT));
         refuse("Un motif est obligatoire pour chaque écart : ", references(lines, ClosingCountStatus.UNEXPLAINED));
         return lines;
     }

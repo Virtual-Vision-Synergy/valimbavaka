@@ -14,10 +14,10 @@ public record CountResult(
         Instant countedAt,
         CountAuthor author) {
 
-    /** Count of a user who sees the expected quantity (JR-05): no recount is asked. */
+    /** Count of the administrator, without note. */
     public CountResult(
             BigDecimal counted, BigDecimal theoretical, @Nullable ClosingGapReason reason, Instant countedAt) {
-        this(counted, theoretical, reason, null, countedAt, CountAuthor.SIGHTED);
+        this(counted, theoretical, reason, null, countedAt, new CountAuthor(null, true));
     }
 
     /** True when the counted quantity differs from the theoretical one. */

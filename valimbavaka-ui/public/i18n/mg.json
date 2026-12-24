@@ -910,9 +910,7 @@
       "allNote": "Varotra rehetra",
       "count": "Varotra {{count}}",
       "services": "Asa salon",
-      "refunded": "Vola naverina",
-      "hidden": "Afenina",
-      "hiddenHelp": "Hiseho rehefa mihidy ny andro ny totalin'ny vola an-tanana: isao aloha ny kesika."
+      "refunded": "Vola naverina"
     },
     "saleStatus": {
       "VALIDATED": "Voamarina",
@@ -1507,12 +1505,11 @@
       "sold": "Lafo",
       "theoretical": "Tokony ho izy",
       "counted": "Nisaina",
+      "gap": "Elanelana",
       "reason": "Antony",
       "delivered": "Natolotra",
       "salon": "Salon",
-      "shooting": "Shooting",
-      "result": "Vokatra",
-      "explanation": "Fanazavana"
+      "shooting": "Shooting"
     },
     "reason": {
       "BREAKAGE": "Vaky",
@@ -1606,8 +1603,6 @@
         "unsaved": "Entana {{count}} mbola hotehirizina.",
         "blocking": "Entana {{count}} mbola hisaina na hazavaina.",
         "invalidStock": "Misy isa tsy azo vakina : ahitsio vao tehirizina.",
-        "missingNote": "Hazavao ny elanelan'ny kesy : {{locations}}.",
-        "savedRecount": "Voatahiry ny isa. {{count}} tsy mitovy : isao indray.",
         "unsavedCash": "Vola mbola hotehirizina."
       },
       "cash": {
@@ -1628,10 +1623,8 @@
         "daySales": "Varotra androany, vata rehetra",
         "dayExpenses": "Fandaniana anatiny androany",
         "dayNet": "Sisa androany",
-        "RECOUNT": "Tsy mitovy ny isa : isao indray ny vola.",
         "MOVED": "Nihetsika ny kesy taorian'ny fanisana : isao indray ny vola.",
-        "note": "Fanazavana ny elanelana",
-        "seenGap": "Elanelana hita voalohany"
+        "note": "Fanazavana ny elanelana"
       },
       "lockWarning": "Rehefa voahidy, tsy azo ampidirana fandidiana intsony ny {{date}}. Ny fanitsiana dia atao amin'ny fandidiana mifanohitra rahampitso.",
       "stockCorrected": "Elanelana {{count}} : handray ny isa voaisa ny tahiry.",
@@ -1662,8 +1655,6 @@
         "unrecordedHelp": "Andraso ny fandefasana, na karakarao ao amin'ny Fampifanarahana : tsy ho tafiditra ao anatin'ny andro ny varotra hadino eto."
       },
       "progress": "{{done}} voaisa amin'ny {{total}}",
-      "showDetail": "Hijery ny kajy",
-      "hideDetail": "Afeno ny kajy",
       "viewFilter": "Entana aseho",
       "view": {
         "ALL": "Rehetra",
@@ -1675,18 +1666,12 @@
         "TO_COUNT": "Voaisa daholo ny eto.",
         "GAPS": "Tsy misy elanelana amin'ity toerana ity."
       },
-      "helpBlind": "Isao izay eo amin'ny talantalana, dia tehirizo. Raha tsy mitovy ny isa dia angatahina hanisa indray mandeha ianao. Misy entana eo nefa tsy ao anaty lisitra ? Ampidiro aloha ny famindrana avy any amin'ny trano fitehirizana.",
-      "helpAdmin": "Foana ny saha raha mbola tsy voaisa ny entana. Misy entana eo nefa tsy ao anaty lisitra ? Ampidiro aloha ny famindrana avy any amin'ny trano fitehirizana.",
-      "expected": "andrasana {{quantity}}",
-      "seenGap": "Elanelana hita voalohany : {{gap}}",
+      "help": "Efa voasoratra ny isa tokony ho izy : ahitsio raha hafa ny voaisanao, dia tehirizo. Misy entana eo nefa tsy ao anaty lisitra ? Ampidiro aloha ny famindrana avy any amin'ny trano fitehirizana.",
+      "formula": "Tokony ho izy = Sisa omaly + Voaray + Nafindra + Naverina − Lafo − Natolotra − Salon − Shooting",
       "state": {
         "TO_COUNT": "Mbola hisaina",
-        "RECOUNT": "Isao indray",
         "MOVED": "Nihetsika ny tahiry, isao indray",
         "INVALID": "Isa tsy azo vakina",
-        "TYPED": "Mbola hotehirizina",
-        "GAP": "Elanelana",
-        "EXPLAINED": "Elanelana voazava",
         "MATCHED": "Marina"
       },
       "note": "Fanazavana",

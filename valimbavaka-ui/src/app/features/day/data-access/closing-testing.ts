@@ -2,7 +2,7 @@ import { ClosingCashLineRDto, ClosingCashRDto } from './closing-cash-models';
 import { ClosingGapEntryRDto } from './closing-gap-models';
 import { ClosingLineRDto, DayClosingRDto } from './day-models';
 
-/** Réponses du serveur à la clôture, telles que l'administrateur les lit : à n'utiliser que dans les tests. */
+/** Réponses du serveur à la clôture, à n'utiliser que dans les tests. */
 export const SOAP: ClosingLineRDto = {
   articleId: 'soap',
   reference: 'ART-0031',
@@ -21,7 +21,6 @@ export const SOAP: ClosingLineRDto = {
   counted: null,
   reason: null,
   note: null,
-  seenGap: null,
 };
 
 export const OIL: ClosingLineRDto = {
@@ -43,23 +42,6 @@ export const SAVED_LINES: readonly ClosingLineRDto[] = [
   { ...SOAP, status: 'EXPLAINED', counted: 12, reason: 'BREAKAGE', note: 'Deux flacons tombés' },
   { ...OIL, status: 'MATCHED', counted: 6 },
 ];
-
-/** Ce que reçoit une vendeuse avant son second comptage : aucune quantité attendue. */
-export function blind(line: ClosingLineRDto): ClosingLineRDto {
-  return {
-    ...line,
-    opening: null,
-    received: null,
-    transferred: null,
-    returned: null,
-    sold: null,
-    delivered: null,
-    salon: null,
-    shooting: null,
-    theoretical: null,
-    systemStock: null,
-  };
-}
 
 export function closingOf(
   lines: readonly ClosingLineRDto[] = [SOAP, OIL],
@@ -93,7 +75,6 @@ export const TILL: ClosingCashLineRDto = {
   status: 'NOT_COUNTED',
   required: true,
   note: null,
-  seenGap: null,
 };
 
 export const TILL_SAVED: ClosingCashLineRDto = {
@@ -130,7 +111,7 @@ export function cashOf(
   };
 }
 
-/** Deux savons manquants, « Autre » choisi par la vendeuse. */
+/** Deux savons manquants, « Autre » choisi avant JR-11. */
 export const SOAP_GAP: ClosingGapEntryRDto = {
   id: 'gap-1',
   businessDate: '2026-11-11',

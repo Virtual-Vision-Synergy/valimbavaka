@@ -64,8 +64,7 @@ public class DayClosingController {
     @Operation(
             summary = "Closing reconciliation of a day, today by default",
             description = "Per location and article: transferred, returned, sold, delivered, salon and shooting"
-                    + " quantities, the theoretical quantity left and the saved count. Without days.review-gaps, what"
-                    + " is expected stays null until the line is counted, twice if the first count differs.")
+                    + " quantities, the theoretical quantity left and the saved count.")
     @ApiResponse(responseCode = "200", description = "Reconciliation of the day")
     @ApiResponse(responseCode = "409", description = "The day is not opened (CONFLICT)")
     @HasPermission("days.close")

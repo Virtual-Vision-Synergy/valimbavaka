@@ -43,8 +43,8 @@ class ClosingGapRecorderTest {
     private static final ClosedDay DAY = new ClosedDay(UUID.randomUUID(), LocalDate.of(2026, 12, 24));
     private static final UUID STORE_ID = UUID.randomUUID();
     private static final UUID SOAP_ID = UUID.randomUUID();
-    private static final CountAuthor SELLER = new CountAuthor(UUID.randomUUID(), true);
-    private static final CountAuthor ADMIN = new CountAuthor(UUID.randomUUID(), false);
+    private static final CountAuthor SELLER = new CountAuthor(UUID.randomUUID(), false);
+    private static final CountAuthor ADMIN = new CountAuthor(UUID.randomUUID(), true);
 
     @Mock
     private ClosingGapRepository gapRepository;
@@ -109,14 +109,12 @@ class ClosingGapRecorderTest {
     }
 
     @Test
-    void record_cashGapSeenThenGone_isKeptWithoutAmount() {
-        // Arrange: 5 000 Ar missing twice, then the till is right after another count
+    void record_cashGapOfASeller_waitsWithItsAmount() {
+        // Arrange: 5 000 Ar missing in the till
         when(closingAuthor.current()).thenReturn(SELLER);
         var totals = CashTotals.ofCash(new BigDecimal("100000"));
         var cash = DayClosingCash.create(DAY.id(), STORE_ID, totals);
-        for (var amount : List.of("95000", "95000", "100000")) {
-            cash.count(new CashCount(new BigDecimal(amount), null, null, NOW, SELLER), totals);
-        }
+        cash.count(new CashCount(new BigDecimal("95000"), null, null, NOW, SELLER), totals);
 
         // Act
         sut.record(DAY, List.of(), List.of(cash));
@@ -124,8 +122,8 @@ class ClosingGapRecorderTest {
         // Assert
         var gap = saved().getFirst();
         assertThat(gap.getArticleId()).isNull();
-        assertThat(gap.units()).isEqualByComparingTo("0");
-        assertThat(gap.getSeenGap()).isEqualByComparingTo("-5000");
+        assertThat(gap.getValueAmount()).isEqualByComparingTo("-5000");
+        assertThat(gap.getStatus()).isEqualTo(ClosingGapStatus.TO_REVIEW);
     }
 
     @Test

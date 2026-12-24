@@ -4,9 +4,7 @@
       <h2>{{ 'sales.' + block.key + '.title' | translate }}</h2>
       <span class="total">
         {{ 'sales.' + block.key + '.total' | translate: { quantity: (block.quantity | decimal) } }}
-        @if (!amountHidden()) {
-          · <strong class="num">{{ block.amount | ariary }}</strong>
-        }
+        · <strong class="num">{{ block.amount | ariary }}</strong>
       </span>
     </summary>
     @if (block.key === 'returned') {
