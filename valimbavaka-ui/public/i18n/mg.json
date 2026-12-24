@@ -752,6 +752,12 @@
       "expenses": "Fandaniana anatiny",
       "net": "Sisa androany"
     },
+    "returned": {
+      "title": "Entana naverina",
+      "total": "{{quantity}} naverina ·",
+      "help": "Lafo tamin'ny andro hafa, naverina vola tamin'io andro io: esorina amin'ny sisa ny vidiny.",
+      "deducted": "Vola naverina"
+    },
     "saleStatus": {
       "VALIDATED": "Voamarina",
       "CANCELLED": "Nofoanana",

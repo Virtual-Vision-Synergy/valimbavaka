@@ -752,6 +752,12 @@
       "expenses": "Dépenses internes",
       "net": "Net du jour"
     },
+    "returned": {
+      "title": "Articles rendus",
+      "total": "{{quantity}} rendu(s) ·",
+      "help": "Vendus un autre jour, remboursés ce jour-là par un avoir : leur montant est retiré du net.",
+      "deducted": "Retours remboursés"
+    },
     "saleStatus": {
       "VALIDATED": "Validée",
       "CANCELLED": "Annulée",
