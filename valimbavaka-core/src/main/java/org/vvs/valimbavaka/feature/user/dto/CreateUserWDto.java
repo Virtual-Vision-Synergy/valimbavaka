@@ -48,7 +48,11 @@ public record CreateUserWDto(
         @Nullable
         BigDecimal monthlyTarget) {
 
-    /** An address pasted with spaces around it is the same address. */
+    /**
+     * An address pasted with spaces around it is the same address. The request may omit it: {@code null} reaches this
+     * constructor before the validation refuses it.
+     */
+    @SuppressWarnings("ConstantValue")
     public CreateUserWDto {
         email = email == null ? email : email.strip();
     }

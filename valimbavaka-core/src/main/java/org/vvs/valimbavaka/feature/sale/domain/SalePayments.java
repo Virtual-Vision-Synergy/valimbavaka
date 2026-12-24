@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.sale.domain;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -39,7 +40,7 @@ public final class SalePayments {
         var payments = new ArrayList<SalePayment>();
         payments.add(new SalePayment(main, rest));
         others.forEach(other -> payments.add(
-                new SalePayment(other.paymentMethod(), other.amount().setScale(DECIMALS))));
+                new SalePayment(other.paymentMethod(), other.amount().setScale(DECIMALS, RoundingMode.UNNECESSARY))));
         return payments;
     }
 

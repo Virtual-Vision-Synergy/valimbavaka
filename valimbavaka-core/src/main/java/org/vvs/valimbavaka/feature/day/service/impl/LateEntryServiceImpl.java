@@ -29,8 +29,7 @@ public class LateEntryServiceImpl implements LateEntryService {
     private final DayOpeningPolicy policy;
     private final JournalService journalService;
 
-    public LateEntryServiceImpl(
-            BusinessDayRepository dayRepository, DayOpeningPolicy policy, JournalService journalService) {
+    LateEntryServiceImpl(BusinessDayRepository dayRepository, DayOpeningPolicy policy, JournalService journalService) {
         this.dayRepository = dayRepository;
         this.policy = policy;
         this.journalService = journalService;

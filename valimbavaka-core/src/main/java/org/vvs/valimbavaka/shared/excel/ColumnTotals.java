@@ -29,7 +29,8 @@ final class ColumnTotals {
         for (int i = 0; i < sums.length; i++) {
             @Nullable BigDecimal amount = columns.get(i).amountOf(item);
             if (amount != null) {
-                sums[i] = sums[i] == null ? amount : sums[i].add(amount);
+                @Nullable BigDecimal sum = sums[i];
+                sums[i] = sum == null ? amount : sum.add(amount);
             }
         }
     }

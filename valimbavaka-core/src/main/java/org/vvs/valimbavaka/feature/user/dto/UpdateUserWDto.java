@@ -49,7 +49,11 @@ public record UpdateUserWDto(
         @NotNull(message = "Le statut actif est obligatoire")
         Boolean active) {
 
-    /** An address pasted with spaces around it is the same address. */
+    /**
+     * An address pasted with spaces around it is the same address. The request may omit it: {@code null} reaches this
+     * constructor before the validation refuses it.
+     */
+    @SuppressWarnings("ConstantValue")
     public UpdateUserWDto {
         email = email == null ? email : email.strip();
     }

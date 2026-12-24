@@ -161,7 +161,7 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
         for (var location : ClosingLocations.active(referentialService)) {
             var line = saved.get(location.id());
             var amounts = totals == null ? frozen(line) : totals.getOrDefault(location.id(), CashTotals.NONE);
-            if (line != null && amounts != null) {
+            if (line != null) {
                 line.settle(amounts);
             }
             lines.add(toRDto(location, line, amounts, carriedOver.getOrDefault(location.id(), BigDecimal.ZERO)));
