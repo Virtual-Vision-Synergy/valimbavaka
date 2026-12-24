@@ -7,32 +7,23 @@ import {
   inject,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
-import {
-  Banknote,
-  CreditCard,
-  Gift,
-  Minus,
-  Plus,
-  Smartphone,
-  Tag,
-  Trash2,
-  WalletCards,
-} from 'lucide';
+import { Gift, Minus, Plus, Tag, Trash2 } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
+import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { Icon } from '../../../../shared/components/icon/icon';
 import {
   SegmentOption,
   SegmentedControl,
 } from '../../../../shared/components/segmented-control/segmented-control';
+import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { PosCart, PricedLine } from '../../data-access/pos-cart';
-import { PaymentMethod, PosSeller, SaleChannel, SaleRDto } from '../../data-access/pos-models';
-import { KeypadKey, PosKeypad } from '../pos-keypad/pos-keypad';
+import { PosSeller, SaleChannel, SaleRDto } from '../../data-access/pos-models';
 import { PosLastSale } from '../pos-last-sale/pos-last-sale';
-import { PosSplit } from '../pos-split/pos-split';
 
 const CHANNELS: readonly SegmentOption<SaleChannel>[] = [
   { value: 'SHOP', labelKey: 'pos.ticket.channel.SHOP' },
@@ -40,22 +31,10 @@ const CHANNELS: readonly SegmentOption<SaleChannel>[] = [
   { value: 'PHONE', labelKey: 'pos.ticket.channel.PHONE' },
 ];
 
-const PAYMENTS: readonly { value: PaymentMethod; icon: typeof Banknote }[] = [
-  { value: 'CASH', icon: Banknote },
-  { value: 'MVOLA', icon: Smartphone },
-  { value: 'ORANGE_MONEY', icon: WalletCards },
-  { value: 'CARD', icon: CreditCard },
-];
-
-/** Montant maximal saisissable au pavé (garde-fou contre une frappe en rafale). */
-const MAX_RECEIVED = 99_999_999;
-
-type BlockedReason = 'SELLER' | 'SPLIT_TOO_HIGH' | 'NO_CASH' | 'MISSING_CASH';
-
-/** Ticket en cours (VTE-03 à VTE-06) : lignes, canal, remises, paiement et encaissement. */
+/** Ticket en cours (VTE-03 à VTE-06) : lignes, canal, vendeuse et remises. Le paiement est l'étape suivante. */
 @Component({
   selector: 'vvs-pos-ticket',
-  imports: [TranslatePipe, AriaryPipe, Icon, SegmentedControl, PosKeypad, PosLastSale, PosSplit],
+  imports: [TranslatePipe, AriaryPipe, Icon, SegmentedControl, ConfirmDialog, PosLastSale],
   templateUrl: './pos-ticket.html',
   styleUrl: './pos-ticket.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,6 +42,7 @@ type BlockedReason = 'SELLER' | 'SPLIT_TOO_HIGH' | 'NO_CASH' | 'MISSING_CASH';
 export class PosTicket {
   protected readonly icons = { Gift, Minus, Plus, Tag, Trash2 };
   protected readonly cart = inject(PosCart);
+  private readonly toast = inject(ToastService);
   /** Offrir est réservé à l'administrateur (VTE-10) ; le serveur décide. */
   protected readonly canOffer = inject(AuthStore).hasPermission('sales.offer');
 
@@ -72,7 +52,8 @@ export class PosTicket {
   readonly sellers = input<readonly PosSeller[]>([]);
   /** Dernière vente enregistrée : son reçu est proposé tant que le ticket suivant est vide. */
   readonly lastSale = input<SaleRDto | null>(null);
-  readonly checkout = output();
+  /** Passer au paiement (VTE-11). */
+  readonly next = output();
   readonly hold = output();
   /** Ouvre la saisie du code promo (bouton ou F6). */
   readonly promoCode = output();
@@ -80,31 +61,13 @@ export class PosTicket {
   readonly promoCodeSubmit = output<string>();
 
   protected readonly channels = CHANNELS;
-  protected readonly payments = PAYMENTS;
   protected readonly channel = this.cart.channel;
   /** Même forme que le numéro donné par le serveur (`VTE-0042`), présenté comme prévu : rien n'est enregistré. */
   protected readonly expectedNumber = computed(
     () => `VTE-${String(this.ticketNumber()).padStart(4, '0')}`,
   );
-  /** Part en espèces arrondie à l'ariary supérieur : le montant reçu se saisit sans décimale. */
-  protected readonly exactAmount = computed(() => Math.ceil(this.cart.cashDue()));
-  /** Une partie au moins est payée en espèces : montant reçu et rendu sont demandés. */
-  protected readonly cashNeeded = computed(
-    () => this.cart.payment() === 'CASH' || this.cart.cashDue() > 0,
-  );
-  /** Ce qui empêche d'encaisser un ticket non vide, affiché à côté du bouton. */
-  protected readonly blocked = computed<BlockedReason | null>(() => {
-    if (this.cart.isEmpty() || this.cart.canCheckout()) {
-      return null;
-    }
-    if (this.cart.seller() === null) {
-      return 'SELLER';
-    }
-    if (this.cart.splitTooHigh()) {
-      return 'SPLIT_TOO_HIGH';
-    }
-    return this.cart.received() === 0 ? 'NO_CASH' : 'MISSING_CASH';
-  });
+  /** Vrai pendant la demande de confirmation avant de vider le ticket. */
+  protected readonly emptying = signal(false);
   private readonly codeField = viewChild<ElementRef<HTMLInputElement>>('codeField');
 
   constructor() {
@@ -139,27 +102,19 @@ export class PosTicket {
     this.cart.seller.set(sellerId || null);
   }
 
-  protected selectPayment(method: PaymentMethod): void {
-    this.cart.payment.set(method);
-  }
-
-  /** Saisie libre du montant reçu : seuls les chiffres comptent (« 60 000 » → 60000). */
-  protected typeReceived(value: string): void {
-    const digits = value.replace(/\D/g, '');
-    this.cart.received.set(Math.min(MAX_RECEIVED, Number(digits || '0')));
-  }
-
-  protected receiveExact(): void {
-    this.cart.received.set(this.exactAmount());
-  }
-
-  protected pressKey(key: KeypadKey): void {
-    const current = this.cart.received();
-    if (key === 'BACK') {
-      this.cart.received.set(Math.floor(current / 10));
-      return;
+  /** Quantité tapée au clavier ; au-delà du stock, la ligne prend tout ce qui reste et le dit. */
+  protected typeQuantity(line: PricedLine, field: HTMLInputElement): void {
+    const typed = Number(field.value.replace(/\D/g, '') || '0');
+    const kept = this.cart.setQuantity(line.article.id, typed);
+    field.value = String(kept);
+    if (typed > kept) {
+      const params = { name: line.article.name, stock: kept };
+      this.toast.show('pos.toast.quantityLimited', params, 'warning');
     }
-    const next = Number(`${current === 0 ? '' : current}${key}`);
-    this.cart.received.set(Math.min(MAX_RECEIVED, next));
+  }
+
+  protected emptyCart(): void {
+    this.emptying.set(false);
+    this.cart.clear();
   }
 }

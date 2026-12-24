@@ -481,7 +481,6 @@
       "decrease": "Retirer une unité : {{name}}",
       "remove": "Retirer {{name}} du ticket",
       "increase": "Ajouter une unité : {{name}}",
-      "quantity": "Quantité",
       "lineDiscount": "−{{rate}} % · −{{amount}}",
       "lineDiscountFree": "Offert · −{{amount}}",
       "lineDiscountAmount": "Remise · −{{amount}}",
@@ -512,21 +511,17 @@
         "rest": "Reste en {{method}}",
         "close": "Un seul mode"
       },
-      "received": "Reçu",
-      "exact": "Montant exact ({{amount}})",
       "blocked": {
-        "SELLER": "Choisissez la vendeuse pour encaisser.",
+        "SELLER": "Choisissez la vendeuse pour continuer.",
         "SPLIT_TOO_HIGH": "Les parts saisies dépassent le net à payer.",
-        "NO_CASH": "Saisissez le montant reçu en espèces, ou touchez « Montant exact ».",
+        "NO_CASH": "Saisissez le montant reçu, ou touchez « Montant exact ».",
         "MISSING_CASH": "Montant reçu insuffisant : il manque {{amount}}."
       },
-      "change": "Rendu",
       "missing": "Manque {{amount}}",
       "keypad": "Pavé numérique du montant reçu",
       "backspace": "Effacer le dernier chiffre",
       "hold": "Attente",
       "checkout": "Encaisser {{amount}}",
-      "invoiceNote": "Une facture numérotée est générée à l'encaissement.",
       "added": "{{name}} ajouté · quantité {{quantity}} · net à payer {{total}}",
       "decreased": "{{name}} · quantité {{quantity}} · net à payer {{total}}",
       "removed": "{{name}} retiré du ticket · net à payer {{total}}",
@@ -537,7 +532,14 @@
       "offerCancel": "Ne plus offrir",
       "offerCancelOf": "Ne plus offrir : {{name}}",
       "lineGift": "{{quantity}} offert(s) · −{{amount}}",
-      "offeredChanged": "{{name}} · {{quantity}} offert(s) · net à payer {{total}}"
+      "offeredChanged": "{{name}} · {{quantity}} offert(s) · net à payer {{total}}",
+      "next": "Passer au paiement",
+      "clear": "Vider",
+      "clearTitle": "Vider ce ticket ?",
+      "clearMessage": "Tous ses articles seront retirés. Aucune vente n'est concernée.",
+      "quantityOf": "Quantité : {{name}}",
+      "quantitySet": "{{name}} · quantité {{quantity}} · net à payer {{total}}",
+      "shortage": "Il n'en reste que {{stock}}"
     },
     "lastSale": {
       "title": "Vente {{number}} enregistrée",
@@ -551,11 +553,9 @@
       "quantity": "quantité",
       "promo": "code promo",
       "hold": "mettre en attente",
-      "checkout": "encaisser"
+      "next": "payer"
     },
     "toast": {
-      "paid": "Vente {{ticket}} encaissée · {{amount}}",
-      "totalAdjusted": "Vente {{ticket}} encaissée au prix du serveur : {{amount}} (affiché {{displayed}}). Vérifiez le rendu.",
       "held": "Ticket mis en attente sur ce poste · aucune vente enregistrée",
       "heldMemoryOnly": "Ticket en attente, mais ce navigateur ne peut pas le garder : il sera perdu si vous fermez la page",
       "resumed": "Ticket repris · prix et stock du moment",
@@ -569,7 +569,8 @@
       "promoCodeApplied": "Code {{code}} appliqué : {{name}}",
       "promoCodeNoGain": "Code {{code}} enregistré, mais il ne baisse pas le net de ce ticket",
       "promoCodeRefused": "Code promo refusé : {{message}}",
-      "failed": "Vente refusée : {{message}}"
+      "ticketEmpty": "Ajoutez d'abord un article au ticket",
+      "quantityLimited": "{{name}} : il n'en reste que {{stock}}, le ticket est limité à ce nombre"
     },
     "heldTickets": {
       "title": "Tickets en attente",
@@ -584,6 +585,46 @@
       "removeOne": "Supprimer le ticket de {{time}}",
       "confirmTitle": "Supprimer ce ticket ?",
       "confirmMessage": "Ses articles seront effacés de ce poste. Aucune vente n'est concernée."
+    },
+    "step": {
+      "label": "Étapes de la vente",
+      "ITEMS": "Articles",
+      "PAYMENT": "Paiement",
+      "DONE": "Terminé"
+    },
+    "payment": {
+      "title": "À payer",
+      "back": "Modifier les articles",
+      "received": "Montant reçu",
+      "change": "À rendre",
+      "notes": "Montants proposés",
+      "exact": "Montant exact",
+      "nothing": "Tout est offert : il n'y a rien à payer.",
+      "check": {
+        "MVOLA": "Vérifiez que l'argent est arrivé sur le téléphone MVola avant d'encaisser.",
+        "ORANGE_MONEY": "Vérifiez que l'argent est arrivé sur le téléphone Orange Money avant d'encaisser.",
+        "CARD": "Attendez que le terminal accepte la carte avant d'encaisser."
+      },
+      "sending": "Enregistrement…",
+      "failed": "Vente non enregistrée.",
+      "failedNext": "Le ticket est gardé : corrigez, puis réessayez.",
+      "shortage": "{{name}} : {{stock}} en stock, {{wanted}} sur le ticket."
+    },
+    "done": {
+      "title": "Vente enregistrée",
+      "queued": "Vente gardée sur ce poste",
+      "queuedHelp": "Il n'y a pas de réseau : la vente partira toute seule quand il reviendra. Son reçu sera dans « Ventes & factures ».",
+      "giveBack": "Monnaie à rendre",
+      "askMore": "Il manque encore",
+      "exact": "Le compte est bon, rien à rendre.",
+      "adjusted": "Un prix a changé pendant la vente : le total est {{amount}} et non {{displayed}}.",
+      "next": "Nouvelle vente",
+      "mistakeSeller": "Une erreur sur cette vente ? Ne la refaites pas : prévenez l'administrateur, qui l'annulera par un avoir.",
+      "mistakeAdmin": "Une erreur sur cette vente ? Ouvrez-la, puis « Émettre un avoir… » : les articles reviennent en stock."
+    },
+    "recap": {
+      "title": "{{count}} article(s) à payer",
+      "offered": "dont {{count}} offert(s)"
     }
   },
   "sales": {
