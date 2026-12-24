@@ -63,4 +63,7 @@
       </li>
     }
   </ul>
+  @if (loadedReceipts()?.totalCount; as total) {
+    <vvs-pagination [(page)]="page" [(size)]="pageSize" [total]="total" />
+  }
 </section>

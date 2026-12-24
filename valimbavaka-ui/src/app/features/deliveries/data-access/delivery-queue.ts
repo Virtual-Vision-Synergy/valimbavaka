@@ -1,5 +1,5 @@
 import { OutboxEntry } from '../../../core/offline/outbox-models';
-import { DeliveryRDto, FailureReason } from './delivery-models';
+import { DELIVERY_PAYMENTS, DeliveryPayment, DeliveryRDto, FailureReason } from './delivery-models';
 
 const ACTION_URL = /^\/api\/v1\/deliveries\/([^/?#]+)\/(deliver|failure|undo)(?:[?#].*)?$/;
 const FAILURE_REASONS: readonly FailureReason[] = [
@@ -28,12 +28,28 @@ function apply(current: DeliveryRDto, served: DeliveryRDto, entry: OutboxEntry):
   }
   switch (match[2]) {
     case 'deliver':
-      return { ...current, status: 'DELIVERED', failureReason: null };
+      return {
+        ...current,
+        status: 'DELIVERED',
+        failureReason: null,
+        paymentMethod: paymentOf(entry.body),
+      };
     case 'failure':
       return { ...current, status: 'FAILED', failureReason: reasonOf(entry.body) };
     default:
-      return { ...current, status: served.status, failureReason: served.failureReason };
+      return {
+        ...current,
+        status: served.status,
+        failureReason: served.failureReason,
+        paymentMethod: served.paymentMethod,
+      };
   }
+}
+
+/** Une saisie mise en file avant LIV-09 n'a pas de corps : paiement non précisé. */
+function paymentOf(body: unknown): DeliveryPayment | null {
+  const method = (body as { paymentMethod?: DeliveryPayment } | null)?.paymentMethod;
+  return method && DELIVERY_PAYMENTS.includes(method) ? method : null;
 }
 
 function reasonOf(body: unknown): FailureReason {

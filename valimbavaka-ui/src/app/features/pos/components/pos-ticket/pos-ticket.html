@@ -7,7 +7,13 @@
           'pos.ticket.expectedNumber' | translate: { number: expectedNumber() }
         }}</span>
       </h2>
-      <p class="meta">{{ cashierName() }} · {{ openedAt() }}</p>
+      @if (cart.isEmpty()) {
+        <p class="meta">{{ cashierName() }} · {{ openedAt() }}</p>
+      } @else {
+        <button class="btn btn-ghost btn-sm empty-cart" type="button" (click)="emptying.set(true)">
+          {{ 'pos.ticket.clear' | translate }}
+        </button>
+      }
     </div>
   </header>
 
@@ -55,26 +61,40 @@
             <div class="line-head">
               <span class="line-name">{{ line.article.name }}</span>
               <span class="line-total num">{{ line.gross | ariary }}</span>
+              <button
+                class="btn btn-ghost btn-icon btn-sm line-remove"
+                type="button"
+                [attr.aria-label]="'pos.ticket.remove' | translate: { name: line.article.name }"
+                (click)="cart.remove(line.article.id)"
+              >
+                <svg [vvsIcon]="icons.Trash2" [size]="16"></svg>
+              </button>
             </div>
             <div class="line-foot">
               <div class="stepper" role="group" [attr.aria-label]="line.article.name">
                 <button
                   class="step"
                   type="button"
-                  [attr.aria-label]="
-                    (line.quantity === 1 ? 'pos.ticket.remove' : 'pos.ticket.decrease')
-                      | translate: { name: line.article.name }
-                  "
+                  [disabled]="line.quantity === 1"
+                  [attr.aria-label]="'pos.ticket.decrease' | translate: { name: line.article.name }"
                   (click)="cart.decrement(line.article.id)"
                 >
-                  <svg
-                    [vvsIcon]="line.quantity === 1 ? icons.Trash2 : icons.Minus"
-                    [size]="16"
-                  ></svg>
+                  <svg [vvsIcon]="icons.Minus" [size]="16"></svg>
                 </button>
-                <span class="qty num" [attr.aria-label]="'pos.ticket.quantity' | translate">
-                  {{ line.quantity }}
-                </span>
+                <input
+                  #quantity
+                  class="qty num"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  maxlength="4"
+                  [value]="line.quantity"
+                  [attr.aria-label]="
+                    'pos.ticket.quantityOf' | translate: { name: line.article.name }
+                  "
+                  (focus)="quantity.select()"
+                  (change)="typeQuantity(line, quantity)"
+                  (keydown.enter)="quantity.blur()"
+                />
                 <button
                   class="step"
                   type="button"
@@ -86,6 +106,11 @@
                 </button>
                 <span class="unit num">× {{ line.article.price | ariary: 'plain' }}</span>
               </div>
+              @if (line.quantity > line.article.stock) {
+                <p class="shortage">
+                  {{ 'pos.ticket.shortage' | translate: { stock: line.article.stock } }}
+                </p>
+              }
               @if (line.discount) {
                 <span class="line-discount num">
                   {{
@@ -219,71 +244,6 @@
         </dd>
       </div>
     </dl>
-
-    <vvs-pos-split />
-
-    @if (cashNeeded()) {
-      <vvs-pos-keypad class="keypad" (pressed)="pressKey($event)" />
-    }
-    <p class="note">{{ 'pos.ticket.invoiceNote' | translate }}</p>
-  </div>
-
-  <div class="pay-zone">
-    <fieldset class="payments">
-      <legend class="sr-only">{{ 'pos.ticket.paymentLabel' | translate }}</legend>
-      @for (method of payments; track method.value) {
-        <label class="payment" [class.selected]="cart.payment() === method.value">
-          <input
-            class="sr-only"
-            type="radio"
-            name="pos-payment"
-            [value]="method.value"
-            [checked]="cart.payment() === method.value"
-            (change)="selectPayment(method.value)"
-          />
-          <svg [vvsIcon]="method.icon" [size]="16"></svg>
-          {{ 'pos.ticket.payment.' + method.value | translate }}
-        </label>
-      }
-    </fieldset>
-    @if (cashNeeded()) {
-      <div class="cash">
-        <div class="field">
-          <label for="pos-received">{{ 'pos.ticket.received' | translate }}</label>
-          <input
-            #receivedField
-            id="pos-received"
-            class="input num amount"
-            inputmode="numeric"
-            autocomplete="off"
-            [value]="cart.received() | ariary: 'plain'"
-            (input)="typeReceived(receivedField.value)"
-          />
-        </div>
-        <div class="field">
-          <span id="pos-change-label" class="label">{{ 'pos.ticket.change' | translate }}</span>
-          <output
-            class="change num"
-            aria-labelledby="pos-change-label"
-            [class.missing]="cart.change() < 0"
-          >
-            @if (cart.change() < 0) {
-              {{ 'pos.ticket.missing' | translate: { amount: (-cart.change() | ariary) } }}
-            } @else {
-              {{ cart.change() | ariary }}
-            }
-          </output>
-        </div>
-        <button
-          class="btn btn-secondary exact"
-          type="button"
-          [disabled]="cart.isEmpty()"
-          (click)="receiveExact()"
-        >
-          {{ 'pos.ticket.exact' | translate: { amount: (exactAmount() | ariary) } }}
-        </button>
-      </div>
-    }
   </div>
 
   <footer class="foot">
@@ -291,10 +251,8 @@
       <span>{{ 'pos.ticket.total' | translate }}</span>
       <strong class="num">{{ cart.total() | ariary }}</strong>
     </div>
-    @if (blocked(); as reason) {
-      <p id="pos-blocked" class="blocked">
-        {{ 'pos.ticket.blocked.' + reason | translate: { amount: (-cart.change() | ariary) } }}
-      </p>
+    @if (!cart.isEmpty() && cart.seller() === null) {
+      <p id="pos-blocked" class="blocked">{{ 'pos.ticket.blocked.SELLER' | translate }}</p>
     }
     <div class="actions">
       <button
@@ -307,16 +265,26 @@
         {{ 'pos.ticket.hold' | translate }} <kbd aria-hidden="true">F8</kbd>
       </button>
       <button
-        class="btn btn-primary btn-lg pay"
+        class="btn btn-primary btn-lg next"
         type="button"
         aria-keyshortcuts="F12"
-        [disabled]="!cart.canCheckout()"
-        [attr.aria-describedby]="blocked() ? 'pos-blocked' : null"
-        (click)="checkout.emit()"
+        [disabled]="!cart.readyToPay()"
+        [attr.aria-describedby]="cart.seller() === null ? 'pos-blocked' : null"
+        (click)="next.emit()"
       >
-        {{ 'pos.ticket.checkout' | translate: { amount: (cart.total() | ariary) } }}
-        <kbd aria-hidden="true">F12</kbd>
+        {{ 'pos.ticket.next' | translate }} <kbd aria-hidden="true">F12</kbd>
       </button>
     </div>
   </footer>
 </section>
+
+@if (emptying()) {
+  <vvs-confirm-dialog
+    [heading]="'pos.ticket.clearTitle' | translate"
+    [message]="'pos.ticket.clearMessage' | translate"
+    [confirmLabel]="'pos.ticket.clear' | translate"
+    [danger]="true"
+    (confirmed)="emptyCart()"
+    (cancelled)="emptying.set(false)"
+  />
+}

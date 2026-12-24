@@ -113,3 +113,6 @@
   color: var(--danger-dark);
   font-weight: 600;
 }
+.cancel {
+  color: var(--danger-dark);
+}

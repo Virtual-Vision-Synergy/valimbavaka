@@ -2,6 +2,9 @@ package org.vvs.valimbavaka.feature.delivery.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -27,9 +30,13 @@ import org.vvs.valimbavaka.feature.article.domain.ArticleType;
 import org.vvs.valimbavaka.feature.article.domain.ArticleUnit;
 import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
+import org.vvs.valimbavaka.feature.delivery.domain.DeliveryCustomer;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryDiscount;
+import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrder;
+import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderCommand;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderLineCommand;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryOrderLineWDto;
+import org.vvs.valimbavaka.feature.delivery.dto.DeliveryOrderUpdateWDto;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryOrderWDto;
 import org.vvs.valimbavaka.feature.user.service.UserService;
 
@@ -57,6 +64,51 @@ class DeliveryOrderPolicyTest {
     @BeforeEach
     void setUp() {
         sut = new DeliveryOrderPolicy(userService, articleService, discounts, CLOCK);
+    }
+
+    @Test
+    void checkChange_lateOrderKeepingItsDayAndDriver_isAcceptedAndStripped() {
+        // Act
+        var change = sut.checkChange(order(TODAY.minusDays(1)), change(DRIVER_ID, TODAY.minusDays(1)));
+
+        // Assert
+        assertThat(change.address()).isEqualTo("Lot 3, Analakely");
+        assertThat(change.customerPhone()).isEqualTo("033 11 222 33");
+        assertThat(change.district()).isNull();
+        verify(userService, never()).isActiveDriver(any());
+    }
+
+    @Test
+    void checkChange_newDayInThePast_throwsBusinessException() {
+        // Arrange
+        var order = order(TODAY);
+        var request = change(DRIVER_ID, TODAY.minusDays(1));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.checkChange(order, request)).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void checkChange_newDriverInactive_throwsBusinessException() {
+        // Arrange
+        var otherDriverId = UUID.randomUUID();
+        when(userService.isActiveDriver(otherDriverId)).thenReturn(false);
+        var order = order(TODAY);
+        var request = change(otherDriverId, TODAY);
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.checkChange(order, request)).isInstanceOf(BusinessException.class);
+    }
+
+    private static DeliveryOrderUpdateWDto change(UUID driverId, LocalDate day) {
+        return new DeliveryOrderUpdateWDto(driverId, day, " 033 11 222 33 ", " Lot 3, Analakely ", "  ", null);
+    }
+
+    private static DeliveryOrder order(LocalDate day) {
+        var customer = new DeliveryCustomer("Rakoto Be", "034 12 345 67", "Lot II J 45, rue Pasteur", "Ivandry");
+        var line = new DeliveryOrderLineCommand(ARTICLE_ID, BigDecimal.ONE, new BigDecimal("8500.00"));
+        return DeliveryOrder.create(
+                "LIV-0042", 1, new DeliveryOrderCommand(customer, DRIVER_ID, day, null, List.of(line)));
     }
 
     @Test

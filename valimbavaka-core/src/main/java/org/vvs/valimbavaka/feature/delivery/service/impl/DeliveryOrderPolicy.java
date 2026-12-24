@@ -16,9 +16,12 @@ import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.feature.article.domain.ArticleType;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryCustomer;
+import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrder;
+import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderChange;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderCommand;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderLineCommand;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryOrderLineWDto;
+import org.vvs.valimbavaka.feature.delivery.dto.DeliveryOrderUpdateWDto;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryOrderWDto;
 import org.vvs.valimbavaka.feature.user.service.UserService;
 
@@ -30,7 +33,7 @@ import org.vvs.valimbavaka.feature.user.service.UserService;
 @Component
 class DeliveryOrderPolicy {
 
-    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Indian/Antananarivo");
+    static final ZoneId BUSINESS_ZONE = ZoneId.of("Indian/Antananarivo");
 
     private final UserService userService;
     private final ArticleService articleService;
@@ -46,12 +49,8 @@ class DeliveryOrderPolicy {
     }
 
     DeliveryOrderCommand check(DeliveryOrderWDto request) {
-        if (!userService.isActiveDriver(request.driverId())) {
-            throw new BusinessException("Le livreur choisi est inconnu, désactivé ou n'a pas le rôle Livreur.");
-        }
-        if (request.scheduledDate().isBefore(LocalDate.now(clock.withZone(BUSINESS_ZONE)))) {
-            throw new BusinessException("La date de livraison ne peut pas être dans le passé.");
-        }
+        checkDriver(request.driverId());
+        checkDay(request.scheduledDate());
         var customer = new DeliveryCustomer(
                 request.customerName().strip(),
                 request.customerPhone().strip(),
@@ -65,6 +64,34 @@ class DeliveryOrderPolicy {
                 blankToNull(request.note()),
                 lines,
                 discounts.of(lines));
+    }
+
+    /** A late order may keep its past day, and an order its driver deactivated since: only what changes is checked. */
+    DeliveryOrderChange checkChange(DeliveryOrder order, DeliveryOrderUpdateWDto request) {
+        if (!request.driverId().equals(order.getDriverId())) {
+            checkDriver(request.driverId());
+        }
+        if (!request.scheduledDate().equals(order.getScheduledDate())) {
+            checkDay(request.scheduledDate());
+        }
+        return new DeliveryOrderChange(
+                request.driverId(),
+                request.scheduledDate(),
+                request.customerPhone().strip(),
+                request.address().strip(),
+                blankToNull(request.district()));
+    }
+
+    private void checkDriver(UUID driverId) {
+        if (!userService.isActiveDriver(driverId)) {
+            throw new BusinessException("Le livreur choisi est inconnu, désactivé ou n'a pas le rôle Livreur.");
+        }
+    }
+
+    private void checkDay(LocalDate day) {
+        if (day.isBefore(LocalDate.now(clock.withZone(BUSINESS_ZONE)))) {
+            throw new BusinessException("La date de livraison ne peut pas être dans le passé.");
+        }
     }
 
     private List<DeliveryOrderLineCommand> price(DeliveryOrderWDto request) {

@@ -2,13 +2,15 @@ package org.vvs.valimbavaka.feature.report.domain;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.stream.IntStream;
 
 /**
  * Bounded period of a report (RPT-01), in business days {@code [from, to]} inclusive: the day, the calendar month or
- * the calendar year that contains a given date. Every report of the milestone is built on it, so that none can run
- * without a bound; {@link #previous()} gives the period to compare with (RPT-02).
+ * the calendar year that contains a given date, or a free run of days ({@link #between}). Every report of the
+ * milestone is built on it, so that none can run without a bound; {@link #previous()} gives the period to compare with
+ * (RPT-02).
  */
 public record ReportPeriod(ReportGranularity granularity, LocalDate from, LocalDate to) {
 
@@ -27,9 +29,17 @@ public record ReportPeriod(ReportGranularity granularity, LocalDate from, LocalD
         };
     }
 
-    /** The period of the same granularity just before this one (the day, month or year before). */
+    /** The free period {@code [from, to]} read day by day (DSH-05). */
+    public static ReportPeriod between(LocalDate from, LocalDate to) {
+        return new ReportPeriod(ReportGranularity.DAY, from, to);
+    }
+
+    /** The period just before this one: the month or year before, or as many days as this one for a period of days. */
     public ReportPeriod previous() {
-        return containing(granularity, from.minusDays(1));
+        var last = from.minusDays(1);
+        return granularity == ReportGranularity.DAY
+                ? between(last.minusDays(ChronoUnit.DAYS.between(from, to)), last)
+                : containing(granularity, last);
     }
 
     /**

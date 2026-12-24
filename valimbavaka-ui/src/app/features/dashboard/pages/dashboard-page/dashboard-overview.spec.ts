@@ -6,17 +6,11 @@ import { AuthStore } from '../../../../core/auth/auth-store';
 import { buildUser } from '../../../../core/auth/auth-testing';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { DayLiveRDto } from '../../../day/data-access/day-live-models';
-import {
-  DASHBOARD_TEST_VIEW,
-  OVERVIEW_TEST_VIEW,
-  REVENUE_TREND_TEST_VIEW,
-} from '../../data-access/dashboard-testing';
-import { REVENUE_SPLIT_TEST_VIEW } from '../../data-access/revenue-split-testing';
+import { DASHBOARD_TEST_VIEW, OVERVIEW_TEST_VIEW } from '../../data-access/dashboard-testing';
 import { DashboardPage } from './dashboard-page';
 
 const OVERVIEW_URL = '/api/v1/dashboard/overview';
 const LIVE_URL = '/api/v1/days/live';
-const TREND_URL = '/api/v1/dashboard/revenue-trend';
 
 /** Suivi du jour (JR-03) : une vente 2 min avant la lecture, une livraison en échec. */
 const LIVE: DayLiveRDto = {
@@ -50,7 +44,7 @@ const LIVE: DayLiveRDto = {
   ],
 };
 
-/** DSH-01 : journée, mois, activité et classements réels du cockpit, un appel par bloc. */
+/** DSH-01 : journée, mois et activité réels du cockpit, un appel par bloc. */
 describe('DashboardPage — journée et mois', () => {
   let httpMock: HttpTestingController;
   let fixture: ComponentFixture<DashboardPage>;
@@ -77,11 +71,9 @@ describe('DashboardPage — journée et mois', () => {
   const answer = (overrides: Readonly<Record<string, object | null>> = {}): void => {
     const answers: Readonly<Record<string, object | null>> = {
       '/api/v1/dashboard': DASHBOARD_TEST_VIEW,
-      '/api/v1/dashboard/revenue-split': REVENUE_SPLIT_TEST_VIEW,
       '/api/v1/stocks/alerts': { items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 1 },
       [OVERVIEW_URL]: OVERVIEW_TEST_VIEW,
       [LIVE_URL]: LIVE,
-      [TREND_URL]: REVENUE_TREND_TEST_VIEW,
       ...overrides,
     };
     for (const [url, body] of Object.entries(answers)) {
@@ -149,21 +141,6 @@ describe('DashboardPage — journée et mois', () => {
     expect(events[1]).toContain('En échec');
   });
 
-  it('classe les articles et les vendeuses du mois, l’objectif seulement s’il existe', async () => {
-    await open();
-    fixture.componentRef.setInput('tab', 'analysis');
-    answer();
-    await render();
-
-    const card = element.querySelector('vvs-top-articles-card');
-    expect(card?.querySelectorAll('.article')).toHaveLength(2);
-    const [miora, fara] = Array.from(card?.querySelectorAll('.seller') ?? []);
-    expect(text(miora)).toContain('50 %');
-    expect(text(miora)).toContain('325 000 Ar / 650 000 Ar');
-    expect(fara.querySelector('[role="progressbar"]')).toBeNull();
-    expect(text(fara)).toContain('15 ventes');
-  });
-
   it('garde les indicateurs et l’activité quand l’état de la journée échoue, puis le relit', async () => {
     await open();
     answer({ [OVERVIEW_URL]: null });
@@ -190,26 +167,5 @@ describe('DashboardPage — journée et mois', () => {
     expect(element.querySelector('vvs-activity-feed-card [role="alert"]')).not.toBeNull();
     expect(element.querySelector('vvs-stepper')).not.toBeNull();
     expect(element.querySelector('vvs-dashboard-kpis')).not.toBeNull();
-  });
-
-  it('dessine sous la ligne de zéro un jour dont les avoirs dépassent les ventes', async () => {
-    await open();
-    fixture.componentRef.setInput('tab', 'analysis');
-    answer({
-      [TREND_URL]: {
-        from: '2026-11-10',
-        to: '2026-11-11',
-        points: [
-          { date: '2026-11-10', revenue: 1_000_000, salesCount: 3 },
-          { date: '2026-11-11', revenue: -1_000_000, salesCount: 0 },
-        ],
-      },
-    });
-    await render();
-
-    const bars = Array.from(element.querySelectorAll<HTMLElement>('vvs-revenue-chart-card .bar'));
-    expect(bars.map((bar) => bar.style.height)).toEqual(['50%', '50%']);
-    expect(bars.map((bar) => bar.style.bottom)).toEqual(['50%', '0%']);
-    expect(bars[1].classList).toContain('negative');
   });
 });

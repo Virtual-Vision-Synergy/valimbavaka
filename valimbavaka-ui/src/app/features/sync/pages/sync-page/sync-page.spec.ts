@@ -108,7 +108,7 @@ describe('SyncPage', () => {
 
     const element = await render();
 
-    expect(element.textContent).toContain('Motif non communiqué par le serveur.');
+    expect(element.textContent).toContain('Motif non communiqué.');
   });
 
   it('should list pending entries read-only with their last transient error', async () => {

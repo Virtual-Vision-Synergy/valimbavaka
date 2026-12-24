@@ -69,4 +69,18 @@ describe('ShootingList', () => {
     expect(element.querySelectorAll('button')).toHaveLength(0);
     expect(element.textContent).toContain('SHO-0041');
   });
+
+  it('découpe les longues listes, sans pagination pour une courte (SYS-15)', () => {
+    fixture.detectChanges();
+    expect(element.querySelector('vvs-pagination')).toBeNull();
+
+    fixture.componentRef.setInput(
+      'shootings',
+      Array.from({ length: 14 }, (_, index) => row(`SHO-01${index + 10}`, 'RETURNED')),
+    );
+    fixture.detectChanges();
+
+    expect(element.querySelectorAll('.list li')).toHaveLength(10);
+    expect(element.querySelector('.range')?.textContent).toContain('1–10 sur 14');
+  });
 });

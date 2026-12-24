@@ -1,0 +1,31 @@
+<div class="grid grid-4">
+  @for (item of amounts(); track item.labelKey) {
+    <vvs-kpi-card
+      [label]="item.labelKey | translate"
+      [value]="item.kpi.value | ariary: 'plain'"
+      unit="Ar"
+      [trend]="item.trend"
+    >
+      <p>
+        {{ 'dashboard.period.before' | translate: { value: (item.kpi.previousValue | ariary) } }}
+      </p>
+    </vvs-kpi-card>
+  }
+  @let sales = kpis().salesCount;
+  @let basket = kpis().averageBasket;
+  <vvs-kpi-card
+    [label]="'dashboard.kpi.sales' | translate"
+    [value]="'' + sales.value"
+    [unit]="'dashboard.kpi.tickets' | translate"
+    [trend]="salesTrend()"
+  >
+    <p>{{ 'dashboard.period.before' | translate: { value: sales.previousValue } }}</p>
+    <p>
+      {{
+        'dashboard.period.basket'
+          | translate
+            : { amount: (basket.value | ariary), previous: (basket.previousValue | ariary) }
+      }}
+    </p>
+  </vvs-kpi-card>
+</div>

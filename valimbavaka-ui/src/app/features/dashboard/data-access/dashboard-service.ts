@@ -1,14 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { DashboardOverviewRDto, DashboardRDto, RevenueTrendRDto } from './dashboard-models';
-import { RevenueSplitRDto } from './revenue-split-models';
+import { DashboardOverviewRDto, DashboardRDto } from './dashboard-models';
+import { DashboardPeriod } from './dashboard-period';
+import { DashboardPeriodRDto } from './dashboard-period-models';
 
 /**
- * Accès au cockpit du jour. `get()` lit les 4 indicateurs (DSH-01) sur `GET /api/v1/dashboard` (permission
- * `reports.read`, administrateur). `revenueTrend()` lit le CA des 7 derniers jours (DSH-02) et `revenueSplit()` la
- * répartition du CA par gamme et canal (DSH-04), `overview()` l'état de la journée et les résultats du mois :
- * un appel par bloc, un échec ne casse pas les autres.
+ * Accès au tableau de bord (permission `reports.read`, administrateur). `get()` lit les 4 indicateurs du jour (DSH-01),
+ * `overview()` l'état de la journée et le chiffre d'affaires du mois, `period()` l'analyse d'une période (DSH-05).
  */
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
@@ -18,17 +17,15 @@ export class DashboardService {
     return this.http.get<DashboardRDto>('/api/v1/dashboard');
   }
 
-  /** Répartition du CA du jour par gamme et canal (DSH-04), à part de l'agrégat (même permission). */
-  revenueSplit(): Observable<RevenueSplitRDto> {
-    return this.http.get<RevenueSplitRDto>('/api/v1/dashboard/revenue-split');
-  }
-
-  revenueTrend(): Observable<RevenueTrendRDto> {
-    return this.http.get<RevenueTrendRDto>('/api/v1/dashboard/revenue-trend');
-  }
-
   /** Ouverture et clôture du jour, CA et objectif du mois, meilleurs articles et vendeuses du mois. */
   overview(): Observable<DashboardOverviewRDto> {
     return this.http.get<DashboardOverviewRDto>('/api/v1/dashboard/overview');
+  }
+
+  /** Chiffres, courbe, répartition et classements des jours choisis, bornes comprises. */
+  period(period: DashboardPeriod): Observable<DashboardPeriodRDto> {
+    return this.http.get<DashboardPeriodRDto>('/api/v1/dashboard/period', {
+      params: { from: period.from, to: period.to },
+    });
   }
 }

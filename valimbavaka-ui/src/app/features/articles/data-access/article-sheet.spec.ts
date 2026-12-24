@@ -2,7 +2,7 @@ import { buildOverview, SHEET_RANGES } from './article-sheet-testing';
 import { stockStatusOf, toArticleSheet } from './article-sheet';
 
 describe('toArticleSheet', () => {
-  it('calcule la marge, la valeur au coût et le statut, et résout la gamme et les emplacements', () => {
+  it('calcule la marge, la valeur au coût et le statut, et résout la gamme', () => {
     const sheet = toArticleSheet(buildOverview(), SHEET_RANGES);
 
     expect(sheet.range).toBe('ZEZIKA');
@@ -10,11 +10,6 @@ describe('toArticleSheet', () => {
     expect(sheet.value).toBe(36000);
     expect(sheet.status).toBe('LOW');
     expect(sheet.maxQuantity).toBe(10);
-    expect(sheet.movements.map((move) => move.location)).toEqual([
-      'Boutique',
-      'Entrepôt',
-      'Entrepôt',
-    ]);
     expect(sheet.batches[0]).toMatchObject({
       role: 'OUTPUT',
       product: 'ART-0031 · Savon noir 100 g',

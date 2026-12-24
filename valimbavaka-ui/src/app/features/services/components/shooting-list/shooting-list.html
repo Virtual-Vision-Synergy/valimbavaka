@@ -1,5 +1,5 @@
 <ul class="list">
-  @for (shooting of shootings(); track shooting.number) {
+  @for (shooting of rows.items(); track shooting.number) {
     <li>
       <div class="row">
         <span class="mono">{{ shooting.number }}</span>
@@ -61,3 +61,6 @@
     <li class="empty muted">{{ 'services.shooting.none' | translate }}</li>
   }
 </ul>
+@if (rows.paged()) {
+  <vvs-pagination [(page)]="rows.page" [(size)]="rows.size" [total]="rows.total()" />
+}

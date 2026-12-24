@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 export interface ChartBar {
+  /** Libellé unique, lu dans le tableau accessible et affiché sous la barre si `axisLabel` est absent. */
   readonly label: string;
+  /** Libellé court sous la barre ; vide = aucun (barres trop serrées pour les nommer toutes). */
+  readonly axisLabel?: string;
   readonly value: number;
   /** Valeur affichée au-dessus de la barre et dans le tableau accessible. */
   readonly display: string;
@@ -30,6 +33,9 @@ export class BarChart {
   readonly bars = input.required<readonly ChartBar[]>();
   /** Graduations de l'axe vertical, déjà formatées (ex. « 2 M ») ; la plus haute et la plus basse fixent l'échelle. */
   readonly ticks = input.required<readonly ChartTick[]>();
+
+  /** Barres serrées, sans valeur au-dessus : elle reste dans l'infobulle et dans le tableau accessible. */
+  readonly dense = input(false);
 
   /** De 0 (ou de la graduation négative la plus basse) à la plus haute. */
   private readonly scale = computed(() => {

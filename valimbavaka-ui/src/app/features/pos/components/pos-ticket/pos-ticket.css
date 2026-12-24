@@ -19,14 +19,6 @@
   min-height: 0;
   padding: 0 var(--space-5) var(--space-4);
 }
-/* Le paiement ne défile pas avec les articles. */
-.pay-zone {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--border-subtle);
-}
 /* Le total et « Encaisser » restent à l'écran, quelle que soit la longueur du ticket. */
 .foot {
   position: sticky;
@@ -35,7 +27,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: 0 var(--space-5) var(--space-4);
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
   border-radius: 0 0 var(--radius-xl) var(--radius-xl);
   background: var(--blanc);
 }
@@ -115,7 +108,12 @@
   justify-content: space-between;
   gap: var(--space-2);
 }
+.line-head {
+  flex-wrap: nowrap;
+}
 .line-name {
+  flex: 1;
+  min-width: 0;
   font-weight: 600;
 }
 .line-total {
@@ -149,9 +147,23 @@
   opacity: 0.45;
 }
 .qty {
-  min-width: 24px;
+  width: 52px;
+  height: 36px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  background: var(--blanc);
+  color: inherit;
+  font: inherit;
   font-weight: 700;
   text-align: center;
+}
+.qty:focus-visible {
+  outline: 2px solid var(--secondary-strong);
+  outline-offset: 1px;
+}
+.line-remove,
+.empty-cart {
+  color: var(--gris-moyen);
 }
 .unit {
   color: var(--gris-moyen);
@@ -242,84 +254,18 @@ kbd {
   line-height: 1.2;
   letter-spacing: -0.01em;
 }
-.payments {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.payment {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  min-height: 44px;
-  padding: 0 var(--space-1);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-lg);
-  color: var(--gris-anthracite);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  text-align: center;
-  cursor: pointer;
-}
-.payment.selected {
-  border: 2px solid var(--secondary-strong);
-  background: var(--secondary-xlight);
-  color: var(--secondary-strong);
-}
-.payment:has(:focus-visible) {
-  outline: 2px solid var(--secondary-strong);
-  outline-offset: 2px;
-}
-.cash {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-2) var(--space-3);
-}
-.cash .field {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-2);
-}
-.label {
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-.amount {
-  font-size: var(--text-lg);
-  font-weight: 600;
-  text-align: right;
-}
-.change {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  min-height: 44px;
-  text-align: right;
-  color: var(--succes-dark);
-  font-size: var(--text-lg);
-  font-weight: 700;
-}
-.change.missing {
+.shortage {
   color: var(--danger-dark);
   font-size: var(--text-sm);
+  font-weight: 600;
 }
-.exact {
-  grid-column: 1 / -1;
-  min-height: 36px;
+.next {
+  font-weight: 700;
 }
 .blocked {
   color: var(--danger-dark);
   font-size: var(--text-sm);
   font-weight: 600;
-}
-.keypad {
-  display: none;
-  grid-column: 1 / -1;
 }
 .actions {
   display: grid;
@@ -332,21 +278,13 @@ kbd {
   font-size: var(--text-md);
   white-space: nowrap;
 }
-.pay {
-  font-size: var(--text-lg);
-  font-weight: 700;
-}
-.note {
-  color: var(--gris-moyen);
-  font-size: var(--text-xs);
-  text-align: center;
-}
-/* Caisse tablette : pavé numérique et cibles agrandies (doigt, comptoir). */
+/* Cibles agrandies au doigt. */
 @media (pointer: coarse) {
-  .keypad {
-    display: block;
+  kbd {
+    display: none;
   }
-  .step {
+  .step,
+  .qty {
     width: var(--target-touch);
     height: var(--target-touch);
   }
@@ -370,8 +308,4 @@ kbd {
   .net strong {
     font-size: 24px;
   }
-}
-
-.payment svg {
-  flex: none;
 }

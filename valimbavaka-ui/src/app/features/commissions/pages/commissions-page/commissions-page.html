@@ -14,11 +14,11 @@
           class="input"
           (change)="selectSeller(sellerSelect.value)"
         >
-          <option value="" disabled [selected]="!sellerId()">
+          <option value="" disabled [selected]="!shownSeller()">
             {{ 'commissions.chooseSeller' | translate }}
           </option>
           @for (option of sellerOptions(); track option.sellerId) {
-            <option [value]="option.sellerId" [selected]="option.sellerId === sellerId()">
+            <option [value]="option.sellerId" [selected]="option.sellerId === shownSeller()">
               {{ option.sellerName }}
             </option>
           }
@@ -43,17 +43,11 @@
         <vvs-list-state kind="error" (retry)="sellers.reload()" />
       } @else if (sellers.isLoading()) {
         <vvs-list-state kind="loading" [rows]="2" />
-      } @else if (sellerOptions().length === 0) {
+      } @else {
         <vvs-list-state
           kind="empty"
           titleKey="commissions.noSeller.title"
           messageKey="commissions.noSeller.message"
-        />
-      } @else {
-        <vvs-list-state
-          kind="empty"
-          titleKey="commissions.pickSeller.title"
-          messageKey="commissions.pickSeller.message"
         />
       }
     </div>
@@ -166,10 +160,10 @@
           </button>
         </div>
       </header>
-      @if (loadedLines(); as page) {
-        @if (page.items.length > 0) {
+      @if (loadedLines(); as lines) {
+        @if (lines.items.length > 0) {
           <div class="table-wrap">
-            <table class="table">
+            <table class="table table-cards">
               <thead>
                 <tr>
                   <th scope="col">{{ 'commissions.col.sale' | translate }}</th>
@@ -188,19 +182,34 @@
                 </tr>
               </thead>
               <tbody>
-                @for (line of page.items; track line.id) {
+                @for (line of lines.items; track line.id) {
                   <tr>
                     <th scope="row" class="mono">{{ line.sourceNumber }}</th>
-                    <td class="num">{{ line.businessDate | shortDate }}</td>
-                    <td class="c-channel">
+                    <td class="num" [attr.data-label]="'commissions.col.date' | translate">
+                      {{ line.businessDate | shortDate }}
+                    </td>
+                    <td class="c-channel" [attr.data-label]="'commissions.col.source' | translate">
                       {{ 'commissions.source.' + line.sourceType | translate }}
                     </td>
-                    <td class="cell-num num c-base">{{ line.baseAmount | ariary: 'plain' }}</td>
-                    <td class="cell-num num c-rate muted">{{ line.rate | decimal }} %</td>
-                    <td class="cell-num num">
+                    <td
+                      class="cell-num num c-base"
+                      [attr.data-label]="'commissions.col.base' | translate"
+                    >
+                      {{ line.baseAmount | ariary: 'plain' }}
+                    </td>
+                    <td
+                      class="cell-num num c-rate muted"
+                      [attr.data-label]="'commissions.col.rate' | translate"
+                    >
+                      {{ line.rate | decimal }} %
+                    </td>
+                    <td
+                      class="cell-num num"
+                      [attr.data-label]="'commissions.col.commission' | translate"
+                    >
                       <strong>{{ line.amount | ariary: 'plain' }}</strong>
                     </td>
-                    <td>
+                    <td [attr.data-label]="'commissions.col.status' | translate">
                       <vvs-status-badge
                         [tone]="tones[line.status]"
                         [label]="'commissions.status.' + line.status | translate"
@@ -211,12 +220,7 @@
               </tbody>
             </table>
           </div>
-          <vvs-pagination
-            [page]="page.page"
-            [size]="pageSize"
-            [total]="page.totalCount"
-            (pageChange)="goToPage($event)"
-          />
+          <vvs-pagination [(page)]="page" [(size)]="pageSize" [total]="lines.totalCount" />
         } @else {
           <vvs-list-state
             kind="empty"

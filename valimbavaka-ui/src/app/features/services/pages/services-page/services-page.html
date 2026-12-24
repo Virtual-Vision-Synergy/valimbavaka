@@ -1,12 +1,16 @@
 <div class="page">
-  <header class="top">
+  <vvs-page-header
+    [heading]="'services.title' | translate"
+    [subtitle]="'services.subtitle' | translate"
+  />
+  <div class="top">
     <vvs-tabs
       [label]="'services.tab.label' | translate"
       prefix="services"
       [tabs]="tabs()"
       [(selected)]="tab"
     />
-  </header>
+  </div>
 
   @if (loadedContext(); as data) {
     @switch (tab()) {

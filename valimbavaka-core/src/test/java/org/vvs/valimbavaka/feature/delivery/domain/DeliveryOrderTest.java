@@ -107,7 +107,7 @@ class DeliveryOrderTest {
         var saleId = UUID.randomUUID();
 
         // Act
-        sut.deliver(saleId);
+        sut.deliver(saleId, null);
 
         // Assert
         assertThat(sut.getStatus()).isEqualTo(DeliveryStatus.DELIVERED);
@@ -120,7 +120,7 @@ class DeliveryOrderTest {
         var sut = DeliveryOrder.create("LIV-0001", 1, command(line()));
 
         // Act
-        sut.deliver(UUID.randomUUID());
+        sut.deliver(UUID.randomUUID(), null);
 
         // Assert
         assertThat(sut.getStatus()).isEqualTo(DeliveryStatus.DELIVERED);
@@ -131,10 +131,10 @@ class DeliveryOrderTest {
         // Arrange
         var sut = DeliveryOrder.create("LIV-0001", 1, command(line()));
         var firstSaleId = UUID.randomUUID();
-        sut.deliver(firstSaleId);
+        sut.deliver(firstSaleId, null);
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.deliver(UUID.randomUUID())).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> sut.deliver(UUID.randomUUID(), null)).isInstanceOf(ConflictException.class);
         assertThat(sut.getSaleId()).isEqualTo(firstSaleId);
     }
 
@@ -199,7 +199,7 @@ class DeliveryOrderTest {
         sut.moveTo(DeliveryStatus.ON_ROUND);
 
         // Act
-        sut.deliver(UUID.randomUUID());
+        sut.deliver(UUID.randomUUID(), null);
 
         // Assert
         assertThat(sut.getPreviousStatus()).isEqualTo(DeliveryStatus.ON_ROUND);
@@ -286,9 +286,67 @@ class DeliveryOrderTest {
         assertThatThrownBy(() -> sut.undo(now, WINDOW)).isInstanceOf(ConflictException.class);
     }
 
+    @Test
+    void change_toPrepare_movesTheOrderToItsNewRoundAndAddress() {
+        // Arrange
+        var sut = DeliveryOrder.create("LIV-0001", 4, command(line()));
+        var otherDriverId = UUID.randomUUID();
+        var change = new DeliveryOrderChange(otherDriverId, DAY.plusDays(2), "033 11 222 33", "Lot 3", null);
+
+        // Act
+        sut.change(change, 2);
+
+        // Assert
+        assertThat(sut.getDriverId()).isEqualTo(otherDriverId);
+        assertThat(sut.getScheduledDate()).isEqualTo(DAY.plusDays(2));
+        assertThat(sut.getCustomerPhone()).isEqualTo("033 11 222 33");
+        assertThat(sut.getAddress()).isEqualTo("Lot 3");
+        assertThat(sut.getDistrict()).isNull();
+        assertThat(sut.getStopNumber()).isEqualTo(2);
+        assertThat(sut.getStatus()).isEqualTo(DeliveryStatus.TO_PREPARE);
+    }
+
+    @Test
+    void change_orderOnRound_throwsConflict() {
+        // Arrange
+        var sut = DeliveryOrder.create("LIV-0001", 1, command(line()));
+        sut.moveTo(DeliveryStatus.ON_ROUND);
+        var change = new DeliveryOrderChange(DRIVER_ID, DAY, "033 11 222 33", "Lot 3", null);
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.change(change, 1)).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void cancel_toPrepare_keepsTheReason() {
+        // Arrange
+        var sut = DeliveryOrder.create("LIV-0001", 1, command(line()));
+
+        // Act
+        sut.cancel("Le client a renoncé", null);
+
+        // Assert
+        assertThat(sut.getStatus()).isEqualTo(DeliveryStatus.CANCELLED);
+        assertThat(sut.getCancellationReason()).isEqualTo("Le client a renoncé");
+    }
+
+    @Test
+    void undo_deliveredOrder_forgetsHowTheCustomerPaid() {
+        // Arrange
+        var sut = DeliveryOrder.create("LIV-0001", 1, command(line()));
+        sut.deliver(UUID.randomUUID(), DeliveryPayment.ORANGE_MONEY);
+        ReflectionTestUtils.setField(sut, "updatedAt", Instant.parse("2026-11-11T08:00:00Z"));
+
+        // Act
+        sut.undo(Instant.parse("2026-11-11T08:01:00Z"), WINDOW);
+
+        // Assert
+        assertThat(sut.getPaymentMethod()).isNull();
+    }
+
     private static DeliveryOrder delivered(Instant updatedAt) {
         var order = DeliveryOrder.create("LIV-0001", 1, command(line()));
-        order.deliver(UUID.randomUUID());
+        order.deliver(UUID.randomUUID(), null);
         ReflectionTestUtils.setField(order, "updatedAt", updatedAt);
         return order;
     }

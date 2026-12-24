@@ -26,8 +26,7 @@ import { ReferentialService } from '../../../referential/data-access/referential
 import { CommissionRuleRDto } from '../../data-access/commission-rule-models';
 import { CommissionRuleService } from '../../data-access/commission-rule-service';
 import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
-
-const PAGE_SIZE = 10;
+import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
 /**
  * Règles de commission par canal (COM-01) : recherche, pagination serveur, activation et désactivation confirmées.
@@ -60,7 +59,7 @@ export class CommissionRuleListPage {
   private readonly translate = inject(TranslateService);
 
   protected readonly icons = { Plus };
-  protected readonly pageSize = PAGE_SIZE;
+  protected readonly pageSize = rememberedPageSize('commission-rules', 10);
   protected readonly rules = signal<CommissionRuleRDto[]>([]);
   /** Page courante en base 1, comme le contrat de l'API. */
   protected readonly page = signal(1);
@@ -92,11 +91,6 @@ export class CommissionRuleListPage {
   protected onSearch(term: string): void {
     this.search.set(term.trim());
     this.page.set(1);
-    this.loadRules();
-  }
-
-  protected goToPage(page: number): void {
-    this.page.set(page);
     this.loadRules();
   }
 
@@ -149,7 +143,7 @@ export class CommissionRuleListPage {
       .list({
         search: this.search(),
         page: this.page(),
-        size: PAGE_SIZE,
+        size: this.pageSize(),
         sortBy: 'name',
         sortDirection: 'ASC',
       })

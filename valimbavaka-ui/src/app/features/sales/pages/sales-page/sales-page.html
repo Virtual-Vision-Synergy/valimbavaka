@@ -134,13 +134,13 @@
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="9"><vvs-list-state kind="empty" /></td>
+                  <td colspan="9"><vvs-list-state kind="empty" titleKey="sales.empty" /></td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
-        <vvs-pagination [(page)]="page" [size]="pageSize" [total]="result.totalCount" />
+        <vvs-pagination [(page)]="page" [(size)]="pageSize" [total]="result.totalCount" />
       </section>
 
       @if (selectedSale(); as sale) {

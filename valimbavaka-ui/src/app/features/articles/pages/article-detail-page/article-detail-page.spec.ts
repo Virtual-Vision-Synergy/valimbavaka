@@ -43,6 +43,13 @@ describe('ArticleDetailPage', () => {
       .match((pending) => pending.url === '/api/v1/product-ranges')
       .filter((pending) => !pending.cancelled)
       .forEach((pending) => pending.flush({ items: SHEET_RANGES, page: 1, pageSize: 100 }));
+    if (overview) {
+      // La fiche affichée demande ses mouvements : la page n'est stable qu'une fois cette réponse reçue.
+      const movements = overview.recentMovements;
+      const url = `/api/v1/articles/${articleId}/movements`;
+      const second = await vi.waitFor(() => httpMock.expectOne((pending) => pending.url === url));
+      second.flush({ items: movements, page: 1, pageSize: 10, totalCount: movements.length });
+    }
     await fixture.whenStable();
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;

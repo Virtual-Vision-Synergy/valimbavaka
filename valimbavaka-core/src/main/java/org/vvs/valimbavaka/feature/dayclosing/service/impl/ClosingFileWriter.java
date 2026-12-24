@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
@@ -20,10 +21,12 @@ import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingCashRowRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingInfoRowRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingSoldRowRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingStockRowRDto;
+import org.vvs.valimbavaka.feature.sale.dto.SaleDaySummaryRDto;
+import org.vvs.valimbavaka.feature.sale.dto.SoldArticleRDto;
 import org.vvs.valimbavaka.shared.excel.ExcelExporter;
 import org.vvs.valimbavaka.shared.excel.PdfExporter;
 
-/** Writes the closing of a day (JR-06) as an xlsx workbook with four sheets or as one PDF, built in memory. */
+/** Writes the closing of a day (JR-06) as an xlsx workbook with one sheet per part or as one PDF, built in memory. */
 @Component
 class ClosingFileWriter {
 
@@ -43,12 +46,21 @@ class ClosingFileWriter {
     byte[] xlsx(ClosingExportData data) {
         var out = new ByteArrayOutputStream();
         try {
-            excelExporter.export(
-                    out,
+            var sheets = new ArrayList<ExcelExporter.Sheet<?>>(List.of(
                     sheet(ClosingInfoRowRDto.class, "Clôture", info(data).stream()),
                     sheet(ClosingCashRowRDto.class, "Caisse", cash(data)),
                     sheet(ClosingStockRowRDto.class, "Stock", data.stock().stream()),
-                    sheet(ClosingSoldRowRDto.class, "Articles vendus", sold(data)));
+                    sheet(
+                            ClosingSoldRowRDto.class,
+                            "Articles vendus",
+                            articles(data.sales().articles()))));
+            if (!data.sales().returnedArticles().isEmpty()) {
+                sheets.add(sheet(
+                        ClosingSoldRowRDto.class,
+                        "Articles rendus",
+                        articles(data.sales().returnedArticles())));
+            }
+            excelExporter.export(out, sheets.toArray(ExcelExporter.Sheet[]::new));
         } catch (IOException e) {
             throw new UncheckedIOException("Classeur de la clôture impossible", e);
         }
@@ -63,15 +75,13 @@ class ClosingFileWriter {
                 .map(row -> row.label() + " : " + row.value())
                 .toList();
         var title = "Clôture du " + DATE.format(data.businessDate()) + " · Caisse";
+        var reports = new ArrayList<PdfExporter.Report<?>>(List.of(
+                PdfExporter.report(title, ClosingCashRowRDto.class, cash(data)).withDetails(details),
+                PdfExporter.report("Stock compté", ClosingStockRowRDto.class, data.stock().stream())
+                        .withSummary(List.of(" ", SIGNATURE))));
+        reports.addAll(soldReports(data.sales()));
         try {
-            pdfExporter.export(
-                    out,
-                    PdfExporter.report(title, ClosingCashRowRDto.class, cash(data))
-                            .withDetails(details),
-                    PdfExporter.report("Stock compté", ClosingStockRowRDto.class, data.stock().stream())
-                            .withSummary(List.of(" ", SIGNATURE)),
-                    PdfExporter.report("Articles vendus", ClosingSoldRowRDto.class, sold(data))
-                            .withDetails(List.of(totalSold(data))));
+            pdfExporter.export(out, reports.toArray(PdfExporter.Report[]::new));
         } catch (IOException e) {
             throw new UncheckedIOException("PDF de la clôture impossible", e);
         }
@@ -109,8 +119,25 @@ class ClosingFileWriter {
                         line.otherMethods()));
     }
 
-    private static Stream<ClosingSoldRowRDto> sold(ClosingExportData data) {
-        return data.sales().articles().stream()
+    /** What was sold that day and, when a credit note gave back a sale of an earlier day, what came back (VTE-12). */
+    private static List<PdfExporter.Report<?>> soldReports(SaleDaySummaryRDto sales) {
+        var sold = PdfExporter.report("Articles vendus", ClosingSoldRowRDto.class, articles(sales.articles()))
+                .withDetails(List.of(total(sales.quantity(), sales.amount())));
+        if (sales.returnedArticles().isEmpty()) {
+            return List.of(sold);
+        }
+        var returned = PdfExporter.report(
+                        "Articles rendus, vendus un autre jour",
+                        ClosingSoldRowRDto.class,
+                        articles(sales.returnedArticles()))
+                .withDetails(List.of(
+                        total(sales.returnedQuantity(), sales.returnedAmount()),
+                        "Ventes du jour moins les retours : " + amount(sales.netAmount())));
+        return List.of(sold, returned);
+    }
+
+    private static Stream<ClosingSoldRowRDto> articles(List<SoldArticleRDto> articles) {
+        return articles.stream()
                 .map(article -> new ClosingSoldRowRDto(
                         article.articleName(), article.articleCode(), article.quantity(), article.amount()));
     }
@@ -121,17 +148,19 @@ class ClosingFileWriter {
                 : "%d · %s (hors caisse)".formatted(cash.servicesCount(), amount(cash.servicesTotal()));
     }
 
-    private static String totalSold(ClosingExportData data) {
-        var sales = data.sales();
-        return "Total : %s article(s) · %s"
-                .formatted(sales.quantity().stripTrailingZeros().toPlainString(), amount(sales.amount()));
+    private static String total(BigDecimal quantity, BigDecimal amount) {
+        return "Total : %s article(s) · %s".formatted(number(quantity, "#,##0.###"), amount(amount));
+    }
+
+    private static String amount(BigDecimal value) {
+        return number(value, "#,##0.##") + " Ar";
     }
 
     // One instance per call: DecimalFormat is not thread-safe
-    private static String amount(BigDecimal value) {
+    private static String number(BigDecimal value, String pattern) {
         var symbols = new DecimalFormatSymbols(Locale.ROOT);
         symbols.setGroupingSeparator(' ');
         symbols.setDecimalSeparator(',');
-        return new DecimalFormat("#,##0.##", symbols).format(value) + " Ar";
+        return new DecimalFormat(pattern, symbols).format(value);
     }
 }

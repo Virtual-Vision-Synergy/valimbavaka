@@ -45,6 +45,8 @@ function order(
     failureReason: null,
     failureNote: null,
     returnTransferId: null,
+    paymentMethod: null,
+    cancellationReason: null,
     lines: [
       { articleId: 'soap', quantity: stopNumber, unitPrice: 8500, amount: 8500 * stopNumber },
     ],
@@ -56,6 +58,13 @@ function order(
     version: 0,
   };
 }
+
+const PAID_IN_CASH: DeliveryStatusWDto = {
+  status: 'DELIVERED',
+  failureReason: null,
+  note: null,
+  paymentMethod: 'CASH',
+};
 
 const ROUND = toDriverRound(
   [order(1, 'Rakoto Be', 'DELIVERED'), order(2, 'Rasoa Vola'), order(3, 'Hery Andry', 'ON_ROUND')],
@@ -101,7 +110,6 @@ describe('DriverRoundPage', () => {
     Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
   });
 
-  /** Ouvre la feuille « Échec » du prochain arrêt, choisit le motif, écrit le commentaire et valide. */
   /** Choisit le motif par son libellé visible, comme le livreur. */
   const reportFailure = (reasonLabel: string, note: string): void => {
     element.querySelector<HTMLButtonElement>('.next .fail')?.click();
@@ -116,6 +124,17 @@ describe('DriverRoundPage', () => {
       textarea.dispatchEvent(new Event('input'));
     }
     element.querySelector('dialog form')?.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+  };
+
+  /** « Livré et encaissé », puis la façon de payer par son libellé visible. */
+  const deliverPaidBy = (label: string): void => {
+    element.querySelector<HTMLButtonElement>('.next .deliver')?.click();
+    fixture.detectChanges();
+    const choice = [...element.querySelectorAll<HTMLButtonElement>('.choice')].find(
+      (button) => button.querySelector('strong')?.textContent?.trim() === label,
+    );
+    choice?.click();
     fixture.detectChanges();
   };
 
@@ -167,8 +186,7 @@ describe('DriverRoundPage', () => {
     await open(ROUND);
     vi.useFakeTimers();
     try {
-      element.querySelector<HTMLButtonElement>('.next .deliver')?.click();
-      fixture.detectChanges();
+      deliverPaidBy('Espèces');
       expect(text('.next h2')).toBe('Hery Andry');
       expect(text('.tiles .tile:first-child dd')).toBe('2/3');
       expect(updateStatus).not.toHaveBeenCalled();
@@ -179,19 +197,14 @@ describe('DriverRoundPage', () => {
     }
 
     expect(updateStatus).toHaveBeenCalledOnce();
-    expect(updateStatus).toHaveBeenCalledWith('order-2', {
-      status: 'DELIVERED',
-      failureReason: null,
-      note: null,
-    });
+    expect(updateStatus).toHaveBeenCalledWith('order-2', PAID_IN_CASH);
   });
 
   it('n’envoie rien si le livreur annule « Livrée » pendant le délai', async () => {
     await open(ROUND);
     vi.useFakeTimers();
     try {
-      element.querySelector<HTMLButtonElement>('.next .deliver')?.click();
-      fixture.detectChanges();
+      deliverPaidBy('Espèces');
       element.querySelector<HTMLButtonElement>('.undo-btn')?.click();
       fixture.detectChanges();
       vi.advanceTimersByTime(UNDO_DELAY_MS);
@@ -207,19 +220,14 @@ describe('DriverRoundPage', () => {
     await open(ROUND);
     vi.useFakeTimers();
     try {
-      element.querySelector<HTMLButtonElement>('.next .deliver')?.click();
-      fixture.detectChanges();
+      deliverPaidBy('Espèces');
 
       window.dispatchEvent(new Event('pagehide'));
     } finally {
       vi.useRealTimers();
     }
 
-    expect(updateStatus).toHaveBeenCalledWith('order-2', {
-      status: 'DELIVERED',
-      failureReason: null,
-      note: null,
-    });
+    expect(updateStatus).toHaveBeenCalledWith('order-2', PAID_IN_CASH);
   });
 
   it('relit la tournée quand la file hors ligne se vide au retour du réseau', async () => {
@@ -253,8 +261,7 @@ describe('DriverRoundPage', () => {
     const show = vi.spyOn(TestBed.inject(ToastService), 'show');
     vi.useFakeTimers();
     try {
-      element.querySelector<HTMLButtonElement>('.next .deliver')?.click();
-      fixture.detectChanges();
+      deliverPaidBy('Espèces');
       vi.advanceTimersByTime(UNDO_DELAY_MS);
     } finally {
       vi.useRealTimers();

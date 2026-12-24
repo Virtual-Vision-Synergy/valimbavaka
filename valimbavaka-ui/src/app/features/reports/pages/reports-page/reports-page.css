@@ -111,3 +111,21 @@ h2 {
   color: var(--gris-moyen);
   font-size: var(--text-xs);
 }
+/* Téléphone : chaque article classé en fiche, le rang devant le nom. */
+@media (max-width: 640px) {
+  .ranking tbody td,
+  .ranking tbody th {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .ranking tbody tr {
+    padding-inline: 0;
+  }
+  .ranking tbody .rank {
+    display: none;
+  }
+  .ranking tbody th {
+    grid-column: 1 / -1;
+  }
+}

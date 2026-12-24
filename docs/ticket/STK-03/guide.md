@@ -105,5 +105,5 @@ protected readonly valuation = rxResource({ stream: () => this.stockService.valu
 
 - **Coût actuel, pas historique** : modifier le coût d'achat d'un article revalorise immédiatement tout son stock. Une valorisation au coût moyen pondéré (CMUP) demanderait de tracer le coût sur chaque mouvement d'entrée (STK-06, PRD-01).
 - **Vendeuse** : depuis [SYS-13](../SYS-13/guide.md), `StockRDto.cost` est `null` sans `stocks.value` et la page n'affiche aucune valeur.
-- **Cartes et tableau** : en administrateur, les cartes couvrent tout le stock, le tableau seulement les 100 premiers articles actifs (limite de STK-01). Les alertes de rupture des cartes restent calculées sur ces lignes.
+- **Cartes et tableau** : en administrateur, les cartes couvrent tout le stock et le tableau, paginé, tous les articles actifs ([SYS-15](../SYS-15/guide.md)). Les alertes de rupture des cartes restent calculées sur ces lignes.
 - La requête lit tous les soldes non nuls en une fois (`group by` sur `stock_movements`) ; adapté au volume du catalogue, à revoir avec un solde matérialisé si les mouvements deviennent très nombreux.

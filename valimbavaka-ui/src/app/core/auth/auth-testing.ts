@@ -42,6 +42,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'deliveries.read',
     'deliveries.create',
     'deliveries.fail',
+    'deliveries.update',
+    'deliveries.cancel',
     'promotions.read',
     'promotions.create',
     'commissions.read',

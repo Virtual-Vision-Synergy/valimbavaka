@@ -14,6 +14,7 @@ import { of } from 'rxjs';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
 import { ListState } from '../../../../shared/components/list-state/list-state';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { TabItem, Tabs } from '../../../../shared/components/tabs/tabs';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { SalonForm } from '../../components/salon-form/salon-form';
@@ -44,6 +45,7 @@ type ServicesTab = 'salon' | 'shooting';
   imports: [
     TranslatePipe,
     ListState,
+    PageHeader,
     Tabs,
     SalonForm,
     ShootingForm,

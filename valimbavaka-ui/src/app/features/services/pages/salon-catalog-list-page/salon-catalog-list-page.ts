@@ -18,8 +18,7 @@ import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { SalonServiceRDto } from '../../data-access/salon-catalog-models';
 import { SalonCatalogService } from '../../data-access/salon-catalog-service';
 import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
-
-const PAGE_SIZE = 10;
+import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
 /**
  * Catalogue des services salon (SRV-01) : recherche, pagination serveur, activation et désactivation confirmées.
@@ -52,7 +51,7 @@ export class SalonCatalogListPage {
   private readonly translate = inject(TranslateService);
 
   protected readonly icons = { Plus };
-  protected readonly pageSize = PAGE_SIZE;
+  protected readonly pageSize = rememberedPageSize('salon-catalog', 10);
   protected readonly services = signal<SalonServiceRDto[]>([]);
   /** Page courante en base 1, comme le contrat de l'API. */
   protected readonly page = signal(1);
@@ -70,11 +69,6 @@ export class SalonCatalogListPage {
   protected onSearch(term: string): void {
     this.search.set(term.trim());
     this.page.set(1);
-    this.loadServices();
-  }
-
-  protected goToPage(page: number): void {
-    this.page.set(page);
     this.loadServices();
   }
 
@@ -129,7 +123,7 @@ export class SalonCatalogListPage {
       .list({
         search: this.search(),
         page: this.page(),
-        size: PAGE_SIZE,
+        size: this.pageSize(),
         sortBy: 'name',
         sortDirection: 'ASC',
       })

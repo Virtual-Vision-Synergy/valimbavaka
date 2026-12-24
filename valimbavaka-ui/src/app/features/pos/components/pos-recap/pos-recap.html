@@ -1,0 +1,34 @@
+<section class="recap" aria-labelledby="recap-title">
+  <header class="head">
+    <h2 id="recap-title">{{ 'pos.recap.title' | translate: { count: units() } }}</h2>
+    <p class="meta">
+      {{ 'pos.ticket.channel.' + cart.channel() | translate }} · {{ sellerName() }}
+    </p>
+  </header>
+  <ul class="lines">
+    @for (line of cart.priced(); track line.article.id) {
+      <li>
+        <span class="qty num">{{ line.quantity }} ×</span>
+        <span class="name">
+          {{ line.article.name }}
+          @if (line.offeredQuantity) {
+            <small>{{ 'pos.recap.offered' | translate: { count: line.offeredQuantity } }}</small>
+          }
+        </span>
+        <span class="num">{{ line.gross | ariary }}</span>
+      </li>
+    }
+  </ul>
+  <dl class="totals">
+    @if (cart.discount() > 0) {
+      <div>
+        <dt>{{ 'pos.ticket.discount' | translate }}</dt>
+        <dd class="num discount">−{{ cart.discount() | ariary }}</dd>
+      </div>
+    }
+    <div class="net">
+      <dt>{{ 'pos.ticket.total' | translate }}</dt>
+      <dd class="num">{{ cart.total() | ariary }}</dd>
+    </div>
+  </dl>
+</section>

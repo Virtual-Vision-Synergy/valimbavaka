@@ -76,6 +76,10 @@ public class Sale extends BaseEntity {
     @Column(name = "reversed_on")
     private @Nullable LocalDate reversedOn;
 
+    /** {@code Idempotency-Key} of the request that entered the sale (VTE-12); {@code null} when it came without one. */
+    @Column(name = "request_key", updatable = false)
+    private @Nullable UUID requestKey;
+
     @Column(name = "subtotal", nullable = false, updatable = false, precision = 19, scale = 2)
     private BigDecimal subtotal;
 
@@ -121,7 +125,9 @@ public class Sale extends BaseEntity {
         sale.paymentMethod = header.paymentMethod();
         sale.status = OperationStatus.VALIDATED;
         lines.forEach(line -> sale.lines.add(SaleLine.of(line)));
+        sale.requestKey = header.requestKey();
         sale.subtotal = sale.lines.stream().map(SaleLine::getLineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        SaleAmounts.requireStorable(sale.subtotal);
         sale.discountAmount =
                 discount.amount().setScale(2, RoundingMode.HALF_UP).min(sale.subtotal);
         sale.promotionId = sale.discountAmount.signum() > 0 ? discount.promotionId() : null;

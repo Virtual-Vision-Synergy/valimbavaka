@@ -1,6 +1,9 @@
 package org.vvs.valimbavaka.feature.delivery.service;
 
+import java.time.LocalDate;
 import java.util.UUID;
+
+import org.jspecify.annotations.Nullable;
 
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderFilter;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryDriverRDto;
@@ -31,6 +34,13 @@ public interface DeliveryOrderService {
      * {@code scheduledDate}, {@code stopNumber} and {@code status}.
      */
     PageResponse<DeliveryOrderRDto> getOrders(PageQuery query, DeliveryOrderFilter filter);
+
+    /**
+     * Round of a day (LIV-09): the orders of the day, plus those of an earlier day still unfinished or finished on
+     * that day, earliest day first by default; every driver when {@code driverId} is {@code null}, always his own for a
+     * driver.
+     */
+    PageResponse<DeliveryOrderRDto> getRound(PageQuery query, @Nullable UUID driverId, LocalDate day);
 
     /** Active drivers that can be assigned, by first name; search on first and last name. */
     PageResponse<DeliveryDriverRDto> getDrivers(PageQuery query);

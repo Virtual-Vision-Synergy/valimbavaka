@@ -78,7 +78,13 @@ class DeliveryOrderServiceImplTest {
     @BeforeEach
     void setUp() {
         sut = new DeliveryOrderServiceImpl(
-                orderRepository, deliveryMapper, policy, journalService, userService, auditorAware);
+                orderRepository,
+                deliveryMapper,
+                policy,
+                new DeliveryStops(orderRepository),
+                journalService,
+                userService,
+                auditorAware);
     }
 
     @Test
@@ -200,6 +206,22 @@ class DeliveryOrderServiceImplTest {
         var pageable = ArgumentCaptor.forClass(Pageable.class);
         verify(orderRepository).search(eq(OTHER_DRIVER_ID), eq(DAY), eq(status), pageable.capture());
         assertThat(pageable.getValue().getSort().getOrderFor("stopNumber")).isNotNull();
+    }
+
+    @Test
+    void getRound_driver_readsHisOwnRoundSinceMidnightInAntananarivo() {
+        // Arrange
+        when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(DRIVER_ID));
+        when(userService.isDriver(DRIVER_ID)).thenReturn(true);
+        when(orderRepository.findRound(any(), any(), any(), any(Pageable.class)))
+                .thenReturn(Page.empty());
+
+        // Act
+        sut.getRound(new PageQuery(1, 100, null, null, null), OTHER_DRIVER_ID, DAY);
+
+        // Assert
+        var dayStart = Instant.parse("2026-11-08T21:00:00Z");
+        verify(orderRepository).findRound(eq(DRIVER_ID), eq(DAY), eq(dayStart), any(Pageable.class));
     }
 
     @Test
