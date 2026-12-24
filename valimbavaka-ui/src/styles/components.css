@@ -390,6 +390,20 @@
   }
 }
 
+/* Au doigt : 44 px partout ; 16 px dans les champs, sinon l'iPhone zoome sur la page dès qu'on tape. */
+@media (max-width: 640px), (pointer: coarse) {
+  .btn,
+  .input {
+    min-height: var(--target-touch);
+  }
+  .btn-icon {
+    width: var(--target-touch);
+  }
+  .input {
+    font-size: 16px;
+  }
+}
+
 /* ── Barre de progression ── */
 .meter {
   position: relative;

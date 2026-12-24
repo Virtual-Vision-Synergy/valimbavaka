@@ -46,7 +46,7 @@
   background: var(--blanc);
   color: var(--secondary-strong);
 }
-@media (pointer: coarse) {
+@media (max-width: 640px), (pointer: coarse) {
   .chip {
     min-height: var(--target-touch);
   }

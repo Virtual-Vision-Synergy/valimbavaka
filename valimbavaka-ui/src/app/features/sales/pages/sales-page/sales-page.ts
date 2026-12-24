@@ -1,15 +1,19 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   input,
   linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { ChartColumn, Download, Plus, Receipt } from 'lucide';
+import { ArrowLeft, ChartColumn, Download, Plus, Receipt } from 'lucide';
 import { PaymentLabel } from '../../components/payment-label/payment-label';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
@@ -87,6 +91,9 @@ export class SalesPage {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthStore);
   private readonly expenseService = inject(ExpenseService);
+  private readonly injector = inject(Injector);
+  private readonly list = viewChild<ElementRef<HTMLElement>>('list');
+  private readonly side = viewChild<ElementRef<HTMLElement>>('side');
   private readonly canReadExpenses = this.auth.hasPermission('expenses.read');
   protected readonly canSeeChannels = this.auth.hasPermission('reports.read');
   /** Le livre des ventes est réservé à l'administrateur (`invoices.export`) ; le serveur décide. */
@@ -96,7 +103,7 @@ export class SalesPage {
   /** Paramètre `?sale=` : lien partageable vers la facture d'une vente de la page. */
   readonly sale = input<string>();
 
-  protected readonly icons = { ChartColumn, Download, Plus, Receipt };
+  protected readonly icons = { ArrowLeft, ChartColumn, Download, Plus, Receipt };
   protected readonly tones = STATUS_TONES;
   protected readonly pageSize = rememberedPageSize('sales', 10);
   protected readonly date = signal(localIsoDate(businessDate()));
@@ -216,6 +223,23 @@ export class SalesPage {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+    afterNextRender(() => this.showSide(), { injector: this.injector });
+  }
+
+  /** Sans ce saut, toucher une vente sur un téléphone ne montrerait rien : la facture est sous la liste. */
+  private showSide(): void {
+    const list = this.list()?.nativeElement;
+    const side = this.side()?.nativeElement;
+    if (list && side && side.getBoundingClientRect().top >= list.getBoundingClientRect().bottom) {
+      side.scrollIntoView?.({ block: 'start' });
+    }
+  }
+
+  /** Remet la vente quittée sous les yeux, sa ligne reste choisie. */
+  protected backToList(): void {
+    const row = this.list()?.nativeElement.querySelector<HTMLElement>('[aria-pressed="true"]');
+    row?.scrollIntoView?.({ block: 'center' });
+    row?.focus({ preventScroll: true });
   }
 
   protected toggleBook(): void {

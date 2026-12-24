@@ -167,6 +167,8 @@ describe('SalesPage', () => {
   }
 
   const cell = (): string => element.querySelector('td.c-sale')?.textContent ?? '';
+  const net = (): string =>
+    element.querySelector('.net strong')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
   it("donne toute la largeur au tableau tant qu'aucune vente n'est choisie", async () => {
     await render(SALE);
@@ -182,7 +184,8 @@ describe('SalesPage', () => {
     const amounts = Array.from(element.querySelectorAll('.day-net dd')).map((dd) =>
       dd.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(amounts).toEqual(['42 500 Ar', '−12 500 Ar', '30 000 Ar']);
+    expect(amounts).toEqual(['42 500 Ar', '−12 500 Ar']);
+    expect(net()).toBe('30 000 Ar');
   });
 
   it('ne retire pas les dépenses des ventes d’une seule vendeuse', async () => {
@@ -192,7 +195,8 @@ describe('SalesPage', () => {
     field.dispatchEvent(new Event('change'));
     await fixture.whenStable();
 
-    expect(element.querySelector('.day-net')).toBeNull();
+    expect(element.querySelectorAll('.day-net dd')).toHaveLength(1);
+    expect(net()).toBe('42 500 Ar');
   });
 
   it('ouvre le détail et la facture à côté du tableau, « Voir » restant affiché', async () => {
@@ -205,6 +209,16 @@ describe('SalesPage', () => {
     expect(element.querySelector('vvs-sale-detail-panel')).not.toBeNull();
     expect(element.querySelector('vvs-invoice-panel')).not.toBeNull();
     expect(element.querySelector('button.row-link')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('ramène à la vente quittée depuis son détail (SYS-18)', async () => {
+    await render(SALE);
+    element.querySelector<HTMLButtonElement>('button.row-link')?.click();
+    await fixture.whenStable();
+
+    element.querySelector<HTMLButtonElement>('.to-list')?.click();
+
+    expect(document.activeElement).toBe(element.querySelector('button.row-link'));
   });
 
   it("distingue « Avoir émis » (vente d'une journée clôturée) de « Annulée »", async () => {
@@ -273,7 +287,8 @@ describe('SalesPage', () => {
     const amounts = Array.from(element.querySelectorAll('.day-net dd')).map((dd) =>
       dd.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(amounts).toEqual(['42 500 Ar', '−24 000 Ar', '−12 500 Ar', '6 000 Ar']);
+    expect(amounts).toEqual(['42 500 Ar', '−24 000 Ar', '−12 500 Ar']);
+    expect(net()).toBe('6 000 Ar');
   });
 
   it('laisse une vendeuse voir toutes les ventes, puis les siennes ou celles d’une collègue', async () => {

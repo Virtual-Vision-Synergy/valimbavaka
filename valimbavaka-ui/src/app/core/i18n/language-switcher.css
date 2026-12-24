@@ -24,3 +24,8 @@ option {
   background: var(--blanc);
   color: var(--gris-anthracite);
 }
+@media (pointer: coarse) {
+  select {
+    min-height: var(--target-touch);
+  }
+}

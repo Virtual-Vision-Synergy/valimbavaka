@@ -1,6 +1,34 @@
 <section aria-labelledby="day-payments-title">
   <h2 id="day-payments-title">{{ 'sales.dayPayments.title' | translate }}</h2>
   <div class="tiles" role="group" [attr.aria-label]="'sales.dayPayments.filter' | translate">
+    @if (summary(); as day) {
+      <div class="tile net">
+        <span class="name">{{ 'sales.dayPayments.net' | translate }}</span>
+        @if (totals().cashHidden) {
+          <strong class="hidden">{{ 'sales.dayPayments.hidden' | translate }}</strong>
+        } @else {
+          <strong class="num">{{ net() | ariary }}</strong>
+          <dl class="day-net">
+            <div>
+              <dt>{{ 'sales.sold.sales' | translate }}</dt>
+              <dd class="num">{{ day.amount | ariary }}</dd>
+            </div>
+            @if (day.returnedAmount) {
+              <div>
+                <dt>{{ 'sales.returned.deducted' | translate }}</dt>
+                <dd class="num">−{{ day.returnedAmount | ariary }}</dd>
+              </div>
+            }
+            @if (expenses() !== undefined) {
+              <div>
+                <dt>{{ 'sales.sold.expenses' | translate }}</dt>
+                <dd class="num">{{ expenses() ? '−' : '' }}{{ expenses() ?? 0 | ariary }}</dd>
+              </div>
+            }
+          </dl>
+        }
+      </div>
+    }
     <button
       class="tile"
       type="button"
@@ -10,7 +38,10 @@
       <span class="name">{{ 'sales.dayPayments.all' | translate }}</span>
       @if (total() !== null) {
         <strong class="num">{{ total() ?? 0 | ariary }}</strong>
+      } @else {
+        <strong class="hidden">{{ 'sales.dayPayments.hidden' | translate }}</strong>
       }
+      <span class="note">{{ 'sales.dayPayments.allNote' | translate }}</span>
     </button>
     @for (payment of payments(); track payment.paymentMethod) {
       <button

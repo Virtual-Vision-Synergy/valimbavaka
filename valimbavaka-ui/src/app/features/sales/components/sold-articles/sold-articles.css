@@ -53,26 +53,23 @@ tbody th {
   margin: 0;
   padding: 0 var(--space-5) var(--space-4);
 }
-.day-net {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-6);
-  margin: 0 0 var(--space-4);
-}
-.day-net dt {
-  color: var(--gris-ardoise);
-  font-size: var(--text-sm);
-}
-.day-net dd {
-  margin: 0;
-  font-weight: 600;
-}
-.day-net .strong {
-  font-size: var(--text-lg);
-  font-weight: 700;
-}
 /* Téléphone : la référence passe sous le nom, le montant reste visible sans défilement. */
 @media (max-width: 480px) {
+  summary {
+    padding: var(--space-4);
+  }
+  .table :is(th, td) {
+    padding-inline: var(--space-2);
+  }
+  .table :is(th, td):first-child {
+    padding-left: var(--space-4);
+  }
+  .table :is(th, td):last-child {
+    padding-right: var(--space-4);
+  }
+  .table tbody :is(th, td) {
+    padding-block: var(--space-3);
+  }
   .code {
     display: block;
     margin-left: 0;

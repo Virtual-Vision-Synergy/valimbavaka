@@ -32,3 +32,21 @@
   outline: 2px solid var(--secondary-strong);
   outline-offset: 1px;
 }
+@media (max-width: 640px), (pointer: coarse) {
+  .segment {
+    min-height: 40px;
+  }
+}
+/* Téléphone : les choix passent à la ligne, aucun ne se cache au bord. */
+@media (max-width: 640px) {
+  .segmented {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .segment {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 var(--space-3);
+    white-space: nowrap;
+  }
+}

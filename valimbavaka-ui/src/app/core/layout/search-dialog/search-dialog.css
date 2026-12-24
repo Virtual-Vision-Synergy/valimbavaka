@@ -138,3 +138,20 @@ kbd {
   border-radius: var(--radius-sm);
   font: 500 var(--text-xs)/1.5 var(--font-body);
 }
+/* Au doigt : pas de touches fléchées ; « Échap » reste le bouton de fermeture, dans le cadre. */
+@media (pointer: coarse) {
+  .foot,
+  .enter {
+    display: none;
+  }
+  .close {
+    min-width: var(--target-touch);
+    min-height: var(--target-touch);
+  }
+}
+@media (max-width: 640px) {
+  .field {
+    min-width: 0;
+    font-size: 16px;
+  }
+}

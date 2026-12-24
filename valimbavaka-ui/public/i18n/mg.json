@@ -570,6 +570,7 @@
       },
       "emptyTitle": "Tapakila foana",
       "emptyMessage": "Vakio ny entana na tsindrio ny karatra hanampiana azy.",
+      "see": "Hijery ny tapakila ({{count}})",
       "linesLabel": "Entana ao amin'ny tapakila",
       "decrease": "Hanala iray : {{name}}",
       "remove": "Hanala {{name}} amin'ny tapakila",
@@ -791,6 +792,7 @@
     },
     "newSale": "Varotra vaovao",
     "listLabel": "Varotra tamin'ny andro",
+    "backToList": "Hiverina amin'ny lisitra",
     "showInvoice": "Hijery ny faktioran'ny {{number}}",
     "col": {
       "sale": "Varotra",
@@ -877,25 +879,26 @@
     },
     "sold": {
       "title": "Entana lafo",
-      "total": "{{quantity}} lafo ·",
+      "total": "{{quantity}} lafo",
       "article": "Entana",
       "quantity": "Isa",
       "amount": "Vola",
       "empty": "Tsy nisy lafo tamin'io andro io.",
-      "sales": "Varotra androany",
-      "expenses": "Fandaniana anatiny",
-      "net": "Sisa androany"
+      "sales": "Varotra",
+      "expenses": "Fandaniana"
     },
     "returned": {
       "title": "Entana naverina",
-      "total": "{{quantity}} naverina ·",
+      "total": "{{quantity}} naverina",
       "help": "Lafo tamin'ny andro hafa, naverina vola tamin'io andro io: esorina amin'ny sisa ny vidiny.",
       "deducted": "Vola naverina"
     },
     "dayPayments": {
-      "title": "Vola androany isaky ny fomba fandoavana",
+      "title": "Vola androany",
       "filter": "Varotra aseho araka ny fandoavana",
-      "all": "Fandoavana rehetra",
+      "net": "Sisa androany",
+      "all": "Vola voaray rehetra",
+      "allNote": "Varotra rehetra",
       "count": "Varotra {{count}}",
       "services": "Asa salon",
       "refunded": "Vola naverina",

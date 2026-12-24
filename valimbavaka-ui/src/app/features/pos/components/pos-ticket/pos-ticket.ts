@@ -68,6 +68,11 @@ export class PosTicket {
   );
   /** Vrai pendant la demande de confirmation avant de vider le ticket. */
   protected readonly emptying = signal(false);
+  /** Unités au ticket, rappelées dans la barre du bas sur un téléphone. */
+  protected readonly articleCount = computed(() =>
+    this.cart.priced().reduce((sum, line) => sum + line.quantity, 0),
+  );
+  private readonly ticket = viewChild.required<ElementRef<HTMLElement>>('ticket');
   private readonly codeField = viewChild<ElementRef<HTMLInputElement>>('codeField');
 
   constructor() {
@@ -92,6 +97,11 @@ export class PosTicket {
     if (code) {
       this.promoCodeSubmit.emit(code);
     }
+  }
+
+  /** Sur un téléphone, le ticket est sous tout le catalogue : la barre du bas y descend. */
+  protected showLines(): void {
+    this.ticket().nativeElement.scrollIntoView?.({ block: 'start' });
   }
 
   protected cancelCode(): void {

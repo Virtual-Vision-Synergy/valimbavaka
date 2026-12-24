@@ -545,7 +545,7 @@
     "catalog": {
       "label": "Catalogue",
       "searchLabel": "Rechercher un article ou scanner un code-barres",
-      "searchPlaceholder": "Scanner un code-barres ou taper un nom…",
+      "searchPlaceholder": "Scanner ou taper un nom…",
       "filterLabel": "Catégorie d'articles",
       "category": {
         "ALL": "Tout",
@@ -570,6 +570,7 @@
       },
       "emptyTitle": "Ticket vide",
       "emptyMessage": "Scannez un article ou touchez une carte pour l'ajouter.",
+      "see": "Voir le ticket ({{count}} article(s))",
       "linesLabel": "Articles du ticket",
       "decrease": "Retirer une unité : {{name}}",
       "remove": "Retirer {{name}} du ticket",
@@ -791,6 +792,7 @@
     },
     "newSale": "Nouvelle vente",
     "listLabel": "Ventes de la journée",
+    "backToList": "Retour à la liste",
     "showInvoice": "Afficher la facture de {{number}}",
     "col": {
       "sale": "Vente",
@@ -877,25 +879,26 @@
     },
     "sold": {
       "title": "Articles vendus",
-      "total": "{{quantity}} vendu(s) ·",
+      "total": "{{quantity}} vendu(s)",
       "article": "Article",
       "quantity": "Quantité",
       "amount": "Montant",
       "empty": "Rien de vendu ce jour-là avec ces filtres.",
-      "sales": "Ventes du jour",
-      "expenses": "Dépenses internes",
-      "net": "Net du jour"
+      "sales": "Ventes",
+      "expenses": "Dépenses"
     },
     "returned": {
       "title": "Articles rendus",
-      "total": "{{quantity}} rendu(s) ·",
+      "total": "{{quantity}} rendu(s)",
       "help": "Vendus un autre jour, remboursés ce jour-là par un avoir : leur montant est retiré du net.",
       "deducted": "Retours remboursés"
     },
     "dayPayments": {
-      "title": "Argent du jour par paiement",
+      "title": "Argent du jour",
       "filter": "Ventes à afficher selon le paiement",
-      "all": "Tous les paiements",
+      "net": "Net du jour",
+      "all": "Total encaissé",
+      "allNote": "Toutes les ventes",
       "count": "{{count}} vente(s)",
       "services": "Prestations",
       "refunded": "Remboursé",

@@ -294,6 +294,9 @@ kbd {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+.see {
+  display: none;
+}
 /* Téléphone et petite tablette : le ticket est sous le catalogue, le total reste au bas de l'écran. */
 @media (max-width: 1023px) {
   .foot {
@@ -305,7 +308,27 @@ kbd {
     border-top: 1px solid var(--border-strong);
     border-radius: 0;
   }
+  .net {
+    flex-wrap: wrap;
+  }
   .net strong {
+    margin-left: auto;
     font-size: 24px;
+  }
+  .see {
+    display: inline;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--secondary-strong);
+    font-size: var(--text-md);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .ticket {
+    scroll-margin-top: calc(var(--header-height) + var(--space-3));
   }
 }

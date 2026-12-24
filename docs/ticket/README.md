@@ -242,6 +242,7 @@ docs/ticket/<ID>/
 | [SYS-15](SYS-15/description.md) | Nombre de lignes par page dans les tableaux | 3 | And-Matia | [#290](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/290) 🟡 | [ART-06](ART-06/description.md), [PRD-03](PRD-03/description.md), [STK-04](STK-04/description.md) | [☐](SYS-15/scenario-test.md) | [☐](SYS-15/guide.md) |
 | [SYS-16](SYS-16/description.md) | Écrans : lisibilité et cohérence | 5 | And-Matia | [#291](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/291) 🟡 | [SYS-13](SYS-13/description.md), [SYS-14](SYS-14/description.md) | [☐](SYS-16/scenario-test.md) | [☐](SYS-16/guide.md) |
 | [SYS-17](SYS-17/description.md) | Aucune vente perdue pendant une coupure, sessions qui tiennent | 5 | And-Matia | [#303](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/303) 🟡 | [SYS-10](SYS-10/description.md), [SYS-11](SYS-11/description.md), [SYS-12](SYS-12/description.md), [JR-06](JR-06/description.md) | [☐](SYS-17/scenario-test.md) | [☐](SYS-17/guide.md) |
+| [SYS-18](SYS-18/description.md) | Utiliser l'application au téléphone, net et moyens de paiement à part | 5 | And-Matia | [#313](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/313) 🟡 | [VTE-13](VTE-13/description.md), [VTE-11](VTE-11/description.md), [SYS-16](SYS-16/description.md) | [☐](SYS-18/scenario-test.md) | [✅](SYS-18/guide.md) |
 
 ### —
 
