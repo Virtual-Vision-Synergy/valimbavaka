@@ -2149,7 +2149,8 @@
     "ringLabel": "{{percent}} % amin'ny lasibatra isam-bolana",
     "ofGoal": "amin'ny lasibatra",
     "estimated": "Komisiona kajiana",
-    "salesGoal": "amin'ny varotra {{sales}} Ar · lasibatra {{goal}} Ar",
+    "salesGoal": "Tanjona amin'ity volana ity : {{goal}} Ar",
+    "salesTotal": "Totalin'ny varotra",
     "remaining": "Mbola {{left}} Ar anatin'ny andro {{days}}, ≈ {{perDay}} isan'andro.",
     "validated": "Voamarina",
     "toValidate": "Hamarinina",
@@ -2172,7 +2173,7 @@
       "VALIDATED": "Voamarina",
       "CANCELLED": "Nofoanana"
     },
-    "noGoal": "varotra {{sales}} Ar ity volana ity · tsy mbola misy lasibatra napetraky ny mpitantana",
+    "noGoal": "Tsy mbola misy lasibatra napetraky ny mpitantana",
     "noSeller": {
       "title": "Tsy misy mpivarotra nahazo komisiona ity volana ity",
       "message": "Misafidiana volana hafa."
@@ -2294,6 +2295,7 @@
       "rate": "Taha",
       "amount": "Kaomisiona",
       "status": "Sata",
+      "revenue": "Totalin'ny varotra",
       "toValidate": "Hekena",
       "validated": "Voaekena",
       "action": "Hetsika"

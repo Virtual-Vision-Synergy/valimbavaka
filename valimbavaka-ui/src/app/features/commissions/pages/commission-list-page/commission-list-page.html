@@ -70,6 +70,7 @@
             <tr>
               <th scope="col">{{ 'commissionList.col.seller' | translate }}</th>
               <th scope="col">{{ 'commissionList.col.status' | translate }}</th>
+              <th scope="col" class="num">{{ 'commissionList.col.revenue' | translate }}</th>
               <th scope="col" class="num">{{ 'commissionList.col.toValidate' | translate }}</th>
               <th scope="col" class="num">{{ 'commissionList.col.validated' | translate }}</th>
               <th scope="col">
@@ -89,6 +90,9 @@
                   >
                     {{ 'commissionList.sellerStatus.' + seller.status | translate }}
                   </span>
+                </td>
+                <td class="num" [attr.data-label]="'commissionList.col.revenue' | translate">
+                  <strong>{{ seller.revenue | ariary }}</strong>
                 </td>
                 <td class="num" [attr.data-label]="'commissionList.col.toValidate' | translate">
                   {{ seller.toValidateAmount | ariary }}

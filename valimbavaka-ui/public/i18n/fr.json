@@ -2149,7 +2149,8 @@
     "ringLabel": "{{percent}} % de l'objectif mensuel atteint",
     "ofGoal": "de l'objectif",
     "estimated": "Commission estimée",
-    "salesGoal": "sur {{sales}} Ar de ventes · objectif {{goal}} Ar",
+    "salesGoal": "Objectif du mois : {{goal}} Ar",
+    "salesTotal": "Total des ventes",
     "remaining": "Encore {{left}} Ar en {{days}} jour(s), soit ≈ {{perDay}} / jour.",
     "validated": "Validée",
     "toValidate": "À valider",
@@ -2172,7 +2173,7 @@
       "VALIDATED": "Validée",
       "CANCELLED": "Annulée"
     },
-    "noGoal": "{{sales}} Ar de ventes ce mois · aucun objectif fixé par l'administrateur",
+    "noGoal": "Aucun objectif fixé par l'administrateur",
     "noSeller": {
       "title": "Aucune vendeuse commissionnée ce mois-ci",
       "message": "Choisissez un autre mois."
@@ -2294,6 +2295,7 @@
       "rate": "Taux",
       "amount": "Commission",
       "status": "Statut",
+      "revenue": "Total des ventes",
       "toValidate": "À valider",
       "validated": "Validées",
       "action": "Action"

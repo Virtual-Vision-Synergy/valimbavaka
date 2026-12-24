@@ -21,6 +21,7 @@ const seller = (): SellerCommissionRDto => ({
   sellerId: 'u1',
   sellerName: 'Miora Rakoto',
   status: 'TO_VALIDATE',
+  revenue: 17000,
   toValidateCount: 2,
   toValidateAmount: 850,
   validatedCount: 0,

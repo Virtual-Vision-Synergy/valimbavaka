@@ -19,6 +19,7 @@ const seller = (overrides: Partial<SellerCommissionRDto> = {}): SellerCommission
   sellerId: 'u1',
   sellerName: 'Miora Rakoto',
   status: 'TO_VALIDATE',
+  revenue: 17000,
   toValidateCount: 2,
   toValidateAmount: 850,
   validatedCount: 0,
@@ -66,6 +67,8 @@ describe('CommissionListPage', () => {
   const isSellersRequest = (req: { url: string }): boolean => req.url === SELLERS_URL;
   const sellerRows = (): NodeListOf<Element> =>
     element.querySelectorAll('section table')[0].querySelectorAll('tbody tr');
+  const cell = (row: Element, label: string): string | undefined =>
+    row.querySelector(`[data-label="${label}"]`)?.textContent?.trim();
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -199,6 +202,7 @@ describe('CommissionListPage', () => {
         sellerId: 'u2',
         sellerName: 'Hanta Razafy',
         status: 'VALIDATED',
+        revenue: 25500,
         toValidateCount: 0,
         toValidateAmount: 0,
         validatedCount: 3,
@@ -211,10 +215,12 @@ describe('CommissionListPage', () => {
     expect(rows[0].textContent).toContain('Miora Rakoto');
     expect(rows[0].textContent).toContain('À valider');
     expect(rows[0].textContent).toMatch(/850/);
+    expect(cell(rows[0], 'Total des ventes')).toMatch(/^17\s000\sAr$/);
     expect(rows[0].querySelector('button')).not.toBeNull();
     expect(rows[1].textContent).toContain('Hanta Razafy');
     expect(rows[1].textContent).toContain('Validée');
     expect(rows[1].textContent).toMatch(/1\s?275/);
+    expect(cell(rows[1], 'Total des ventes')).toMatch(/^25\s500\sAr$/);
     expect(rows[1].querySelector('button')).toBeNull();
   });
 

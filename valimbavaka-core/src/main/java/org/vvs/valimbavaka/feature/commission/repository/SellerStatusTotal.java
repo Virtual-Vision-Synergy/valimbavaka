@@ -5,7 +5,7 @@ import java.util.UUID;
 
 import org.vvs.valimbavaka.feature.commission.domain.CommissionStatus;
 
-/** Count and total of the commissions of a seller in one status (projection of {@link CommissionRepository}). */
+/** Count, total and revenue of the commissions of a seller in one status (projection of {@link CommissionRepository}). */
 public interface SellerStatusTotal {
 
     UUID getSellerId();
@@ -15,4 +15,6 @@ public interface SellerStatusTotal {
     long getCommissionCount();
 
     BigDecimal getTotalAmount();
+
+    BigDecimal getTotalRevenue();
 }

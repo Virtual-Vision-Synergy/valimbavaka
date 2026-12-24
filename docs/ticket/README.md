@@ -195,6 +195,7 @@ docs/ticket/<ID>/
 | [COM-04](COM-04/description.md) | Suivi de commission et objectif | 1 | ManaJudy | [#88](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/88) 🟡 | [COM-02](COM-02/description.md) | [☐](COM-04/scenario-test.md) | [☐](COM-04/guide.md) |
 | [COM-05](COM-05/description.md) | Recalcul et export des commissions | 1 | Kei-Shiro | [#89](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/89) 🟡 | [COM-02](COM-02/description.md), [SYS-01](SYS-01/description.md), [JNL-01](JNL-01/description.md) | [☐](COM-05/scenario-test.md) | [☐](COM-05/guide.md) |
 | [COM-06](COM-06/description.md) | Ajout d'une règle de commission | 1 | And-Matia | [#90](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/90) 🟡 | [COM-01](COM-01/description.md), [JNL-01](JNL-01/description.md) | [☐](COM-06/scenario-test.md) | [☐](COM-06/guide.md) |
+| [COM-07](COM-07/description.md) | Total des ventes à côté des commissions | 1 | And-Matia | [#319](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/319) 🟡 | [COM-03](COM-03/description.md), [COM-04](COM-04/description.md) | [☐](COM-07/scenario-test.md) | [☐](COM-07/guide.md) |
 
 ### 15 · Clôture de journée
 
