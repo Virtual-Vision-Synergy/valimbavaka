@@ -134,6 +134,7 @@ docs/ticket/<ID>/
 | [LIV-06](LIV-06/description.md) | Suivi des livraisons par statut | 1 | Njara-Niaina | [#51](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/51) 🟡 | [LIV-01](LIV-01/description.md) | [☐](LIV-06/scenario-test.md) | [☐](LIV-06/guide.md) |
 | [LIV-07](LIV-07/description.md) | Historique de statut d'une livraison | 1 | And-Matia | [#52](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/52) 🟡 | [LIV-03](LIV-03/description.md), [SYS-06](SYS-06/description.md) | [☐](LIV-07/scenario-test.md) | [☐](LIV-07/guide.md) |
 | [LIV-08](LIV-08/description.md) | Fonctionnement hors ligne de la tournée | 1 | Kei-Shiro | [#53](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/53) 🟡 | [LIV-03](LIV-03/description.md), [SYS-02](SYS-02/description.md) | [☐](LIV-08/scenario-test.md) | [☐](LIV-08/guide.md) |
+| [LIV-09](LIV-09/description.md) | Livraison : paiement réel, modification et annulation | 3 | And-Matia | [#294](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/294) 🟡 | [LIV-03](LIV-03/description.md), [LIV-04](LIV-04/description.md), [LIV-08](LIV-08/description.md) | [☐](LIV-09/scenario-test.md) | [☐](LIV-09/guide.md) |
 
 ### 10 · Ouverture de journée
 
