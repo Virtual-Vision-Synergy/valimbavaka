@@ -265,7 +265,14 @@
 
 <dialog #lockDialog class="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
   <h2 id="confirm-title">{{ 'day.close.confirmTitle' | translate }}</h2>
-  <p id="confirm-text">{{ 'day.close.lockWarning' | translate: { date: title() } }}</p>
+  <div id="confirm-text">
+    <p>{{ 'day.close.lockWarning' | translate: { date: title() } }}</p>
+    @if (state.corrected(); as count) {
+      <p class="correction">
+        {{ (day() ? 'day.close.stockKept' : 'day.close.stockCorrected') | translate: { count } }}
+      </p>
+    }
+  </div>
   <div class="confirm-actions">
     <button class="btn btn-secondary" type="button" (click)="closeLock()">
       {{ 'common.cancel' | translate }}

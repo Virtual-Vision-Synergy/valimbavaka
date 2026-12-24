@@ -76,6 +76,7 @@ public class DayClosingServiceImpl implements DayClosingService {
         }
         var locations = ClosingLocations.active(referentialService);
         var tallies = tallies(day.businessDate(), locations);
+        tallies.removeCorrections(stockDayLedgerService.getMovementTotalsOf(day.id()));
         var articles = articleService.getArticlesByIds(tallies.articleIds()).stream()
                 .collect(Collectors.toMap(ArticleRDto::id, Function.identity()));
         var counts = countsOf(day.id());

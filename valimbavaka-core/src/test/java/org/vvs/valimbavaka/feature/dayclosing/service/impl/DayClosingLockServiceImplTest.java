@@ -41,6 +41,8 @@ import org.vvs.valimbavaka.feature.dayclosing.repository.DayClosingCountReposito
 import org.vvs.valimbavaka.feature.dayclosing.service.DayClosingService;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
+import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
+import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
 
 @ExtendWith(MockitoExtension.class)
 class DayClosingLockServiceImplTest {
@@ -65,6 +67,9 @@ class DayClosingLockServiceImplTest {
     private ClosingCashFreezer cashFreezer;
 
     @Mock
+    private ClosingStockCorrector stockCorrector;
+
+    @Mock
     private JournalService journalService;
 
     private DayClosingLockServiceImpl sut;
@@ -76,6 +81,7 @@ class DayClosingLockServiceImplTest {
                 dayClosingService,
                 countRepository,
                 cashFreezer,
+                stockCorrector,
                 journalService,
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
@@ -98,6 +104,26 @@ class DayClosingLockServiceImplTest {
                 .record(any(JournalAction.class), any(String.class), any(UUID.class), description.capture());
         var expected = "Clôture de la journée du 11/11/2026 : 2 ligne(s) comptée(s), 1 écart(s) (ART-0031 -2 LOSS)";
         assertThat(description.getValue()).isEqualTo(expected);
+    }
+
+    @Test
+    void lock_gapCounted_bringsTheStockToTheCountAndSaysSoInTheJournal() {
+        // Arrange: 8 soaps counted for 10 in stock
+        stubClosing(line(SOAP_ID, "ART-0031", "10"));
+        stubSaved(saved(SOAP_ID, "10", "8", ClosingGapReason.LOSS));
+        var correction =
+                new StockMovementCommand(SOAP_ID, STORE_ID, StockMovementType.INVENTORY, new BigDecimal("-2"), DAY_ID);
+        when(stockCorrector.correct(LocalDate.of(2026, 11, 11), List.of(correction)))
+                .thenReturn(1);
+
+        // Act
+        sut.lock(null);
+
+        // Assert
+        var description = ArgumentCaptor.forClass(String.class);
+        verify(journalService)
+                .record(any(JournalAction.class), any(String.class), any(UUID.class), description.capture());
+        assertThat(description.getValue()).endsWith("(ART-0031 -2 LOSS), stock corrigé pour 1 ligne(s)");
     }
 
     @Test

@@ -199,6 +199,7 @@ docs/ticket/<ID>/
 | [JR-05](JR-05/description.md) | Motif obligatoire en cas d'écart | 2 | And-Matia | [#92](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/92) 🟡 | [JR-04](JR-04/description.md) | [☐](JR-05/scenario-test.md) | [☐](JR-05/guide.md) |
 | [JR-06](JR-06/description.md) | Verrouillage de la clôture du jour | 2 | And-Matia | [#93](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/93) 🟡 | [JNL-01](JNL-01/description.md), [JR-05](JR-05/description.md) | [☐](JR-06/scenario-test.md) | [☐](JR-06/guide.md) |
 | [JR-07](JR-07/description.md) | Clôture : compter le stock reçu en boutique | 1 | And-Matia | [#281](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/281) 🟡 | [JR-04](JR-04/description.md), [JR-06](JR-06/description.md) | [☐](JR-07/scenario-test.md) | [☐](JR-07/guide.md) |
+| [JR-08](JR-08/description.md) | Clôture : corriger le stock selon le comptage du soir | 2 | And-Matia | [#283](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/283) 🟡 | [JR-06](JR-06/description.md), [JR-07](JR-07/description.md) | [☐](JR-08/scenario-test.md) | [☐](JR-08/guide.md) |
 | [DEP-01](DEP-01/description.md) | Dépenses internes | 3 | And-Matia | [#265](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/265) 🟡 | [JR-06](JR-06/description.md), [JNL-01](JNL-01/description.md) | [☐](DEP-01/scenario-test.md) | [☐](DEP-01/guide.md) |
 
 ### 16 · Rapports & tableau de bord

@@ -20,6 +20,9 @@ public interface StockDayLedgerService {
      */
     List<StockMovementTotalRDto> getMovementTotals(Instant from, Instant to, Collection<UUID> locationIds);
 
+    /** Movements caused by one business operation, summed the same way (JR-08: stock corrected by a closing). */
+    List<StockMovementTotalRDto> getMovementTotalsOf(UUID referenceId);
+
     /**
      * Non-zero quantities held in the given locations by the movements recorded strictly before {@code before},
      * one row per article and location. An empty collection of locations gives an empty list.

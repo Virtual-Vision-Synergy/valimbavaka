@@ -42,6 +42,7 @@ describe('ClosingState', () => {
     expect(sut.rows()[0].theoretical).toBe(7);
     expect(sut.rows()[0].gap).toBe(0);
     expect(sut.missingReasons()).toBe(0);
+    expect(sut.corrected()).toBe(0);
   });
 
   it('demande un motif quand le comptage diffère de ce qui a été reçu et vendu', () => {
@@ -51,5 +52,6 @@ describe('ClosingState', () => {
 
     expect(sut.rows()[0].gap).toBe(-1);
     expect(sut.missingReasons()).toBe(1);
+    expect(sut.corrected()).toBe(1);
   });
 });

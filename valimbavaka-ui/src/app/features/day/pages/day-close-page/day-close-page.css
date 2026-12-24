@@ -255,6 +255,9 @@ tbody th {
 .confirm p {
   margin-top: var(--space-3);
 }
+.confirm .correction {
+  font-weight: 600;
+}
 .confirm-actions {
   display: flex;
   justify-content: flex-end;

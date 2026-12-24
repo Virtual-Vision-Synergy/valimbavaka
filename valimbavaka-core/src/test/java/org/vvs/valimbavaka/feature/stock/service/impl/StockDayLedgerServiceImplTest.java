@@ -57,6 +57,25 @@ class StockDayLedgerServiceImplTest {
     }
 
     @Test
+    void getMovementTotalsOf_operationGiven_mapsTheRepositoryRows() {
+        // Arrange
+        var closingDay = UUID.randomUUID();
+        var total = new StockTypeTotal(
+                UUID.randomUUID(), UUID.randomUUID(), StockMovementType.INVENTORY, new BigDecimal("-2"));
+        when(stockMovementRepository.totalsByReference(closingDay)).thenReturn(List.of(total));
+
+        // Act
+        var totals = sut.getMovementTotalsOf(closingDay);
+
+        // Assert
+        assertThat(totals).singleElement().satisfies(mapped -> {
+            assertThat(mapped.articleId()).isEqualTo(total.articleId());
+            assertThat(mapped.type()).isEqualTo(StockMovementType.INVENTORY);
+            assertThat(mapped.quantity()).isEqualByComparingTo("-2");
+        });
+    }
+
+    @Test
     void getMovementTotals_noLocation_returnsEmptyWithoutReading() {
         // Act
         var totals = sut.getMovementTotals(FROM, TO, List.of());

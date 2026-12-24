@@ -1400,6 +1400,8 @@
         "dayNet": "Sisa androany"
       },
       "lockWarning": "Rehefa voahidy, tsy azo ampidirana fandidiana intsony ny {{date}}. Ny fanitsiana dia atao amin'ny fandidiana mifanohitra rahampitso.",
+      "stockCorrected": "Ho ahitsy araka ny isa voaisa ny tahirin'ny andalana {{count}}. Raha nisy varotra taorian'ny fanisana dia avereno isaina aloha.",
+      "stockKept": "Andro efa lasa: voarakitra ny elanelana, fa tsy miova ny tahiry. Ahitsy izany rehefa hidiana ny andro anio.",
       "lock": "Hidio ny andro",
       "lockHint": "Azo atao rehefa manana antony ny fahasamihafana rehetra, voaisa ny vola ary voatahiry ny fanisana.",
       "lockReady": "Voatahiry ny tahiry sy ny kesy : azonao hidiana.",

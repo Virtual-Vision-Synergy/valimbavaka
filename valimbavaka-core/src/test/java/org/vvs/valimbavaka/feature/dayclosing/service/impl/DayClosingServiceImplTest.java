@@ -280,6 +280,26 @@ class DayClosingServiceImplTest {
     }
 
     @Test
+    void getClosing_stockCorrectedByItsOwnLock_keepsTheTheoreticalOfTheCount() {
+        // Arrange: 10 in the morning, 8 counted, so the lock wrote -2
+        var soap = article("ART-0031", "Savon");
+        stubDay(DayStatus.CLOSED);
+        stubLocations(STORE);
+        var correction = total(soap, STORE, StockMovementType.INVENTORY, "-2");
+        stubLedger(List.of(balance(soap, STORE, "10")), List.of(correction), List.of(balance(soap, STORE, "8")));
+        when(stockDayLedgerService.getMovementTotalsOf(any())).thenReturn(List.of(correction));
+        when(articleService.getArticlesByIds(any())).thenReturn(List.of(soap));
+
+        // Act
+        var line = sut.getClosing(null).locations().getFirst().lines().getFirst();
+
+        // Assert
+        assertThat(line.received()).isZero();
+        assertThat(line.theoretical()).isEqualByComparingTo("10");
+        assertThat(line.systemStock()).isEqualByComparingTo("8");
+    }
+
+    @Test
     void getClosing_articleHeldWithoutMovementToday_showsItsOpeningStock() {
         // Arrange
         var soap = article("ART-0031", "Savon");

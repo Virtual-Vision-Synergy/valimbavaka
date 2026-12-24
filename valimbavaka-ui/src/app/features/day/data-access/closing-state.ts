@@ -55,6 +55,8 @@ export class ClosingState {
       }),
     ),
   );
+  /** Lignes dont le verrouillage ramènera le stock à la quantité comptée (JR-08). */
+  readonly corrected = computed(() => this.rows().filter((row) => row.gap !== 0).length);
   readonly missingReasons = computed(
     () => this.rows().filter((row) => row.gap !== 0 && !row.reason).length,
   );
