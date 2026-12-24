@@ -16,8 +16,9 @@ const EVERYDAY: readonly PaymentMethod[] = ['CASH', 'MVOLA'];
 
 /**
  * Argent du jour par moyen de paiement (VTE-13) : ce qui a été encaissé, prestations du salon ajoutées et
- * remboursements retirés, comme à la clôture. Toucher un moyen ne garde que ses ventes dans la liste. Le net du jour
- * se lit à côté : ce qu'il reste des ventes une fois les retours remboursés et les dépenses internes (DEP-01) payées.
+ * remboursements retirés, comme à la clôture. Toucher un moyen ne garde que ses ventes dans la liste. Le total encaissé
+ * vient en premier ; les espèces se lisent avant et après les dépenses payées en espèces (VTE-15). Le net du jour ferme
+ * la rangée : ce qu'il reste des ventes une fois les retours remboursés et les dépenses internes (DEP-01) payées.
  */
 @Component({
   selector: 'vvs-day-payments',
@@ -32,11 +33,8 @@ export class DayPayments {
   readonly summary = input<SaleDaySummaryRDto>();
   /** Dépenses du jour ; absentes si elles ne se comparent pas aux ventes affichées (canal ou vendeuse choisis). */
   readonly expenses = input<number>();
-
-  /** Au centime près : une soustraction de décimaux ne doit pas laisser de reste. */
-  protected readonly net = computed(
-    () => Math.round(((this.summary()?.netAmount ?? 0) - (this.expenses() ?? 0)) * 100) / 100,
-  );
+  /** Part de ces dépenses payée en espèces : la seule qui sort de la caisse. */
+  readonly cashExpenses = input<number>();
 
   /** Espèces et MVola d'abord ; le moyen choisi reste affiché, à zéro, quand un autre filtre ne lui laisse rien. */
   protected readonly payments = computed<readonly DayPaymentRDto[]>(() => {
@@ -55,6 +53,18 @@ export class DayPayments {
   protected readonly total = computed(() =>
     this.totals().payments.reduce((sum, payment) => sum + payment.net, 0),
   );
+
+  /** « Espèces » seul prêterait à confusion à côté des espèces après dépenses. */
+  protected nameKey(method: PaymentMethod): string {
+    return method === 'CASH' && this.cashExpenses() !== undefined
+      ? 'sales.dayPayments.cashBefore'
+      : `sales.payment.${method}`;
+  }
+
+  /** Au centime près : une soustraction de décimaux ne doit pas laisser de reste. */
+  protected minus(amount: number, spent = 0): number {
+    return Math.round((amount - spent) * 100) / 100;
+  }
 
   protected toggle(method: PaymentMethod): void {
     this.value.set(this.value() === method ? 'ALL' : method);

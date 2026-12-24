@@ -1,6 +1,11 @@
 .open {
   width: 100%;
-  min-height: 44px;
+  min-height: 36px;
+}
+@media (pointer: coarse) {
+  .open {
+    min-height: var(--target-touch);
+  }
 }
 .split {
   display: grid;

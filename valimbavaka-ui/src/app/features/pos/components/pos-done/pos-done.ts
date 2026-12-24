@@ -17,7 +17,7 @@ import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { FinishedSale } from '../../data-access/finished-sale';
 import { PosLastSale } from '../pos-last-sale/pos-last-sale';
 
-/** Vente terminée (VTE-11) : monnaie à rendre, reçu, puis vente suivante. */
+/** Vente enregistrée, dans la fenêtre de vérification (VTE-15) : monnaie à rendre, reçu, puis vente suivante. */
 @Component({
   selector: 'vvs-pos-done',
   imports: [TranslatePipe, AriaryPipe, Icon, PosLastSale],

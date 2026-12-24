@@ -1,31 +1,22 @@
-:host {
-  display: block;
-  width: 100%;
-}
-.recap {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  max-height: 100%;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-xl);
-  background: var(--blanc);
-}
 .head {
-  padding: var(--space-4) var(--space-5) var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  padding-bottom: var(--space-2);
 }
-.head h2 {
-  font-size: var(--text-lg);
+.head h3 {
+  font-size: var(--text-md);
 }
 .meta {
   color: var(--gris-moyen);
   font-size: var(--text-sm);
 }
 .lines {
-  flex: 1;
-  min-height: 0;
+  max-height: 34dvh;
   margin: 0;
-  padding: 0 var(--space-5);
+  padding: 0;
   overflow-y: auto;
   list-style: none;
 }
@@ -33,7 +24,7 @@
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr) auto;
   gap: var(--space-2);
-  padding: var(--space-3) 0;
+  padding: var(--space-2) 0;
   border-top: 1px solid var(--border-subtle);
 }
 .qty {
@@ -46,7 +37,7 @@
 }
 .totals {
   margin: 0;
-  padding: var(--space-3) var(--space-5) var(--space-4);
+  padding: var(--space-3) 0;
   border-top: 1px solid var(--border-strong);
 }
 .totals div {

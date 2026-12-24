@@ -8,9 +8,6 @@
         : ''
     "
   >
-    @if (loaded()) {
-      <vvs-pos-steps [step]="flow.step()" />
-    }
     <button
       #heldButton
       class="btn btn-secondary held-button"
@@ -28,53 +25,47 @@
   @if (context.error()) {
     <div class="card"><vvs-list-state kind="error" (retry)="context.reload()" /></div>
   } @else if (loaded(); as ctx) {
-    @switch (flow.step()) {
-      @case ('ITEMS') {
-        <div class="pos">
-          <div class="main">
-            <vvs-pos-catalog
-              [articles]="ctx.articles"
-              [quantities]="cart.quantities()"
-              (picked)="pick($event)"
-            />
-            <ul class="shortcuts" [attr.aria-label]="'pos.shortcuts.label' | translate">
-              <li><kbd>F2</kbd> {{ 'pos.shortcuts.search' | translate }}</li>
-              <li><kbd>+</kbd> / <kbd>−</kbd> {{ 'pos.shortcuts.quantity' | translate }}</li>
-              <li><kbd>F6</kbd> {{ 'pos.shortcuts.promo' | translate }}</li>
-              <li><kbd>F8</kbd> {{ 'pos.shortcuts.hold' | translate }}</li>
-              <li><kbd>F12</kbd> {{ 'pos.shortcuts.next' | translate }}</li>
-            </ul>
-          </div>
-          <vvs-pos-ticket
-            class="aside"
-            [ticketNumber]="ticketNumber()"
-            [cashierName]="ctx.cashierName"
-            [sellers]="ctx.sellers"
-            [openedAt]="ctx.openedAt"
-            [lastSale]="flow.lastSale()"
-            (next)="toPayment()"
-            (hold)="hold()"
-            (promoCode)="openPromoEntry()"
-            (promoCodeSubmit)="applyPromoCode($event)"
-          />
-        </div>
-      }
-      @case ('PAYMENT') {
-        <div class="pos">
-          <vvs-pos-payment
-            [failure]="flow.failure()"
-            (checkout)="checkout()"
-            (back)="toItems()"
-            (hold)="hold()"
-          />
-          <vvs-pos-recap class="aside" [sellers]="ctx.sellers" />
-        </div>
-      }
-      @case ('DONE') {
-        @if (flow.finished(); as finished) {
-          <vvs-pos-done [finished]="finished" (next)="newSale()" />
-        }
-      }
+    <div class="pos">
+      <div class="main">
+        <vvs-pos-catalog
+          [articles]="ctx.articles"
+          [quantities]="cart.quantities()"
+          (picked)="pick($event)"
+        />
+        <ul class="shortcuts" [attr.aria-label]="'pos.shortcuts.label' | translate">
+          <li><kbd>F2</kbd> {{ 'pos.shortcuts.search' | translate }}</li>
+          <li><kbd>+</kbd> / <kbd>−</kbd> {{ 'pos.shortcuts.quantity' | translate }}</li>
+          <li><kbd>F6</kbd> {{ 'pos.shortcuts.promo' | translate }}</li>
+          <li><kbd>F8</kbd> {{ 'pos.shortcuts.hold' | translate }}</li>
+          <li><kbd>F12</kbd> {{ 'pos.shortcuts.next' | translate }}</li>
+        </ul>
+      </div>
+      <vvs-pos-ticket
+        #ticketPanel
+        class="aside"
+        [ticketNumber]="ticketNumber()"
+        [cashierName]="ctx.cashierName"
+        [sellers]="ctx.sellers"
+        [openedAt]="ctx.openedAt"
+        [lastSale]="flow.lastSale()"
+        (hold)="hold()"
+        (promoCode)="openPromoEntry()"
+        (promoCodeSubmit)="applyPromoCode($event)"
+      />
+      <vvs-pos-payment
+        class="aside"
+        [failure]="flow.failure()"
+        (checkout)="verify()"
+        (ticketAsked)="ticketPanel.showLines()"
+      />
+    </div>
+    @if (flow.step() !== 'FORM') {
+      <vvs-pos-check
+        [sellers]="ctx.sellers"
+        [finished]="flow.step() === 'DONE' ? flow.finished() : null"
+        (confirmed)="advance()"
+        (dismissed)="dismiss()"
+      />
     }
   } @else {
     <div class="card"><vvs-list-state kind="loading" [rows]="6" /></div>

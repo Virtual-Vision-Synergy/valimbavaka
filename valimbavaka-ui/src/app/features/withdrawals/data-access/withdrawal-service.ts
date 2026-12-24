@@ -17,8 +17,8 @@ import {
 } from './withdrawal-models';
 
 /**
- * Décaissements (DEP-02) : `/api/v1/withdrawals`. L'administrateur et les vendeuses lisent et saisissent
- * (`withdrawals.read`, `withdrawals.create`) ; seul l'administrateur annule (`withdrawals.cancel`). Le serveur décide.
+ * Décaissements (DEP-02) : `/api/v1/withdrawals`. Réservés à l'administrateur (DEP-03), qui lit, saisit
+ * et annule (`withdrawals.read`, `withdrawals.create`, `withdrawals.cancel`). Le serveur décide.
  */
 @Injectable({ providedIn: 'root' })
 export class WithdrawalService {

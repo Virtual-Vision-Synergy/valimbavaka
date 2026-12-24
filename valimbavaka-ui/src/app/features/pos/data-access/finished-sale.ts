@@ -1,10 +1,11 @@
 import { SubmitResult } from '../../../core/offline/outbox-models';
 import { PosCart, PricedLine } from './pos-cart';
-import { PosContextRDto, SaleRDto } from './pos-models';
+import { toSaleWDto, withOtherPayments, withPromoCode, withSpecialDiscount } from './pos-mapping';
+import { PosContextRDto, SaleRDto, SaleWDto } from './pos-models';
 import { changeDue, remainder } from './pos-pricing';
 
-/** Étape de la vente (VTE-11). */
-export type PosStep = 'ITEMS' | 'PAYMENT' | 'DONE';
+/** Où en est la vente (VTE-15) : formulaire à remplir, fenêtre de vérification, vente enregistrée. */
+export type PosStep = 'FORM' | 'CHECK' | 'DONE';
 
 /** Vente terminée, telle que la vendeuse doit la conclure : reçu, monnaie à rendre, écart de prix éventuel. */
 export interface FinishedSale {
@@ -15,6 +16,13 @@ export interface FinishedSale {
   readonly displayedTotal: number;
   /** Monnaie à rendre (négatif : il manque) ; `null` quand rien n'est payé en espèces. */
   readonly change: number | null;
+}
+
+/** Vente à envoyer (VTE-01), telle que le ticket la montre ; le serveur fixe prix et numéro. */
+export function saleToRecord(cart: PosCart, channelId: string, sellerId: string): SaleWDto {
+  const sold = toSaleWDto(channelId, sellerId, cart.payment(), cart.priced());
+  const priced = withPromoCode(withOtherPayments(sold, cart.otherPayments()), cart.appliedCode());
+  return withSpecialDiscount(priced, cart.specialAmount());
 }
 
 /**

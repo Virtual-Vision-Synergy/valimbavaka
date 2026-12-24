@@ -70,7 +70,8 @@
     <vvs-day-payments
       [totals]="totals"
       [summary]="loadedSummary()"
-      [expenses]="dayExpenses()"
+      [expenses]="dayExpenses()?.total"
+      [cashExpenses]="dayExpenses()?.cashTotal"
       [(value)]="payment"
     />
   }

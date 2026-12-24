@@ -36,7 +36,7 @@ import org.vvs.valimbavaka.shared.dto.PageResponse;
 import org.vvs.valimbavaka.shared.excel.annotation.ExcelExport;
 
 /**
- * Withdrawals (DEP-02): administrator and seller record and read them, only the administrator cancels one.
+ * Withdrawals (DEP-02): only the administrator records, reads and cancels them (DEP-03).
  * Never updated nor deleted (JNL-02).
  */
 @Tag(name = "Withdrawals")

@@ -32,7 +32,7 @@ const CHANNELS: readonly SegmentOption<SaleChannel>[] = [
   { value: 'PHONE', labelKey: 'pos.ticket.channel.PHONE' },
 ];
 
-/** Ticket en cours (VTE-03 à VTE-06) : lignes, canal, vendeuse et remises. Le paiement est l'étape suivante. */
+/** Ticket en cours (VTE-03 à VTE-06) : lignes, canal, vendeuse et remises. Le paiement se saisit à côté (VTE-15). */
 @Component({
   selector: 'vvs-pos-ticket',
   imports: [
@@ -61,8 +61,6 @@ export class PosTicket {
   readonly sellers = input<readonly PosSeller[]>([]);
   /** Dernière vente enregistrée : son reçu est proposé tant que le ticket suivant est vide. */
   readonly lastSale = input<SaleRDto | null>(null);
-  /** Passer au paiement (VTE-11). */
-  readonly next = output();
   readonly hold = output();
   /** Ouvre la saisie du code promo (bouton ou F6). */
   readonly promoCode = output();
@@ -77,11 +75,8 @@ export class PosTicket {
   );
   /** Vrai pendant la demande de confirmation avant de vider le ticket. */
   protected readonly emptying = signal(false);
-  /** Unités au ticket, rappelées dans la barre du bas sur un téléphone. */
-  protected readonly articleCount = computed(() =>
-    this.cart.priced().reduce((sum, line) => sum + line.quantity, 0),
-  );
   private readonly ticket = viewChild.required<ElementRef<HTMLElement>>('ticket');
+  private readonly sellerField = viewChild.required<ElementRef<HTMLSelectElement>>('sellerField');
   private readonly codeField = viewChild<ElementRef<HTMLInputElement>>('codeField');
 
   constructor() {
@@ -109,8 +104,13 @@ export class PosTicket {
   }
 
   /** Sur un téléphone, le ticket est sous tout le catalogue : la barre du bas y descend. */
-  protected showLines(): void {
+  showLines(): void {
     this.ticket().nativeElement.scrollIntoView?.({ block: 'start' });
+  }
+
+  /** Amène à la vendeuse quand il ne manque qu'elle. */
+  focusSeller(): void {
+    this.sellerField().nativeElement.focus();
   }
 
   protected cancelCode(): void {

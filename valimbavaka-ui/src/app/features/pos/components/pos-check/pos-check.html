@@ -1,0 +1,58 @@
+<dialog
+  #dialog
+  class="dialog"
+  [attr.aria-labelledby]="finished() ? 'done-title' : 'check-title'"
+  (cancel)="$event.preventDefault(); dismissed.emit()"
+>
+  @if (finished(); as sale) {
+    <vvs-pos-done [finished]="sale" (next)="confirmed.emit()" />
+  } @else {
+    <h2 id="check-title">{{ 'pos.check.title' | translate }}</h2>
+    <vvs-pos-recap [sellers]="sellers()" />
+    <dl class="paid">
+      @for (part of parts(); track part.paymentMethod) {
+        <div>
+          <dt>{{ 'pos.ticket.payment.' + part.paymentMethod | translate }}</dt>
+          <dd class="num">{{ part.amount | ariary }}</dd>
+        </div>
+      }
+      @if (cart.cashDue() > 0) {
+        <div>
+          <dt>{{ 'pos.payment.received' | translate }}</dt>
+          <dd class="num">{{ cart.received() | ariary }}</dd>
+        </div>
+        <div class="give-back">
+          <dt>{{ 'pos.payment.change' | translate }}</dt>
+          <dd class="num">{{ cart.change() | ariary }}</dd>
+        </div>
+      }
+    </dl>
+    @for (method of toVerify(); track method) {
+      <p class="hint">{{ 'pos.payment.check.' + method | translate }}</p>
+    }
+    <div class="actions">
+      <button
+        class="btn btn-secondary btn-lg correct"
+        type="button"
+        [disabled]="cart.locked()"
+        (click)="dismissed.emit()"
+      >
+        {{ 'pos.check.back' | translate }}
+      </button>
+      <button
+        #confirmButton
+        class="btn btn-primary btn-lg confirm"
+        type="button"
+        aria-keyshortcuts="F12"
+        [disabled]="cart.locked()"
+        (click)="confirmed.emit()"
+      >
+        @if (cart.locked()) {
+          {{ 'pos.payment.sending' | translate }}
+        } @else {
+          {{ 'pos.check.confirm' | translate }} <kbd aria-hidden="true">F12</kbd>
+        }
+      </button>
+    </div>
+  }
+</dialog>

@@ -1,11 +1,11 @@
 import { DOCUMENT, Injectable, computed, inject, signal } from '@angular/core';
 import { FinishedSale, PosStep } from './finished-sale';
 
-/** Étape de la vente en cours (VTE-11), refus du serveur et dernière vente terminée ; fourni par la page de caisse. */
+/** Étape de la vente en cours (VTE-15), refus du serveur et dernière vente terminée ; fourni par la page de caisse. */
 @Injectable()
 export class PosFlow {
   private readonly document = inject(DOCUMENT);
-  private readonly current = signal<PosStep>('ITEMS');
+  private readonly current = signal<PosStep>('FORM');
   private readonly refusal = signal<string | null>(null);
   private readonly last = signal<FinishedSale | null>(null);
 
@@ -16,12 +16,12 @@ export class PosFlow {
   /** Vente dont le reçu peut encore être remis ; aucune si elle attend le réseau. */
   readonly lastSale = computed(() => this.last()?.sale ?? null);
 
-  toItems(): void {
-    this.go('ITEMS');
+  toForm(): void {
+    this.go('FORM');
   }
 
-  toPayment(): void {
-    this.go('PAYMENT');
+  toCheck(): void {
+    this.go('CHECK');
   }
 
   finish(sale: FinishedSale): void {
@@ -33,12 +33,12 @@ export class PosFlow {
     this.refusal.set(message);
   }
 
-  /** Chaque étape commence en haut de la page : au téléphone, le ticket est loin sous les articles. */
+  /** La vente suivante commence en haut de la page : au téléphone, le ticket est loin sous les articles. */
   private go(step: PosStep): void {
     this.refusal.set(null);
-    if (step !== this.current()) {
-      this.current.set(step);
+    if (this.current() === 'DONE' && step === 'FORM') {
       this.document.defaultView?.scrollTo?.({ top: 0 });
     }
+    this.current.set(step);
   }
 }

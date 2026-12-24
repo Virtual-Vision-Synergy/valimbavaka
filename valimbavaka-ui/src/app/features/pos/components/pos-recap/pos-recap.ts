@@ -4,7 +4,7 @@ import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { PosCart } from '../../data-access/pos-cart';
 import { PosSeller } from '../../data-access/pos-models';
 
-/** Rappel du ticket pendant le paiement (VTE-11) : à relire avec la cliente, sans rien pouvoir changer. */
+/** Rappel du ticket dans la fenêtre de vérification (VTE-15) : à relire avec la cliente, sans rien changer. */
 @Component({
   selector: 'vvs-pos-recap',
   imports: [TranslatePipe, AriaryPipe],

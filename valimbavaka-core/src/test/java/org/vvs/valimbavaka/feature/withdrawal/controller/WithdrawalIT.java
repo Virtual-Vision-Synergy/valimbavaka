@@ -16,6 +16,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
@@ -34,12 +36,10 @@ class WithdrawalIT extends StockApiTestSupport {
     private static final String PERIOD = "?from=%s&to=%s".formatted(TODAY, TODAY);
 
     private String admin;
-    private String seller;
 
     @BeforeEach
     void openToday() throws Exception {
         admin = bearer(adminToken());
-        seller = bearer(tokenOf(RoleName.SELLER));
         var status = send("/api/v1/days", admin, "{\"lines\":[]}")
                 .andReturn()
                 .getResponse()
@@ -67,20 +67,23 @@ class WithdrawalIT extends StockApiTestSupport {
                 .andExpect(status().isUnauthorized());
     }
 
-    @Test
-    void withdrawals_deliveryDriver_return403() throws Exception {
-        var driver = bearer(tokenOf(RoleName.DELIVERY_DRIVER));
+    @ParameterizedTest
+    @EnumSource(value = RoleName.class, names = "ADMIN", mode = EnumSource.Mode.EXCLUDE)
+    void withdrawals_notAdministrator_return403(RoleName role) throws Exception {
+        var token = bearer(tokenOf(role));
         for (var url :
                 List.of(WITHDRAWALS + PERIOD, WITHDRAWALS + "/summary" + PERIOD, WITHDRAWALS + "/export" + PERIOD)) {
-            mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, driver)).andExpect(status().isForbidden());
+            mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, token)).andExpect(status().isForbidden());
         }
-        send(WITHDRAWALS, driver, body("1", "STORE"))
+        var cancellation = WITHDRAWALS + "/" + create("15000", "STORE") + "/cancellation";
+        send(cancellation, token, "{\"reason\":\"doublon\"}").andExpect(status().isForbidden());
+        send(WITHDRAWALS, token, body("1", "STORE"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }
 
     @Test
-    void recordWithdrawal_seller_ignoresTheServerFieldsAndTracesIt() throws Exception {
+    void recordWithdrawal_administrator_ignoresTheServerFieldsAndTracesIt() throws Exception {
         // Arrange
         var request = body("15000", "STORE")
                 .replaceFirst(
@@ -90,14 +93,14 @@ class WithdrawalIT extends StockApiTestSupport {
 
         // Act
         var id = JsonPath.<String>read(
-                send(WITHDRAWALS, seller, request)
+                send(WITHDRAWALS, admin, request)
                         .andExpect(status().isCreated())
                         .andExpect(jsonPath("$.number").value(org.hamcrest.Matchers.startsWith("DEC-")))
                         .andExpect(jsonPath("$.status").value("VALIDATED"))
                         .andExpect(jsonPath("$.businessDate").value(TODAY.toString()))
                         .andExpect(jsonPath("$.beneficiary").value("Le chef"))
                         .andExpect(jsonPath("$.reason").isEmpty())
-                        .andExpect(jsonPath("$.recordedByName").value("Tiana Ranaivoson"))
+                        .andExpect(jsonPath("$.recordedByName").value("Rasoa Rakoto"))
                         .andReturn()
                         .getResponse()
                         .getContentAsString(),
@@ -124,7 +127,7 @@ class WithdrawalIT extends StockApiTestSupport {
                 body("1", "STORE").replace(" Le chef ", "   "),
                 body("1", "STORE").replace(" Le chef ", "x".repeat(101)));
         for (var request : invalid) {
-            send(WITHDRAWALS, seller, request)
+            send(WITHDRAWALS, admin, request)
                     .andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         }
@@ -136,7 +139,7 @@ class WithdrawalIT extends StockApiTestSupport {
         jdbcTemplate.update("update business_days set status = 'CLOSED' where business_date = ?", TODAY);
 
         // Act + Assert
-        send(WITHDRAWALS, seller, body("1", "STORE"))
+        send(WITHDRAWALS, admin, body("1", "STORE"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CONFLICT"));
     }
@@ -168,7 +171,6 @@ class WithdrawalIT extends StockApiTestSupport {
         var url = WITHDRAWALS + "/" + create("15000", "STORE") + "/cancellation";
 
         // Act + Assert
-        send(url, seller, "{\"reason\":\"doublon\"}").andExpect(status().isForbidden());
         send(url, admin, "{\"reason\":\" \"}").andExpect(status().isUnprocessableContent());
         send(url, admin, "{\"reason\":\"doublon\"}")
                 .andExpect(status().isOk())
@@ -218,26 +220,26 @@ class WithdrawalIT extends StockApiTestSupport {
                 List.of("?from=2026-12-22&to=2026-12-21", "?from=2026-01-01&to=2027-01-02", PERIOD + "&size=101")) {
             get422(query);
         }
-        mockMvc.perform(get(WITHDRAWALS).header(HttpHeaders.AUTHORIZATION, seller))
+        mockMvc.perform(get(WITHDRAWALS).header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void exportWithdrawals_seller_downloadsThePdf() throws Exception {
+    void exportWithdrawals_administrator_downloadsThePdf() throws Exception {
         create("15000", "STORE");
 
-        mockMvc.perform(get(WITHDRAWALS + "/export/pdf" + PERIOD).header(HttpHeaders.AUTHORIZATION, seller))
+        mockMvc.perform(get(WITHDRAWALS + "/export/pdf" + PERIOD).header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PDF));
     }
 
     private void get422(String query) throws Exception {
-        mockMvc.perform(get(WITHDRAWALS + query).header(HttpHeaders.AUTHORIZATION, seller))
+        mockMvc.perform(get(WITHDRAWALS + query).header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isUnprocessableContent());
     }
 
     private ResultActions list(String suffix) throws Exception {
-        return mockMvc.perform(get(WITHDRAWALS + suffix).header(HttpHeaders.AUTHORIZATION, seller))
+        return mockMvc.perform(get(WITHDRAWALS + suffix).header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isOk());
     }
 
@@ -249,7 +251,7 @@ class WithdrawalIT extends StockApiTestSupport {
     }
 
     private String create(String amount, String location) throws Exception {
-        var json = send(WITHDRAWALS, seller, body(amount, location))
+        var json = send(WITHDRAWALS, admin, body(amount, location))
                 .andExpect(status().isCreated())
                 .andReturn()
                 .getResponse()

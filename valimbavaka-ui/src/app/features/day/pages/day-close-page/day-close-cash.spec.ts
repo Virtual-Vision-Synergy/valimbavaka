@@ -120,7 +120,7 @@ describe('DayClosePage cash', () => {
   });
 
   it('should record the takings handed to the owner from the closing', async () => {
-    await page.open('SELLER');
+    await page.open('ADMIN');
     await page.answer();
     page.submit.mockReturnValue(saved({}));
 
@@ -140,11 +140,13 @@ describe('DayClosePage cash', () => {
     expect(page.text('.cash-withdrawals dd')).toBe('−486 500 Ar');
   });
 
-  it('should show the cash handed over during the day apart from the expenses', async () => {
+  it('should show a seller the cash handed over during the day, without letting her record it (DEP-03)', async () => {
     await page.open('SELLER');
     await page.answer(closingOf(), cashOf({ withdrawals: 300000 }));
 
     expect(page.text('.cash-withdrawals dd')).toBe('−300 000 Ar');
+    expect(page.host.querySelector('.cash-withdraw')).toBeNull();
+    expect(page.text('.cash-hint')).toContain('un administrateur');
     expect(page.host.querySelector('.cash-expenses')).toBeNull();
   });
 

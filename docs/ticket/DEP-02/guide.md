@@ -12,7 +12,7 @@ Statut : écrit le 24/12/2026, tests automatiques à lancer en CI · [descriptio
 | POST | `/api/v1/withdrawals` | `withdrawals.create` | `WithdrawalWDto` | 201 `WithdrawalRDto` | 400, 401, 403, 409, 422 |
 | POST | `/api/v1/withdrawals/{id}/cancellation` | `withdrawals.cancel` | `WithdrawalCancellationWDto` | `WithdrawalRDto` | 401, 403, 404, 409, 422 |
 
-- `withdrawals.read` et `withdrawals.create` : administrateur et vendeuse. `withdrawals.cancel` : administrateur seul.
+- Les trois permissions sont à l'administrateur seul depuis [DEP-03](../DEP-03/guide.md).
 - `GET /api/v1/days/closing/cash` : `withdrawals` est déjà déduit de `expected` ; `floatLeft` vaut le montant compté.
 - `PUT /api/v1/days/closing/cash` n'attend plus `floatLeft` ; une ancienne page qui l'envoie encore n'est pas refusée.
 - Migration `2026_12_24-95-changelog.sql` : table `withdrawals`, numéros `DEC-0001`, trois permissions, colonne

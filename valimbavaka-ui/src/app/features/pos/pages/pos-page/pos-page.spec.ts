@@ -79,8 +79,8 @@ describe('PosPage', () => {
     cart.add(SAVON);
     cart.payment.set('MVOLA');
     await settle();
-    await click('button.next');
     await click('button.pay');
+    await click('vvs-pos-check .confirm');
   };
 
   beforeEach(async () => {
@@ -160,26 +160,61 @@ describe('PosPage', () => {
     record.mockReturnValueOnce(throwError(() => new Error('refus')));
     await checkoutOneSoap();
 
+    expect(root().querySelector('vvs-pos-check')).toBeNull();
     expect(root().querySelector('vvs-pos-payment [role="alert"]')).not.toBeNull();
     expect(cart.quantities().get(SAVON.id)).toBe(1);
 
     record.mockReturnValue(of({ queued: false, body: sale(8500) }));
     await click('button.pay');
+    await click('vvs-pos-check .confirm');
     expect(root().querySelector('vvs-pos-done')).not.toBeNull();
   });
 
-  it('« Modifier les articles » garde le ticket et le mode de règlement (VTE-11)', async () => {
+  it('articles, ticket et paiement sont sur le même écran (VTE-15)', () => {
+    expect(root().querySelector('vvs-pos-catalog')).not.toBeNull();
+    expect(root().querySelector('vvs-pos-ticket')).not.toBeNull();
+    expect(root().querySelector('vvs-pos-payment')).not.toBeNull();
+    expect(root().querySelector('vvs-pos-check')).toBeNull();
+  });
+
+  it('« Encaisser » demande de vérifier ; « Corriger » ferme sans rien enregistrer (VTE-15)', async () => {
     cart.add(SAVON);
     cart.payment.set('CARD');
     await settle();
-    await click('button.next');
-    expect(root().querySelector('vvs-pos-catalog')).toBeNull();
 
-    await click('button.return');
+    await click('button.pay');
+    expect(root().querySelector('vvs-pos-check .lines')?.textContent).toContain(SAVON.name);
+    expect(record).not.toHaveBeenCalled();
 
-    expect(root().querySelector('vvs-pos-catalog')).not.toBeNull();
+    await click('vvs-pos-check .correct');
+    expect(root().querySelector('vvs-pos-check')).toBeNull();
+    expect(record).not.toHaveBeenCalled();
     expect(cart.quantities().get(SAVON.id)).toBe(1);
     expect(cart.payment()).toBe('CARD');
+    expect(document.activeElement).toBe(root().querySelector('button.pay'));
+  });
+
+  it('sans montant reçu, « Encaisser » amène au champ à remplir (VTE-15)', async () => {
+    cart.add(SAVON);
+    await settle();
+
+    await click('button.pay');
+
+    expect(root().querySelector('vvs-pos-check')).toBeNull();
+    expect(document.activeElement).toBe(root().querySelector('#pos-received'));
+  });
+
+  it('sans vendeuse, « Encaisser » amène à son choix (VTE-15)', async () => {
+    cart.add(SAVON);
+    cart.payment.set('MVOLA');
+    cart.seller.set(null);
+    await settle();
+
+    await click('button.pay');
+
+    expect(root().querySelector('vvs-pos-check')).toBeNull();
+    expect(show).toHaveBeenCalledWith('pos.toast.sellerRequired', {}, 'warning');
+    expect(document.activeElement).toBe(root().querySelector('#pos-seller'));
   });
 
   it.each(['MVOLA', 'ORANGE_MONEY', 'CARD'] as const)(
@@ -190,8 +225,8 @@ describe('PosPage', () => {
       cart.payment.set(method);
       await settle();
 
-      await click('button.next');
       await click('button.pay');
+      await click('vvs-pos-check .confirm');
 
       expect(record).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: method }));
     },
@@ -203,8 +238,8 @@ describe('PosPage', () => {
     cart.received.set(10000);
     await settle();
 
-    await click('button.next');
     await click('button.pay');
+    await click('vvs-pos-check .confirm');
 
     expect(record).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: 'CASH' }));
   });
@@ -257,13 +292,13 @@ describe('PosPage', () => {
       expect(document.activeElement).toBe(root().querySelector('input'));
     });
 
-    it('F12 passe au paiement, encaisse, puis ouvre la vente suivante', async () => {
+    it('F12 ouvre la vérification, enregistre, puis ouvre la vente suivante', async () => {
       record.mockReturnValue(of({ queued: false, body: sale(8500) }));
       cart.add(SAVON);
       cart.payment.set('MVOLA');
 
       await press('F12');
-      expect(root().querySelector('vvs-pos-payment')).not.toBeNull();
+      expect(root().querySelector('vvs-pos-check')).not.toBeNull();
       expect(record).not.toHaveBeenCalled();
 
       await press('F12');
@@ -271,40 +306,41 @@ describe('PosPage', () => {
       expect(root().querySelector('vvs-pos-done')).not.toBeNull();
 
       await press('F12');
-      expect(root().querySelector('vvs-pos-catalog')).not.toBeNull();
+      expect(root().querySelector('vvs-pos-check')).toBeNull();
       expect(record).toHaveBeenCalledTimes(1);
     });
 
-    it('F12 maintenu enfoncé n’avance que d’une étape', async () => {
+    it('F12 maintenu enfoncé ouvre la vérification sans enregistrer', async () => {
       cart.add(SAVON);
       cart.payment.set('MVOLA');
 
       await press('F12');
       await press('F12', { repeat: true });
 
-      expect(root().querySelector('vvs-pos-payment')).not.toBeNull();
+      expect(root().querySelector('vvs-pos-check')).not.toBeNull();
       expect(record).not.toHaveBeenCalled();
     });
 
-    it('F12 sur un ticket vide reste sur les articles et prévient', async () => {
+    it('F12 sur un ticket vide n’ouvre rien et prévient', async () => {
       await press('F12');
 
-      expect(root().querySelector('vvs-pos-payment')).toBeNull();
+      expect(root().querySelector('vvs-pos-check')).toBeNull();
       expect(show).toHaveBeenCalledWith('pos.toast.ticketEmpty', {}, 'warning');
     });
 
-    it('Échap revient aux articles pendant le paiement, et reste au navigateur ailleurs', async () => {
+    it('Échap ferme la vérification, et reste au navigateur ailleurs', async () => {
       expect((await press('Escape')).defaultPrevented).toBe(false);
       cart.add(SAVON);
+      cart.payment.set('MVOLA');
       await press('F12');
 
       expect((await press('Escape')).defaultPrevented).toBe(true);
 
-      expect(root().querySelector('vvs-pos-catalog')).not.toBeNull();
+      expect(root().querySelector('vvs-pos-check')).toBeNull();
       expect(cart.isEmpty()).toBe(false);
     });
 
-    it('+ et − ne changent pas le ticket pendant le paiement', async () => {
+    it('+, − et F8 ne changent pas le ticket pendant la vérification', async () => {
       cart.add(SAVON);
       cart.payment.set('MVOLA');
       await press('F12');
@@ -312,8 +348,10 @@ describe('PosPage', () => {
       await press('+');
       await press('-');
       await press('-');
+      await press('F8');
 
       expect(cart.quantities().get(SAVON.id)).toBe(1);
+      expect(root().querySelector('vvs-pos-check')).not.toBeNull();
     });
 
     it('Ctrl − reste le zoom du navigateur : le ticket ne change pas', async () => {

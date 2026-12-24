@@ -174,7 +174,7 @@ export class SalesPage {
     },
     stream: ({ params }) => this.expenseService.summary(params),
   });
-  protected readonly dayExpenses = computed(() => loadedValue(this.expenses)?.total);
+  protected readonly dayExpenses = computed(() => loadedValue(this.expenses));
   protected readonly isSeller = this.auth.currentUser()?.role === 'SELLER';
   /** Les autres vendeuses ayant vendu ce jour-là ; « Moi » a son propre choix. */
   protected readonly otherSellers = computed(() =>

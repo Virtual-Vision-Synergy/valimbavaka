@@ -213,8 +213,7 @@ export const NOTIFICATION_SOURCES: readonly NotificationSource[] = [
   },
   {
     key: 'cash',
-    // Le droit d'annuler désigne l'administrateur : la vendeuse sait ce qu'elle a saisi
-    permissions: ['withdrawals.read', 'withdrawals.cancel'],
+    permissions: ['withdrawals.read'],
     load: (http, now) =>
       http
         .get<PageResponse<WithdrawalView>>('/api/v1/withdrawals', {
