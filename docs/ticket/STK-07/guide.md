@@ -16,7 +16,7 @@ Une correction ajoute un mouvement pour la différence. Aucun mouvement passé n
 | Coût d'achat seul | `PATCH /api/v1/articles/{id}/cost` (`ArticleCostWDto`) | `articles.update` |
 | Annuler un lot | `POST /api/v1/production/batches/{id}/cancellation` | nouvelle permission `production.cancel`, administrateur |
 | `ProductionBatchStatus.CANCELLED` | lots | à l'écran : `LotStatus` `CANCELLED` |
-| `StockLockService.lockAll` | feature `stock` | à appeler avant plusieurs groupes de mouvements dans une même transaction |
+| `StockMovementService.lock` | feature `stock` | à appeler avant plusieurs groupes de mouvements dans une même transaction |
 | `ArticleRDto.requireValidQuantity` | feature `article` | 422 pour une fraction de pièce |
 | `ArticleStockCheck` | port de `article`, réalisé par `stock` | évite un cycle entre les deux features |
 
