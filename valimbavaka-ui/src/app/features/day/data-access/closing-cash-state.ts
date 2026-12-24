@@ -1,6 +1,7 @@
-import { Injectable, computed, linkedSignal, signal } from '@angular/core';
+import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
+import { AuthStore } from '../../../core/auth/auth-store';
 import { ClosingCashLineRDto, ClosingCashRDto, ClosingCashWDto } from './closing-cash-models';
-import { DESTINATION_BY_LOCATION_CODE, DispatchDestination } from './day-models';
+import { DESTINATION_BY_LOCATION_CODE, DispatchDestination, needsCount } from './day-models';
 
 /** Montant du serveur : 13 chiffres et 2 décimales au maximum, virgule ou point. */
 const AMOUNT_PATTERN = /^\d{1,13}([.,]\d{1,2})?$/;
@@ -10,7 +11,7 @@ const AMOUNT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 export interface ClosingCashRow {
   readonly location: DispatchDestination;
   readonly line: ClosingCashLineRDto;
-  /** Texte du champ, vide tant que rien n'est compté. */
+  /** Texte du champ, vide tant que rien n'est compté ou qu'un nouveau comptage est attendu (JR-09). */
   readonly text: string;
   /** Montant saisi ; `null` si le champ est vide ou illisible. */
   readonly counted: number | null;
@@ -26,7 +27,10 @@ export interface ClosingCashRow {
   readonly floatInvalid: boolean;
   /** Des espèces sont comptées, mais on ne sait pas combien restent dans la caisse. */
   readonly floatMissing: boolean;
-  /** Montant obligatoire absent : espèces attendues non nulles, ou comptage enregistré puis effacé. */
+  readonly note: string;
+  /** Une vendeuse explique son écart, une fois qu'il lui est montré. */
+  readonly noteMissing: boolean;
+  /** Montant obligatoire absent : espèces attendues, comptage effacé, périmé ou à refaire. */
   readonly missing: boolean;
   readonly unsaved: boolean;
 }
@@ -54,14 +58,20 @@ export function formatSignedAmount(value: number | null): string {
 interface CashTexts {
   readonly counted: string;
   readonly floatLeft: string;
+  readonly note: string;
 }
 
-const NO_TEXT: CashTexts = { counted: '', floatLeft: '' };
+const NO_TEXT: CashTexts = { counted: '', floatLeft: '', note: '' };
 
-/** Saisie des espèces comptées par emplacement (JR-06) : le champ part du comptage enregistré, jamais de l'attendu. */
+/**
+ * Saisie des espèces comptées par emplacement (JR-06). Le champ ne part jamais de l'attendu, et se vide quand le
+ * serveur demande de recompter : premier comptage différent, ou caisse qui a bougé depuis (JR-09).
+ */
 @Injectable()
 export class ClosingCashState {
   readonly data = signal<ClosingCashRDto | undefined>(undefined);
+  /** Sans la revue des écarts, la caisse se compte à l'aveugle et un écart s'explique. */
+  private readonly blind = !inject(AuthStore).hasPermission('days.review-gaps');
 
   /** Une relecture (dépense saisie, verrou refusé) garde le texte tapé tant que le comptage enregistré est le même. */
   private readonly texts = linkedSignal<
@@ -84,20 +94,23 @@ export class ClosingCashState {
   readonly rows = computed<readonly ClosingCashRow[]>(() =>
     (this.data()?.locations ?? []).flatMap((line) => {
       const location = DESTINATION_BY_LOCATION_CODE[line.code];
-      return location ? [toRow(location, line, this.texts()[line.locationId] ?? NO_TEXT)] : [];
+      const texts = this.texts()[line.locationId] ?? NO_TEXT;
+      return location ? [toRow(location, line, texts, this.blind)] : [];
     }),
   );
   readonly missing = computed(() => this.rows().filter((row) => row.missing));
   readonly floatMissing = computed(() => this.rows().filter((row) => row.floatMissing));
+  readonly noteMissing = computed(() => this.rows().filter((row) => row.noteMissing));
   /** Ce qui reste à saisir, avec les caisses concernées ; `null` quand tout est dit. */
   readonly pending = computed(() => {
-    const missing = this.missing().length > 0;
-    const rows = missing ? this.missing() : this.floatMissing();
-    return rows.length
-      ? {
-          part: missing ? 'Cash' : 'Float',
-          locations: rows.map((row) => row.line.label).join(', '),
-        }
+    const parts = [
+      { part: 'Cash', rows: this.missing() },
+      { part: 'Float', rows: this.floatMissing() },
+      { part: 'Note', rows: this.noteMissing() },
+    ];
+    const first = parts.find(({ rows }) => rows.length);
+    return first
+      ? { part: first.part, locations: first.rows.map((row) => row.line.label).join(', ') }
       : null;
   });
   readonly hasInvalid = computed(() => this.rows().some((row) => row.invalid || row.floatInvalid));
@@ -105,8 +118,7 @@ export class ClosingCashState {
   readonly ready = computed(
     () =>
       !!this.data() &&
-      this.missing().length === 0 &&
-      this.floatMissing().length === 0 &&
+      this.pending() === null &&
       !this.hasInvalid() &&
       this.rows().every((row) => !row.unsaved),
   );
@@ -119,6 +131,10 @@ export class ClosingCashState {
     this.setText(locationId, { floatLeft: text });
   }
 
+  setNote(locationId: string, text: string): void {
+    this.setText(locationId, { note: text });
+  }
+
   private setText(locationId: string, change: Partial<CashTexts>): void {
     this.texts.update((all) => ({
       ...all,
@@ -126,16 +142,17 @@ export class ClosingCashState {
     }));
   }
 
-  /** Montants saisis ; `null` s'il n'y en a aucun. */
+  /** Montants saisis depuis le dernier enregistrement ; `null` s'il n'y en a aucun. */
   toRequest(): ClosingCashWDto | null {
     const counts = this.rows().flatMap((row) =>
-      row.counted === null
+      row.counted === null || !row.unsaved
         ? []
         : [
             {
               locationId: row.line.locationId,
               counted: row.counted,
               floatLeft: row.floatLeft,
+              note: row.gap ? row.note.trim() || null : null,
             },
           ],
     );
@@ -145,14 +162,16 @@ export class ClosingCashState {
 
 function savedTexts(line: ClosingCashLineRDto): CashTexts {
   return {
-    counted: line.counted === null ? '' : String(line.counted),
+    counted: line.counted === null || needsCount(line.status) ? '' : String(line.counted),
     floatLeft: line.floatLeft === null ? '' : String(line.floatLeft),
+    note: line.note ?? '',
   };
 }
 
 function sameCount(old: ClosingCashLineRDto, line: ClosingCashLineRDto): boolean {
   return (
     old.locationId === line.locationId &&
+    old.status === line.status &&
     old.counted === line.counted &&
     old.floatLeft === line.floatLeft
   );
@@ -166,24 +185,56 @@ function toRow(
   location: DispatchDestination,
   line: ClosingCashLineRDto,
   texts: CashTexts,
+  blind: boolean,
 ): ClosingCashRow {
   const empty = texts.counted.trim() === '';
   const counted = toAmount(texts.counted);
-  const floatEmpty = texts.floatLeft.trim() === '';
-  const floatLeft = toAmount(texts.floatLeft);
+  const gap = minus(counted, line.expected);
   return {
     location,
     line,
     text: texts.counted,
     counted,
-    gap: minus(counted, line.expected),
+    gap,
     invalid: !empty && counted === null,
-    floatText: texts.floatLeft,
+    note: texts.note,
+    noteMissing: blind && !!gap && !texts.note.trim(),
+    missing: empty && (line.required || line.counted !== null),
+    ...toFloat(counted, texts.floatLeft),
+    unsaved:
+      counted === null
+        ? line.counted !== null && !needsCount(line.status)
+        : isNewCount(line, counted, texts, gap),
+  };
+}
+
+type FloatPart = Pick<
+  ClosingCashRow,
+  'floatText' | 'floatLeft' | 'withdrawn' | 'floatInvalid' | 'floatMissing'
+>;
+
+function toFloat(counted: number | null, text: string): FloatPart {
+  const empty = text.trim() === '';
+  const floatLeft = toAmount(text);
+  return {
+    floatText: text,
     floatLeft,
     withdrawn: minus(counted, floatLeft),
-    floatInvalid: !floatEmpty && (floatLeft === null || (counted !== null && floatLeft > counted)),
-    floatMissing: !!counted && floatEmpty,
-    missing: empty && (!!line.expected || line.counted !== null),
-    unsaved: counted !== line.counted || (counted !== null && floatLeft !== line.floatLeft),
+    floatInvalid: !empty && (floatLeft === null || (counted !== null && floatLeft > counted)),
+    floatMissing: !!counted && empty,
   };
+}
+
+function isNewCount(
+  line: ClosingCashLineRDto,
+  counted: number,
+  texts: CashTexts,
+  gap: number | null,
+): boolean {
+  return (
+    needsCount(line.status) ||
+    counted !== line.counted ||
+    toAmount(texts.floatLeft) !== line.floatLeft ||
+    (!!gap && texts.note.trim() !== (line.note ?? ''))
+  );
 }

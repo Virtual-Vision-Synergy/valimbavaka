@@ -1,11 +1,12 @@
-import { DayStatus } from './day-models';
+import { ClosingCountStatus, DayStatus } from './day-models';
 
 /**
  * Caisse d'un emplacement (JR-06), en ariary. Espèces attendues = `openingFloat` (fond laissé par la dernière clôture)
  * + ventes du jour (paiements à la livraison compris, remboursements déduits) − `cashExpenses` (dépenses, DEP-01).
  * `otherMethods` : autres moyens de paiement. Tout vaut `null` pour une journée clôturée avant l'enregistrement de la
  * caisse ; `counted`, `gap` et `countedAt` valent `null` tant que rien n'est compté ; `floatLeft` est la part du
- * compté laissée en caisse pour le lendemain.
+ * compté laissée en caisse pour le lendemain. La vendeuse compte à l'aveugle (JR-09) : `expected` et `gap` lui sont
+ * cachés jusqu'à son second comptage ; `required` dit qu'il y a des espèces à compter.
  */
 export interface ClosingCashLineRDto {
   readonly locationId: string;
@@ -19,6 +20,10 @@ export interface ClosingCashLineRDto {
   readonly floatLeft: number | null;
   readonly gap: number | null;
   readonly countedAt: string | null;
+  readonly status: ClosingCountStatus;
+  readonly required: boolean;
+  readonly note: string | null;
+  readonly seenGap: number | null;
 }
 
 /**
@@ -31,12 +36,12 @@ export interface ClosingCashRDto {
   readonly locations: readonly ClosingCashLineRDto[];
   readonly servicesCount: number;
   readonly servicesTotal: number;
-  /** Ventes du jour, tous moyens de paiement et toutes caisses, remboursements déduits. */
-  readonly salesTotal: number;
+  /** Ventes du jour, toutes caisses, remboursements déduits ; caché tant que la caisse se compte à l'aveugle. */
+  readonly salesTotal: number | null;
   /** Dépenses internes du jour (DEP-01), tous moyens de paiement. */
   readonly expensesTotal: number;
   /** Ventes moins dépenses ; négatif si la journée a plus coûté que rapporté. */
-  readonly netTotal: number;
+  readonly netTotal: number | null;
 }
 
 /** Espèces comptées d'un emplacement, envoyées à `PUT /api/v1/days/closing/cash` (2 décimales au maximum). */
@@ -45,6 +50,8 @@ export interface ClosingCashCountWDto {
   readonly counted: number;
   /** Fond laissé en caisse, au plus le montant compté ; `null` s'il n'est pas dit. */
   readonly floatLeft: number | null;
+  /** Explication de l'écart. */
+  readonly note: string | null;
 }
 
 export interface ClosingCashWDto {
