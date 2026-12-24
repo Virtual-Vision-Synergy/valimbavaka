@@ -1,13 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AvatarInitials } from '../../../../shared/components/avatar-initials/avatar-initials';
 import { ListState } from '../../../../shared/components/list-state/list-state';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
-import { DashboardOverviewRDto } from '../../data-access/dashboard-models';
+import { DashboardPeriodRDto } from '../../data-access/dashboard-period-models';
 
 const QUANTITY = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
 
-/** Classements du mois : meilleurs articles (CA net) et résultats des vendeuses, avec leur objectif s'il existe. */
+/** Classements de la période : meilleurs articles (CA net), résultats des vendeuses et leur objectif s'il est donné. */
 @Component({
   selector: 'vvs-top-articles-card',
   imports: [TranslatePipe, AvatarInitials, ListState, AriaryPipe],
@@ -16,13 +16,10 @@ const QUANTITY = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TopArticlesCard {
-  /** Absent tant que la lecture charge. */
-  readonly overview = input<DashboardOverviewRDto>();
-  readonly failed = input(false);
-  readonly retry = output();
+  readonly data = input.required<DashboardPeriodRDto>();
 
   protected readonly articles = computed(() => {
-    const articles = this.overview()?.topArticles ?? [];
+    const articles = this.data().topArticles;
     const best = Math.max(...articles.map((article) => article.revenue), 1);
     return articles.map((article) => ({
       ...article,
@@ -31,7 +28,7 @@ export class TopArticlesCard {
     }));
   });
   protected readonly sellers = computed(() =>
-    (this.overview()?.sellers ?? []).map((seller) => {
+    this.data().sellers.map((seller) => {
       const progress = seller.target
         ? Math.max(0, Math.round((seller.revenue / seller.target) * 100))
         : null;

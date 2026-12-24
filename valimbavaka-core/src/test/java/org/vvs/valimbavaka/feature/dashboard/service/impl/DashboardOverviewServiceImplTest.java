@@ -64,7 +64,11 @@ class DashboardOverviewServiceImplTest {
     @BeforeEach
     void setUp() {
         sut = new DashboardOverviewServiceImpl(
-                businessDayService, reportSalesService, userService, Clock.fixed(NOW, ZoneOffset.UTC));
+                businessDayService,
+                reportSalesService,
+                userService,
+                new DashboardRankings(reportSalesService, userService),
+                Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test

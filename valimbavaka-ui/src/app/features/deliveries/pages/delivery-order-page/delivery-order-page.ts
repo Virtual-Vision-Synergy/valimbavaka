@@ -42,9 +42,12 @@ import {
 } from '../../data-access/delivery-models';
 import { PHONE_PATTERN } from '../../data-access/delivery-rules';
 import { DeliveryService } from '../../data-access/delivery-service';
+import { allPages } from '../../../../shared/data-access/all-pages';
 
 /** Mêmes bornes que le serveur (`DeliveryOrderWDto`). */
 export const MAX_ORDER_LINES = 100;
+/** Articles proposés : produits finis actifs, triés par nom. */
+const SELLABLE = { type: 'FINISHED', active: true, sortBy: 'name', sortDirection: 'ASC' } as const;
 /** 9 chiffres et 3 décimales au maximum (`@Digits(integer = 9, fraction = 3)`), virgule ou point. */
 const QUANTITY_PATTERN = /^\d{1,9}([.,]\d{1,3})?$/;
 
@@ -153,15 +156,8 @@ export class DeliveryOrderPage {
         next: (promotions) => this.promotions.set(promotions),
         error: (error: unknown) => this.errorMessage.set(errorMessage(error)),
       });
-    inject(ArticleService)
-      .list({
-        page: 1,
-        size: 100,
-        type: 'FINISHED',
-        active: true,
-        sortBy: 'name',
-        sortDirection: 'ASC',
-      })
+    const articleService = inject(ArticleService);
+    allPages(SELLABLE, (query) => articleService.list(query))
       .pipe(takeUntilDestroyed())
       .subscribe({
         next: (page) => this.articles.set(page.items),

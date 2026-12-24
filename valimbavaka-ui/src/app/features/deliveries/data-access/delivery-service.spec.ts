@@ -215,7 +215,7 @@ describe('DeliveryService', () => {
     });
   });
 
-  it('lit l’historique d’une commande, une page de 100 étapes au plus', () => {
+  it('lit l’historique d’une commande, du début à la fin', () => {
     const step: DeliveryEventRDto = {
       occurredAt: '2026-11-08T06:15:00Z',
       actorName: 'Hanta Rabe',

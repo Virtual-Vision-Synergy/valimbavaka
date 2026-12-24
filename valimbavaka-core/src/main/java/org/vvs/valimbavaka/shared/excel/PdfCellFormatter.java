@@ -29,7 +29,9 @@ final class PdfCellFormatter {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final String INTEGER_PATTERN = "#,##0";
-    private static final String DECIMAL_PATTERN = "#,##0.##";
+    /** Une quantité a jusqu'à 3 décimales (kilogrammes, litres) ; les montants en ont 2 et n'en affichent pas plus. */
+    private static final String DECIMAL_PATTERN = "#,##0.###";
+
     private static final String YES = "Oui";
     private static final String NO = "Non";
 

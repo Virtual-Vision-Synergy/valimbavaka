@@ -12,10 +12,6 @@
   padding: var(--space-5) var(--space-6);
   background: var(--warning-light);
 }
-.subtitle {
-  color: var(--gris-moyen);
-  font-size: var(--text-sm);
-}
 .cell-sub {
   display: flex;
   align-items: center;

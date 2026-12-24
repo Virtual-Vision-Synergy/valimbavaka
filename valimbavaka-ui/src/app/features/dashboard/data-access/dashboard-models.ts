@@ -44,21 +44,6 @@ export interface StockGapKpiRDto {
   readonly articles: number;
 }
 
-/** Un jour du graphique du CA (DSH-02) : CA net, 0 sans vente, négatif si les avoirs l'emportent. */
-export interface RevenueTrendPointRDto {
-  /** Date ISO (yyyy-MM-dd). */
-  readonly date: string;
-  readonly revenue: number;
-  readonly salesCount: number;
-}
-
-/** CA des 7 derniers jours lu sur `GET /api/v1/dashboard/revenue-trend` : un point par jour, le plus ancien d'abord. */
-export interface RevenueTrendRDto {
-  readonly from: string;
-  readonly to: string;
-  readonly points: readonly RevenueTrendPointRDto[];
-}
-
 /**
  * Les 4 indicateurs du cockpit (DSH-01), lus sur `GET /api/v1/dashboard` (administrateur). `stockGap` est `null` tant
  * que la journée n'est pas ouverte. Les alertes de stock (DSH-03) sont lues à part sur `GET /api/v1/stocks/alerts`.
@@ -97,7 +82,7 @@ export interface TopArticleRDto {
   readonly revenue: number;
 }
 
-/** Résultat d'une vendeuse sur le mois ; `target` est nul sans objectif sur sa fiche. */
+/** Résultat d'une vendeuse sur le mois ou sur la période choisie ; `target` est nul sans objectif sur sa fiche. */
 export interface SellerPerformanceRDto {
   readonly sellerId: string;
   readonly name: string;

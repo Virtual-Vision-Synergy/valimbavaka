@@ -43,7 +43,7 @@ clear(): Promise<void>
 | Même clé pendant le traitement | 409 `REQUEST_IN_PROGRESS` « Requête en cours de traitement. » |
 | Sans jeton d'accès | le filtre ne fait rien, l'autorisation répond 401 |
 | 5xx, 401, 403 | clé libérée : le client peut réessayer |
-| Portée et durée | clé propre à chaque utilisateur ; conservation 24 h, purge à chaque réservation |
+| Portée et durée | clé propre à chaque utilisateur ; conservation 180 jours (VTE-12), 24 h pour une requête jamais terminée, purge à chaque réservation |
 
 - Classes : `IdempotencyFilter` (inséré dans la chaîne de `SecurityConfig` après l'authentification) et `IdempotencyStore` (`JdbcClient`).
 - Table `idempotency_keys` (clé primaire `(user_id, idempotency_key)`) : migration `2026_10_20-01-changelog.sql`.

@@ -41,3 +41,7 @@
   flex-wrap: wrap;
   gap: var(--space-3);
 }
+vvs-pagination {
+  display: block;
+  margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
+}

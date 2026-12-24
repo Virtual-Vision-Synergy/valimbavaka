@@ -1,18 +1,18 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
   computed,
   inject,
-  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, of, tap } from 'rxjs';
+import { EMPTY, catchError, of, tap } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
@@ -21,12 +21,17 @@ import { ListState } from '../../../../shared/components/list-state/list-state';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { HeldTicket, HeldTicketStore } from '../../../../shared/data-access/held-ticket-store';
-import { formatAriary } from '../../../../shared/pipes/ariary-pipe';
 import { PosCatalog } from '../../components/pos-catalog/pos-catalog';
+import { PosDone } from '../../components/pos-done/pos-done';
 import { PosHeldDialog } from '../../components/pos-held-dialog/pos-held-dialog';
+import { PosPayment } from '../../components/pos-payment/pos-payment';
+import { PosRecap } from '../../components/pos-recap/pos-recap';
+import { PosSteps } from '../../components/pos-steps/pos-steps';
 import { PosTicket } from '../../components/pos-ticket/pos-ticket';
+import { afterSale, finishSale } from '../../data-access/finished-sale';
 import { resumableLines, toHeldTicket } from '../../data-access/held-ticket';
 import { PosCart } from '../../data-access/pos-cart';
+import { PosFlow } from '../../data-access/pos-flow';
 import {
   toPosPromotion,
   toSaleWDto,
@@ -38,13 +43,24 @@ import { PosService } from '../../data-access/pos-service';
 import { ShortcutAction, shortcutAction } from '../../data-access/pos-shortcuts';
 
 /**
- * Poste de caisse (VTE-02 à VTE-06), desktop et tablette : un seul écran qui s'adapte au pointeur
- * (pavé numérique et cibles 44 px au doigt, raccourcis F2/F6/F8/F12 au clavier).
+ * Poste de caisse (VTE-02 à VTE-06) en trois étapes (VTE-11) : articles, paiement, terminé. L'écran s'adapte au
+ * pointeur (pavé numérique et cibles 44 px au doigt, raccourcis F2/F6/F8/F12 et Échap au clavier).
  */
 @Component({
   selector: 'vvs-pos-page',
-  imports: [TranslatePipe, PageHeader, ListState, PosCatalog, PosHeldDialog, PosTicket],
-  providers: [PosCart],
+  imports: [
+    TranslatePipe,
+    PageHeader,
+    ListState,
+    PosCatalog,
+    PosDone,
+    PosHeldDialog,
+    PosPayment,
+    PosRecap,
+    PosSteps,
+    PosTicket,
+  ],
+  providers: [PosCart, PosFlow],
   templateUrl: './pos-page.html',
   styleUrl: './pos-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,11 +70,13 @@ export class PosPage {
   private readonly posService = inject(PosService);
   private readonly toast = inject(ToastService);
   private readonly injector = inject(Injector);
+  private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly canOffer = inject(AuthStore).hasPermission('sales.offer');
   /** Tickets en attente de ce poste (VTE-06), partagés avec la clôture du jour. */
   protected readonly held = inject(HeldTicketStore);
   protected readonly cart = inject(PosCart);
+  protected readonly flow = inject(PosFlow);
   private readonly catalog = viewChild(PosCatalog);
   private readonly heldButton = viewChild<ElementRef<HTMLButtonElement>>('heldButton');
 
@@ -76,10 +94,8 @@ export class PosPage {
     this.context.hasValue() ? this.context.value() : undefined,
   );
   /** Numéro que prendrait la prochaine vente ; mettre un ticket en attente ne le consomme pas. */
-  protected readonly ticketNumber = linkedSignal(() => this.loaded()?.ticketNumber ?? 0);
+  protected readonly ticketNumber = computed(() => this.loaded()?.ticketNumber ?? 0);
   protected readonly heldOpen = signal(false);
-  /** Vente que le serveur vient d'enregistrer (reçu à remettre) ; aucune si elle attend le réseau. */
-  protected readonly lastSale = signal<SaleRDto | null>(null);
   /** Vrai pendant la relecture du catalogue qui précède une reprise. */
   protected readonly resuming = signal(false);
   /** Vrai pendant l'envoi : un second F12 n'enregistre pas la vente deux fois. */
@@ -87,7 +103,8 @@ export class PosPage {
 
   protected onKeydown(event: KeyboardEvent): void {
     const action = shortcutAction(event);
-    if (!action || !this.loaded() || this.heldOpen()) {
+    const useless = action === 'back' && this.flow.step() !== 'PAYMENT';
+    if (!action || useless || !this.loaded() || this.heldOpen()) {
       return;
     }
     event.preventDefault();
@@ -102,6 +119,24 @@ export class PosPage {
     this.cart.add(article);
   }
 
+  /** Passe au paiement (VTE-11) : il faut au moins un article et la vendeuse. */
+  protected toPayment(): void {
+    if (this.cart.readyToPay()) {
+      this.cart.promoEntry.set(false);
+      this.flow.toPayment();
+      return;
+    }
+    const key = this.cart.isEmpty() ? 'pos.toast.ticketEmpty' : 'pos.toast.sellerRequired';
+    this.toast.show(key, {}, 'warning');
+  }
+
+  /** Revient aux articles : le ticket, le mode de règlement et le montant reçu sont gardés. */
+  protected toItems(): void {
+    if (!this.submitting()) {
+      this.flow.toItems();
+    }
+  }
+
   /** Enregistre la vente (VTE-01) : canal, vendeuse, règlement et lignes ; le serveur fixe prix et numéro. */
   protected checkout(): void {
     const sellerId = this.cart.seller();
@@ -110,25 +145,36 @@ export class PosPage {
       return;
     }
     if (!sellerId || !channelId || !this.cart.canCheckout()) {
-      this.toast.show(
-        sellerId ? 'pos.toast.cannotCheckout' : 'pos.toast.sellerRequired',
-        {},
-        'warning',
-      );
+      this.toast.show('pos.toast.cannotCheckout', {}, 'warning');
       return;
     }
+    this.flow.refuse(null);
     this.submitting.set(true);
     const sold = toSaleWDto(channelId, sellerId, this.cart.payment(), this.cart.priced());
     const paid = withOtherPayments(sold, this.cart.otherPayments());
     const body = withPromoCode(paid, this.cart.appliedCode());
-    const displayedTotal = this.cart.total();
     this.posService.record(body).subscribe({
-      next: (result) => this.recorded(result, displayedTotal),
+      next: (result) => this.recorded(result),
       error: (error: unknown) => {
         this.submitting.set(false);
-        this.toast.show('pos.toast.failed', { message: errorMessage(error) }, 'danger');
+        this.flow.refuse(errorMessage(error));
+        this.refreshCatalog();
       },
     });
+  }
+
+  /** Après un refus, relit prix et stock : la vendeuse voit tout de suite quel article manque. */
+  private refreshCatalog(): void {
+    this.posService
+      .context()
+      .pipe(
+        catchError(() => EMPTY),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((ctx) => {
+        this.context.set(ctx);
+        this.cart.refresh(ctx.articles);
+      });
   }
 
   /**
@@ -176,6 +222,7 @@ export class PosPage {
 
   /** Ouvre la saisie du code promo (F6) ; un code déjà retenu est d'abord retiré par la vendeuse. */
   protected openPromoEntry(): void {
+    this.toItems();
     this.cart.promoEntry.set(true);
   }
 
@@ -214,6 +261,7 @@ export class PosPage {
       {},
       saved ? 'info' : 'warning',
     );
+    this.flow.toItems();
     this.cart.clear();
   }
 
@@ -228,6 +276,7 @@ export class PosPage {
     if (!this.cart.isEmpty()) {
       this.store();
     }
+    this.flow.toItems();
     this.cart.clear();
     this.cart.start(ctx.articles, ctx.promotions, lines, 0);
     this.cart.channel.set(ticket.channel);
@@ -247,42 +296,55 @@ export class PosPage {
   }
 
   private run(action: ShortcutAction): void {
-    const last = this.cart.lastArticle();
+    const onItems = this.flow.step() === 'ITEMS';
+    const last = onItems ? this.cart.lastArticle() : undefined;
     const handlers: Record<ShortcutAction, () => void> = {
-      search: () => this.catalog()?.focusSearch(),
-      promo: () => this.openPromoEntry(),
-      hold: () => this.hold(),
-      checkout: () => this.checkout(),
-      increase: () => (last ? this.cart.add(last) : this.catalog()?.focusSearch()),
+      search: () => this.search(),
+      promo: () => this.flow.step() !== 'DONE' && this.openPromoEntry(),
+      hold: () => this.flow.step() !== 'DONE' && this.hold(),
+      checkout: () => this.advance(),
+      increase: () => (last ? this.cart.add(last) : onItems && this.search()),
       decrease: () => last && this.cart.decrement(last.id),
+      back: () => this.toItems(),
     };
     handlers[action]();
   }
 
-  /**
-   * Le serveur recalcule la vente avec les prix du moment (VTE-01) : si son net diffère du net affiché
-   * (prix modifié depuis l'ouverture du poste), la caissière est avertie pour ajuster le rendu (VTE-02).
-   */
-  private recorded(result: SubmitResult<SaleRDto>, displayedTotal: number): void {
-    this.submitting.set(false);
-    const sale = result.body;
-    this.lastSale.set(result.queued ? null : (sale ?? null));
-    if (result.queued || !sale) {
-      this.toast.show('common.queuedSaved', {}, 'info');
-    } else if (sale.total !== displayedTotal) {
-      this.toast.show(
-        'pos.toast.totalAdjusted',
-        {
-          ticket: sale.number,
-          amount: formatAriary(sale.total),
-          displayed: formatAriary(displayedTotal),
-        },
-        'warning',
-      );
-    } else {
-      this.toast.show('pos.toast.paid', { ticket: sale.number, amount: formatAriary(sale.total) });
+  /** Vente suivante ; au doigt, le curseur dans la recherche ouvrirait le clavier de l'écran pour rien. */
+  protected newSale(): void {
+    if (this.document.defaultView?.matchMedia?.('(pointer: coarse)').matches) {
+      this.toItems();
+      return;
     }
-    this.ticketNumber.update((number) => number + 1);
+    this.search();
+  }
+
+  /** F12 : l'action principale de l'étape en cours. */
+  private advance(): void {
+    const step = this.flow.step();
+    if (step === 'ITEMS') {
+      this.toPayment();
+    } else if (step === 'PAYMENT') {
+      this.checkout();
+    } else {
+      this.newSale();
+    }
+  }
+
+  /** Revient au catalogue s'il n'est pas affiché, puis met le curseur dans la recherche. */
+  private search(): void {
+    this.toItems();
+    afterNextRender(() => this.catalog()?.focusSearch(), { injector: this.injector });
+  }
+
+  /** Le serveur recalcule la vente aux prix du moment (VTE-01) : `finishSale` garde son net et la monnaie juste. */
+  private recorded(result: SubmitResult<SaleRDto>): void {
+    this.submitting.set(false);
+    const ctx = this.loaded();
+    this.flow.finish(finishSale(result, this.cart));
+    if (ctx) {
+      this.context.set(afterSale(ctx, this.cart.priced()));
+    }
     this.cart.clear();
   }
 }

@@ -10,10 +10,7 @@ import { ProductionBatchStatus } from '../../production/data-access/production-m
 import { discountLabel } from '../../promotions/data-access/promotion-labels';
 import { PromotionRDto } from '../../promotions/data-access/promotion-models';
 import { ProductRangeRDto } from '../../referential/data-access/referential-models';
-import {
-  StockLocationQuantityRDto,
-  StockMovementType,
-} from '../../stocks/data-access/stock-models';
+import { StockLocationQuantityRDto } from '../../stocks/data-access/stock-models';
 import { StockStatus } from './article-models';
 
 export interface SheetLocation {
@@ -44,15 +41,7 @@ export interface SheetPromotion {
   readonly usageCount: number;
 }
 
-export interface SheetMovement {
-  readonly id: string;
-  readonly occurredAt: string;
-  readonly type: StockMovementType;
-  readonly location: string;
-  readonly quantity: number;
-}
-
-/** Fiche article 360° (ART-06) prête à afficher : identité, stock par emplacement, lots, promotions, journal. */
+/** Fiche article 360° (ART-06) prête à afficher : identité, stock par emplacement, lots, promotions. */
 export interface ArticleSheet {
   readonly id: string;
   readonly code: string;
@@ -76,7 +65,6 @@ export interface ArticleSheet {
   readonly locations: readonly SheetLocation[];
   readonly batches: readonly SheetBatch[];
   readonly promotions: readonly SheetPromotion[];
-  readonly movements: readonly SheetMovement[];
 }
 
 /** Assemble la fiche à partir de la réponse du serveur ; la gamme est résolue avec le référentiel (SYS-05). */
@@ -105,7 +93,6 @@ export function toArticleSheet(
     locations: stock.locations.map(toSheetLocation),
     batches: overview.productionBatches.map(toSheetBatch),
     promotions: overview.activePromotions.map(toSheetPromotion),
-    movements: toSheetMovements(overview),
   };
 }
 
@@ -155,16 +142,4 @@ function toSheetPromotion(promotion: PromotionRDto): SheetPromotion {
     code: promotion.code,
     usageCount: promotion.usageCount,
   };
-}
-
-/** Le libellé de l'emplacement vient du stock de l'article (emplacements actifs du référentiel). */
-function toSheetMovements(overview: ArticleOverviewRDto): SheetMovement[] {
-  const labels = new Map(overview.stock.locations.map((item) => [item.locationId, item.label]));
-  return overview.recentMovements.map((movement) => ({
-    id: movement.id,
-    occurredAt: movement.occurredAt,
-    type: movement.type,
-    location: labels.get(movement.locationId) ?? '—',
-    quantity: movement.quantity,
-  }));
 }

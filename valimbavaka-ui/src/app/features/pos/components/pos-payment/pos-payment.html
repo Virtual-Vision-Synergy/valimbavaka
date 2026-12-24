@@ -1,0 +1,149 @@
+<section class="payment-step" aria-labelledby="payment-title">
+  <header class="head">
+    <button
+      class="btn btn-ghost btn-sm return"
+      type="button"
+      aria-keyshortcuts="Escape"
+      [disabled]="cart.locked()"
+      (click)="back.emit()"
+    >
+      <svg [vvsIcon]="icons.ArrowLeft" [size]="18"></svg>
+      {{ 'pos.payment.back' | translate }}
+    </button>
+    <h2 #heading id="payment-title" tabindex="-1">
+      {{ 'pos.payment.title' | translate }}
+      <strong class="num">{{ cart.total() | ariary }}</strong>
+    </h2>
+  </header>
+
+  <fieldset class="payments" [disabled]="cart.locked()">
+    <legend>{{ 'pos.ticket.paymentLabel' | translate }}</legend>
+    @for (method of payments; track method.value) {
+      <label class="payment" [class.selected]="cart.payment() === method.value">
+        <input
+          class="sr-only"
+          type="radio"
+          name="pos-payment"
+          [value]="method.value"
+          [checked]="cart.payment() === method.value"
+          (change)="selectPayment(method.value)"
+        />
+        <svg [vvsIcon]="method.icon" [size]="24"></svg>
+        {{ 'pos.ticket.payment.' + method.value | translate }}
+      </label>
+    }
+  </fieldset>
+
+  @if (cart.total() === 0) {
+    <p class="check">{{ 'pos.payment.nothing' | translate }}</p>
+  } @else if (toCheck(); as method) {
+    <p class="check">{{ 'pos.payment.check.' + method | translate }}</p>
+  }
+
+  @if (cashNeeded()) {
+    <form class="cash" (submit)="submit($event)">
+      <div class="field">
+        <label for="pos-received">{{ 'pos.payment.received' | translate }}</label>
+        <input
+          #receivedField
+          id="pos-received"
+          class="input num amount"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="cart.received() ? (cart.received() | ariary: 'plain') : ''"
+          [readOnly]="cart.locked()"
+          (input)="typeReceived(receivedField.value)"
+        />
+      </div>
+      <div class="field">
+        <span id="pos-change-label" class="label">{{ 'pos.payment.change' | translate }}</span>
+        <output
+          class="change num"
+          aria-labelledby="pos-change-label"
+          [class.pending]="!cart.received()"
+          [class.missing]="cart.received() > 0 && cart.change() < 0"
+        >
+          @if (!cart.received()) {
+            —
+          } @else if (cart.change() < 0) {
+            {{ 'pos.ticket.missing' | translate: { amount: (-cart.change() | ariary) } }}
+          } @else {
+            {{ cart.change() | ariary }}
+          }
+        </output>
+      </div>
+      <div class="notes" role="group" [attr.aria-label]="'pos.payment.notes' | translate">
+        <button
+          class="btn btn-secondary exact"
+          type="button"
+          [disabled]="cart.locked()"
+          (click)="receive(exactAmount())"
+        >
+          {{ 'pos.payment.exact' | translate }}
+        </button>
+        @for (amount of suggestions(); track amount) {
+          <button
+            class="btn btn-secondary num note"
+            type="button"
+            [disabled]="cart.locked()"
+            (click)="receive(amount)"
+          >
+            {{ amount | ariary }}
+          </button>
+        }
+      </div>
+    </form>
+    <vvs-pos-keypad class="keypad" (pressed)="pressKey($event)" />
+  }
+
+  <vvs-pos-split />
+
+  <footer class="foot">
+    @if (failure(); as message) {
+      <p class="failure" role="alert">
+        <strong>{{ 'pos.payment.failed' | translate }}</strong> {{ message }}
+        @for (line of cart.shortages(); track line.article.id) {
+          <span class="shortage">
+            {{
+              'pos.payment.shortage'
+                | translate
+                  : { name: line.article.name, stock: line.article.stock, wanted: line.quantity }
+            }}
+          </span>
+        }
+        {{ 'pos.payment.failedNext' | translate }}
+      </p>
+    }
+    @if (blocked(); as reason) {
+      <p id="pos-blocked" class="blocked" [class.wrong]="reason !== 'NO_CASH'">
+        {{ 'pos.ticket.blocked.' + reason | translate: { amount: (-cart.change() | ariary) } }}
+      </p>
+    }
+    <div class="actions">
+      <button
+        class="btn btn-secondary btn-lg"
+        type="button"
+        aria-keyshortcuts="F8"
+        [disabled]="cart.locked()"
+        (click)="hold.emit()"
+      >
+        {{ 'pos.ticket.hold' | translate }} <kbd aria-hidden="true">F8</kbd>
+      </button>
+      <button
+        class="btn btn-primary btn-lg pay"
+        type="button"
+        aria-keyshortcuts="F12"
+        [disabled]="!cart.canCheckout() || cart.locked()"
+        [attr.aria-describedby]="blocked() ? 'pos-blocked' : null"
+        (click)="checkout.emit()"
+      >
+        @if (cart.locked()) {
+          {{ 'pos.payment.sending' | translate }}
+        } @else {
+          {{ 'pos.ticket.checkout' | translate: { amount: (cart.total() | ariary) } }}
+          <kbd aria-hidden="true">F12</kbd>
+        }
+      </button>
+    </div>
+  </footer>
+</section>

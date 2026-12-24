@@ -12,6 +12,7 @@ import {
   SupplierStatusWDto,
   SupplierWDto,
 } from './supplier-models';
+import { allPages } from '../../../shared/data-access/all-pages';
 
 /**
  * Pas de suppression : un fournisseur se désactive (JNL-02). Les lectures passent par `HttpClient`, les
@@ -33,11 +34,11 @@ export class SupplierService {
 
   /** Fournisseurs actifs, nom seulement : pour saisir une réception (`stocks.receive`) sans lire les fiches. */
   activeNames(): Observable<readonly SupplierNameRDto[]> {
-    return this.http
-      .get<PageResponse<SupplierNameRDto>>(`${this.baseUrl}/names`, {
-        params: toHttpParams({ page: 1, size: 100, sortBy: 'name' }),
-      })
-      .pipe(map((page) => page.items));
+    return allPages({ sortBy: 'name' }, (query) =>
+      this.http.get<PageResponse<SupplierNameRDto>>(`${this.baseUrl}/names`, {
+        params: toHttpParams(query),
+      }),
+    ).pipe(map((page) => page.items));
   }
 
   getById(id: string): Observable<SupplierRDto> {

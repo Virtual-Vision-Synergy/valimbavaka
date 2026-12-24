@@ -150,13 +150,15 @@
                     </tr>
                   } @empty {
                     <tr>
-                      <td [attr.colspan]="canCancel ? 6 : 5"><vvs-list-state kind="empty" /></td>
+                      <td [attr.colspan]="canCancel ? 6 : 5">
+                        <vvs-list-state kind="empty" titleKey="expenses.empty" />
+                      </td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
-            <vvs-pagination [(page)]="page" [size]="pageSize" [total]="result.totalCount" />
+            <vvs-pagination [(page)]="page" [(size)]="pageSize" [total]="result.totalCount" />
           </section>
         } @else {
           <div class="card"><vvs-list-state kind="loading" [rows]="5" /></div>

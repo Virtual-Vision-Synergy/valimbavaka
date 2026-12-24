@@ -39,6 +39,8 @@ import org.vvs.valimbavaka.feature.stock.dto.StockMovementRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockRDto;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
 import org.vvs.valimbavaka.feature.stock.service.StockService;
+import org.vvs.valimbavaka.shared.dto.PageQuery;
+import org.vvs.valimbavaka.shared.dto.PageResponse;
 
 @ExtendWith(MockitoExtension.class)
 class ArticleOverviewServiceImplTest {
@@ -135,6 +137,30 @@ class ArticleOverviewServiceImplTest {
         // Act + Assert
         assertThatThrownBy(() -> sut.getOverview(unknown)).isInstanceOf(NotFoundException.class);
         verifyNoInteractions(stockService, stockMovementService, promotionService, productionBatchService);
+    }
+
+    @Test
+    void getMovements_knownArticle_returnsThePageOfItsMovements() {
+        // Arrange
+        var query = new PageQuery(2, 50, null, null, null);
+        var page = new PageResponse<>(List.of(movement(SOAP, "-2")), 2, 50, 51, 2);
+        when(articleService.getArticleById(SOAP)).thenReturn(article(SOAP, "ART-0001", ArticleType.FINISHED, null));
+        when(stockMovementService.getMovements(SOAP, query)).thenReturn(page);
+
+        // Act + Assert
+        assertThat(sut.getMovements(SOAP, query)).isSameAs(page);
+    }
+
+    @Test
+    void getMovements_unknownArticle_throwsNotFoundWithoutReadingTheMovements() {
+        // Arrange
+        var unknown = UUID.randomUUID();
+        var query = new PageQuery(1, 10, null, null, null);
+        when(articleService.getArticleById(unknown)).thenThrow(new NotFoundException("Article introuvable"));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.getMovements(unknown, query)).isInstanceOf(NotFoundException.class);
+        verifyNoInteractions(stockMovementService);
     }
 
     private static ProductionBatchRDto batch(String number, String quantity, ProductionInputRDto... inputs) {

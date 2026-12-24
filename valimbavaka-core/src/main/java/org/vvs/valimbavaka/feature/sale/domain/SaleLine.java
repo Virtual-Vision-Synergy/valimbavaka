@@ -52,6 +52,10 @@ public class SaleLine {
         saleLine.unitCost = line.unitCost();
         saleLine.lineTotal = saleLine.unitPrice.multiply(line.quantity()).setScale(2, RoundingMode.HALF_UP);
         saleLine.netTotal = saleLine.lineTotal;
+        SaleAmounts.requireStorable(saleLine.lineTotal);
+        if (saleLine.unitCost != null) {
+            SaleAmounts.requireStorable(saleLine.unitCost.multiply(line.quantity()));
+        }
         return saleLine;
     }
 

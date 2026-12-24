@@ -42,7 +42,7 @@
   "sync": {
     "offline": "Hors ligne : vos saisies sont conservées",
     "pending": "{{count}} saisie(s) en attente de synchronisation",
-    "failed": "{{count}} saisie(s) refusée(s) par le serveur",
+    "failed": "{{count}} saisie(s) refusée(s)",
     "page": {
       "title": "Synchronisation",
       "empty": "Aucune saisie refusée : tout est synchronisé.",
@@ -57,7 +57,7 @@
       "state": "État",
       "waiting": "En attente",
       "lastError": "Dernière tentative : {{message}}",
-      "noReason": "Motif non communiqué par le serveur.",
+      "noReason": "Motif non communiqué.",
       "retried": "Saisie renvoyée.",
       "retriedOffline": "Saisie remise en file : elle partira au retour du réseau.",
       "discarded": "Saisie abandonnée.",
@@ -139,7 +139,7 @@
     "empty": "Aucune opération enregistrée.",
     "search": {
       "label": "Rechercher",
-      "placeholder": "Rechercher par auteur, ressource ou description",
+      "placeholder": "Auteur, type ou description",
       "submit": "Rechercher"
     },
     "day": {
@@ -150,7 +150,7 @@
       "date": "Date",
       "author": "Auteur",
       "action": "Action",
-      "resource": "Ressource",
+      "resource": "Élément",
       "description": "Description"
     },
     "action": {
@@ -182,16 +182,10 @@
       "TRANSFER": "Transfert",
       "USER": "Utilisateur"
     },
-    "pagination": {
-      "label": "Pagination",
-      "previous": "Précédent",
-      "next": "Suivant",
-      "status": "Page {{page}} / {{total}}"
-    },
     "subtitle": "Chaque mouvement de stock, vente ou correction, dans l'ordre où il a eu lieu.",
     "appendOnly": {
-      "title": "Journal en ajout seul.",
-      "text": "Une opération validée ne peut être ni modifiée ni supprimée : une correction crée une contre-opération liée à l'originale."
+      "title": "Rien ne s'efface.",
+      "text": "Une opération validée ne peut être ni modifiée ni supprimée : une correction s'ajoute à la suite, liée à l'originale."
     }
   },
   "user": {
@@ -204,7 +198,7 @@
       "confirmDeactivate": "Désactiver l'utilisateur {{name}} ?"
     },
     "title": "Utilisateurs",
-    "subtitle": "Comptes, rôles et accès au back-office.",
+    "subtitle": "Comptes, rôles et accès à l'application.",
     "new": "Nouvel utilisateur",
     "search": "Rechercher un utilisateur",
     "searchPlaceholder": "Nom, prénom ou identifiant…",
@@ -234,6 +228,30 @@
       "tooShort": "Au moins {{min}} caractères.",
       "submit": "Remplacer le mot de passe",
       "done": "Mot de passe provisoire enregistré : donnez-le à la personne"
+    },
+    "form": {
+      "back": "← Retour à la liste",
+      "editTitle": "Modifier l'utilisateur",
+      "lastName": "Nom",
+      "firstName": "Prénom",
+      "email": "E-mail",
+      "chooseRole": "Choisir un rôle",
+      "salesChannel": "Canal de vente",
+      "chooseChannel": "Choisir un canal",
+      "commissionRate": "Taux de commission (%)",
+      "monthlyTarget": "Objectif mensuel de ventes (Ar)",
+      "monthlyTargetHint": "Facultatif. Seul l'administrateur le fixe ; la vendeuse le voit dans « Mes commissions ».",
+      "active": "Compte actif",
+      "passwordHint": "Au moins {{min}} caractères. Notez-le et donnez-le à la personne : elle en choisira un autre à sa première connexion.",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "lastNameError": "Le nom est obligatoire (100 caractères au maximum).",
+      "firstNameError": "Le prénom est obligatoire (100 caractères au maximum).",
+      "emailError": "Une adresse e-mail valide est obligatoire.",
+      "roleError": "Le rôle est obligatoire.",
+      "salesChannelError": "Le canal de vente est obligatoire.",
+      "commissionRateError": "Le taux doit être compris entre 0 et 100.",
+      "monthlyTargetError": "L'objectif doit être supérieur à 0."
     }
   },
   "common": {
@@ -316,7 +334,7 @@
     "tab": {
       "label": "Vues du tableau de bord",
       "overview": "Vue d'ensemble",
-      "analysis": "Analyse détaillée"
+      "analysis": "Analyse par période"
     },
     "hero": {
       "morning": "Bonjour {{name}} !",
@@ -385,18 +403,20 @@
     },
     "chart": {
       "today": "Aujourd'hui",
-      "titleWeek": "Chiffre d'affaires · 7 derniers jours",
-      "summary": "Total {{total}} · moyenne {{average}}",
-      "previous": "Jours précédents",
-      "tooltip": "{{date}} : {{amount}} · {{count}} vente(s)"
+      "titleDay": "Chiffre d'affaires par jour",
+      "titleMonth": "Chiffre d'affaires par mois",
+      "summary": "Total {{total}} · moyenne par jour {{average}}",
+      "previous": "Autres jours",
+      "tooltip": "{{date}} : {{amount}}",
+      "tooltipMonth": "Du {{from}} au {{to}} : {{amount}}"
     },
     "split": {
       "title": "Répartition du CA",
-      "subtitle": "Par gamme et par canal, aujourd'hui",
+      "subtitle": "Par gamme et par canal",
       "byChannel": "Par canal",
       "empty": {
-        "title": "Aucune vente validée aujourd'hui",
-        "message": "La répartition par gamme et par canal apparaîtra dès la première vente."
+        "title": "Aucune vente sur la période",
+        "message": "La répartition par gamme et par canal apparaît dès la première vente validée."
       }
     },
     "stockAlerts": {
@@ -417,15 +437,15 @@
       "openLive": "Ouvrir le suivi de la journée"
     },
     "top": {
-      "title": "Meilleurs articles du mois",
+      "title": "Meilleurs articles",
       "subtitle": "Classés par chiffre d'affaires, avoirs déduits",
       "units": "{{count}} vendu(s)",
-      "emptyTitle": "Aucun article vendu ce mois",
-      "emptyMessage": "Le classement apparaîtra dès la première vente du mois."
+      "emptyTitle": "Aucun article vendu sur la période",
+      "emptyMessage": "Le classement apparaît dès la première vente validée."
     },
     "sellers": {
       "title": "Résultats des vendeuses",
-      "subtitle": "Chiffre d'affaires du mois et objectif",
+      "subtitle": "Chiffre d'affaires et ventes de la période",
       "tickets": "{{count}} vente(s)",
       "progress": "Objectif de {{name}}",
       "emptyTitle": "Aucune vendeuse active",
@@ -437,11 +457,34 @@
       "goal": "Objectif du mois : {{amount}}",
       "noGoal": "Aucun objectif fixé par l'administrateur",
       "open": "Voir le détail"
+    },
+    "period": {
+      "label": "Période analysée",
+      "from": "Du",
+      "to": "Au",
+      "shortcuts": "Raccourcis de période",
+      "today": "Aujourd'hui",
+      "yesterday": "Hier",
+      "last7": "7 derniers jours",
+      "thisMonth": "Ce mois",
+      "lastMonth": "Mois dernier",
+      "compare": "Comparé à la période précédente, du {{from}} au {{to}}.",
+      "compareDay": "Comparé au {{from}}.",
+      "before": "Avant : {{value}}",
+      "basket": "Panier moyen {{amount}} · avant {{previous}}",
+      "expenses": "Dépenses",
+      "net": "Net",
+      "problem": {
+        "missing": "Indiquez la date de début et la date de fin.",
+        "reversed": "La date de début doit précéder la date de fin.",
+        "tooLong": "La période ne peut pas dépasser 366 jours."
+      }
     }
   },
   "pagination": {
     "label": "Pagination",
     "range": "{{from}}–{{to}} sur {{total}}",
+    "size": "Lignes par page",
     "previous": "Page précédente",
     "next": "Page suivante"
   },
@@ -481,7 +524,6 @@
       "decrease": "Retirer une unité : {{name}}",
       "remove": "Retirer {{name}} du ticket",
       "increase": "Ajouter une unité : {{name}}",
-      "quantity": "Quantité",
       "lineDiscount": "−{{rate}} % · −{{amount}}",
       "lineDiscountFree": "Offert · −{{amount}}",
       "lineDiscountAmount": "Remise · −{{amount}}",
@@ -512,21 +554,17 @@
         "rest": "Reste en {{method}}",
         "close": "Un seul mode"
       },
-      "received": "Reçu",
-      "exact": "Montant exact ({{amount}})",
       "blocked": {
-        "SELLER": "Choisissez la vendeuse pour encaisser.",
+        "SELLER": "Choisissez la vendeuse pour continuer.",
         "SPLIT_TOO_HIGH": "Les parts saisies dépassent le net à payer.",
-        "NO_CASH": "Saisissez le montant reçu en espèces, ou touchez « Montant exact ».",
+        "NO_CASH": "Saisissez le montant reçu, ou touchez « Montant exact ».",
         "MISSING_CASH": "Montant reçu insuffisant : il manque {{amount}}."
       },
-      "change": "Rendu",
       "missing": "Manque {{amount}}",
       "keypad": "Pavé numérique du montant reçu",
       "backspace": "Effacer le dernier chiffre",
       "hold": "Attente",
       "checkout": "Encaisser {{amount}}",
-      "invoiceNote": "Une facture numérotée est générée à l'encaissement.",
       "added": "{{name}} ajouté · quantité {{quantity}} · net à payer {{total}}",
       "decreased": "{{name}} · quantité {{quantity}} · net à payer {{total}}",
       "removed": "{{name}} retiré du ticket · net à payer {{total}}",
@@ -537,7 +575,14 @@
       "offerCancel": "Ne plus offrir",
       "offerCancelOf": "Ne plus offrir : {{name}}",
       "lineGift": "{{quantity}} offert(s) · −{{amount}}",
-      "offeredChanged": "{{name}} · {{quantity}} offert(s) · net à payer {{total}}"
+      "offeredChanged": "{{name}} · {{quantity}} offert(s) · net à payer {{total}}",
+      "next": "Passer au paiement",
+      "clear": "Vider",
+      "clearTitle": "Vider ce ticket ?",
+      "clearMessage": "Tous ses articles seront retirés. Aucune vente n'est concernée.",
+      "quantityOf": "Quantité : {{name}}",
+      "quantitySet": "{{name}} · quantité {{quantity}} · net à payer {{total}}",
+      "shortage": "Il n'en reste que {{stock}}"
     },
     "lastSale": {
       "title": "Vente {{number}} enregistrée",
@@ -551,11 +596,9 @@
       "quantity": "quantité",
       "promo": "code promo",
       "hold": "mettre en attente",
-      "checkout": "encaisser"
+      "next": "payer"
     },
     "toast": {
-      "paid": "Vente {{ticket}} encaissée · {{amount}}",
-      "totalAdjusted": "Vente {{ticket}} encaissée au prix du serveur : {{amount}} (affiché {{displayed}}). Vérifiez le rendu.",
       "held": "Ticket mis en attente sur ce poste · aucune vente enregistrée",
       "heldMemoryOnly": "Ticket en attente, mais ce navigateur ne peut pas le garder : il sera perdu si vous fermez la page",
       "resumed": "Ticket repris · prix et stock du moment",
@@ -569,7 +612,8 @@
       "promoCodeApplied": "Code {{code}} appliqué : {{name}}",
       "promoCodeNoGain": "Code {{code}} enregistré, mais il ne baisse pas le net de ce ticket",
       "promoCodeRefused": "Code promo refusé : {{message}}",
-      "failed": "Vente refusée : {{message}}"
+      "ticketEmpty": "Ajoutez d'abord un article au ticket",
+      "quantityLimited": "{{name}} : il n'en reste que {{stock}}, le ticket est limité à ce nombre"
     },
     "heldTickets": {
       "title": "Tickets en attente",
@@ -584,6 +628,46 @@
       "removeOne": "Supprimer le ticket de {{time}}",
       "confirmTitle": "Supprimer ce ticket ?",
       "confirmMessage": "Ses articles seront effacés de ce poste. Aucune vente n'est concernée."
+    },
+    "step": {
+      "label": "Étapes de la vente",
+      "ITEMS": "Articles",
+      "PAYMENT": "Paiement",
+      "DONE": "Terminé"
+    },
+    "payment": {
+      "title": "À payer",
+      "back": "Modifier les articles",
+      "received": "Montant reçu",
+      "change": "À rendre",
+      "notes": "Montants proposés",
+      "exact": "Montant exact",
+      "nothing": "Tout est offert : il n'y a rien à payer.",
+      "check": {
+        "MVOLA": "Vérifiez que l'argent est arrivé sur le téléphone MVola avant d'encaisser.",
+        "ORANGE_MONEY": "Vérifiez que l'argent est arrivé sur le téléphone Orange Money avant d'encaisser.",
+        "CARD": "Attendez que le terminal accepte la carte avant d'encaisser."
+      },
+      "sending": "Enregistrement…",
+      "failed": "Vente non enregistrée.",
+      "failedNext": "Le ticket est gardé : corrigez, puis réessayez.",
+      "shortage": "{{name}} : {{stock}} en stock, {{wanted}} sur le ticket."
+    },
+    "done": {
+      "title": "Vente enregistrée",
+      "queued": "Vente gardée sur ce poste",
+      "queuedHelp": "Il n'y a pas de réseau : la vente partira toute seule quand il reviendra. Son reçu sera dans « Ventes & factures ».",
+      "giveBack": "Monnaie à rendre",
+      "askMore": "Il manque encore",
+      "exact": "Le compte est bon, rien à rendre.",
+      "adjusted": "Un prix a changé pendant la vente : le total est {{amount}} et non {{displayed}}.",
+      "next": "Nouvelle vente",
+      "mistakeSeller": "Une erreur sur cette vente ? Ne la refaites pas : prévenez l'administrateur, qui l'annulera par un avoir.",
+      "mistakeAdmin": "Une erreur sur cette vente ? Ouvrez-la, puis « Émettre un avoir… » : les articles reviennent en stock."
+    },
+    "recap": {
+      "title": "{{count}} article(s) à payer",
+      "offered": "dont {{count}} offert(s)"
     }
   },
   "sales": {
@@ -614,7 +698,7 @@
     },
     "statusTotals": {
       "title": "Statuts des factures",
-      "subtitle": "Factures payées, annulées et contre-passées par un avoir, avec le total consolidé.",
+      "subtitle": "Factures payées, annulées ou remboursées par un avoir, avec le total.",
       "link": "Statuts des factures",
       "totalAmount": "Montant facturé",
       "totalCount": "Factures",
@@ -752,11 +836,18 @@
       "expenses": "Dépenses internes",
       "net": "Net du jour"
     },
+    "returned": {
+      "title": "Articles rendus",
+      "total": "{{quantity}} rendu(s) ·",
+      "help": "Vendus un autre jour, remboursés ce jour-là par un avoir : leur montant est retiré du net.",
+      "deducted": "Retours remboursés"
+    },
     "saleStatus": {
       "VALIDATED": "Validée",
       "CANCELLED": "Annulée",
       "REVERSED": "Avoir émis"
-    }
+    },
+    "empty": "Aucune vente pour ces choix"
   },
   "stocks": {
     "location": {
@@ -786,7 +877,6 @@
     "thresholdLegend": "Seuil minimum",
     "thresholdAlerts": {
       "title": "{{count}} article(s) sous le seuil minimum",
-      "partial": "Les {{shown}} plus urgents sont affichés.",
       "label": "Articles sous le seuil minimum, ruptures d'abord",
       "col": {
         "quantity": "Stock actuel",
@@ -1214,7 +1304,7 @@
     },
     "form": {
       "title": "Nouvelle commande à livrer",
-      "subtitle": "Le serveur lit les prix des articles et ajoute la commande en fin de tournée du livreur choisi.",
+      "subtitle": "Les prix sont ceux des fiches articles. La commande s'ajoute en fin de tournée du livreur choisi.",
       "back": "← Retour aux livraisons",
       "customer": "Client",
       "customerName": "Nom du client",
@@ -1538,7 +1628,8 @@
     },
     "saveDraft": "Enregistrer en brouillon",
     "validate": "Valider le lot",
-    "recent": "Lots récents",
+    "recent": "Lots de production",
+    "noLot": "Aucun lot pour l'instant.",
     "status": {
       "DRAFT": "Planifié",
       "CURING": "En cours",
@@ -1565,6 +1656,11 @@
       "unitCost": "Coût unitaire",
       "uncosted": "{{count}} entrant(s) sans coût d'achat : coût de revient non calculable, renseignez le coût de l'article.",
       "margin": "Marge sur prix de vente"
+    },
+    "finishConfirm": {
+      "title": "Terminer le lot {{number}} ?",
+      "message": "{{quantity}} u. de {{article}} entrent en stock et les matières en sortent. Le coût du lot est figé : cette action ne s'annule pas.",
+      "confirm": "Terminer le lot"
     }
   },
   "transfers": {
@@ -1668,7 +1764,7 @@
       "GAP": "Avec écart",
       "NO_REASON": "Sans motif"
     },
-    "scan": "Scanner un code-barres pour aller à la ligne",
+    "scan": "Scanner un article",
     "scanUnknown": "Code-barres {{code}} inconnu dans cette session",
     "col": {
       "article": "Article",
@@ -1701,7 +1797,7 @@
     "history": {
       "title": "Historique des sessions d'inventaire",
       "subtitle": "{{count}} session(s)",
-      "back": "← Retour à l'inventaire",
+      "back": "Retour à l'inventaire",
       "listLabel": "Sessions d'inventaire",
       "statusFilter": "Filtrer par statut",
       "allStatuses": "Toutes",
@@ -1725,10 +1821,10 @@
       "link": "Ouvrir une session",
       "back": "← Retour à l'inventaire",
       "title": "Ouvrir une session d'inventaire",
-      "hint": "Les articles du périmètre sont figés à l'ouverture ; une seule session en cours par emplacement.",
+      "hint": "La liste des articles à compter est fixée à l'ouverture ; une seule session en cours par emplacement.",
       "location": "Emplacement",
       "countDate": "Date du comptage",
-      "scope": "Périmètre",
+      "scope": "Articles à compter",
       "range": "Gamme",
       "responsible": "Responsable du comptage",
       "choose": "Choisir…",
@@ -1881,10 +1977,6 @@
       "CANCELLED": "Annulée"
     },
     "noGoal": "{{sales}} Ar de ventes ce mois · aucun objectif fixé par l'administrateur",
-    "pickSeller": {
-      "title": "Choisissez une vendeuse",
-      "message": "Sélectionnez-la dans la liste ci-dessus pour voir ses commissions et son objectif du mois."
-    },
     "noSeller": {
       "title": "Aucune vendeuse commissionnée ce mois-ci",
       "message": "Choisissez un autre mois."
@@ -2172,7 +2264,8 @@
         "save": "Enregistrer la sortie",
         "savedToast": "Sortie {{number}} enregistrée : statut Sorti"
       }
-    }
+    },
+    "subtitle": "Soins réalisés au salon et produits sortis pour les séances photo."
   },
   "reports": {
     "title": "Rapports",
@@ -2192,7 +2285,7 @@
       "previousPeriod": "Période précédente : du {{from}} au {{to}}"
     },
     "variation": {
-      "none": "n.d."
+      "none": "Pas de comparaison"
     },
     "channel": "Canal",
     "allChannels": "Tous les canaux",
@@ -2393,7 +2486,8 @@
       "keep": "Garder la dépense",
       "confirm": "Annuler la dépense",
       "done": "Dépense {{number}} annulée."
-    }
+    },
+    "empty": "Aucune dépense pour ces choix"
   },
   "dateInput": {
     "placeholder": "JJ/MM/AAAA",

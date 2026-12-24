@@ -1,0 +1,68 @@
+@if (loadedLots(); as result) {
+  <ul class="lots">
+    @for (lot of rows(); track lot.id) {
+      <li>
+        <span class="date num" aria-hidden="true">{{ lot.date | shortDate }}</span>
+        <span class="lot-info">
+          <strong>{{ lot.articleName }}</strong>
+          <span class="mono muted"
+            ><a
+              [routerLink]="['/production', lot.id]"
+              [attr.aria-label]="'production.detail.open' | translate: { number: lot.number }"
+              >{{ lot.number }}</a
+            >
+            · {{ lot.quantity | decimal }} u. · {{ lot.operator }}</span
+          >
+        </span>
+        <span class="lot-status">
+          <vvs-status-badge
+            [tone]="lotTones[lot.status]"
+            [label]="'production.status.' + lot.status | translate"
+          />
+          @if (canStart() && lot.status === 'DRAFT') {
+            <button
+              class="btn btn-ghost btn-sm"
+              type="button"
+              [disabled]="changing() !== null"
+              [attr.aria-label]="'production.startLot' | translate: { number: lot.number }"
+              (click)="advance(lot, 'start')"
+            >
+              {{ 'production.start' | translate }}
+            </button>
+          }
+          @if (canComplete() && lot.status !== 'VALIDATED') {
+            <button
+              class="btn btn-secondary btn-sm"
+              type="button"
+              [disabled]="changing() !== null"
+              [attr.aria-label]="'production.finishLot' | translate: { number: lot.number }"
+              (click)="finishing.set(lot)"
+            >
+              {{ 'production.finish' | translate }}
+            </button>
+          }
+        </span>
+      </li>
+    } @empty {
+      <li class="muted">{{ 'production.noLot' | translate }}</li>
+    }
+  </ul>
+  <vvs-pagination [(page)]="page" [(size)]="pageSize" [total]="result.totalCount" />
+} @else if (lots.error()) {
+  <vvs-list-state kind="error" (retry)="lots.reload()" />
+} @else {
+  <vvs-list-state kind="loading" [rows]="5" />
+}
+
+@if (finishing(); as lot) {
+  <vvs-confirm-dialog
+    [heading]="'production.finishConfirm.title' | translate: { number: lot.number }"
+    [message]="
+      'production.finishConfirm.message'
+        | translate: { article: lot.articleName, quantity: (lot.quantity | decimal) }
+    "
+    [confirmLabel]="'production.finishConfirm.confirm' | translate"
+    (confirmed)="finish(lot)"
+    (cancelled)="finishing.set(null)"
+  />
+}

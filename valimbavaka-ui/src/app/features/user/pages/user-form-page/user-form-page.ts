@@ -12,6 +12,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Observable, finalize, map } from 'rxjs';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { ApiError, errorMessage } from '../../../../core/http/problem-detail';
@@ -32,7 +33,7 @@ const MIN_MONTHLY_TARGET = 0.01;
 
 @Component({
   selector: 'vvs-user-form-page',
-  imports: [ReactiveFormsModule, RouterLink, PasswordReset],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, PasswordReset],
   templateUrl: './user-form-page.html',
   styleUrl: './user-form-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

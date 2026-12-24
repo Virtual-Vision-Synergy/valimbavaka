@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { buildUser } from '../../../../core/auth/auth-testing';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
@@ -9,18 +9,14 @@ import {
   DASHBOARD_TEST_VIEW,
   FOLLOW_UP_TEST_VIEW,
   OVERVIEW_TEST_VIEW,
-  REVENUE_TREND_TEST_VIEW,
+  PERIOD_TEST_VIEW,
 } from '../../data-access/dashboard-testing';
-import {
-  REVENUE_SPLIT_EMPTY_TEST_VIEW,
-  REVENUE_SPLIT_TEST_VIEW,
-} from '../../data-access/revenue-split-testing';
+import { businessToday } from '../../../../shared/models/iso-day';
 import { DashboardPage } from './dashboard-page';
 
 const ALERTS_URL = '/api/v1/stocks/alerts';
 const DASHBOARD_URL = '/api/v1/dashboard';
-const SPLIT_URL = '/api/v1/dashboard/revenue-split';
-const TREND_URL = '/api/v1/dashboard/revenue-trend';
+const PERIOD_URL = '/api/v1/dashboard/period';
 const OVERVIEW_URL = '/api/v1/dashboard/overview';
 const LIVE_URL = '/api/v1/days/live';
 const COMMISSION_URL = '/api/v1/commissions/follow-up';
@@ -89,16 +85,6 @@ describe('DashboardPage', () => {
     httpMock.expectOne((req) => req.url === DASHBOARD_URL).flush(DASHBOARD_TEST_VIEW);
   };
 
-  /** Répond à la répartition du CA (DSH-04), lue à part de l'agrégat, pour l'administrateur seulement. */
-  const answerSplit = (view = REVENUE_SPLIT_TEST_VIEW): void => {
-    httpMock.expectOne((req) => req.url === SPLIT_URL).flush(view);
-  };
-
-  /** Répond à la lecture du CA sur 7 jours (DSH-02), indépendante de l'agrégat. */
-  const answerTrend = (): void => {
-    httpMock.expectOne((req) => req.url === TREND_URL).flush(REVENUE_TREND_TEST_VIEW);
-  };
-
   /** Texte d'un élément, espaces insécables et retours à la ligne ramenés à une espace. */
   const text = (node: Element | null | undefined): string =>
     (node?.textContent ?? '').replace(/[\s\u202f\u00a0]+/g, ' ').trim();
@@ -114,9 +100,7 @@ describe('DashboardPage', () => {
     await open('ADMIN');
     answerFrame();
 
-    answerTrend();
     answerDashboard();
-    answerSplit();
     const request = httpMock.expectOne((req) => req.url === ALERTS_URL);
     expect(request.request.params.get('page')).toBe('1');
     expect(request.request.params.get('size')).toBe('100');
@@ -133,7 +117,7 @@ describe('DashboardPage', () => {
     await open('SELLER');
 
     httpMock.expectNone((req) => req.url === DASHBOARD_URL);
-    httpMock.expectNone((req) => req.url === SPLIT_URL);
+    httpMock.expectNone((req) => req.url === PERIOD_URL);
     httpMock.expectNone((req) => req.url === OVERVIEW_URL);
     httpMock.expectNone((req) => req.url === LIVE_URL);
     httpMock.expectOne((req) => req.url === ALERTS_URL).flush(page([ALERT]));
@@ -158,8 +142,7 @@ describe('DashboardPage', () => {
 
     httpMock.expectNone((req) => req.url === ALERTS_URL);
     httpMock.expectNone((req) => req.url === DASHBOARD_URL);
-    httpMock.expectNone((req) => req.url === SPLIT_URL);
-    httpMock.expectNone((req) => req.url === TREND_URL);
+    httpMock.expectNone((req) => req.url === PERIOD_URL);
     httpMock.expectNone((req) => req.url === OVERVIEW_URL);
     httpMock.expectNone((req) => req.url === LIVE_URL);
     httpMock.expectNone((req) => req.url === COMMISSION_URL);
@@ -172,9 +155,7 @@ describe('DashboardPage', () => {
     await open('ADMIN');
     answerFrame();
 
-    answerTrend();
     answerDashboard();
-    answerSplit();
     httpMock.expectOne((req) => req.url === ALERTS_URL).flush(page([]));
     await render();
 
@@ -188,11 +169,9 @@ describe('DashboardPage', () => {
     await open('ADMIN');
     answerFrame();
 
-    answerTrend();
     httpMock
       .expectOne((req) => req.url === DASHBOARD_URL)
       .flush(null, { status: 503, statusText: 'Service Unavailable' });
-    answerSplit();
     httpMock.expectOne((req) => req.url === ALERTS_URL).flush(page([]));
     await render();
 
@@ -212,9 +191,7 @@ describe('DashboardPage', () => {
     await open('ADMIN');
     answerFrame();
 
-    answerTrend();
     answerDashboard();
-    answerSplit();
     httpMock
       .expectOne((req) => req.url === ALERTS_URL)
       .flush(null, { status: 503, statusText: 'Service Unavailable' });
@@ -233,132 +210,47 @@ describe('DashboardPage', () => {
     expect(card?.textContent).toContain('Aucun article sous son seuil');
   });
 
-  it('affiche la valeur et la part de chaque gamme et de chaque canal lues sur l’API', async () => {
+  it('lit la période seulement à l’ouverture de l’analyse, avec les dates de l’adresse', async () => {
     await open('ADMIN');
     answerFrame();
-    fixture.componentRef.setInput('tab', 'analysis');
-
-    answerTrend();
     answerDashboard();
-    answerSplit();
     httpMock.expectOne((req) => req.url === ALERTS_URL).flush(page([]));
-    await render();
+    httpMock.expectNone((req) => req.url === PERIOD_URL);
 
-    const clean = (value: string | null): string =>
-      (value ?? '')
-        .replace(/[\u202f\u00a0]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-    /** Texte de chaque ligne : ses éléments de texte séparés par une espace. */
-    const rows = (selector: string, parts: string): string[] =>
-      Array.from(element.querySelectorAll(selector)).map((row) =>
-        Array.from(row.querySelectorAll(parts))
-          .map((part) => clean(part.textContent))
-          .join(' '),
-      );
-    expect(rows('vvs-revenue-split-card .range', '.tag, .amount')).toEqual([
-      'Zezika 562 000 Ar · 43,8 %',
-      'Solika 436 000 Ar · 33,9 %',
-      'Botanika 286 000 Ar · 22,3 %',
-    ]);
-    expect(rows('vvs-revenue-split-card .channels > div', 'dt, dd')).toEqual([
-      'Boutique 668 k 52,0 %',
-      'Facebook 398 k 31,0 %',
-      'Canal désactivé 218 k 17,0 %',
-    ]);
-    const bar = element.querySelector<HTMLElement>('vvs-revenue-split-card .bar span');
-    expect(bar?.style.width).toBe('43.8%');
-  });
-
-  it('montre un état vide, sans barre, quand aucune vente n’est validée aujourd’hui', async () => {
-    await open('ADMIN');
-    answerFrame();
     fixture.componentRef.setInput('tab', 'analysis');
-
-    answerTrend();
-    answerDashboard();
-    answerSplit(REVENUE_SPLIT_EMPTY_TEST_VIEW);
-    httpMock.expectOne((req) => req.url === ALERTS_URL).flush(page([]));
-    await render();
-
-    const card = element.querySelector('vvs-revenue-split-card');
-    expect(card?.textContent).toContain('Aucune vente validée aujourd');
-    expect(card?.querySelector('.range')).toBeNull();
-    expect(card?.textContent).not.toContain('NaN');
-  });
-
-  it('garde le cockpit quand la répartition du CA échoue, puis la relit au réessai', async () => {
-    await open('ADMIN');
-    answerFrame();
-    fixture.componentRef.setInput('tab', 'analysis');
-
-    answerTrend();
-    answerDashboard();
-    httpMock
-      .expectOne((req) => req.url === SPLIT_URL)
-      .flush(null, { status: 503, statusText: 'Service Unavailable' });
-    httpMock.expectOne((req) => req.url === ALERTS_URL).flush(page([]));
-    await render();
-
-    const card = element.querySelector('vvs-revenue-split-card');
-    expect(card?.querySelector('[role="alert"]')).not.toBeNull();
-    expect(element.querySelector('vvs-top-articles-card')).not.toBeNull();
-
-    card?.querySelector<HTMLButtonElement>('[role="alert"] button')?.click();
-    TestBed.tick();
-    answerSplit();
-    await fixture.whenStable();
+    fixture.componentRef.setInput('from', '2026-11-05');
+    fixture.componentRef.setInput('to', '2026-11-11');
     fixture.detectChanges();
-
-    expect(card?.querySelectorAll('.range')).toHaveLength(3);
-  });
-
-  it('dessine le CA des 7 derniers jours lu sur l’API, une barre et une infobulle par jour', async () => {
-    await open('ADMIN');
-    answerFrame();
-    fixture.componentRef.setInput('tab', 'analysis');
-
-    answerTrend();
-    answerDashboard();
-    answerSplit();
-    httpMock.expectOne((req) => req.url === ALERTS_URL).flush(page([]));
+    const request = httpMock.expectOne((req) => req.url === PERIOD_URL);
+    expect(request.request.params.get('from')).toBe('2026-11-05');
+    expect(request.request.params.get('to')).toBe('2026-11-11');
+    request.flush(PERIOD_TEST_VIEW);
     await render();
 
-    const card = element.querySelector('vvs-revenue-chart-card');
-    expect(card?.querySelectorAll('.column')).toHaveLength(7);
-    expect(card?.querySelector('.column.highlight .label')?.textContent).toContain('Aujourd');
-    const tips = Array.from(card?.querySelectorAll('.tip') ?? []).map((tip) =>
-      (tip.textContent ?? '').replace(/[\u202f\u00a0]/g, ' '),
-    );
-    expect(tips[6]).toContain('1 284 000');
-    expect(tips[6]).toContain('47 ventes');
-    expect(tips[3]).toContain('0 Ar');
-    expect(tips[3]).toContain('0 vente');
+    expect(element.querySelectorAll('vvs-period-kpis vvs-kpi-card')).toHaveLength(4);
+    expect(element.querySelector('vvs-dashboard-hero')).toBeNull();
   });
 
-  it('garde les indicateurs quand le graphique du CA échoue, puis le relit au réessai', async () => {
+  it('écrit dans l’adresse la période choisie, sans perdre l’onglet', async () => {
     await open('ADMIN');
     answerFrame();
-    fixture.componentRef.setInput('tab', 'analysis');
-
-    httpMock
-      .expectOne((req) => req.url === TREND_URL)
-      .flush(null, { status: 503, statusText: 'Service Unavailable' });
     answerDashboard();
-    answerSplit();
     httpMock.expectOne((req) => req.url === ALERTS_URL).flush(page([]));
-    await render();
-
-    const card = element.querySelector('vvs-revenue-chart-card');
-    expect(card?.querySelector('[role="alert"]')).not.toBeNull();
-    expect(element.querySelector('vvs-top-articles-card')).not.toBeNull();
-
-    card?.querySelector<HTMLButtonElement>('[role="alert"] button')?.click();
-    TestBed.tick();
-    answerTrend();
-    await fixture.whenStable();
+    fixture.componentRef.setInput('tab', 'analysis');
     fixture.detectChanges();
+    httpMock.expectOne((req) => req.url === PERIOD_URL).flush(PERIOD_TEST_VIEW);
+    await render();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    expect(card?.querySelectorAll('.column')).toHaveLength(7);
+    element.querySelector<HTMLButtonElement>('vvs-period-analysis .chip')?.click();
+    fixture.detectChanges();
+    httpMock.expectOne((req) => req.url === PERIOD_URL).flush(PERIOD_TEST_VIEW);
+
+    const today = businessToday();
+    expect(navigate).toHaveBeenCalledWith([], {
+      queryParams: { tab: 'analysis', from: today, to: today },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   });
 });
