@@ -5,6 +5,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { ClosingGapEntryRDto } from '../../data-access/closing-gap-models';
 import { CASH_GAP, SOAP_GAP } from '../../data-access/closing-testing';
@@ -31,7 +32,12 @@ describe('ClosingGapsPage', () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [ClosingGapsPage],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideTestTranslations()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTestTranslations(),
+      ],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ClosingGapsPage);

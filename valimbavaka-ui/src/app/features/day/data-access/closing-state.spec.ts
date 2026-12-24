@@ -104,6 +104,26 @@ describe('ClosingState', () => {
     expect(soap()).toMatchObject({ text: '13', gap: 0 });
   });
 
+  it('should keep what is typed when a reading fails before the next one', () => {
+    start('ADMIN');
+    sut.setCount('SHOP:soap', '13');
+
+    sut.data.set(undefined);
+    expect(sut.rows()).toHaveLength(0);
+    load(SOAP, OIL);
+
+    expect(soap()).toMatchObject({ text: '13', gap: -1 });
+  });
+
+  it('should forget what is typed when the day changes', () => {
+    start('ADMIN');
+    sut.setCount('SHOP:soap', '13');
+
+    sut.data.set(toDayClosing({ ...closingOf([SOAP, OIL]), businessDate: '2026-11-12' }));
+
+    expect(soap().text).toBe('');
+  });
+
   it('should offer three reasons to a seller, and every reason to the administrator', () => {
     start('SELLER');
     expect(sut.reasonsFor(-1)).toEqual(['BREAKAGE', 'LOSS', 'OTHER']);
