@@ -227,7 +227,7 @@ describe('DayClosePage cash', () => {
 
     expect(page.submit).toHaveBeenCalledTimes(2);
     expect(page.submit).toHaveBeenLastCalledWith('PUT', SAVE_CASH_URL, {
-      counts: [{ locationId: 'store-id', counted: 485000, note: null }],
+      counts: [{ locationId: 'store-id', counted: 485000, floatLeft: null, note: null }],
     });
     expect(counted()).toBe('485000');
     expect(page.host.querySelector('.count [role="alert"]')).toBeNull();

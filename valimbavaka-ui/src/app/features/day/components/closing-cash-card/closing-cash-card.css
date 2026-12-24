@@ -51,6 +51,10 @@ dl {
   color: var(--danger-dark);
   font-size: var(--text-sm);
 }
+.float-error {
+  display: block;
+  white-space: normal;
+}
 .cash-hint {
   margin: var(--space-3) 0 var(--space-3);
   color: var(--gris-moyen);
