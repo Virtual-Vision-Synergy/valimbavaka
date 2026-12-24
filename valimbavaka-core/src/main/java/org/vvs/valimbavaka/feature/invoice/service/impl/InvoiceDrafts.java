@@ -22,6 +22,7 @@ import org.vvs.valimbavaka.feature.sale.dto.SaleRDto;
 import org.vvs.valimbavaka.feature.user.dto.UserRDto;
 import org.vvs.valimbavaka.feature.user.service.UserService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 /**
  * Builds what is printed on the invoice of a sale: the sale's amounts and prices, plus the names read once at issue
@@ -94,7 +95,7 @@ class InvoiceDrafts {
         }
         return offered.compareTo(line.quantity()) == 0
                 ? " (offert)"
-                : " (dont %s offert)".formatted(offered.stripTrailingZeros().toPlainString());
+                : " (dont %s offert)".formatted(FrenchNumbers.number(offered));
     }
 
     /** Active channels only: a channel deactivated in the meantime leaves the label empty. */

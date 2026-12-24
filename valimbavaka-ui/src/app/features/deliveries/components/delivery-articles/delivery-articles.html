@@ -1,0 +1,7 @@
+<ul class="articles" [attr.aria-label]="'deliveries.detail.articleList' | translate">
+  @for (article of articles(); track article.id) {
+    <li>
+      <span class="num">{{ article.quantity | decimal }} ×</span> {{ article.name }}
+    </li>
+  }
+</ul>

@@ -1265,7 +1265,8 @@
     "card": {
       "stop": "Fijanonana {{stop}}",
       "prepaid": "Voaloa MVola",
-      "collected": "Voaray ny vola"
+      "collected": "Voaray ny vola",
+      "saleCancelled": "Nofoanana ny varotra"
     },
     "reason": {
       "ABSENT": "Tsy teo ny mpanjifa",
@@ -1282,6 +1283,7 @@
     },
     "detail": {
       "articles": "Entana {{count}}",
+      "articleList": "Entana homena ny mpanjifa",
       "prepaid": "efa voaloa",
       "toCollect": "mbola horaisina",
       "discount": "Fihenam-bidy efa nesorina : {{amount}}",

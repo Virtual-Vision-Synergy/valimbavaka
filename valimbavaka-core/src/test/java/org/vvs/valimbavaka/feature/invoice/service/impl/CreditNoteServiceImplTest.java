@@ -124,7 +124,7 @@ class CreditNoteServiceImplTest {
                         eq(JournalAction.REVERSE),
                         eq("INVOICE"),
                         any(),
-                        eq("Avoir AV-2026-0007 de la facture FAC-2026-0042 · vente VTE-0042 · 17000.00 Ar"
+                        eq("Avoir AV-2026-0007 de la facture FAC-2026-0042 · vente VTE-0042 · 17 000 Ar"
                                 + " : Produit défectueux"));
     }
 

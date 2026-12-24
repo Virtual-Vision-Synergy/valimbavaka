@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import org.vvs.valimbavaka.core.exception.NotFoundException;
+import org.vvs.valimbavaka.feature.stock.service.CountedStockGuard;
 import org.vvs.valimbavaka.feature.transfer.domain.Transfer;
 import org.vvs.valimbavaka.feature.transfer.domain.TransferCommand;
 import org.vvs.valimbavaka.feature.transfer.domain.TransferLineCommand;
@@ -42,6 +43,7 @@ public class TransferServiceImpl implements TransferService {
     private final TransferLedger ledger;
     private final TransferHistory history;
     private final TransferSheet sheet;
+    private final CountedStockGuard countedStockGuard;
 
     TransferServiceImpl(
             TransferRepository transferRepository,
@@ -49,13 +51,15 @@ public class TransferServiceImpl implements TransferService {
             TransferPolicy policy,
             TransferLedger ledger,
             TransferHistory history,
-            TransferSheet sheet) {
+            TransferSheet sheet,
+            CountedStockGuard countedStockGuard) {
         this.transferRepository = transferRepository;
         this.transferMapper = transferMapper;
         this.policy = policy;
         this.ledger = ledger;
         this.history = history;
         this.sheet = sheet;
+        this.countedStockGuard = countedStockGuard;
     }
 
     @Override
@@ -78,6 +82,8 @@ public class TransferServiceImpl implements TransferService {
     @Override
     @Transactional
     public TransferRDto recordReturn(StockReturnWDto request) {
+        countedStockGuard.requireStillOpen(
+                List.of(request.fromLocationId(), request.toLocationId()), "enregistrez ce retour demain");
         var lines = toCommands(request.lines());
         return record(new TransferCommand(
                 TransferOrigin.RETURN, request.fromLocationId(), request.toLocationId(), lines, request.note()));
@@ -86,6 +92,8 @@ public class TransferServiceImpl implements TransferService {
     @Override
     @Transactional
     public TransferRDto createTransfer(TransferWDto request) {
+        countedStockGuard.requireStillOpen(
+                List.of(request.fromLocationId(), request.toLocationId()), "enregistrez ce transfert demain");
         var lines = toCommands(request.lines());
         return record(new TransferCommand(
                 TransferOrigin.MANUAL, request.fromLocationId(), request.toLocationId(), lines, request.note()));

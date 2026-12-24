@@ -135,7 +135,7 @@ class CommissionValidationIT extends StockApiTestSupport {
                         + "and description like ?",
                 String.class,
                 "Commission " + saleNumber + " %");
-        var expected = "Commission %s · Miora Rakoto validée : 425.00 Ar".formatted(saleNumber);
+        var expected = "Commission %s · Miora Rakoto validée : 425 Ar".formatted(saleNumber);
         assertThat(descriptions).containsExactly(expected);
     }
 

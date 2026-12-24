@@ -38,7 +38,6 @@ import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderLineCommand;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryCancellationWDto;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryOrderUpdateWDto;
-import org.vvs.valimbavaka.feature.delivery.mapper.DeliveryMapper;
 import org.vvs.valimbavaka.feature.delivery.repository.DeliveryOrderRepository;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
@@ -60,7 +59,7 @@ class DeliveryChangeServiceImplTest {
     private DeliveryOrderRepository orderRepository;
 
     @Mock
-    private DeliveryMapper deliveryMapper;
+    private DeliveryOrderAssembler orderAssembler;
 
     @Mock
     private DeliveryReturn deliveryReturn;
@@ -83,7 +82,7 @@ class DeliveryChangeServiceImplTest {
     void setUp() {
         sut = new DeliveryChangeServiceImpl(
                 orderRepository,
-                deliveryMapper,
+                orderAssembler,
                 new DeliveryOrderPolicy(userService, articleService, discounts, CLOCK),
                 new DeliveryStops(orderRepository),
                 deliveryReturn,

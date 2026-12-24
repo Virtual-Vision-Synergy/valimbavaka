@@ -20,6 +20,7 @@ import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
 import org.vvs.valimbavaka.shared.operation.OperationStatus;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 /**
  * Takes the stock of a recorded sale out of the location of its channel (one {@code SALE} movement per line,
@@ -117,20 +118,17 @@ class SaleLedger {
         inventoryHoldService.requireNotBeingCounted(sale.getStockLocationId(), articleIds);
     }
 
-    /** E.g. {@code Vente VTE-0042 · Boutique · 3 article(s) · 64000.00 Ar · Espèces · 1 offert(s)}. */
+    /** E.g. {@code Vente VTE-0042 · Boutique · 3 article(s) · 64 000 Ar · Espèces · 1 offert(s)}. */
     private static String description(Sale sale, String channelLabel) {
         var offered =
                 sale.getLines().stream().map(SaleLine::getOfferedQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return "Vente %s · %s · %d article(s) · %s Ar · %s%s"
+        return "Vente %s · %s · %d article(s) · %s · %s%s"
                 .formatted(
                         sale.getNumber(),
                         channelLabel,
                         sale.getLines().size(),
-                        sale.getTotal().toPlainString(),
+                        FrenchNumbers.ariary(sale.getTotal()),
                         SalePayments.label(sale.getPayments()),
-                        offered.signum() == 0
-                                ? ""
-                                : " · %s offert(s)"
-                                        .formatted(offered.stripTrailingZeros().toPlainString()));
+                        offered.signum() == 0 ? "" : " · %s offert(s)".formatted(FrenchNumbers.number(offered)));
     }
 }

@@ -39,6 +39,7 @@ import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 import org.vvs.valimbavaka.shared.dto.SortDirection;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -129,13 +130,13 @@ public class ServiceRecordServiceImpl implements ServiceRecordService {
         return serviceRecordMapper.toRDto(serviceRecord);
     }
 
-    /** E.g. {@code Prestation PRE-0012 : Manucure (15000 Ar, Espèces), 1 produit(s) consommé(s) au salon}. */
+    /** E.g. {@code Prestation PRE-0012 : Manucure (15 000 Ar, Espèces), 1 produit(s) consommé(s) au salon}. */
     private static String description(ServiceRecord serviceRecord, ServiceRecordDraft draft) {
-        var text = "Prestation %s : %s (%s Ar, %s), %d produit(s) consommé(s) au salon"
+        var text = "Prestation %s : %s (%s, %s), %d produit(s) consommé(s) au salon"
                 .formatted(
                         serviceRecord.getNumber(),
                         serviceRecord.getServiceName(),
-                        serviceRecord.getPrice().toPlainString(),
+                        FrenchNumbers.ariary(serviceRecord.getPrice()),
                         draft.paymentMethod().label(),
                         serviceRecord.getProducts().size());
         var above = serviceRecord.getProducts().stream()
@@ -145,14 +146,14 @@ public class ServiceRecordServiceImpl implements ServiceRecordService {
         return above.isEmpty() ? text : text + ", au-dessus de la recette : " + above;
     }
 
-    /** E.g. {@code Huile de coco 0.15 au lieu de 0.015}. */
+    /** E.g. {@code Huile de coco 0,15 au lieu de 0,015}. */
     private static String overuse(ServiceRecordProduct product) {
         return "%s %s au lieu de %s"
                 .formatted(product.getArticleName(), plain(product.getQuantity()), plain(product.getRecipeQuantity()));
     }
 
     private static String plain(@Nullable BigDecimal quantity) {
-        return quantity == null ? "0" : quantity.stripTrailingZeros().toPlainString();
+        return quantity == null ? "0" : FrenchNumbers.number(quantity);
     }
 
     /**

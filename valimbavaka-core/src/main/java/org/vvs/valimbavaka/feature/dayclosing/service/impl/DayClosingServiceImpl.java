@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.dayclosing.service.impl;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -98,7 +99,7 @@ public class DayClosingServiceImpl implements DayClosingService {
     /** The day runs from midnight to midnight in Madagascar (the same day as the sales, JR-03). */
     private ClosingTallies tallies(LocalDate date, List<StockLocationRDto> locations) {
         var from = date.atStartOfDay(BUSINESS_ZONE).toInstant();
-        var to = date.plusDays(1).atStartOfDay(BUSINESS_ZONE).toInstant();
+        var to = endOfReading(date);
         var ids = locations.stream().map(StockLocationRDto::id).toList();
         var deliveryIds = locations.stream()
                 .filter(location -> DELIVERY_CODE.equals(location.code()))
@@ -109,6 +110,13 @@ public class DayClosingServiceImpl implements DayClosingService {
         tallies.addMovements(stockDayLedgerService.getMovementTotals(from, to, ids));
         tallies.addSystemStock(stockDayLedgerService.getBalancesBefore(to, ids));
         return tallies;
+    }
+
+    /** What moves after the lock belongs to the next day (JR-10): a closed day is read as it was when it was locked. */
+    private Instant endOfReading(LocalDate date) {
+        var midnight = date.plusDays(1).atStartOfDay(BUSINESS_ZONE).toInstant();
+        var closure = businessDayService.findClosure(date);
+        return closure == null || midnight.isBefore(closure.closedAt()) ? midnight : closure.closedAt();
     }
 
     /** Counts saved for the day (JR-05), by location then article. */

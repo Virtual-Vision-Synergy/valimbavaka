@@ -47,4 +47,10 @@ public record UpdateUserWDto(
         BigDecimal monthlyTarget,
 
         @NotNull(message = "Le statut actif est obligatoire")
-        Boolean active) {}
+        Boolean active) {
+
+    /** An address pasted with spaces around it is the same address. */
+    public UpdateUserWDto {
+        email = email == null ? email : email.strip();
+    }
+}

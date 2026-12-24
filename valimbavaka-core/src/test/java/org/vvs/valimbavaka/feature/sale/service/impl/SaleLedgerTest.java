@@ -96,7 +96,7 @@ class SaleLedgerTest {
                         eq(JournalAction.CREATE),
                         eq("SALE"),
                         eq(sale.getId()),
-                        eq("Vente VTE-0043 · Boutique · 1 article(s) · 17000.00 Ar · Espèces · 1 offert(s)"));
+                        eq("Vente VTE-0043 · Boutique · 1 article(s) · 17 000 Ar · Espèces · 1 offert(s)"));
     }
 
     @Test
@@ -131,7 +131,7 @@ class SaleLedgerTest {
                         eq(JournalAction.CREATE),
                         eq("SALE"),
                         eq(sale.getId()),
-                        eq("Vente VTE-0042 · Boutique · 2 article(s) · 37500.00 Ar · MVola"));
+                        eq("Vente VTE-0042 · Boutique · 2 article(s) · 37 500 Ar · MVola"));
         verify(events).publishEvent(new SaleRecordedEvent(sale.getId(), "VTE-0042"));
         verifyNoInteractions(promotionService);
     }

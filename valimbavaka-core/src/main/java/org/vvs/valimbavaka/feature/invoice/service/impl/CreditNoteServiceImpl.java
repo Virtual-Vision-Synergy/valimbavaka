@@ -26,6 +26,7 @@ import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.sale.service.SaleService;
 import org.vvs.valimbavaka.shared.operation.OperationStatus;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -106,12 +107,12 @@ public class CreditNoteServiceImpl implements CreditNoteService {
                 JournalAction.REVERSE,
                 RESOURCE_TYPE,
                 invoice.getId(),
-                "Avoir %s de la facture %s · vente %s · %s Ar : %s"
+                "Avoir %s de la facture %s · vente %s · %s : %s"
                         .formatted(
                                 number,
                                 invoice.getNumber(),
                                 invoice.getSaleNumber(),
-                                invoice.getTotal().toPlainString(),
+                                FrenchNumbers.ariary(invoice.getTotal()),
                                 reason));
         log.info("Avoir {} émis pour la facture {}", number, invoice.getNumber());
         return creditNote;

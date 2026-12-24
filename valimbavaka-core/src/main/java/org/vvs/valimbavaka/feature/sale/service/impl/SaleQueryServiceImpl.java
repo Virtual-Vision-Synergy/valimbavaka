@@ -3,6 +3,7 @@ package org.vvs.valimbavaka.feature.sale.service.impl;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -64,5 +65,10 @@ public class SaleQueryServiceImpl implements SaleQueryService {
     @Override
     public SaleRDto getSaleById(UUID saleId) {
         return saleService.getSaleById(saleId);
+    }
+
+    @Override
+    public Set<UUID> findCancelledIds(Collection<UUID> saleIds) {
+        return saleIds.isEmpty() ? Set.of() : saleQueryRepository.findCancelledIds(saleIds);
     }
 }

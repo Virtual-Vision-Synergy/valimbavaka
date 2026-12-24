@@ -310,7 +310,7 @@ class ArticleServiceImplTest {
                         JournalAction.UPDATE,
                         "ARTICLE",
                         ARTICLE_ID,
-                        "Coût d'achat de l'article ART-0031 · Savon noir 100 g : 3300 Ar");
+                        "Coût d'achat de l'article ART-0031 · Savon noir 100 g : 3 300 Ar");
     }
 
     @Test

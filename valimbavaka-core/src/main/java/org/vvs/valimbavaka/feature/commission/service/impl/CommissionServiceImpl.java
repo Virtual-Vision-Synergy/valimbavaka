@@ -28,6 +28,7 @@ import org.vvs.valimbavaka.feature.user.service.UserService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 import org.vvs.valimbavaka.shared.dto.SortDirection;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -90,9 +91,9 @@ public class CommissionServiceImpl implements CommissionService {
                 .ifPresent(commission -> {
                     var wasValidated = commission.getStatus() == CommissionStatus.VALIDATED;
                     commission.cancel();
-                    var description = "Commission %s Ar annulée avec l'opération %s%s"
+                    var description = "Commission %s annulée avec l'opération %s%s"
                             .formatted(
-                                    commission.getAmount().toPlainString(),
+                                    FrenchNumbers.ariary(commission.getAmount()),
                                     commission.getSourceNumber(),
                                     wasValidated ? " (déjà validée : versement à corriger)" : "");
                     journalService.record(JournalAction.CANCEL, RESOURCE_TYPE, commission.getId(), description);
@@ -135,16 +136,16 @@ public class CommissionServiceImpl implements CommissionService {
         return (seller.firstName() + " " + seller.lastName()).strip();
     }
 
-    /** E.g. {@code Commission VTE-0042 · Miora Rakoto · 4.00 % de 25500.00 Ar (CA) = 1020.00 Ar}. */
+    /** E.g. {@code Commission VTE-0042 · Miora Rakoto · 4 % de 25 500 Ar (CA) = 1 020 Ar}. */
     private static String description(Commission commission) {
-        return "Commission %s · %s · %s %% de %s Ar (%s) = %s Ar%s"
+        return "Commission %s · %s · %s %% de %s (%s) = %s%s"
                 .formatted(
                         commission.getSourceNumber(),
                         commission.getSellerName(),
-                        commission.getRate().toPlainString(),
-                        commission.getBaseAmount().toPlainString(),
+                        FrenchNumbers.number(commission.getRate()),
+                        FrenchNumbers.ariary(commission.getBaseAmount()),
                         commission.getBase() == CommissionBase.MARGIN ? "marge" : "CA",
-                        commission.getAmount().toPlainString(),
+                        FrenchNumbers.ariary(commission.getAmount()),
                         commission.isCostMissing() ? " (coût d'achat manquant)" : "");
     }
 

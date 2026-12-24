@@ -35,7 +35,6 @@ import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrder;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderCommand;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderLineCommand;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
-import org.vvs.valimbavaka.feature.delivery.mapper.DeliveryMapper;
 import org.vvs.valimbavaka.feature.delivery.repository.DeliveryOrderRepository;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
@@ -55,7 +54,7 @@ class DeliveryUndoServiceImplTest {
     private DeliveryOrderRepository orderRepository;
 
     @Mock
-    private DeliveryMapper deliveryMapper;
+    private DeliveryOrderAssembler orderAssembler;
 
     @Mock
     private DeliveryReturn deliveryReturn;
@@ -78,7 +77,7 @@ class DeliveryUndoServiceImplTest {
     void setUp() {
         sut = new DeliveryUndoServiceImpl(
                 orderRepository,
-                deliveryMapper,
+                orderAssembler,
                 deliveryReturn,
                 saleService,
                 journalService,

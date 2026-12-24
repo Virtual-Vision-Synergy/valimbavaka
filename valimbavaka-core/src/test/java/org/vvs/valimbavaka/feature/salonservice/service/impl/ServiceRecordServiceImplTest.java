@@ -235,7 +235,7 @@ class ServiceRecordServiceImplTest {
                         eq("SERVICE_RECORD"),
                         eq(RECORD_ID),
                         endsWith("Espèces), 2 produit(s) consommé(s) au salon, au-dessus de la recette : "
-                                + "Huile de coco 0.15 au lieu de 0.015"));
+                                + "Huile de coco 0,15 au lieu de 0,015"));
     }
 
     @Test

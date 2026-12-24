@@ -62,6 +62,9 @@ class DeliveryOrderServiceImplTest {
     private DeliveryMapper deliveryMapper;
 
     @Mock
+    private DeliveryOrderAssembler orderAssembler;
+
+    @Mock
     private DeliveryOrderPolicy policy;
 
     @Mock
@@ -80,6 +83,7 @@ class DeliveryOrderServiceImplTest {
         sut = new DeliveryOrderServiceImpl(
                 orderRepository,
                 deliveryMapper,
+                orderAssembler,
                 policy,
                 new DeliveryStops(orderRepository),
                 journalService,
@@ -107,7 +111,7 @@ class DeliveryOrderServiceImplTest {
         var description = ArgumentCaptor.forClass(String.class);
         verify(journalService).record(eq(JournalAction.CREATE), eq("DELIVERY_ORDER"), isNull(), description.capture());
         assertThat(description.getValue())
-                .startsWith("Création de la commande à livrer LIV-0042 : 1 article(s), 17000.00 Ar")
+                .startsWith("Création de la commande à livrer LIV-0042 : 1 article(s), 17 000 Ar")
                 .endsWith("tournée du 09/11/2026 (arrêt 3)");
     }
 
@@ -173,7 +177,7 @@ class DeliveryOrderServiceImplTest {
         sut.getOrder(orderId);
 
         // Assert
-        verify(deliveryMapper).toRDto(order);
+        verify(orderAssembler).toRDto(order);
     }
 
     @Test
@@ -182,6 +186,7 @@ class DeliveryOrderServiceImplTest {
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(DRIVER_ID));
         when(userService.isDriver(DRIVER_ID)).thenReturn(true);
         when(orderRepository.search(any(), any(), any(), any(Pageable.class))).thenReturn(Page.empty());
+        when(orderAssembler.toRDtos(any())).thenReturn(Page.empty());
 
         // Act
         sut.getOrders(new PageQuery(1, 20, null, null, null), new DeliveryOrderFilter(OTHER_DRIVER_ID, DAY, null));
@@ -196,6 +201,7 @@ class DeliveryOrderServiceImplTest {
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(SELLER_ID));
         when(userService.isDriver(SELLER_ID)).thenReturn(false);
         when(orderRepository.search(any(), any(), any(), any(Pageable.class))).thenReturn(Page.empty());
+        when(orderAssembler.toRDtos(any())).thenReturn(Page.empty());
         var status = DeliveryStatus.TO_PREPARE;
         var filter = new DeliveryOrderFilter(OTHER_DRIVER_ID, DAY, status);
 
@@ -215,6 +221,7 @@ class DeliveryOrderServiceImplTest {
         when(userService.isDriver(DRIVER_ID)).thenReturn(true);
         when(orderRepository.findRound(any(), any(), any(), any(Pageable.class)))
                 .thenReturn(Page.empty());
+        when(orderAssembler.toRDtos(any())).thenReturn(Page.empty());
 
         // Act
         sut.getRound(new PageQuery(1, 100, null, null, null), OTHER_DRIVER_ID, DAY);

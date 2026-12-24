@@ -17,6 +17,7 @@ import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
 import org.vvs.valimbavaka.feature.transfer.domain.Transfer;
 import org.vvs.valimbavaka.feature.transfer.domain.TransferCommand;
 import org.vvs.valimbavaka.feature.transfer.domain.TransferLine;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 /**
  * Moves the stock of a recorded transfer (two {@code TRANSFER} movements per line, referencing the transfer) and
@@ -65,7 +66,7 @@ class TransferLedger {
                                 transfer.getNumber(),
                                 route,
                                 transfer.getLines().size(),
-                                units.stripTrailingZeros().toPlainString()));
+                                FrenchNumbers.number(units)));
     }
 
     private static StockMovementCommand movement(

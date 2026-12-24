@@ -25,12 +25,14 @@ import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptRDto;
 import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptWDto;
 import org.vvs.valimbavaka.feature.stock.repository.ArticleUnitCost;
 import org.vvs.valimbavaka.feature.stock.repository.SupplierReceiptRepository;
+import org.vvs.valimbavaka.feature.stock.service.CountedStockGuard;
 import org.vvs.valimbavaka.feature.stock.service.RestockOrderService;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
 import org.vvs.valimbavaka.feature.stock.service.SupplierReceiptService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 import org.vvs.valimbavaka.shared.dto.SortDirection;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -44,6 +46,7 @@ public class SupplierReceiptServiceImpl implements SupplierReceiptService {
     private final SupplierReceiptPolicy policy;
     private final RestockOrderService restockOrderService;
     private final StockMovementService stockMovementService;
+    private final CountedStockGuard countedStockGuard;
     private final ReceiptViews receiptViews;
     private final JournalService journalService;
 
@@ -52,12 +55,14 @@ public class SupplierReceiptServiceImpl implements SupplierReceiptService {
             SupplierReceiptPolicy policy,
             RestockOrderService restockOrderService,
             StockMovementService stockMovementService,
+            CountedStockGuard countedStockGuard,
             ReceiptViews receiptViews,
             JournalService journalService) {
         this.supplierReceiptRepository = supplierReceiptRepository;
         this.policy = policy;
         this.restockOrderService = restockOrderService;
         this.stockMovementService = stockMovementService;
+        this.countedStockGuard = countedStockGuard;
         this.receiptViews = receiptViews;
         this.journalService = journalService;
     }
@@ -66,6 +71,8 @@ public class SupplierReceiptServiceImpl implements SupplierReceiptService {
     @Transactional
     public SupplierReceiptRDto receive(SupplierReceiptWDto request) {
         var command = policy.check(request);
+        countedStockGuard.requireStillOpen(
+                List.of(command.locationId()), "réceptionnez à l'entrepôt, ou enregistrez cette réception demain");
         var number = "REC-%06d".formatted(supplierReceiptRepository.nextNumber());
         var orderId = command.restockOrderId();
         var origin = orderId == null ? "saisie libre" : "bon " + restockOrderService.markReceived(orderId, number);
@@ -109,6 +116,7 @@ public class SupplierReceiptServiceImpl implements SupplierReceiptService {
     @Transactional
     public SupplierReceiptRDto reverse(UUID receiptId, String reason) {
         var receipt = findReceipt(receiptId);
+        countedStockGuard.requireStillOpen(List.of(receipt.getLocationId()), "annulez cette réception demain");
         receipt.reverse();
         stockMovementService.recordAll(movements(receipt, BigDecimal::negate));
         var saved = supplierReceiptRepository.save(receipt);
@@ -161,6 +169,6 @@ public class SupplierReceiptServiceImpl implements SupplierReceiptService {
     }
 
     private static String plain(BigDecimal quantity) {
-        return quantity.stripTrailingZeros().toPlainString();
+        return FrenchNumbers.number(quantity);
     }
 }

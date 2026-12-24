@@ -28,6 +28,7 @@ import org.vvs.valimbavaka.feature.commission.service.CommissionRecalculationSer
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.sale.service.SaleService;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -117,16 +118,16 @@ public class CommissionRecalculationServiceImpl implements CommissionRecalculati
         return new PurchaseCost(cost.amount(), cost.incomplete());
     }
 
-    /** E.g. {@code Commission VTE-0042 · Miora Rakoto recalculée : 1020.00 → 1275.00 Ar}. */
+    /** E.g. {@code Commission VTE-0042 · Miora Rakoto recalculée : 1 020 → 1 275 Ar}. */
     private void trace(Commission commission, BigDecimal previousAmount, BigDecimal previousRate) {
         var description = "Commission %s · %s recalculée : %s → %s Ar (taux %s %% → %s %%)"
                 .formatted(
                         commission.getSourceNumber(),
                         commission.getSellerName(),
-                        previousAmount.toPlainString(),
-                        commission.getAmount().toPlainString(),
-                        previousRate.toPlainString(),
-                        commission.getRate().toPlainString());
+                        FrenchNumbers.amount(previousAmount),
+                        FrenchNumbers.amount(commission.getAmount()),
+                        FrenchNumbers.number(previousRate),
+                        FrenchNumbers.number(commission.getRate()));
         journalService.record(
                 JournalAction.UPDATE, CommissionServiceImpl.RESOURCE_TYPE, commission.getId(), description);
     }

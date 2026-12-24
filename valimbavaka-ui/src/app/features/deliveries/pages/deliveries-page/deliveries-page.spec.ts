@@ -42,9 +42,12 @@ function order(stopNumber: number, status: DeliveryOrderStatus): DeliveryOrderRD
     paymentMethod: null,
     cancellationReason: null,
     saleId: null,
+    saleCancelled: false,
     previousStatus: null,
     updatedAt: '2026-11-08T05:32:00Z',
-    lines: [{ articleId: 'soap', quantity: 1, unitPrice: 8500, amount: 8500 }],
+    lines: [
+      { articleId: 'soap', articleName: 'Savon noir', quantity: 1, unitPrice: 8500, amount: 8500 },
+    ],
     createdAt: '2026-11-08T05:32:00Z',
     createdBy: 'seller',
     version: 0,
@@ -61,7 +64,7 @@ const HISTORY: DeliveryEventRDto[] = [
     occurredAt: '2026-11-08T06:15:00Z',
     actorName: 'Hanta Rabe',
     action: 'CREATE',
-    description: 'Création de la commande à livrer LIV-0001 : 1 article(s), 8500.00 Ar',
+    description: 'Création de la commande à livrer LIV-0001 : 1 article(s), 8 500 Ar',
   },
 ];
 

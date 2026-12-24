@@ -11,6 +11,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import org.vvs.valimbavaka.core.exception.BusinessException;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 /**
  * One article taken out for a shooting. Code and name are copied when the exit is recorded, so that the exit stays
@@ -72,6 +73,6 @@ public class ShootingItem {
     }
 
     private static String plain(BigDecimal quantity) {
-        return quantity.stripTrailingZeros().toPlainString();
+        return FrenchNumbers.number(quantity);
     }
 }

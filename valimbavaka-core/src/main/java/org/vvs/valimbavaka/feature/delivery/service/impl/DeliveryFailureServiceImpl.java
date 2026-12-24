@@ -16,7 +16,6 @@ import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrder;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryFailureWDto;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryOrderRDto;
-import org.vvs.valimbavaka.feature.delivery.mapper.DeliveryMapper;
 import org.vvs.valimbavaka.feature.delivery.repository.DeliveryOrderRepository;
 import org.vvs.valimbavaka.feature.delivery.service.DeliveryFailureService;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
@@ -31,7 +30,7 @@ public class DeliveryFailureServiceImpl implements DeliveryFailureService {
     private static final String NOT_FOUND = "La commande à livrer est introuvable.";
 
     private final DeliveryOrderRepository orderRepository;
-    private final DeliveryMapper deliveryMapper;
+    private final DeliveryOrderAssembler orderAssembler;
     private final DeliveryReturn deliveryReturn;
     private final JournalService journalService;
     private final UserService userService;
@@ -39,13 +38,13 @@ public class DeliveryFailureServiceImpl implements DeliveryFailureService {
 
     DeliveryFailureServiceImpl(
             DeliveryOrderRepository orderRepository,
-            DeliveryMapper deliveryMapper,
+            DeliveryOrderAssembler orderAssembler,
             DeliveryReturn deliveryReturn,
             JournalService journalService,
             UserService userService,
             AuditorAware<UUID> auditorAware) {
         this.orderRepository = orderRepository;
-        this.deliveryMapper = deliveryMapper;
+        this.orderAssembler = orderAssembler;
         this.deliveryReturn = deliveryReturn;
         this.journalService = journalService;
         this.userService = userService;
@@ -67,7 +66,7 @@ public class DeliveryFailureServiceImpl implements DeliveryFailureService {
                 order.getId(),
                 describe(order, failure, goods));
         log.info("Commande à livrer {} en échec ({}, {})", order.getNumber(), failure.reason(), goods.extent());
-        return deliveryMapper.toRDto(order);
+        return orderAssembler.toRDto(order);
     }
 
     /** The order, or 404 if it is unknown or, for a driver, assigned to another driver. */

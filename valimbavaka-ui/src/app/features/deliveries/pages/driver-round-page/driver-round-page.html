@@ -74,12 +74,13 @@
           {{ 'deliveries.driver.directions' | translate }}
         </a>
       </div>
+      <vvs-delivery-articles [articles]="stop.articles" />
       <p class="amount" [class.prepaid]="stop.prepaid">
         <span>
           {{
             (stop.prepaid ? 'deliveries.driver.prepaid' : 'deliveries.driver.toCollect') | translate
           }}
-          · {{ 'deliveries.detail.articles' | translate: { count: stop.articleCount } }}
+          · {{ 'deliveries.detail.articles' | translate: { count: stop.articles.length } }}
         </span>
         <strong class="num">{{ stop.amount | ariary }}</strong>
       </p>

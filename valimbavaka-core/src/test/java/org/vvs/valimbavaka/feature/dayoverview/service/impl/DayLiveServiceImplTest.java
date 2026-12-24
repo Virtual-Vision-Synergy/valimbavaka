@@ -311,6 +311,7 @@ class DayLiveServiceImplTest {
                 Instant.parse(at),
                 null,
                 null,
+                false,
                 null,
                 Instant.parse(at),
                 0L);

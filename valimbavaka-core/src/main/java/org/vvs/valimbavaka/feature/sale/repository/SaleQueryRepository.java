@@ -3,6 +3,7 @@ package org.vvs.valimbavaka.feature.sale.repository;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
@@ -38,6 +39,13 @@ public interface SaleQueryRepository extends Repository<Sale, UUID> {
     /** Sales with their lines, in no particular order. */
     @Query("select distinct s from Sale s left join fetch s.lines where s.id in :ids")
     List<Sale> findWithLinesByIdIn(Collection<UUID> ids);
+
+    @Query("""
+            select s.id from Sale s
+            where s.id in :ids
+              and s.status <> org.vvs.valimbavaka.shared.operation.OperationStatus.VALIDATED
+            """)
+    Set<UUID> findCancelledIds(Collection<UUID> ids);
 
     /** Quantity and net amount per article of the sales of a day, cancelled ones left out; {@code null} = all. */
     @Query("""

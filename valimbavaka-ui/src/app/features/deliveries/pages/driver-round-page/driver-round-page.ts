@@ -27,6 +27,7 @@ import { StatusBadge } from '../../../../shared/components/status-badge/status-b
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
 import { DeliveryPaymentSheet } from '../../components/delivery-payment-sheet/delivery-payment-sheet';
+import { DeliveryArticles } from '../../components/delivery-articles/delivery-articles';
 import { mapsHref, telHref } from '../../data-access/delivery-links';
 import { isPendingStop } from '../../data-access/delivery-mapping';
 import {
@@ -66,6 +67,7 @@ interface PendingChange {
 @Component({
   selector: 'vvs-driver-round-page',
   imports: [
+    DeliveryArticles,
     ReactiveFormsModule,
     TranslatePipe,
     AriaryPipe,

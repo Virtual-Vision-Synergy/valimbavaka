@@ -21,6 +21,7 @@ import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
 import org.vvs.valimbavaka.feature.stock.domain.StockPlace;
 import org.vvs.valimbavaka.feature.stock.repository.StockMovementRepository;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 /** Business rules of a movement: known article and location, quantity fitting the type, no negative stock. */
 @Component
@@ -100,8 +101,8 @@ class StockMovementPolicy {
         var balance = balances.getOrDefault(command.place(), BigDecimal.ZERO);
         var left = balance.add(command.quantity());
         if (left.signum() < 0) {
-            throw new ConflictException("Stock insuffisant à cet emplacement : %s disponible."
-                    .formatted(balance.stripTrailingZeros().toPlainString()));
+            throw new ConflictException(
+                    "Stock insuffisant à cet emplacement : %s disponible.".formatted(FrenchNumbers.number(balance)));
         }
         balances.put(command.place(), left);
     }

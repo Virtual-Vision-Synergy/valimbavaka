@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.stock.service.impl;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -17,8 +18,10 @@ import org.vvs.valimbavaka.feature.stock.domain.SupplierReceiptLine;
 import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptCorrectionWDto;
 import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptRDto;
 import org.vvs.valimbavaka.feature.stock.repository.SupplierReceiptRepository;
+import org.vvs.valimbavaka.feature.stock.service.CountedStockGuard;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
 import org.vvs.valimbavaka.feature.stock.service.SupplierReceiptCorrectionService;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 @Service
 @Transactional(readOnly = true)
@@ -27,6 +30,7 @@ public class SupplierReceiptCorrectionServiceImpl implements SupplierReceiptCorr
     private final SupplierReceiptRepository supplierReceiptRepository;
     private final ArticleService articleService;
     private final StockMovementService stockMovementService;
+    private final CountedStockGuard countedStockGuard;
     private final ReceiptViews receiptViews;
     private final JournalService journalService;
 
@@ -34,11 +38,13 @@ public class SupplierReceiptCorrectionServiceImpl implements SupplierReceiptCorr
             SupplierReceiptRepository supplierReceiptRepository,
             ArticleService articleService,
             StockMovementService stockMovementService,
+            CountedStockGuard countedStockGuard,
             ReceiptViews receiptViews,
             JournalService journalService) {
         this.supplierReceiptRepository = supplierReceiptRepository;
         this.articleService = articleService;
         this.stockMovementService = stockMovementService;
+        this.countedStockGuard = countedStockGuard;
         this.receiptViews = receiptViews;
         this.journalService = journalService;
     }
@@ -65,13 +71,11 @@ public class SupplierReceiptCorrectionServiceImpl implements SupplierReceiptCorr
         if (difference.signum() == 0) {
             return;
         }
-        var locationId = request.locationId();
+        var requested = request.locationId();
+        var locationId = requested == null ? receipt.getLocationId() : requested;
+        countedStockGuard.requireStillOpen(List.of(locationId), "corrigez cette quantité demain");
         stockMovementService.record(new StockMovementCommand(
-                request.articleId(),
-                locationId == null ? receipt.getLocationId() : locationId,
-                StockMovementType.RECEIPT,
-                difference,
-                receipt.getId()));
+                request.articleId(), locationId, StockMovementType.RECEIPT, difference, receipt.getId()));
     }
 
     /** E.g. "Correction de la réception REC-000003, ART-0001, quantité 100 → 10 : erreur de saisie". */
@@ -92,6 +96,6 @@ public class SupplierReceiptCorrectionServiceImpl implements SupplierReceiptCorr
     }
 
     private static String plain(BigDecimal value) {
-        return value.stripTrailingZeros().toPlainString();
+        return FrenchNumbers.number(value);
     }
 }

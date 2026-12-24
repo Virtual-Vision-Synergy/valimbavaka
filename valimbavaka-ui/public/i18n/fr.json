@@ -1265,7 +1265,8 @@
     "card": {
       "stop": "Arrêt {{stop}}",
       "prepaid": "Payée MVola",
-      "collected": "Encaissée"
+      "collected": "Encaissée",
+      "saleCancelled": "Vente annulée"
     },
     "reason": {
       "ABSENT": "Client absent",
@@ -1282,6 +1283,7 @@
     },
     "detail": {
       "articles": "{{count}} article(s)",
+      "articleList": "Articles à remettre",
       "prepaid": "déjà payés",
       "toCollect": "à encaisser",
       "discount": "Remise de la promotion déduite : {{amount}}",

@@ -110,9 +110,9 @@ class SellerTargetIT extends StockApiTestSupport {
                 String.class, seller.getId());
         assertThat(descriptions)
                 .hasSize(3)
-                .anyMatch(text -> text.endsWith("objectif mensuel : aucun → 1000000.00 Ar"))
-                .anyMatch(text -> text.endsWith("objectif mensuel : 1000000.00 → 2500000.50 Ar"))
-                .anyMatch(text -> text.endsWith("objectif mensuel : 2500000.50 → aucun Ar"));
+                .anyMatch(text -> text.endsWith("objectif mensuel : aucun → 1 000 000 Ar"))
+                .anyMatch(text -> text.endsWith("objectif mensuel : 1 000 000 Ar → 2 500 000,50 Ar"))
+                .anyMatch(text -> text.endsWith("objectif mensuel : 2 500 000,50 Ar → aucun"));
     }
 
     @Test

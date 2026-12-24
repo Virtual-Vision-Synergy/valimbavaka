@@ -32,7 +32,6 @@ import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderCommand;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderLineCommand;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryFailureWDto;
-import org.vvs.valimbavaka.feature.delivery.mapper.DeliveryMapper;
 import org.vvs.valimbavaka.feature.delivery.repository.DeliveryOrderRepository;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
@@ -51,7 +50,7 @@ class DeliveryFailureServiceImplTest {
     private DeliveryOrderRepository orderRepository;
 
     @Mock
-    private DeliveryMapper deliveryMapper;
+    private DeliveryOrderAssembler orderAssembler;
 
     @Mock
     private DeliveryReturn deliveryReturn;
@@ -70,7 +69,7 @@ class DeliveryFailureServiceImplTest {
     @BeforeEach
     void setUp() {
         sut = new DeliveryFailureServiceImpl(
-                orderRepository, deliveryMapper, deliveryReturn, journalService, userService, auditorAware);
+                orderRepository, orderAssembler, deliveryReturn, journalService, userService, auditorAware);
     }
 
     @Test

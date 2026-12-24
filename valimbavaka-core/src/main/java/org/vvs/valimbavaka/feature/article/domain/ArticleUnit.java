@@ -3,6 +3,7 @@ package org.vvs.valimbavaka.feature.article.domain;
 import java.math.BigDecimal;
 
 import org.vvs.valimbavaka.core.exception.BusinessException;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 /** Management unit of an article: a piece is indivisible, kilograms and liters accept decimals. */
 public enum ArticleUnit {
@@ -29,7 +30,7 @@ public enum ArticleUnit {
      */
     public void requireValid(BigDecimal quantity, String articleLabel) {
         if (this == PIECE && quantity.stripTrailingZeros().scale() > 0) {
-            var shown = quantity.stripTrailingZeros().toPlainString().replace('.', ',');
+            var shown = FrenchNumbers.number(quantity);
             throw new BusinessException("L'article %s se compte à la pièce : la quantité %s doit être un nombre entier."
                     .formatted(articleLabel, shown));
         }
