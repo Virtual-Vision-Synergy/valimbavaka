@@ -33,9 +33,6 @@
 .toolbar .input {
   max-width: 320px;
 }
-.toolbar .input[type='date'] {
-  max-width: 170px;
-}
 
 .table-wrapper {
   overflow-x: auto;

@@ -29,6 +29,7 @@ import { isPendingStop } from '../../data-access/delivery-mapping';
 import { DeliveryRDto, DeliveryStatusWDto, FailureReason } from '../../data-access/delivery-models';
 import { DeliveryService } from '../../data-access/delivery-service';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
+import { formatWeekday } from '../../../../shared/utils/format-date';
 
 /** Délai pendant lequel la dernière saisie peut être annulée avant envoi. */
 export const UNDO_DELAY_MS = 5000;
@@ -97,13 +98,10 @@ export class DriverRoundPage {
   });
 
   protected readonly firstName = computed(() => this.authStore.currentUser()?.firstName ?? '');
-  protected readonly longDate = computed(() =>
-    new Intl.DateTimeFormat(this.language.current(), {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-    }).format(new Date(`${this.loadedRound()?.date ?? ''}T12:00:00`)),
-  );
+  protected readonly longDate = computed(() => {
+    const date = this.loadedRound()?.date;
+    return date ? formatWeekday(date, this.language.current()) : '';
+  });
   protected readonly upcoming = computed(() =>
     this.stops().filter((stop) => isPendingStop(stop.status)),
   );

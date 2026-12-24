@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { TranslatePipe } from '@ngx-translate/core';
 import { StockAlertRDto } from '../../data-access/stock-models';
 import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
+import { formatDay } from '../../../../shared/utils/format-date';
 
 /** Identifiant du titre : la page y place le focus à l'ouverture du brouillon. */
 export const RESTOCK_TITLE_ID = 'restock-title';
@@ -35,7 +36,7 @@ export class RestockDraft {
     return [...groups.entries()].map(([supplier, alerts]) => ({
       supplier,
       leadTimeDays: alerts[0].leadTimeDays,
-      expectedDelivery: formatDate(alerts[0].expectedDeliveryDate),
+      expectedDelivery: alerts[0].expectedDeliveryDate && formatDay(alerts[0].expectedDeliveryDate),
       lines: alerts.map((alert) => ({
         id: alert.articleId,
         name: alert.name,
@@ -43,15 +44,4 @@ export class RestockDraft {
       })),
     }));
   });
-}
-
-/** `yyyy-MM-dd` (jour de Madagascar) → « 15 nov. » ; la date est lue telle quelle, sans fuseau. */
-function formatDate(isoDate: string | null): string | null {
-  if (isoDate === null) {
-    return null;
-  }
-  const [year, month, day] = isoDate.split('-').map(Number);
-  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(
-    new Date(year, month - 1, day),
-  );
 }

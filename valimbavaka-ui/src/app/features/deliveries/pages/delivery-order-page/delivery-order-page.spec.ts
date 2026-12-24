@@ -14,6 +14,7 @@ import { businessToday } from '../../data-access/delivery-mapping';
 import { DeliveryOrderRDto } from '../../data-access/delivery-models';
 import { DeliveryService } from '../../data-access/delivery-service';
 import { DeliveryOrderPage } from './delivery-order-page';
+import { formatDay } from '../../../../shared/utils/format-date';
 
 const SOAP: ArticleRDto = {
   id: 'soap',
@@ -125,7 +126,9 @@ describe('DeliveryOrderPage', () => {
     expect(element.querySelector('#article-0')?.textContent).toContain(
       'ART-0031 · Savon noir 100 g',
     );
-    expect(element.querySelector<HTMLInputElement>('#scheduledDate')?.value).toBe(businessToday());
+    expect(element.querySelector<HTMLInputElement>('#scheduledDate')?.value).toBe(
+      formatDay(businessToday()),
+    );
   });
 
   it('affiche le montant estimé à encaisser selon les prix des articles', async () => {
@@ -192,7 +195,7 @@ describe('DeliveryOrderPage', () => {
     await fill();
     type('#driverId', '');
     type('#customerPhone', 'appelez-moi');
-    type('#scheduledDate', '2020-01-01');
+    type('#scheduledDate', '01/01/2020');
     fixture.detectChanges();
 
     await submit();

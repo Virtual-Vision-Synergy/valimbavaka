@@ -104,8 +104,8 @@ describe('JournalListPage', () => {
     await fixture.whenStable();
 
     const input = element.querySelector<HTMLInputElement>('#journal-day') as HTMLInputElement;
-    input.value = '2026-10-19';
-    input.dispatchEvent(new Event('change'));
+    input.value = '19/10/2026';
+    input.dispatchEvent(new Event('input'));
 
     const request = httpMock.expectOne(isJournalRequest);
     expect(request.request.params.get('date')).toBe('2026-10-19');

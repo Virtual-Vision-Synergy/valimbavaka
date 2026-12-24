@@ -15,6 +15,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { ExpenseService } from '../../../expenses/data-access/expense-service';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
+import { DateInput } from '../../../../shared/components/date-input/date-input';
 import { ChipOption, FilterChips } from '../../../../shared/components/filter-chips/filter-chips';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { ListState } from '../../../../shared/components/list-state/list-state';
@@ -67,6 +68,7 @@ const STATUS_TONES: Readonly<Record<SaleStatus, Tone>> = {
     SaleDetailPanel,
     SalesBookExport,
     SoldArticles,
+    DateInput,
   ],
   templateUrl: './sales-page.html',
   styleUrl: './sales-page.css',
@@ -156,8 +158,8 @@ export class SalesPage {
     this.loadedSales()?.items.find((sale) => sale.number === this.selected()),
   );
 
-  protected onDateChange(event: Event): void {
-    this.date.set((event.target as HTMLInputElement).value);
+  protected onDateChange(date: string): void {
+    this.date.set(date);
     // Une vendeuse choisie n'a pas forcément vendu l'autre jour : on repart de toutes les ventes.
     if (this.seller() !== MINE) {
       this.seller.set(ALL_SELLERS);

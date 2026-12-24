@@ -24,14 +24,12 @@
       </div>
       <div class="field">
         <label for="sho-return">{{ 'services.shooting.form.expectedReturn' | translate }}</label>
-        <input
-          id="sho-return"
-          class="input"
-          type="datetime-local"
+        <vvs-date-input
+          inputId="sho-return"
+          withTime
           formControlName="expectedReturn"
-          required
-          [attr.aria-invalid]="attempted() && returnInPast()"
-          aria-describedby="sho-return-error"
+          [invalid]="attempted() && returnInPast()"
+          describedBy="sho-return-error"
         />
         @if (attempted() && returnInPast()) {
           <p id="sho-return-error" class="field-error">

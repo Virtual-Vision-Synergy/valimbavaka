@@ -191,7 +191,9 @@
           <ul class="rows">
             @for (move of a.movements; track move.id) {
               <li>
-                <span class="mono muted when">{{ move.occurredAt | date: 'dd/MM HH:mm' }}</span>
+                <span class="mono muted when">{{
+                  move.occurredAt | date: 'dd/MM/yyyy HH:mm'
+                }}</span>
                 <span class="grow">
                   {{ 'articles.detail.movementType.' + move.type | translate }} ·
                   {{ move.location }}

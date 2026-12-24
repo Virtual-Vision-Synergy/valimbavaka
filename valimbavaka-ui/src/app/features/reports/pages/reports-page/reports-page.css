@@ -19,6 +19,9 @@
 .field .input {
   min-width: 160px;
 }
+.field vvs-date-input {
+  width: 10rem;
+}
 .kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -88,7 +91,8 @@ h2 {
 }
 @media (max-width: 640px) {
   .field,
-  .field .input {
+  .field .input,
+  .field vvs-date-input {
     width: 100%;
   }
 }

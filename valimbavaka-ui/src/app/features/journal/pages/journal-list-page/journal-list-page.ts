@@ -5,6 +5,7 @@ import { Lock } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { errorMessage } from '../../../../core/http/problem-detail';
+import { DateInput } from '../../../../shared/components/date-input/date-input';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
@@ -28,7 +29,7 @@ const ACTION_TONES: Readonly<Record<JournalAction, Tone>> = {
 /** Consultation du journal des opérations (JNL-01) : par défaut les opérations du jour UTC en ordre chronologique (JNL-03). */
 @Component({
   selector: 'vvs-journal-list-page',
-  imports: [DatePipe, TranslatePipe, Icon, PageHeader, StatusBadge],
+  imports: [DatePipe, TranslatePipe, Icon, PageHeader, StatusBadge, DateInput],
   templateUrl: './journal-list-page.html',
   styleUrl: './journal-list-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

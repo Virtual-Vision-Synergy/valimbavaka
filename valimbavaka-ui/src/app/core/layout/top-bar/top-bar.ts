@@ -24,6 +24,8 @@ import { NotificationService } from '../notification-panel/notification-service'
 import { SearchDialog } from '../search-dialog/search-dialog';
 import { UiPreferencesService } from '../ui-preferences-service';
 import { Icon } from '../../../shared/components/icon/icon';
+import { businessToday } from '../../../shared/models/iso-day';
+import { formatWeekday } from '../../../shared/utils/format-date';
 
 /**
  * Barre supérieure : fil d'Ariane, recherche globale (Ctrl K), synchronisation, date, thème, notifications et
@@ -76,13 +78,7 @@ export class TopBar {
   /** Recherche et notifications sont chargées à la demande (@defer) : bundle initial allégé. */
   protected readonly searchOpen = signal(false);
   protected readonly today = computed(() =>
-    new Intl.DateTimeFormat(this.language.current(), {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      timeZone: 'Indian/Antananarivo',
-    }).format(new Date()),
+    formatWeekday(businessToday(), this.language.current(), 'short'),
   );
 
   protected logout(): void {

@@ -12,6 +12,7 @@ import { HttpParams } from '@angular/common/http';
 import { FileSpreadsheet, FileText } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
+import { DateInput } from '../../../../shared/components/date-input/date-input';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { ExportFormat, ExportService } from '../../../../shared/data-access/export-service';
 import { businessToday } from '../../../../shared/models/iso-day';
@@ -22,7 +23,7 @@ import { businessToday } from '../../../../shared/models/iso-day';
  */
 @Component({
   selector: 'vvs-closing-day-tools',
-  imports: [TranslatePipe, Icon],
+  imports: [TranslatePipe, Icon, DateInput],
   templateUrl: './closing-day-tools.html',
   styleUrl: './closing-day-tools.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

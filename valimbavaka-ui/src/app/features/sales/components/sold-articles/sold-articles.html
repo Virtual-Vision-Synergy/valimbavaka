@@ -48,7 +48,7 @@
     </div>
     <div>
       <dt>{{ 'sales.sold.expenses' | translate }}</dt>
-      <dd class="num">−{{ expenses() ?? 0 | ariary }}</dd>
+      <dd class="num">{{ expenses() ? '−' : '' }}{{ expenses() ?? 0 | ariary }}</dd>
     </div>
     <div>
       <dt>{{ 'sales.sold.net' | translate }}</dt>

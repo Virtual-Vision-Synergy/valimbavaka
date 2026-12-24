@@ -8,6 +8,7 @@ import { Icon } from '../../../../shared/components/icon/icon';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { DashboardOverviewRDto } from '../../data-access/dashboard-models';
 import { clockTime } from '../../data-access/day-steps';
+import { formatWeekday } from '../../../../shared/utils/format-date';
 
 /**
  * Bandeau d'accueil : salutation selon l'heure et raccourcis autorisés par le rôle ; pour l'administrateur
@@ -44,14 +45,7 @@ export class DashboardHero {
     }
     return hour >= 5 && hour < 18 ? 'dashboard.hero.afternoon' : 'dashboard.hero.evening';
   });
-  protected readonly longDate = computed(() =>
-    new Intl.DateTimeFormat(this.language.current(), {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }).format(new Date(`${this.date()}T12:00:00`)),
-  );
+  protected readonly longDate = computed(() => formatWeekday(this.date(), this.language.current()));
   /** Phrase d'état de la journée : non ouverte, ouverte (à quelle heure, par qui) ou clôturée. */
   protected readonly lead = computed(() => {
     const day = this.overview()?.day;

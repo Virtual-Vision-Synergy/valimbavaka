@@ -11,6 +11,7 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Plus, X } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
+import { DateInput } from '../../../../shared/components/date-input/date-input';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { StockRDto } from '../../../stocks/data-access/stock-models';
 import { ShootingItemWDto, ShootingWDto } from '../../data-access/service-models';
@@ -27,7 +28,7 @@ const DEFAULT_LOCATION = 'STORE';
  */
 @Component({
   selector: 'vvs-shooting-form',
-  imports: [ReactiveFormsModule, TranslatePipe, Icon],
+  imports: [ReactiveFormsModule, TranslatePipe, Icon, DateInput],
   templateUrl: './shooting-form.html',
   styleUrl: './shooting-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

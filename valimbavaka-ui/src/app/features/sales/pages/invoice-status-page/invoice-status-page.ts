@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { DateInput } from '../../../../shared/components/date-input/date-input';
 import { ListState } from '../../../../shared/components/list-state/list-state';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
@@ -20,7 +21,7 @@ function firstOfMonth(date: Date): string {
  */
 @Component({
   selector: 'vvs-invoice-status-page',
-  imports: [RouterLink, TranslatePipe, AriaryPipe, PageHeader, ListState],
+  imports: [RouterLink, TranslatePipe, AriaryPipe, PageHeader, ListState, DateInput],
   templateUrl: './invoice-status-page.html',
   styleUrl: './invoice-status-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,12 +40,4 @@ export class InvoiceStatusPage {
     params: () => (this.invalidPeriod() ? undefined : { from: this.from(), to: this.to() }),
     stream: ({ params }) => this.service.get(params),
   });
-
-  protected onFromChange(event: Event): void {
-    this.from.set((event.target as HTMLInputElement).value);
-  }
-
-  protected onToChange(event: Event): void {
-    this.to.set((event.target as HTMLInputElement).value);
-  }
 }

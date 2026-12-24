@@ -99,7 +99,9 @@ describe('DayClosePage forgotten day', () => {
   it('should name the forgotten day even when today is not opened', async () => {
     await answerToday(FORGOTTEN);
 
-    expect(host().querySelector('vvs-closing-day-notice')?.textContent).toContain('10 novembre');
+    expect(host().querySelector('vvs-closing-day-notice')?.textContent).toContain(
+      'mardi 10/11/2026',
+    );
   });
 
   it('should read then lock the forgotten day with its date', async () => {
@@ -126,8 +128,8 @@ describe('DayClosePage forgotten day', () => {
     await answerToday(null);
     const field = host().querySelector<HTMLInputElement>('#closing-day');
     if (field) {
-      field.value = '2026-11-08';
-      field.dispatchEvent(new Event('change'));
+      field.value = '08/11/2026';
+      field.dispatchEvent(new Event('input'));
     }
     TestBed.tick();
 
@@ -139,7 +141,7 @@ describe('DayClosePage forgotten day', () => {
       .flush({ deliveriesDone: 0, deliveriesTotal: 0, lateShootings: 0, forgottenDate: null });
     await settle();
 
-    expect(host().querySelector('[role="alert"]')?.textContent).toContain('8 novembre');
+    expect(host().querySelector('[role="alert"]')?.textContent).toContain('dimanche 08/11/2026');
     expect(noticeButton()).not.toBeNull();
   });
 });

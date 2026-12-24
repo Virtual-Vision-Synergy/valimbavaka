@@ -11,6 +11,7 @@ import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FileSpreadsheet, FileText } from 'lucide';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
+import { DateInput } from '../../../../shared/components/date-input/date-input';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { KpiCard, KpiTrend } from '../../../../shared/components/kpi-card/kpi-card';
 import { ListState } from '../../../../shared/components/list-state/list-state';
@@ -72,6 +73,7 @@ const initialFilter = (): ReportFilter => ({
     SegmentedControl,
     RangeDonut,
     RevenueTrendChart,
+    DateInput,
   ],
   templateUrl: './reports-page.html',
   styleUrl: './reports-page.css',

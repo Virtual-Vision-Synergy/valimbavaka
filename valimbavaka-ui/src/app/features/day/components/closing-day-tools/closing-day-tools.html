@@ -1,14 +1,11 @@
 <label class="day">
   <span>{{ 'day.close.day' | translate }}</span>
-  <input
-    #date
-    id="closing-day"
-    class="input"
-    type="date"
+  <vvs-date-input
+    inputId="closing-day"
     [value]="day() ?? today"
     [max]="today"
     [disabled]="disabled()"
-    (change)="choose(date.value)"
+    (valueChange)="choose($event)"
   />
 </label>
 @if (locked()) {

@@ -33,13 +33,11 @@
 
       <div class="field">
         <label for="countDate">{{ 'inventory.open.countDate' | translate }} *</label>
-        <input
-          id="countDate"
-          class="input"
-          type="date"
+        <vvs-date-input
+          inputId="countDate"
           [min]="today"
           formControlName="countDate"
-          aria-describedby="countDate-error"
+          describedBy="countDate-error"
         />
         @if (fieldError('countDate'); as error) {
           <span id="countDate-error" class="field-error" aria-live="polite">{{

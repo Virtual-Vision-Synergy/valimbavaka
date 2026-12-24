@@ -253,8 +253,8 @@ describe('PromotionListPage', () => {
     nextList().flush(pageOf([]));
     await settle();
     fill('promo-name', '   ');
-    fill('promo-start', '2020-01-01');
-    fill('promo-end', '2020-01-31');
+    fill('promo-start', '01/01/2020');
+    fill('promo-end', '31/01/2020');
     fill('promo-limit', '1.5');
 
     submitForm();

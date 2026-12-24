@@ -168,7 +168,7 @@ describe('DeliveriesPage', () => {
     expect(history).toHaveBeenCalledWith('id-LIV-0001');
     const step = element.querySelector('.timeline li')?.textContent?.replace(/\s+/g, ' ') ?? '';
     expect(step).toContain('Commande créée');
-    expect(step).toContain('08/11 09:15 · Hanta Rabe');
+    expect(step).toContain('08/11/2026 09:15 · Hanta Rabe');
     expect(step).toContain('Création de la commande à livrer LIV-0001');
     const results = await axe.run(element.querySelector('vvs-delivery-detail') as HTMLElement, {
       rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },

@@ -7,6 +7,7 @@ import {
   DeliveryRoundRDto,
   DriverRoundRDto,
 } from './delivery-models';
+import { formatInstant } from '../../../shared/utils/format-date';
 
 /** Fuseau métier : les jours de tournée et les heures affichées sont ceux d'Antananarivo. */
 export const BUSINESS_TIME_ZONE = 'Indian/Antananarivo';
@@ -30,17 +31,9 @@ function timeOf(instant: string): string {
   }).format(new Date(instant));
 }
 
-/** « 08/11 09:15 » : jour et heure d'Antananarivo d'une étape de l'historique (LIV-06). */
+/** « 08/11/2026 09:15 » : jour et heure d'Antananarivo d'une étape de l'historique (LIV-06). */
 export function eventTime(instant: string): string {
-  return new Intl.DateTimeFormat('fr-FR', {
-    timeZone: BUSINESS_TIME_ZONE,
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-    .format(new Date(instant))
-    .replace(',', '');
+  return formatInstant(instant);
 }
 
 /** Une commande de l'API en carte du tableau ; son historique est lu à part (`DeliveryService.history`). */

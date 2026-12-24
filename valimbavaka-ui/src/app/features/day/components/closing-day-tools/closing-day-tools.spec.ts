@@ -6,6 +6,7 @@ import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { ExportService } from '../../../../shared/data-access/export-service';
 import { businessToday } from '../../../../shared/models/iso-day';
 import { ClosingDayTools } from './closing-day-tools';
+import { formatDay } from '../../../../shared/utils/format-date';
 
 const PAST = '2026-11-10';
 
@@ -21,8 +22,9 @@ describe('ClosingDayTools', () => {
   const choose = (date: string): void => {
     const field = host().querySelector<HTMLInputElement>('#closing-day');
     if (field) {
-      field.value = date;
-      field.dispatchEvent(new Event('change'));
+      field.value = formatDay(date);
+      field.dispatchEvent(new Event('input'));
+      field.dispatchEvent(new Event('blur'));
     }
   };
 

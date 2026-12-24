@@ -13,6 +13,7 @@ import { OutboxService } from '../../../../core/offline/outbox-service';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { businessToday } from '../../../../shared/models/iso-day';
 import { InventoryOpenPage } from './inventory-open-page';
+import { formatDay } from '../../../../shared/utils/format-date';
 
 const INVENTORIES_URL = '/api/v1/inventories';
 const ADMIN_ID = '0195f0a0-0000-7000-8000-000000000001';
@@ -99,7 +100,9 @@ describe('InventoryOpenPage', () => {
     await open();
 
     expect(element.querySelector<HTMLSelectElement>('#responsibleId')?.value).toBe(ADMIN_ID);
-    expect(element.querySelector<HTMLInputElement>('#countDate')?.value).toBe(businessToday());
+    expect(element.querySelector<HTMLInputElement>('#countDate')?.value).toBe(
+      formatDay(businessToday()),
+    );
     expect(element.querySelector('#responsibleId')?.textContent).not.toContain('Ancien');
     expect(element.querySelector('#rangeId')).toBeNull();
   });
@@ -131,7 +134,7 @@ describe('InventoryOpenPage', () => {
     await open();
     await select('locationId', STORE.id);
     const date = element.querySelector<HTMLInputElement>('#countDate') as HTMLInputElement;
-    date.value = '2020-01-01';
+    date.value = '01/01/2020';
     date.dispatchEvent(new Event('input'));
     await fixture.whenStable();
 

@@ -78,13 +78,11 @@
 
       <div class="field full">
         <label for="effectiveFrom">{{ 'commissionRule.field.effectiveFrom' | translate }} *</label>
-        <input
-          id="effectiveFrom"
-          class="input"
-          type="date"
+        <vvs-date-input
+          inputId="effectiveFrom"
           [max]="today"
           formControlName="effectiveFrom"
-          aria-describedby="effectiveFrom-hint effectiveFrom-error"
+          describedBy="effectiveFrom-hint effectiveFrom-error"
         />
         <span id="effectiveFrom-hint" class="field-hint">{{
           'commissionRule.form.effectiveFromHint' | translate
