@@ -260,6 +260,9 @@ describe('SupplierReceiptPage', () => {
     await choose('#supplierId', 'ravo');
     await choose('#article-0', 'soap');
     await type('#quantity-0', '4');
+    if (offered) {
+      await type('#cost-0', '3300');
+    }
 
     await submit();
     fixture.detectChanges();
