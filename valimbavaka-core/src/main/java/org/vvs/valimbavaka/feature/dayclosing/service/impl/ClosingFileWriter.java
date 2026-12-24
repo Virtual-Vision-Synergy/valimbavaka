@@ -112,6 +112,7 @@ class ClosingFileWriter {
                         line.label(),
                         line.openingFloat(),
                         line.cashExpenses(),
+                        line.withdrawals(),
                         line.expected(),
                         line.counted(),
                         line.gap(),

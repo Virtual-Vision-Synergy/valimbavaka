@@ -11,18 +11,22 @@ import { TranslatePipe } from '@ngx-translate/core';
 import {
   ClosingCashRow,
   ClosingCashState,
+  expectedCashOf,
   formatAmount,
   formatSignedAmount,
 } from '../../data-access/closing-cash-state';
-import { ClosingExpenseDialog } from '../closing-expense-dialog/closing-expense-dialog';
+import { ExpenseForm } from '../../../expenses/components/expense-form/expense-form';
+import { WithdrawalForm } from '../../../withdrawals/components/withdrawal-form/withdrawal-form';
+import { ClosingEntryDialog } from '../closing-entry-dialog/closing-entry-dialog';
 
 /**
- * Caisse d'un emplacement à la clôture (JR-06) : fond du matin, attendu, compté, écart, puis fond laissé pour le
- * lendemain. Une dépense oubliée se saisit d'ici (DEP-01), sans perdre les montants déjà tapés.
+ * Caisse d'un emplacement à la clôture (JR-06) : fond du matin, attendu, compté, écart ; ce qui est compté reste
+ * dans la caisse et devient le fond du lendemain. Une dépense (DEP-01) ou un décaissement (DEP-02) oublié se saisit
+ * d'ici, sans perdre les montants déjà tapés.
  */
 @Component({
   selector: 'vvs-closing-cash-card',
-  imports: [TranslatePipe, ClosingExpenseDialog],
+  imports: [TranslatePipe, ClosingEntryDialog, ExpenseForm, WithdrawalForm],
   templateUrl: './closing-cash-card.html',
   styleUrl: './closing-cash-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,13 +36,15 @@ export class ClosingCashCard {
   readonly locked = input(false);
   readonly saving = input(false);
   readonly canSpend = input(false);
-  readonly expenseRecorded = output();
+  readonly canWithdraw = input(false);
+  /** Une dépense ou un décaissement vient de changer les espèces attendues. */
+  readonly cashChanged = output();
 
   /** Fourni par la page : la caisse et le stock s'enregistrent ensemble. */
   protected readonly cashState = inject(ClosingCashState);
   protected readonly amount = formatAmount;
   protected readonly signedAmount = formatSignedAmount;
-  protected readonly spending = signal(false);
+  protected readonly entry = signal<'expense' | 'withdrawal' | null>(null);
   /** Pourquoi le champ est vide alors que la caisse a déjà été comptée. */
   protected readonly recount = computed(() => {
     return this.row().line.status === 'MOVED' ? 'day.close.cash.MOVED' : null;
@@ -50,10 +56,11 @@ export class ClosingCashCard {
       .map(({ line }) => ({ id: line.locationId, code: line.code, label: line.label }))
       .sort((a, b) => Number(b.id === this.shownId()) - Number(a.id === this.shownId())),
   );
+  protected readonly expectedCash = computed(() => expectedCashOf(this.cashState.data()));
   private readonly shownId = computed(() => this.row().line.locationId);
 
   protected onRecorded(): void {
-    this.spending.set(false);
-    this.expenseRecorded.emit();
+    this.entry.set(null);
+    this.cashChanged.emit();
   }
 }

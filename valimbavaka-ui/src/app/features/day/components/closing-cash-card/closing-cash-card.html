@@ -12,6 +12,12 @@
       <dd class="num">{{ signedAmount(-c.line.cashExpenses) }}</dd>
     </div>
   }
+  @if (c.line.withdrawals) {
+    <div class="cash-row other cash-withdrawals">
+      <dt>{{ 'day.close.cash.withdrawals' | translate }}</dt>
+      <dd class="num">{{ signedAmount(-c.line.withdrawals) }}</dd>
+    </div>
+  }
   @if (c.line.expected !== null) {
     <div class="cash-row">
       <dt>{{ 'day.close.cash.expected' | translate }}</dt>
@@ -78,36 +84,9 @@
       />
     </div>
   }
-  <div class="cash-row">
-    <dt>
-      @if (locked()) {
-        {{ 'day.close.cash.floatLeft' | translate }}
-      } @else {
-        <label for="cash-float">{{ 'day.close.cash.floatLeft' | translate }}</label>
-      }
-    </dt>
-    <dd class="num">
-      @if (locked()) {
-        {{ amount(c.line.floatLeft) }}
-      } @else {
-        <input
-          #floatInput
-          id="cash-float"
-          class="input num cash-input"
-          inputmode="decimal"
-          autocomplete="off"
-          aria-describedby="cash-float-hint cash-error"
-          [value]="c.floatText"
-          [readOnly]="saving()"
-          [attr.aria-invalid]="c.floatInvalid"
-          (input)="cashState.setFloatLeft(c.line.locationId, floatInput.value)"
-        />
-      }
-    </dd>
-  </div>
-  <div class="cash-row other cash-withdrawn">
-    <dt>{{ 'day.close.cash.withdrawn' | translate }}</dt>
-    <dd class="num">{{ amount(c.floatInvalid ? null : c.withdrawn) }}</dd>
+  <div class="cash-row cash-float">
+    <dt>{{ 'day.close.cash.floatLeft' | translate }}</dt>
+    <dd class="num strong">{{ amount(locked() ? c.line.floatLeft : c.counted) }}</dd>
   </div>
   <div class="cash-row other">
     <dt>{{ 'day.close.cash.other' | translate }}</dt>
@@ -137,27 +116,40 @@
 <p id="cash-error" class="count-error" aria-live="polite">
   @if (c.invalid) {
     {{ 'day.close.cash.invalid' | translate }}
-  } @else if (c.floatInvalid) {
-    {{ 'day.close.cash.floatInvalid' | translate }}
   }
 </p>
 @if (!locked()) {
-  <p id="cash-float-hint" class="cash-hint">{{ 'day.close.cash.floatHint' | translate }}</p>
-  @if (canSpend()) {
-    <button
-      class="btn btn-secondary btn-block cash-spend"
-      type="button"
-      (click)="spending.set(true)"
-    >
-      {{ 'day.close.cash.addExpense' | translate }}
-    </button>
+  <p class="cash-hint">{{ 'day.close.cash.floatHint' | translate }}</p>
+  @if (canSpend() || canWithdraw()) {
+    <div class="cash-out">
+      @if (canSpend()) {
+        <button
+          class="btn btn-secondary btn-block cash-spend"
+          type="button"
+          (click)="entry.set('expense')"
+        >
+          {{ 'day.close.cash.addExpense' | translate }}
+        </button>
+      }
+      @if (canWithdraw()) {
+        <button
+          class="btn btn-secondary btn-block cash-withdraw"
+          type="button"
+          (click)="entry.set('withdrawal')"
+        >
+          {{ 'day.close.cash.addWithdrawal' | translate }}
+        </button>
+      }
+    </div>
   }
 }
 
-@if (spending()) {
-  <vvs-closing-expense-dialog
-    [tills]="tills()"
-    (closed)="spending.set(false)"
-    (recorded)="onRecorded()"
-  />
+@if (entry() === 'expense') {
+  <vvs-closing-entry-dialog labelledBy="expense-form-title" (closed)="entry.set(null)">
+    <vvs-expense-form [tills]="tills()" (recorded)="onRecorded()" />
+  </vvs-closing-entry-dialog>
+} @else if (entry() === 'withdrawal') {
+  <vvs-closing-entry-dialog labelledBy="withdrawal-form-title" (closed)="entry.set(null)">
+    <vvs-withdrawal-form [tills]="tills()" [cash]="expectedCash()" (recorded)="onRecorded()" />
+  </vvs-closing-entry-dialog>
 }

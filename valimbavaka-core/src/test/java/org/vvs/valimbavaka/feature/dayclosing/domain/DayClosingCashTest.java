@@ -15,8 +15,12 @@ class DayClosingCashTest {
     private static final UUID HANTA = UUID.randomUUID();
     private static final UUID RANDY = UUID.randomUUID();
 
-    private static final CashTotals TOTALS =
-            new CashTotals(new BigDecimal("50"), new BigDecimal("600"), new BigDecimal("200"), new BigDecimal("100"));
+    private static final CashTotals TOTALS = new CashTotals(
+            new BigDecimal("50"),
+            new BigDecimal("630"),
+            new BigDecimal("200"),
+            new BigDecimal("100"),
+            new BigDecimal("30"));
 
     private final DayClosingCash sut = DayClosingCash.create(UUID.randomUUID(), UUID.randomUUID(), TOTALS);
 
@@ -25,6 +29,8 @@ class DayClosingCashTest {
         assertThat(sut.getExpectedAmount()).isEqualByComparingTo("550");
         assertThat(sut.getOtherMethodsAmount()).isEqualByComparingTo("200");
         assertThat(sut.getExpensesAmount()).isEqualByComparingTo("100");
+        assertThat(sut.getWithdrawalsAmount()).isEqualByComparingTo("30");
+        assertThat(sut.totals().received()).isEqualByComparingTo("630");
         assertThat(sut.getCountedAmount()).isNull();
         assertThat(sut.getCountedAt()).isNull();
         assertThat(sut.getCountedBy()).isNull();
@@ -33,10 +39,10 @@ class DayClosingCashTest {
     @Test
     void count_newAmount_replacesTheAmountItsAuthorAndItsTime() {
         // Arrange
-        sut.count(new CashCount(new BigDecimal("450"), null, FIRST, HANTA), TOTALS);
+        sut.count(new CashCount(new BigDecimal("450"), FIRST, HANTA), TOTALS);
 
         // Act
-        var changed = sut.count(new CashCount(BigDecimal.ZERO, null, SECOND, RANDY), TOTALS);
+        var changed = sut.count(new CashCount(BigDecimal.ZERO, SECOND, RANDY), TOTALS);
 
         // Assert
         assertThat(changed).isTrue();
@@ -48,10 +54,10 @@ class DayClosingCashTest {
     @Test
     void count_sameAmountWithAnotherScale_changesNothing() {
         // Arrange
-        sut.count(new CashCount(new BigDecimal("450"), null, FIRST, HANTA), TOTALS);
+        sut.count(new CashCount(new BigDecimal("450"), FIRST, HANTA), TOTALS);
 
         // Act
-        var changed = sut.count(new CashCount(new BigDecimal("450.00"), null, SECOND, RANDY), TOTALS);
+        var changed = sut.count(new CashCount(new BigDecimal("450.00"), SECOND, RANDY), TOTALS);
 
         // Assert
         assertThat(changed).isFalse();
@@ -59,16 +65,12 @@ class DayClosingCashTest {
     }
 
     @Test
-    void count_sameAmountWithAnotherFloat_replacesTheFloat() {
-        // Arrange
-        sut.count(new CashCount(new BigDecimal("450"), null, FIRST, HANTA), TOTALS);
-
+    void count_anyAmount_staysInTheTillForTheNextDay() {
         // Act
-        var changed = sut.count(new CashCount(new BigDecimal("450"), new BigDecimal("40"), SECOND, RANDY), TOTALS);
+        sut.count(new CashCount(new BigDecimal("450"), FIRST, HANTA), TOTALS);
 
         // Assert
-        assertThat(changed).isTrue();
-        assertThat(sut.getFloatLeftAmount()).isEqualByComparingTo("40");
+        assertThat(sut.getFloatLeftAmount()).isEqualByComparingTo("450");
     }
 
     @Test
@@ -78,8 +80,9 @@ class DayClosingCashTest {
 
         // Assert
         assertThat(totals.openingFloat()).isEqualByComparingTo("50");
-        assertThat(totals.received()).isEqualByComparingTo("600");
+        assertThat(totals.received()).isEqualByComparingTo("630");
         assertThat(totals.expenses()).isEqualByComparingTo("100");
+        assertThat(totals.withdrawals()).isEqualByComparingTo("30");
         assertThat(totals.expected()).isEqualByComparingTo("550");
     }
 
@@ -120,6 +123,6 @@ class DayClosingCashTest {
     }
 
     private void count(String amount, String note) {
-        sut.count(new CashCount(new BigDecimal(amount), null, note, FIRST, new CountAuthor(HANTA, false)), TOTALS);
+        sut.count(new CashCount(new BigDecimal(amount), note, FIRST, new CountAuthor(HANTA, false)), TOTALS);
     }
 }

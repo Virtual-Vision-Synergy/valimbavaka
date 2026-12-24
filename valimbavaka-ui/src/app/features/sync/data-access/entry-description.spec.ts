@@ -31,6 +31,14 @@ describe('entry description', () => {
     expect(isDayStep(entry('POST', '/api/v1/sales'))).toBe(false);
   });
 
+  it('should describe a withdrawal by the person and the amount', () => {
+    const body = { beneficiary: 'Le chef', amount: 300000, reason: 'Banque' };
+    const withdrawal = entry('POST', '/api/v1/withdrawals', { body });
+
+    expect(entryKind(withdrawal)).toBe('withdrawal');
+    expect(entryDetail(withdrawal, [])).toMatch(/^Le chef · 300\s000/);
+  });
+
   it('should describe an expense by its reason and amount', () => {
     const expense = entry('POST', '/api/v1/expenses', { body: { reason: 'Taxi', amount: 5000 } });
 

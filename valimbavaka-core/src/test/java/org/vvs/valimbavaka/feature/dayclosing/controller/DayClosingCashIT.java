@@ -301,16 +301,7 @@ class DayClosingCashIT extends StockApiTestSupport {
     }
 
     @Test
-    void saveCash_floatAboveTheCountedAmountOrNegative_returns422() throws Exception {
-        for (var left : List.of("1000.01", "-1", "10.005")) {
-            save(body(countLeaving("STORE", "1000", left)))
-                    .andExpect(status().isUnprocessableContent())
-                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
-        }
-    }
-
-    @Test
-    void getCash_floatLeftByTheLastClosing_startsTheNextDayInItsOwnTillOnly() throws Exception {
+    void getCash_cashLeftByTheLastClosing_startsTheNextDayInItsOwnTillOnly() throws Exception {
         // Arrange: the closing of the evening before leaves 50 000 in the store
         var store = cashOf("STORE");
         var delivery = cashOf("DELIVERY");
@@ -342,17 +333,17 @@ class DayClosingCashIT extends StockApiTestSupport {
     }
 
     @Test
-    void lock_floatLeft_isKeptOnTheClosedDay() throws Exception {
+    void lock_countedCash_staysInTheTillOfTheClosedDay() throws Exception {
         // Arrange
         countEveryStockLine();
-        save(body(countLeaving("STORE", "9000", "2000"), count("DELIVERY", "0"), count("TRADE_SHOW", "0")))
+        save(body(count("STORE", "9000"), count("DELIVERY", "0"), count("TRADE_SHOW", "0")))
                 .andExpect(status().isOk());
 
         // Act
         lock().andExpect(status().isOk());
 
         // Assert
-        assertThat(amount(cashOf("STORE"), "floatLeft")).isEqualByComparingTo("2000");
+        assertThat(amount(cashOf("STORE"), "floatLeft")).isEqualByComparingTo("9000");
     }
 
     @Test
@@ -503,10 +494,6 @@ class DayClosingCashIT extends StockApiTestSupport {
 
     private String count(String code, String amount) {
         return "{\"locationId\":\"%s\",\"counted\":%s}".formatted(location(code), amount);
-    }
-
-    private String countLeaving(String code, String amount, String left) {
-        return "{\"locationId\":\"%s\",\"counted\":%s,\"floatLeft\":%s}".formatted(location(code), amount, left);
     }
 
     private static String body(String... counts) {

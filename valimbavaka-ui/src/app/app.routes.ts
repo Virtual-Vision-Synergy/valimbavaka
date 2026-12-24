@@ -127,6 +127,12 @@ export const routes: Routes = [
           import('./features/expenses/expenses.routes').then((m) => m.EXPENSES_ROUTES),
       },
       {
+        path: 'withdrawals',
+        canActivate: [permissionGuard('withdrawals.read')],
+        loadChildren: () =>
+          import('./features/withdrawals/withdrawals.routes').then((m) => m.WITHDRAWALS_ROUTES),
+      },
+      {
         path: 'reports',
         canActivate: [permissionGuard('reports.read')],
         loadChildren: () =>

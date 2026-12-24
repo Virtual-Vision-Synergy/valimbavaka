@@ -35,6 +35,7 @@ describe('visibleSections', () => {
         'menu.item.production',
         'menu.item.sales',
         'menu.item.expenses',
+        'menu.item.withdrawals',
         'menu.item.deliveries',
         'menu.item.commissions',
         'menu.item.salonCatalog',

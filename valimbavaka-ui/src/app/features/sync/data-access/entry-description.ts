@@ -6,6 +6,7 @@ const KINDS: readonly (readonly [method: string, path: RegExp, kind: string])[] 
   ['POST', /^\/sales$/, 'sale'],
   ['POST', /^\/expenses$/, 'expense'],
   ['POST', /^\/expenses\/[^/]+\/cancellation$/, 'expenseCancellation'],
+  ['*', /^\/withdrawals/, 'withdrawal'],
   ['POST', /^\/invoices\/[^/]+\/credit-note$/, 'creditNote'],
   ['POST', /^\/deliveries$/, 'delivery'],
   ['POST', /^\/deliveries\/[^/]+\/deliver$/, 'deliveryDone'],
@@ -35,7 +36,7 @@ const KINDS: readonly (readonly [method: string, path: RegExp, kind: string])[] 
 
 const API_PREFIX = /^\/api\/v1/;
 /** Champs d'un corps qui disent de quoi il s'agit, du plus parlant au moins parlant. */
-const LABEL_FIELDS = ['customerName', 'name', 'reason', 'note'] as const;
+const LABEL_FIELDS = ['customerName', 'name', 'beneficiary', 'reason', 'note'] as const;
 const DAY_STEP = /^\/api\/v1\/days(\/|$)/;
 
 /** Article d'une vente tel que la page le lit au serveur, quand la saisie ne porte pas ses libellés. */

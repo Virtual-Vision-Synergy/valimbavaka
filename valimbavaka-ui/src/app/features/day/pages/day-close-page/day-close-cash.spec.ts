@@ -50,7 +50,7 @@ describe('DayClosePage cash', () => {
 
   it('should ask to count the cash again once the till has moved', async () => {
     await page.open('SELLER');
-    await page.answer(closingOf(), cashOf({ status: 'MOVED', counted: 485000, floatLeft: 0 }));
+    await page.answer(closingOf(), cashOf({ status: 'MOVED', counted: 485000 }));
 
     expect(page.text('.cash-recount')).toContain('recomptez les espèces');
     expect(counted()).toBe('');
@@ -58,7 +58,7 @@ describe('DayClosePage cash', () => {
 
   it('should save the explanation of a cash gap', async () => {
     await page.open('SELLER');
-    const line = { status: 'UNEXPLAINED' as const, counted: 485000, floatLeft: 0, gap: -1500 };
+    const line = { status: 'UNEXPLAINED' as const, counted: 485000, gap: -1500 };
     await page.answer(closingOf([]), cashOf(line));
     page.submit.mockReturnValue(of({ queued: true }));
 
@@ -70,7 +70,6 @@ describe('DayClosePage cash', () => {
         {
           locationId: 'store-id',
           counted: 485000,
-          floatLeft: 0,
           note: 'Monnaie rendue en trop',
         },
       ],
@@ -86,16 +85,15 @@ describe('DayClosePage cash', () => {
     expect(page.text('.day-net dd')).toBe('615 000 Ar');
   });
 
-  it('should ask for the float left for the next day once the cash is counted', async () => {
-    await page.open();
-    await page.answer(closingOf([]));
+  it('should keep the counted cash in the till for the next day', async () => {
+    await page.open('SELLER');
+    await page.answer();
+    expect(page.text('.cash-float dd')).toBe('—');
 
     page.type('#cash-counted', '485000');
-    expect(page.text('#count-hint')).toContain('fond laissé en caisse : Boutique');
 
-    page.type('#cash-float', '485001');
-    expect(page.text('#cash-error')).toContain('au plus égal');
-    expect(page.saveButton.disabled).toBe(true);
+    expect(page.text('.cash-float')).toContain('Fond de caisse (reste de vente)');
+    expect(page.text('.cash-float dd')).toBe('485 000 Ar');
   });
 
   it('should record an expense from the closing and keep the typed cash', async () => {
@@ -121,6 +119,35 @@ describe('DayClosePage cash', () => {
     expect(page.text('.cash-gap')).toBe('−1 500 Ar');
   });
 
+  it('should record the takings handed to the owner from the closing', async () => {
+    await page.open('SELLER');
+    await page.answer();
+    page.submit.mockReturnValue(saved({}));
+
+    page.find('.cash-withdraw').click();
+    await page.settle();
+    page.find('.take-all').click();
+    page.find('vvs-withdrawal-form form').dispatchEvent(new Event('submit'));
+    await page.reread(CASH_URL, cashOf({ expected: 0, withdrawals: 486500, required: false }));
+
+    expect(page.submit).toHaveBeenCalledWith('POST', '/api/v1/withdrawals', {
+      amount: 486500,
+      stockLocationId: 'store-id',
+      beneficiary: 'Le chef',
+      reason: null,
+    });
+    expect(page.host.querySelector('vvs-withdrawal-form')).toBeNull();
+    expect(page.text('.cash-withdrawals dd')).toBe('−486 500 Ar');
+  });
+
+  it('should show the cash handed over during the day apart from the expenses', async () => {
+    await page.open('SELLER');
+    await page.answer(closingOf(), cashOf({ withdrawals: 300000 }));
+
+    expect(page.text('.cash-withdrawals dd')).toBe('−300 000 Ar');
+    expect(page.host.querySelector('.cash-expenses')).toBeNull();
+  });
+
   it('should refuse to save an unreadable cash amount', async () => {
     await page.open();
     await page.answer();
@@ -138,14 +165,12 @@ describe('DayClosePage cash', () => {
     page.answerSaves(saved(closingOf()), saved(cashOf(TILL_SAVED)));
     page.type(countField('soap'), '14');
     page.type('#cash-counted', '485000');
-    page.type('#cash-float', '50 000');
-    expect(page.text('.cash-withdrawn')).toContain('435 000 Ar');
 
     await page.save();
 
     expect(page.submit).toHaveBeenCalledTimes(2);
     expect(page.submit).toHaveBeenLastCalledWith('PUT', SAVE_CASH_URL, {
-      counts: [{ locationId: 'store-id', counted: 485000, floatLeft: 50000, note: null }],
+      counts: [{ locationId: 'store-id', counted: 485000, note: null }],
     });
     expect(counted()).toBe('485000');
     expect(page.host.querySelector('.count [role="alert"]')).toBeNull();

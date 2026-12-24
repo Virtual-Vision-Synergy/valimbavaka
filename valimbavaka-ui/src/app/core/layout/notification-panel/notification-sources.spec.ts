@@ -4,6 +4,7 @@ import {
   dayNotifications,
   gapNotifications,
   stockNotifications,
+  withdrawalNotifications,
 } from './notification-sources';
 
 const alerts = (totalCount: number, ...quantities: number[]) => ({
@@ -46,6 +47,26 @@ describe('stockNotifications', () => {
       'stock:out:article-0',
       'stock:out:article-1',
     ]);
+  });
+});
+
+describe('withdrawalNotifications', () => {
+  it('dit combien, à qui et qui a saisi', () => {
+    const item = {
+      id: 'dep-1',
+      amount: 500000,
+      beneficiary: 'Le chef',
+      recordedByName: 'Hanta R.',
+      createdAt: '2026-12-21T14:30:00Z',
+    };
+
+    expect(withdrawalNotifications([], SIX_PM)).toEqual([]);
+    expect(withdrawalNotifications([item], SIX_PM)[0]).toMatchObject({
+      id: 'cash:withdrawal:dep-1',
+      params: { beneficiary: 'Le chef', author: 'Hanta R.' },
+      route: '/withdrawals',
+      minutesAgo: 30,
+    });
   });
 });
 

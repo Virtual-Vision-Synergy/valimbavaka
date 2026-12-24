@@ -70,3 +70,8 @@ dl {
 .field [aria-invalid='true'] {
   border: 2px solid var(--danger-dark);
 }
+.cash-out {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

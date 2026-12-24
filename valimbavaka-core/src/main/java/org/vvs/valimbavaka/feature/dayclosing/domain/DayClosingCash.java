@@ -45,6 +45,10 @@ public class DayClosingCash extends BaseEntity {
     @Column(name = "expenses_amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal expensesAmount;
 
+    /** Cash handed over during the day, already taken off the expected amount too (DEP-02). */
+    @Column(name = "withdrawals_amount", nullable = false, precision = 19, scale = 2)
+    private BigDecimal withdrawalsAmount;
+
     /** Change found in the till in the morning, part of the expected amount. */
     @Column(name = "opening_float_amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal openingFloatAmount;
@@ -52,7 +56,10 @@ public class DayClosingCash extends BaseEntity {
     @Column(name = "counted_amount", precision = 19, scale = 2)
     private @Nullable BigDecimal countedAmount;
 
-    /** Part of the counted amount that stays in the till: the opening float of the next day. */
+    /**
+     * Cash that stays in the till, the opening float of the next day: all that was counted (DEP-02). Days counted
+     * before may have left less.
+     */
     @Column(name = "float_left_amount", precision = 19, scale = 2)
     private @Nullable BigDecimal floatLeftAmount;
 
@@ -87,7 +94,7 @@ public class DayClosingCash extends BaseEntity {
             return false;
         }
         countedAmount = count.amount();
-        floatLeftAmount = count.floatLeft();
+        floatLeftAmount = count.amount();
         note = text;
         countedAt = count.at();
         countedBy = count.author().userId();
@@ -119,9 +126,7 @@ public class DayClosingCash extends BaseEntity {
     }
 
     private boolean sameAs(CashCount count, @Nullable String text) {
-        return sameAmount(countedAmount, count.amount())
-                && sameAmount(floatLeftAmount, count.floatLeft())
-                && Objects.equals(note, text);
+        return sameAmount(countedAmount, count.amount()) && Objects.equals(note, text);
     }
 
     private static boolean sameAmount(@Nullable BigDecimal saved, @Nullable BigDecimal sent) {
@@ -133,12 +138,13 @@ public class DayClosingCash extends BaseEntity {
         expectedAmount = totals.expected();
         otherMethodsAmount = totals.otherMethods();
         expensesAmount = totals.expenses();
+        withdrawalsAmount = totals.withdrawals();
         openingFloatAmount = totals.openingFloat();
     }
 
     /** The amounts as saved. */
     public CashTotals totals() {
-        var received = expectedAmount.add(expensesAmount).subtract(openingFloatAmount);
-        return new CashTotals(openingFloatAmount, received, otherMethodsAmount, expensesAmount);
+        var received = expectedAmount.add(expensesAmount).add(withdrawalsAmount).subtract(openingFloatAmount);
+        return new CashTotals(openingFloatAmount, received, otherMethodsAmount, expensesAmount, withdrawalsAmount);
     }
 }

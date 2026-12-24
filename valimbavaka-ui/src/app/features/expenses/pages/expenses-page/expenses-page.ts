@@ -26,6 +26,7 @@ import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
+import { tillsOf } from '../../../referential/data-access/tills';
 import { ExpenseCancelDialog } from '../../components/expense-cancel-dialog/expense-cancel-dialog';
 import { ExpenseForm } from '../../components/expense-form/expense-form';
 import {
@@ -40,9 +41,6 @@ import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ALL_CATEGORIES = 'ALL';
-
-/** Points de vente comptés à la clôture, la boutique d'abord ; l'entrepôt n'a pas de caisse. */
-const TILL_CODES: readonly string[] = ['STORE', 'DELIVERY', 'TRADE_SHOW'];
 
 /**
  * Dépenses internes (DEP-01) : saisie sur la journée du jour, liste paginée par le serveur, totaux par catégorie et
@@ -123,11 +121,7 @@ export class ExpensesPage {
   protected readonly locations = rxResource({
     stream: () => this.referentialService.listStockLocations(),
   });
-  protected readonly tills = computed(() =>
-    (loadedValue(this.locations) ?? [])
-      .filter((location) => TILL_CODES.includes(location.code))
-      .sort((a, b) => TILL_CODES.indexOf(a.code) - TILL_CODES.indexOf(b.code)),
-  );
+  protected readonly tills = computed(() => tillsOf(loadedValue(this.locations) ?? []));
 
   protected readonly toCancel = signal<ExpenseRDto | null>(null);
   protected readonly exporting = signal(false);

@@ -21,8 +21,9 @@ import org.vvs.valimbavaka.feature.sale.service.SalePaymentService;
 import org.vvs.valimbavaka.feature.salonservice.domain.ServicePayment;
 import org.vvs.valimbavaka.feature.salonservice.dto.ServicePaymentTotalRDto;
 import org.vvs.valimbavaka.feature.salonservice.service.ServicePaymentService;
+import org.vvs.valimbavaka.feature.withdrawal.service.WithdrawalService;
 
-/** Reads the cash of a day by location: what the sales and the salon services brought in, what the expenses took out, what was saved. */
+/** Reads the cash of a day by location: what the sales and services brought in, what was taken out, what was saved. */
 @Component
 class ClosingCashReader {
 
@@ -30,6 +31,7 @@ class ClosingCashReader {
     private final SalePaymentService salePaymentService;
     private final ServicePaymentService servicePaymentService;
     private final ExpenseService expenseService;
+    private final WithdrawalService withdrawalService;
     private final DayClosingCashRepository cashRepository;
 
     ClosingCashReader(
@@ -37,11 +39,13 @@ class ClosingCashReader {
             SalePaymentService salePaymentService,
             ServicePaymentService servicePaymentService,
             ExpenseService expenseService,
+            WithdrawalService withdrawalService,
             DayClosingCashRepository cashRepository) {
         this.businessDayService = businessDayService;
         this.salePaymentService = salePaymentService;
         this.servicePaymentService = servicePaymentService;
         this.expenseService = expenseService;
+        this.withdrawalService = withdrawalService;
         this.cashRepository = cashRepository;
     }
 
@@ -58,6 +62,10 @@ class ClosingCashReader {
                 .getCashTotals(day)
                 .forEach((locationId, amount) ->
                         totals.merge(locationId, CashTotals.ofExpenses(amount), CashTotals::plus));
+        withdrawalService
+                .getCashTotals(day)
+                .forEach((locationId, amount) ->
+                        totals.merge(locationId, CashTotals.ofWithdrawals(amount), CashTotals::plus));
         openingFloats(day)
                 .forEach((locationId, amount) ->
                         totals.merge(locationId, CashTotals.ofOpeningFloat(amount), CashTotals::plus));
@@ -72,7 +80,7 @@ class ClosingCashReader {
         return new DayNet(sales, expenseService.getSummary(day, day).total());
     }
 
-    /** Change the last closing left in each till; a location where nobody said it starts from nothing. */
+    /** Cash the last closing left in each till; a location that was not counted starts from nothing. */
     private Map<UUID, BigDecimal> openingFloats(LocalDate day) {
         var floats = new HashMap<UUID, BigDecimal>();
         var previous = businessDayService.findLastClosedDayBefore(day);

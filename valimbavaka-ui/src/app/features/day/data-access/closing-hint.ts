@@ -24,9 +24,9 @@ export function closingHint(stock: ClosingState, cash: ClosingCashState): Closin
   if (stock.blocking().length) {
     return hint('blocking', { count: stock.blocking().length });
   }
-  const pending = cash.pending();
-  if (pending) {
-    return hint(`missing${pending.part}`, { locations: pending.locations });
+  const missing = cash.missing();
+  if (missing.length) {
+    return hint('missingCash', { locations: missing.map((row) => row.line.label).join(', ') });
   }
   return hint(cash.ready() ? 'ready' : 'unsavedCash');
 }

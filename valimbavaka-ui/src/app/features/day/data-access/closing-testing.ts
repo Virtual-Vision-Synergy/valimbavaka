@@ -67,6 +67,7 @@ export const TILL: ClosingCashLineRDto = {
   expected: 486500,
   otherMethods: 7000,
   cashExpenses: 0,
+  withdrawals: 0,
   openingFloat: 0,
   counted: null,
   floatLeft: null,
@@ -80,7 +81,7 @@ export const TILL: ClosingCashLineRDto = {
 export const TILL_SAVED: ClosingCashLineRDto = {
   ...TILL,
   counted: 485000,
-  floatLeft: 50000,
+  floatLeft: 485000,
   gap: -1500,
   countedAt: '2026-11-11T15:00:00Z',
   status: 'EXPLAINED',

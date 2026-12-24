@@ -213,6 +213,7 @@ docs/ticket/<ID>/
 | [JR-10](JR-10/description.md) | Journée clôturée intouchable, demi-pièces et messages lisibles | 3 | And-Matia | [#308](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/308) 🟡 | [JR-06](JR-06/description.md), [JR-08](JR-08/description.md), [STK-07](STK-07/description.md), [LIV-09](LIV-09/description.md) | [☐](JR-10/scenario-test.md) | [☐](JR-10/guide.md) |
 | [JR-11](JR-11/description.md) | Clôture : tout afficher aux vendeuses, motifs limités | 3 | And-Matia | [#323](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/323) 🟡 | [JR-09](JR-09/description.md), [JR-10](JR-10/description.md) | [☐](JR-11/scenario-test.md) | [☐](JR-11/guide.md) |
 | [DEP-01](DEP-01/description.md) | Dépenses internes | 3 | And-Matia | [#265](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/265) 🟡 | [JR-06](JR-06/description.md), [JNL-01](JNL-01/description.md) | [☐](DEP-01/scenario-test.md) | [☐](DEP-01/guide.md) |
+| [DEP-02](DEP-02/description.md) | Décaissement : l'argent remis au chef | 3 | And-Matia | [#325](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/325) 🟡 | [DEP-01](DEP-01/description.md), [JR-06](JR-06/description.md) | [☐](DEP-02/scenario-test.md) | [☐](DEP-02/guide.md) |
 
 ### 16 · Rapports & tableau de bord
 

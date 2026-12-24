@@ -40,51 +40,26 @@ describe('ClosingCashState', () => {
   it('should be ready only once the typed amount is the saved one', () => {
     load({});
     sut.setCounted('store-id', '1000,50');
-    sut.setFloatLeft('store-id', '100');
 
     expect(sut.rows()[0].gap).toBe(0);
     expect(sut.ready()).toBe(false);
-    expect(sut.rows()[0].withdrawn).toBe(900.5);
     expect(sut.toRequest()).toEqual({
-      counts: [{ locationId: 'store-id', counted: 1000.5, floatLeft: 100, note: null }],
+      counts: [{ locationId: 'store-id', counted: 1000.5, note: null }],
     });
 
-    load({ counted: 1000.5, floatLeft: 100, status: 'MATCHED' });
+    load({ counted: 1000.5, floatLeft: 1000.5, status: 'MATCHED' });
     expect(sut.ready()).toBe(true);
-  });
-
-  it('should ask how much stays in the till, unless nothing is counted', () => {
-    load({ counted: 500, status: 'EXPLAINED' });
-    expect(sut.floatMissing()).toHaveLength(1);
-    expect(sut.ready()).toBe(false);
-
-    load({ expected: 0, counted: 0, status: 'MATCHED' });
-    expect(sut.floatMissing()).toHaveLength(0);
-    expect(sut.ready()).toBe(true);
-  });
-
-  it('should refuse a float that is unreadable or above the counted cash', () => {
-    load({});
-    sut.setCounted('store-id', '500');
-
-    for (const text of ['500,01', 'abc', '-1']) {
-      sut.setFloatLeft('store-id', text);
-      expect(sut.hasInvalid()).toBe(true);
-    }
-    sut.setFloatLeft('store-id', '500');
-    expect(sut.hasInvalid()).toBe(false);
   });
 
   it('should keep the typed amounts when the expected cash is read again, not for another day', () => {
     load({});
     sut.setCounted('store-id', '900');
-    sut.setFloatLeft('store-id', '50');
 
     load({ expected: 900 });
-    expect(sut.rows()[0]).toMatchObject({ text: '900', floatText: '50', gap: 0 });
+    expect(sut.rows()[0]).toMatchObject({ text: '900', gap: 0 });
 
     sut.data.update((data) => data && { ...data, businessDate: '2026-12-22' });
-    expect(sut.rows()[0]).toMatchObject({ text: '', floatText: '' });
+    expect(sut.rows()[0]).toMatchObject({ text: '' });
   });
 
   it('should ask again for a saved amount that was erased', () => {
@@ -97,7 +72,7 @@ describe('ClosingCashState', () => {
   });
 
   it('should leave the explanation of a gap to the seller', () => {
-    load({ counted: 900, floatLeft: 0, status: 'UNEXPLAINED' });
+    load({ counted: 900, status: 'UNEXPLAINED' });
     expect(sut.rows()[0].gap).toBe(-100.5);
     expect(sut.ready()).toBe(true);
 
@@ -106,9 +81,9 @@ describe('ClosingCashState', () => {
   });
 
   it('should empty the counted cash once the till has moved', () => {
-    load({ counted: 900, floatLeft: 50, status: 'MOVED' });
+    load({ counted: 900, status: 'MOVED' });
 
-    expect(sut.rows()[0]).toMatchObject({ text: '', floatText: '50', unsaved: false });
+    expect(sut.rows()[0]).toMatchObject({ text: '', unsaved: false });
     expect(sut.missing()).toHaveLength(1);
     expect(sut.ready()).toBe(false);
   });

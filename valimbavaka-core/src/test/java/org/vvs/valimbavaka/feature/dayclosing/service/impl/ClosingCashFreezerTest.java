@@ -111,11 +111,15 @@ class ClosingCashFreezerTest {
     }
 
     @Test
-    void freeze_cashExpenses_areFrozenAndNamedInTheJournal() {
-        // Arrange: 200 000 sold, 25 000 spent (DEP-01)
+    void freeze_cashExpensesAndWithdrawals_areFrozenAndNamedInTheJournal() {
+        // Arrange: 275 000 sold, 25 000 spent (DEP-01), 75 000 handed to the owner (DEP-02)
         var store = counted(STORE, "175000", "175000");
-        var totals =
-                new CashTotals(BigDecimal.ZERO, new BigDecimal("200000"), BigDecimal.ZERO, new BigDecimal("25000"));
+        var totals = new CashTotals(
+                BigDecimal.ZERO,
+                new BigDecimal("275000"),
+                BigDecimal.ZERO,
+                new BigDecimal("25000"),
+                new BigDecimal("75000"));
         when(reader.totals(TODAY)).thenReturn(Map.of(STORE.id(), totals));
         when(reader.saved(DAY_ID)).thenReturn(Map.of(STORE.id(), store));
 
@@ -124,6 +128,7 @@ class ClosingCashFreezerTest {
 
         // Assert
         assertThat(store.getExpectedAmount()).isEqualByComparingTo("175000");
+        assertThat(store.getWithdrawalsAmount()).isEqualByComparingTo("75000");
         assertThat(store.getExpensesAmount()).isEqualByComparingTo("25000");
         verify(journalService)
                 .record(
@@ -131,17 +136,21 @@ class ClosingCashFreezerTest {
                         "BUSINESS_DAY",
                         DAY_ID,
                         "Caisse de la journée du 21/12/2026 : "
-                                + "Boutique attendu 175000 Ar (dépenses 25000 Ar déduites), "
-                                + "compté 175000 Ar, écart 0 Ar");
+                                + "Boutique attendu 175000 Ar (dépenses 25000 Ar déduites, "
+                                + "décaissements 75000 Ar déduits), compté 175000 Ar, écart 0 Ar");
     }
 
     @Test
     void freeze_openingFloat_isExpectedFrozenAndNamedInTheJournal() {
         // Arrange: 50 000 left the evening before, 200 000 sold, 25 000 spent, 40 000 left for the next day
         var totals = new CashTotals(
-                new BigDecimal("50000"), new BigDecimal("200000"), BigDecimal.ZERO, new BigDecimal("25000"));
+                new BigDecimal("50000"),
+                new BigDecimal("200000"),
+                BigDecimal.ZERO,
+                new BigDecimal("25000"),
+                BigDecimal.ZERO);
         var store = DayClosingCash.create(DAY_ID, STORE.id(), totals);
-        store.count(new CashCount(new BigDecimal("225000"), new BigDecimal("40000"), Instant.EPOCH, null), totals);
+        store.count(new CashCount(new BigDecimal("225000"), Instant.EPOCH, null), totals);
         when(reader.totals(TODAY)).thenReturn(Map.of(STORE.id(), totals));
         when(reader.saved(DAY_ID)).thenReturn(Map.of(STORE.id(), store));
 
@@ -158,7 +167,7 @@ class ClosingCashFreezerTest {
                         DAY_ID,
                         "Caisse de la journée du 21/12/2026 : "
                                 + "Boutique attendu 225000 Ar (fond du matin 50000 Ar compris, "
-                                + "dépenses 25000 Ar déduites), compté 225000 Ar, écart 0 Ar, fond laissé 40000 Ar");
+                                + "dépenses 25000 Ar déduites), compté 225000 Ar, écart 0 Ar");
     }
 
     @Test
@@ -196,12 +205,13 @@ class ClosingCashFreezerTest {
     }
 
     private static CashTotals totals(String expected, String other) {
-        return new CashTotals(BigDecimal.ZERO, new BigDecimal(expected), new BigDecimal(other), BigDecimal.ZERO);
+        return new CashTotals(
+                BigDecimal.ZERO, new BigDecimal(expected), new BigDecimal(other), BigDecimal.ZERO, BigDecimal.ZERO);
     }
 
     private static DayClosingCash counted(StockLocationRDto location, String expected, String amount) {
         var cash = DayClosingCash.create(DAY_ID, location.id(), totals(expected, "0"));
-        var count = new CashCount(new BigDecimal(amount), null, Instant.parse("2026-12-21T15:00:00Z"), null);
+        var count = new CashCount(new BigDecimal(amount), Instant.parse("2026-12-21T15:00:00Z"), null);
         cash.count(count, totals(expected, "0"));
         return cash;
     }

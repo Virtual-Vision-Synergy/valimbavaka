@@ -165,7 +165,13 @@ describe('DayClosePage lock', () => {
   });
 
   it('should show dashes for the cash of a day closed before it was recorded', async () => {
-    const unknown = { expected: null, otherMethods: null, cashExpenses: null, openingFloat: null };
+    const unknown = {
+      expected: null,
+      otherMethods: null,
+      cashExpenses: null,
+      withdrawals: null,
+      openingFloat: null,
+    };
     await open(CLOSED, cashOf(unknown, { status: 'CLOSED' }));
 
     expect(page.host.querySelector('.cash-expected')).toBeNull();

@@ -8,23 +8,21 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ExpenseForm } from '../../../expenses/components/expense-form/expense-form';
-import { StockLocationRDto } from '../../../referential/data-access/referential-models';
 
-/** Saisie d'une dépense interne (DEP-01) sans quitter la clôture. */
+/** Fenêtre d'une saisie faite sans quitter la clôture : dépense (DEP-01) ou décaissement (DEP-02), projeté dedans. */
 @Component({
-  selector: 'vvs-closing-expense-dialog',
-  imports: [TranslatePipe, ExpenseForm],
-  templateUrl: './closing-expense-dialog.html',
-  styleUrl: './closing-expense-dialog.css',
+  selector: 'vvs-closing-entry-dialog',
+  imports: [TranslatePipe],
+  templateUrl: './closing-entry-dialog.html',
+  styleUrl: './closing-entry-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ClosingExpenseDialog {
+export class ClosingEntryDialog {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
-  readonly tills = input.required<readonly StockLocationRDto[]>();
+  /** Identifiant du titre du formulaire affiché. */
+  readonly labelledBy = input.required<string>();
   readonly closed = output();
-  readonly recorded = output();
 
   constructor() {
     afterNextRender(() => {

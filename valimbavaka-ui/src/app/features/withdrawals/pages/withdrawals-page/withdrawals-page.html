@@ -1,0 +1,162 @@
+<div class="page">
+  <vvs-page-header
+    [heading]="'withdrawals.title' | translate"
+    [subtitle]="'withdrawals.subtitle' | translate"
+  >
+    <button
+      class="btn btn-secondary"
+      type="button"
+      [disabled]="invalidPeriod() || exporting()"
+      (click)="export('xlsx')"
+    >
+      <svg [vvsIcon]="icons.Download" [size]="18"></svg>
+      {{ 'withdrawals.export.xlsx' | translate }}
+    </button>
+    <button
+      class="btn btn-secondary"
+      type="button"
+      [disabled]="invalidPeriod() || exporting()"
+      (click)="export('pdf')"
+    >
+      <svg [vvsIcon]="icons.Download" [size]="18"></svg>
+      {{ 'withdrawals.export.pdf' | translate }}
+    </button>
+  </vvs-page-header>
+
+  <div class="filters">
+    <button class="btn btn-secondary" type="button" (click)="showToday()">
+      {{ 'withdrawals.period.today' | translate }}
+    </button>
+    <button class="btn btn-secondary" type="button" (click)="showMonth()">
+      {{ 'withdrawals.period.month' | translate }}
+    </button>
+    <label class="date-field">
+      <span>{{ 'withdrawals.period.from' | translate }}</span>
+      <vvs-date-input [value]="from()" (valueChange)="from.set($event)" />
+    </label>
+    <label class="date-field">
+      <span>{{ 'withdrawals.period.to' | translate }}</span>
+      <vvs-date-input [value]="to()" (valueChange)="to.set($event)" />
+    </label>
+  </div>
+
+  <div class="grid" [class.grid-main-aside]="canCreate">
+    <div class="main">
+      @if (invalidPeriod()) {
+        <p class="card pad invalid" role="alert">{{ 'withdrawals.period.invalid' | translate }}</p>
+      } @else {
+        @if (loadedSummary(); as totals) {
+          <section class="card pad totals" [attr.aria-label]="'withdrawals.totals' | translate">
+            <dl>
+              <div class="total-row strong">
+                <dt>{{ 'withdrawals.total' | translate: { count: totals.count } }}</dt>
+                <dd class="num">{{ totals.total | ariary }}</dd>
+              </div>
+            </dl>
+          </section>
+        } @else if (summary.error()) {
+          <div class="card"><vvs-list-state kind="error" (retry)="summary.reload()" /></div>
+        }
+
+        @if (withdrawals.error()) {
+          <div class="card"><vvs-list-state kind="error" (retry)="withdrawals.reload()" /></div>
+        } @else if (loadedWithdrawals(); as result) {
+          <section class="card flush" [attr.aria-label]="'withdrawals.listLabel' | translate">
+            <div class="table-wrap">
+              <table class="table">
+                <caption class="sr-only">
+                  {{
+                    'withdrawals.listLabel' | translate
+                  }}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'withdrawals.col.number' | translate }}</th>
+                    <th scope="col">{{ 'withdrawals.col.beneficiary' | translate }}</th>
+                    <th scope="col" class="c-author">{{ 'withdrawals.col.author' | translate }}</th>
+                    <th scope="col" class="cell-num">{{ 'withdrawals.col.amount' | translate }}</th>
+                    @if (canCancel) {
+                      <th scope="col">
+                        <span class="sr-only">{{ 'withdrawals.col.action' | translate }}</span>
+                      </th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (withdrawal of result.items; track withdrawal.id) {
+                    <tr [class.voided]="withdrawal.status === 'CANCELLED'">
+                      <td>
+                        <span class="mono">{{ withdrawal.number }}</span>
+                        <span class="detail">{{ withdrawal.businessDate | shortDate }}</span>
+                      </td>
+                      <td class="c-reason">
+                        {{ withdrawal.beneficiary }}
+                        <span class="detail">
+                          {{ withdrawal.stockLocationLabel ?? '—' }}
+                          @if (withdrawal.reason) {
+                            · {{ withdrawal.reason }}
+                          }
+                        </span>
+                        @if (withdrawal.status === 'CANCELLED') {
+                          <vvs-status-badge
+                            tone="danger"
+                            [label]="'withdrawals.cancelled' | translate"
+                          />
+                          <span class="detail">{{ withdrawal.cancelReason }}</span>
+                        }
+                      </td>
+                      <td class="c-author">{{ withdrawal.recordedByName }}</td>
+                      <td class="cell-num amount">{{ withdrawal.amount | ariary }}</td>
+                      @if (canCancel) {
+                        <td>
+                          @if (withdrawal.status === 'VALIDATED') {
+                            <button
+                              class="btn btn-secondary"
+                              type="button"
+                              [attr.aria-label]="
+                                'withdrawals.cancel.open' | translate: { number: withdrawal.number }
+                              "
+                              (click)="toCancel.set(withdrawal)"
+                            >
+                              {{ 'withdrawals.cancel.action' | translate }}
+                            </button>
+                          }
+                        </td>
+                      }
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td [attr.colspan]="canCancel ? 5 : 4">
+                        <vvs-list-state kind="empty" titleKey="withdrawals.empty" />
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <vvs-pagination [(page)]="page" [(size)]="pageSize" [total]="result.totalCount" />
+          </section>
+        } @else {
+          <div class="card"><vvs-list-state kind="loading" [rows]="5" /></div>
+        }
+      }
+    </div>
+
+    @if (canCreate) {
+      <div class="aside">
+        <vvs-withdrawal-form [tills]="tills()" [cash]="cash()" (recorded)="reload()" />
+        @if (locations.error()) {
+          <div class="card"><vvs-list-state kind="error" (retry)="locations.reload()" /></div>
+        }
+      </div>
+    }
+  </div>
+
+  @if (toCancel(); as withdrawal) {
+    <vvs-withdrawal-cancel-dialog
+      [withdrawal]="withdrawal"
+      (confirmed)="onCancelled($event)"
+      (cancelled)="toCancel.set(null)"
+    />
+  }
+</div>

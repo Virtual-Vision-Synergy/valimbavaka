@@ -174,3 +174,8 @@ this.dayService.lock(); // Observable<SubmitResult<DayClosing>> : body.status ==
 
 - Sous la caisse et dans les fichiers PDF et Excel : ventes du jour, dépenses internes et net ([VTE-10](../VTE-10/guide.md)).
   Le calcul des espèces attendues ne change pas.
+
+## Complément du 24/12/2026 (v1.7.0) : le compté reste dans la caisse
+
+- Le « fond laissé » et « À retirer de la caisse » du 23/12 disparaissent : tout ce qui est compté devient le fond du
+  lendemain. L'argent pris par le chef est un décaissement, voir [DEP-02](../DEP-02/guide.md).

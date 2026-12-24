@@ -1,8 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { PageResponse } from '../../../shared/models/page-response';
+import { formatAriary } from '../../../shared/pipes/ariary-pipe';
 
-export type NotificationKind = 'stock' | 'delivery' | 'day' | 'gap';
+export type NotificationKind = 'stock' | 'delivery' | 'day' | 'gap' | 'cash';
 
 /** Notification affichée dans la cloche ; `messageKey` + `params` sont traduits à l'affichage. */
 export interface AppNotification {
@@ -36,6 +37,15 @@ export interface FailedDeliveryView {
   readonly number: string;
   readonly customerName: string;
   readonly updatedAt: string;
+}
+
+/** Champs lus de `WithdrawalRDto` (DEP-02). */
+export interface WithdrawalView {
+  readonly id: string;
+  readonly amount: number;
+  readonly beneficiary: string;
+  readonly recordedByName: string;
+  readonly createdAt: string;
 }
 
 /** `DayStatusRDto` (SRV-06) : la journée d'aujourd'hui et la précédente, sans la grille d'ouverture. */
@@ -82,7 +92,7 @@ export function deliveryNotifications(
     messageKey: 'notifications.item.deliveryFailed',
     params: { reference: order.number, customer: order.customerName },
     route: '/deliveries',
-    minutesAgo: Math.max(0, Math.round((now.getTime() - Date.parse(order.updatedAt)) / MINUTE_MS)),
+    minutesAgo: minutesSince(order.updatedAt, now),
   }));
 }
 
@@ -116,6 +126,29 @@ export function gapNotifications(page: PageResponse<unknown>): AppNotification[]
           minutesAgo: null,
         },
       ];
+}
+
+/** Argent sorti de la caisse aujourd'hui : l'administrateur voit qui l'a saisi et à qui il est remis. */
+export function withdrawalNotifications(
+  withdrawals: readonly WithdrawalView[],
+  now: Date,
+): AppNotification[] {
+  return withdrawals.map((item) => ({
+    id: `cash:withdrawal:${item.id}`,
+    kind: 'cash',
+    messageKey: 'notifications.item.withdrawal',
+    params: {
+      amount: formatAriary(item.amount),
+      beneficiary: item.beneficiary,
+      author: item.recordedByName,
+    },
+    route: '/withdrawals',
+    minutesAgo: minutesSince(item.createdAt, now),
+  }));
+}
+
+function minutesSince(instant: string, now: Date): number {
+  return Math.max(0, Math.round((now.getTime() - Date.parse(instant)) / MINUTE_MS));
 }
 
 function stockNotification(
@@ -158,7 +191,7 @@ function businessDate(now: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TIME_ZONE }).format(now);
 }
 
-/** Dans l'ordre d'affichage : la journée, les écarts de clôture, les livraisons, puis le stock. */
+/** Dans l'ordre d'affichage : la journée, les écarts de clôture, les décaissements, les livraisons, puis le stock. */
 export const NOTIFICATION_SOURCES: readonly NotificationSource[] = [
   {
     key: 'day',
@@ -177,6 +210,23 @@ export const NOTIFICATION_SOURCES: readonly NotificationSource[] = [
           params: { page: 1, size: 1, status: 'TO_REVIEW' },
         })
         .pipe(map(gapNotifications)),
+  },
+  {
+    key: 'cash',
+    // Le droit d'annuler désigne l'administrateur : la vendeuse sait ce qu'elle a saisi
+    permissions: ['withdrawals.read', 'withdrawals.cancel'],
+    load: (http, now) =>
+      http
+        .get<PageResponse<WithdrawalView>>('/api/v1/withdrawals', {
+          params: {
+            page: 1,
+            size: PAGE_SIZE,
+            from: businessDate(now),
+            to: businessDate(now),
+            status: 'VALIDATED',
+          },
+        })
+        .pipe(map((page) => withdrawalNotifications(page.items, now))),
   },
   {
     key: 'delivery',
