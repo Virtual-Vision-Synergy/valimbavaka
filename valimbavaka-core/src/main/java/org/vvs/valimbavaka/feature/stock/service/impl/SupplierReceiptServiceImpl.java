@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.PageImpl;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,9 +20,9 @@ import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
 import org.vvs.valimbavaka.feature.stock.domain.SupplierReceipt;
 import org.vvs.valimbavaka.feature.stock.domain.SupplierReceiptLine;
+import org.vvs.valimbavaka.feature.stock.dto.ReceiptShortageRDto;
 import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptRDto;
 import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptWDto;
-import org.vvs.valimbavaka.feature.stock.mapper.SupplierReceiptMapper;
 import org.vvs.valimbavaka.feature.stock.repository.ArticleUnitCost;
 import org.vvs.valimbavaka.feature.stock.repository.SupplierReceiptRepository;
 import org.vvs.valimbavaka.feature.stock.service.RestockOrderService;
@@ -43,7 +44,7 @@ public class SupplierReceiptServiceImpl implements SupplierReceiptService {
     private final SupplierReceiptPolicy policy;
     private final RestockOrderService restockOrderService;
     private final StockMovementService stockMovementService;
-    private final SupplierReceiptMapper supplierReceiptMapper;
+    private final ReceiptViews receiptViews;
     private final JournalService journalService;
 
     SupplierReceiptServiceImpl(
@@ -51,13 +52,13 @@ public class SupplierReceiptServiceImpl implements SupplierReceiptService {
             SupplierReceiptPolicy policy,
             RestockOrderService restockOrderService,
             StockMovementService stockMovementService,
-            SupplierReceiptMapper supplierReceiptMapper,
+            ReceiptViews receiptViews,
             JournalService journalService) {
         this.supplierReceiptRepository = supplierReceiptRepository;
         this.policy = policy;
         this.restockOrderService = restockOrderService;
         this.stockMovementService = stockMovementService;
-        this.supplierReceiptMapper = supplierReceiptMapper;
+        this.receiptViews = receiptViews;
         this.journalService = journalService;
     }
 
@@ -70,21 +71,24 @@ public class SupplierReceiptServiceImpl implements SupplierReceiptService {
         var origin = orderId == null ? "saisie libre" : "bon " + restockOrderService.markReceived(orderId, number);
         var receipt = supplierReceiptRepository.save(SupplierReceipt.create(number, command));
         stockMovementService.recordAll(movements(receipt, UnaryOperator.identity()));
-        var description = "Réception %s du fournisseur %s (%s) : %d article(s), %s unité(s)"
+        var view = receiptViews.of(receipt);
+        var description = "Réception %s du fournisseur %s (%s) : %d article(s), %s unité(s)%s"
                 .formatted(
                         number,
                         receipt.getSupplierName(),
                         origin,
                         receipt.getLines().size(),
-                        units(receipt));
+                        units(receipt),
+                        missing(view.shortages()));
         journalService.record(JournalAction.CREATE, RESOURCE_TYPE, receipt.getId(), description);
-        return supplierReceiptMapper.toRDto(receipt);
+        return view;
     }
 
     @Override
     public PageResponse<SupplierReceiptRDto> getReceipts(PageQuery query) {
         var page = supplierReceiptRepository.findAll(query.toPageable(SORT_FIELDS, "createdAt", SortDirection.DESC));
-        return PageResponse.from(page.map(supplierReceiptMapper::toRDto));
+        return PageResponse.from(
+                new PageImpl<>(receiptViews.of(page.getContent()), page.getPageable(), page.getTotalElements()));
     }
 
     @Override
@@ -98,7 +102,7 @@ public class SupplierReceiptServiceImpl implements SupplierReceiptService {
 
     @Override
     public SupplierReceiptRDto getReceiptById(UUID receiptId) {
-        return supplierReceiptMapper.toRDto(findReceipt(receiptId));
+        return receiptViews.of(findReceipt(receiptId));
     }
 
     @Override
@@ -108,12 +112,16 @@ public class SupplierReceiptServiceImpl implements SupplierReceiptService {
         receipt.reverse();
         stockMovementService.recordAll(movements(receipt, BigDecimal::negate));
         var saved = supplierReceiptRepository.save(receipt);
+        var orderId = saved.getRestockOrderId();
+        if (orderId != null) {
+            restockOrderService.reopen(orderId, saved.getNumber());
+        }
         journalService.record(
                 JournalAction.REVERSE,
                 RESOURCE_TYPE,
                 saved.getId(),
                 "Contre-passation de la réception %s : %s".formatted(saved.getNumber(), reason.strip()));
-        return supplierReceiptMapper.toRDto(saved);
+        return receiptViews.of(saved);
     }
 
     private SupplierReceipt findReceipt(UUID receiptId) {
@@ -125,6 +133,7 @@ public class SupplierReceiptServiceImpl implements SupplierReceiptService {
     /** One {@code RECEIPT} movement per line in the receipt location; {@code sign} negates them for the reversal. */
     private static List<StockMovementCommand> movements(SupplierReceipt receipt, UnaryOperator<BigDecimal> sign) {
         return receipt.getLines().stream()
+                .filter(line -> line.getQuantity().signum() != 0)
                 .map(line -> new StockMovementCommand(
                         line.getArticleId(),
                         receipt.getLocationId(),
@@ -134,11 +143,24 @@ public class SupplierReceiptServiceImpl implements SupplierReceiptService {
                 .toList();
     }
 
+    /** E.g. {@code , manque ART-0001 (45 sur 50)}; empty when everything ordered came. */
+    private static String missing(List<ReceiptShortageRDto> shortages) {
+        if (shortages.isEmpty()) {
+            return "";
+        }
+        return shortages.stream()
+                .map(line -> "%s (%s sur %s)"
+                        .formatted(line.articleCode(), plain(line.receivedQuantity()), plain(line.orderedQuantity())))
+                .collect(Collectors.joining(", ", ", manque ", ""));
+    }
+
     private static String units(SupplierReceipt receipt) {
-        return receipt.getLines().stream()
+        return plain(receipt.getLines().stream()
                 .map(SupplierReceiptLine::getQuantity)
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .stripTrailingZeros()
-                .toPlainString();
+                .reduce(BigDecimal.ZERO, BigDecimal::add));
+    }
+
+    private static String plain(BigDecimal quantity) {
+        return quantity.stripTrailingZeros().toPlainString();
     }
 }

@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.stock.service;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -45,4 +46,10 @@ public interface StockService {
      * is absent from the map (zero). Inactive articles included.
      */
     Map<UUID, BigDecimal> getQuantities(UUID locationId, Collection<UUID> articleIds);
+
+    /**
+     * When the stock of each given article was last corrected by a count in the location: evening closing (JR-08) or
+     * inventory (INV-04). An article never corrected there is absent.
+     */
+    Map<UUID, Instant> getLastCountCorrections(UUID locationId, Collection<UUID> articleIds);
 }

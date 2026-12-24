@@ -173,6 +173,75 @@ class ProductionCompletionIT extends ProductionApiTestSupport {
                 .andExpect(jsonPath("$.inputs[0].unitCost").value(1200));
     }
 
+    @Test
+    void cancelBatch_completedBatch_returnsTheStockAsBeforeAndRefusesASecondTime() throws Exception {
+        // Arrange
+        var output = createArticle("FINISHED");
+        var oil = createArticle("RAW_MATERIAL");
+        receive(oil, "10");
+        var id = plan(output, "30", input(oil, "0.45"));
+        complete(id, bearer(adminToken())).andExpect(status().isOk());
+
+        // Act + Assert
+        cancel(id, "Mauvais produit", bearer(adminToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+        assertThat(warehouseStock(oil)).isEqualByComparingTo("10");
+        assertThat(warehouseStock(output)).isEqualByComparingTo("0");
+        assertThat(productionMovements(id)).isEqualTo(4);
+        assertThat(journalEntries(id, "CANCEL")).isEqualTo(1);
+        cancel(id, "Encore", bearer(adminToken())).andExpect(status().isConflict());
+        complete(id, bearer(adminToken())).andExpect(status().isConflict());
+    }
+
+    @Test
+    void cancelBatch_outputAlreadyGone_returns409AndMovesNothing() throws Exception {
+        // Arrange
+        var output = createArticle("FINISHED");
+        var oil = createArticle("RAW_MATERIAL");
+        receive(oil, "10");
+        var id = plan(output, "30", input(oil, "1"));
+        complete(id, bearer(adminToken())).andExpect(status().isOk());
+        stockMovementService.record(new StockMovementCommand(
+                output, warehouseId(), StockMovementType.TRANSFER, BigDecimal.ONE.negate(), null));
+
+        // Act + Assert
+        cancel(id, "Erreur", bearer(adminToken())).andExpect(status().isConflict());
+        assertThat(batchStatus(id)).isEqualTo("COMPLETED");
+        assertThat(warehouseStock(oil)).isEqualByComparingTo("9");
+    }
+
+    @Test
+    void cancelBatch_plannedBatch_returns409() throws Exception {
+        var id = plan(createArticle("FINISHED"), "30", input(createArticle("RAW_MATERIAL"), "1"));
+
+        cancel(id, "Erreur", bearer(adminToken())).andExpect(status().isConflict());
+    }
+
+    @Test
+    void cancelBatch_blankReason_returns422() throws Exception {
+        cancel(UUID.randomUUID(), " ", bearer(adminToken())).andExpect(status().isUnprocessableContent());
+    }
+
+    @Test
+    void cancelBatch_withSellerRole_returns403() throws Exception {
+        var seller = bearer(tokenOf(createUser(RoleName.SELLER)));
+
+        cancel(UUID.randomUUID(), "Erreur", seller).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void cancelBatch_withoutToken_returns401() throws Exception {
+        mockMvc.perform(postJson(BATCHES + "/" + UUID.randomUUID() + "/cancellation", "{\"reason\":\"Erreur\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private ResultActions cancel(UUID batchId, String reason, String authorization) throws Exception {
+        return mockMvc.perform(
+                postJson(BATCHES + "/" + batchId + "/cancellation", "{\"reason\":\"%s\"}".formatted(reason))
+                        .header(HttpHeaders.AUTHORIZATION, authorization));
+    }
+
     private ResultActions complete(UUID batchId, String authorization) throws Exception {
         return mockMvc.perform(
                 post(BATCHES + "/" + batchId + "/completion").header(HttpHeaders.AUTHORIZATION, authorization));

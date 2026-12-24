@@ -1,5 +1,7 @@
 package org.vvs.valimbavaka.feature.stock.service.impl;
 
+import java.util.UUID;
+
 import org.springframework.stereotype.Component;
 
 import org.vvs.valimbavaka.core.exception.BusinessException;
@@ -43,7 +45,11 @@ class StockMovementPolicy {
 
     /** Key of the lock of an article in a location (reentrant within the transaction). */
     static String lockKey(StockMovementCommand command) {
-        return command.articleId() + ":" + command.locationId();
+        return lockKey(command.articleId(), command.locationId());
+    }
+
+    static String lockKey(UUID articleId, UUID locationId) {
+        return articleId + ":" + locationId;
     }
 
     private static void checkQuantity(StockMovementCommand command) {

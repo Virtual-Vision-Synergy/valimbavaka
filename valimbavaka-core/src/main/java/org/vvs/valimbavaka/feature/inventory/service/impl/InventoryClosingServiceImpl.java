@@ -2,8 +2,8 @@ package org.vvs.valimbavaka.feature.inventory.service.impl;
 
 import java.math.BigDecimal;
 import java.time.Clock;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -129,32 +129,37 @@ public class InventoryClosingServiceImpl implements InventoryClosingService {
     }
 
     /**
-     * One {@code INVENTORY} movement per article whose current stock differs from its count, so that the stock of
-     * the location equals the counted quantities (rule of INV-01: counted − current stock, not the frozen gap).
+     * One {@code INVENTORY} movement per gap, for the quantity measured at the count (STK-07): what moved between the
+     * count and the closing stays. A gap already settled by a later count (evening closing, JR-08) is left out.
      */
     private int adjustStock(InventorySession session, List<InventoryLine> lines) {
-        var articleIds = lines.stream().map(InventoryLine::getArticleId).toList();
-        var current = stockService.getQuantities(session.getLocationId(), articleIds);
-        var movements = new ArrayList<StockMovementCommand>();
-        for (var line : lines) {
-            var stock = current.getOrDefault(line.getArticleId(), BigDecimal.ZERO);
-            var delta = counted(line).subtract(stock);
-            if (delta.signum() != 0) {
-                movements.add(new StockMovementCommand(
-                        line.getArticleId(),
-                        session.getLocationId(),
-                        StockMovementType.INVENTORY,
-                        delta,
-                        session.getId()));
-            }
-        }
-        stockMovementService.recordAll(movements);
-        return movements.size();
+        var locationId = session.getLocationId();
+        var gaps = lines.stream().filter(InventoryLine::hasGap).toList();
+        var articleIds = gaps.stream().map(InventoryLine::getArticleId).toList();
+        var corrections = stockService.getLastCountCorrections(locationId, articleIds);
+        var toApply = gaps.stream()
+                .filter(line -> !line.isSettledBy(corrections.get(line.getArticleId())))
+                .toList();
+        checkStockHoldsGaps(toApply, stockService.getQuantities(locationId, articleIds));
+        stockMovementService.recordAll(toApply.stream()
+                .map(line -> new StockMovementCommand(
+                        line.getArticleId(), locationId, StockMovementType.INVENTORY, line.gap(), session.getId()))
+                .toList());
+        return toApply.size();
     }
 
-    private static BigDecimal counted(InventoryLine line) {
-        var counted = line.getCountedQuantity();
-        return counted == null ? BigDecimal.ZERO : counted;
+    /** More units left since the count than were counted: only a new count can tell the stock. */
+    private static void checkStockHoldsGaps(List<InventoryLine> lines, Map<UUID, BigDecimal> stock) {
+        var toRecount = codesOf(
+                lines,
+                line -> stock.getOrDefault(line.getArticleId(), BigDecimal.ZERO)
+                                .add(line.gap())
+                                .signum()
+                        < 0);
+        if (!toRecount.isEmpty()) {
+            throw new ConflictException(
+                    "Clôture impossible : le stock a trop baissé depuis le comptage, recomptez " + toRecount + ".");
+        }
     }
 
     /** Example: "Clôture de la session d'inventaire INV-0012 · Boutique : 12 article(s), 3 ajustement(s) de stock" */

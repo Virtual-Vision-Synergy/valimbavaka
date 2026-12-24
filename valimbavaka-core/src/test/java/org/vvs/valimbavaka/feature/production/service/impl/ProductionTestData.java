@@ -28,6 +28,10 @@ final class ProductionTestData {
     }
 
     static ArticleRDto finishedProduct() {
+        return article(ArticleUnit.PIECE);
+    }
+
+    static ArticleRDto article(ArticleUnit unit) {
         return new ArticleRDto(
                 OUTPUT_ID,
                 "ART-0031",
@@ -35,7 +39,7 @@ final class ProductionTestData {
                 null,
                 ArticleType.FINISHED,
                 null,
-                ArticleUnit.PIECE,
+                unit,
                 null,
                 null,
                 BigDecimal.TEN,

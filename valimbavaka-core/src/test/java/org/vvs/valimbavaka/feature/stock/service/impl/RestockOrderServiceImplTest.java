@@ -238,6 +238,24 @@ class RestockOrderServiceImplTest {
         verify(journalService, never()).record(any(), any(), any(), any());
     }
 
+    @Test
+    void reopen_receivedOrder_becomesPendingAgainAndTracesTheReversedReceipt() {
+        // Arrange
+        var order = RestockOrder.create(7);
+        ReflectionTestUtils.setField(order, "id", ORDER_ID);
+        order.markReceived();
+        when(restockOrderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
+
+        // Act
+        sut.reopen(ORDER_ID, "REC-000004");
+
+        // Assert
+        assertThat(order.getStatus()).isNotEqualTo(RestockOrderStatus.RECEIVED);
+        verify(restockOrderRepository).save(order);
+        var description = "Bon de réapprovisionnement BR-000007 de nouveau en attente (réception REC-000004 annulée)";
+        verify(journalService).record(JournalAction.UPDATE, "RESTOCK_ORDER", ORDER_ID, description);
+    }
+
     private void givenAlerts(StockAlertRDto... alerts) {
         when(stockService.getAllAlerts()).thenReturn(List.of(alerts));
     }

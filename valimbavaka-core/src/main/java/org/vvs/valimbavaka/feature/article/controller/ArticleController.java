@@ -32,6 +32,7 @@ import org.vvs.valimbavaka.feature.article.domain.ArticleFilter;
 import org.vvs.valimbavaka.feature.article.domain.ArticleType;
 import org.vvs.valimbavaka.feature.article.domain.ImportConflictMode;
 import org.vvs.valimbavaka.feature.article.domain.ProductionUsage;
+import org.vvs.valimbavaka.feature.article.dto.ArticleCostWDto;
 import org.vvs.valimbavaka.feature.article.dto.ArticleExportRDto;
 import org.vvs.valimbavaka.feature.article.dto.ArticleImportRDto;
 import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
@@ -185,6 +186,16 @@ public class ArticleController {
     @HasPermission("articles.update")
     public ArticleRangeChangeRDto changeRange(@Valid @RequestBody ArticleRangeChangeWDto request) {
         return articleRangeService.changeRange(request);
+    }
+
+    @PatchMapping("/{id}/cost")
+    @Operation(summary = "Changes the purchase cost of an article, nothing else")
+    @ApiResponse(responseCode = "200", description = "Article with its cost")
+    @ApiResponse(responseCode = "404", description = "Article not found (NOT_FOUND)")
+    @ApiResponse(responseCode = "422", description = "Missing or negative cost (VALIDATION_FAILED)")
+    @HasPermission("articles.update")
+    public ArticleRDto changeCost(@PathVariable UUID id, @Valid @RequestBody ArticleCostWDto request) {
+        return articleService.changeCost(id, request.cost());
     }
 
     @PatchMapping("/{id}/status")

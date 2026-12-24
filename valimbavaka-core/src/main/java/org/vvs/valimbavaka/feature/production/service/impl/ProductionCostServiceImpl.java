@@ -2,7 +2,9 @@ package org.vvs.valimbavaka.feature.production.service.impl;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
@@ -27,6 +29,8 @@ import org.vvs.valimbavaka.feature.production.service.ProductionCostService;
 @Transactional(readOnly = true)
 public class ProductionCostServiceImpl implements ProductionCostService {
 
+    private static final Set<ProductionBatchStatus> ESTIMATED =
+            EnumSet.of(ProductionBatchStatus.PLANNED, ProductionBatchStatus.IN_PROGRESS);
     private static final int COST_SCALE = 2;
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -41,7 +45,7 @@ public class ProductionCostServiceImpl implements ProductionCostService {
     @Override
     public ProductionBatchCostRDto getBatchCost(UUID batchId) {
         var batch = productionBatchRepository.findById(batchId).orElseThrow(() -> notFound(batchId));
-        var estimated = batch.getStatus() != ProductionBatchStatus.COMPLETED;
+        var estimated = ESTIMATED.contains(batch.getStatus());
         var lines = batch.getInputs().stream()
                 .map(input -> lineOf(input, estimated))
                 .toList();

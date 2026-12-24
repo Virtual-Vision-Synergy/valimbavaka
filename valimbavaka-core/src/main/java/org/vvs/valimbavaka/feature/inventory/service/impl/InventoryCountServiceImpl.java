@@ -68,6 +68,7 @@ public class InventoryCountServiceImpl implements InventoryCountService {
                 .findByIdAndSessionId(lineId, sessionId)
                 .orElseThrow(() -> new NotFoundException("Ligne d'inventaire introuvable : " + lineId));
         var articleId = line.getArticleId();
+        articleService.getArticleById(articleId).requireValidQuantity(request.countedQuantity());
         var expected = stockService
                 .getQuantities(session.getLocationId(), Set.of(articleId))
                 .getOrDefault(articleId, BigDecimal.ZERO);

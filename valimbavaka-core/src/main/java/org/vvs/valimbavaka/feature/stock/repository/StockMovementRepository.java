@@ -75,6 +75,16 @@ public interface StockMovementRepository extends Repository<StockMovement, UUID>
             """)
     List<StockBalance> balancesBefore(Instant before, Collection<UUID> locationIds);
 
+    /** Last {@code INVENTORY} correction of each given article in the location; absent when never corrected (STK-07). */
+    @Query("""
+            select new org.vvs.valimbavaka.feature.stock.repository.LastCorrection(m.articleId, max(m.occurredAt))
+            from StockMovement m
+            where m.locationId = :locationId and m.articleId in :articleIds
+              and m.type = org.vvs.valimbavaka.feature.stock.domain.StockMovementType.INVENTORY
+            group by m.articleId
+            """)
+    List<LastCorrection> lastInventoryCorrections(UUID locationId, Collection<UUID> articleIds);
+
     /** Movements of one article, most recent first; the page gives how many (ART-06: journal of the article). */
     List<StockMovement> findByArticleIdOrderByOccurredAtDescIdDesc(UUID articleId, Pageable pageable);
 

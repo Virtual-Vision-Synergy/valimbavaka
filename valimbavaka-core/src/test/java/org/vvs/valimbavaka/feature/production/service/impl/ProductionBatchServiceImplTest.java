@@ -238,6 +238,38 @@ class ProductionBatchServiceImplTest {
         verify(journalService).record(eq(JournalAction.UPDATE), eq("PRODUCTION_BATCH"), any(), any());
     }
 
+    @Test
+    void cancelBatch_completedBatch_givesTheStockBackAndTracesTheReason() {
+        // Arrange
+        var batch = plannedBatch();
+        var id = UUID.randomUUID();
+        when(productionBatchRepository.findByIdForUpdate(id)).thenReturn(Optional.of(batch));
+        when(productionBatchRepository.saveAndFlush(batch)).thenReturn(batch);
+
+        // Act
+        sut.cancelBatch(id, " Mauvais produit ");
+
+        // Assert
+        verify(completion).cancel(batch);
+        verify(journalService)
+                .record(
+                        eq(JournalAction.CANCEL),
+                        eq("PRODUCTION_BATCH"),
+                        any(),
+                        eq("Annulation du lot LOT-00003, entrants rendus à l'entrepôt : Mauvais produit"));
+    }
+
+    @Test
+    void cancelBatch_unknownBatch_throwsNotFoundAndMovesNothing() {
+        // Arrange
+        var id = UUID.randomUUID();
+        when(productionBatchRepository.findByIdForUpdate(id)).thenReturn(Optional.empty());
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.cancelBatch(id, "Erreur")).isInstanceOf(NotFoundException.class);
+        verifyNoInteractions(completion, journalService);
+    }
+
     private static ProductionBatch plannedBatch() {
         var oil = new ProductionInput(OIL_ID, new BigDecimal("0.45"));
         var quantity = new BigDecimal("30.000");
