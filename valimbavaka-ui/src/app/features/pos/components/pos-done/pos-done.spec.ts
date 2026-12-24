@@ -30,8 +30,8 @@ describe('PosDone', () => {
     TestBed.inject(AuthStore).signIn('jeton', buildUser(role));
     fixture = TestBed.createComponent(PosDone);
     fixture.componentRef.setInput('finished', finished);
+    // Pas de whenStable : la facture ne répond jamais ici, l'attente ne finirait pas.
     fixture.detectChanges();
-    await fixture.whenStable();
   };
 
   it('montre la monnaie à rendre et le reçu de la vente', async () => {
