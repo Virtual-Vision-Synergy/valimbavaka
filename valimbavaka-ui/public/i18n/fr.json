@@ -22,7 +22,8 @@
       "hide": "Masquer le mot de passe",
       "capsLock": "Verrouillage des majuscules activé.",
       "sessionExpired": "Votre session a expiré. Reconnectez-vous avec le même compte : vos saisies en attente sont conservées sur cet appareil et seront envoyées après la connexion.",
-      "noAccount": "Pas de compte ? Seul un administrateur peut en créer un."
+      "noAccount": "Pas de compte ? Seul un administrateur peut en créer un.",
+      "lockoutHint": "Après plusieurs essais manqués, la connexion est bloquée quelques minutes, même avec le bon mot de passe. Attendez au moins 5 minutes avant de réessayer, ou demandez un nouveau mot de passe à l'administrateur."
     },
     "password": {
       "title": "Choisir votre mot de passe",
@@ -41,17 +42,17 @@
   },
   "sync": {
     "offline": "Hors ligne : vos saisies sont conservées",
-    "pending": "{{count}} saisie(s) en attente de synchronisation",
-    "failed": "{{count}} saisie(s) refusée(s) par le serveur",
+    "pending": "{{count}} saisie(s) en attente d'envoi",
+    "failed": "{{count}} saisie(s) à traiter",
     "page": {
       "title": "Synchronisation",
-      "empty": "Aucune saisie refusée : tout est synchronisé.",
+      "empty": "Tout est enregistré : aucune saisie à traiter.",
       "request": "Saisie",
-      "reason": "Motif du refus",
+      "reason": "Motif",
       "actions": "Actions",
       "retry": "Renvoyer",
       "discard": "Abandonner",
-      "failedTitle": "Saisies refusées",
+      "failedTitle": "Saisies à traiter",
       "pendingTitle": "Saisies en attente d'envoi",
       "savedAt": "Saisie le",
       "state": "État",
@@ -62,15 +63,57 @@
       "retriedOffline": "Saisie remise en file : elle partira au retour du réseau.",
       "discarded": "Saisie abandonnée.",
       "discardTitle": "Abandonner cette saisie ?",
-      "discardMessage": "La saisie « {{request}} » sera supprimée définitivement de cet appareil et ne sera jamais envoyée."
+      "discardMessage": "« {{request}} », saisie le {{savedAt}}, sera supprimée de cet appareil et ne sera jamais enregistrée. L'abandon est noté au journal.",
+      "noneFailed": "Aucune saisie à traiter.",
+      "failedIntro": "Le serveur a répondu sans enregistrer ces saisies. Lisez le motif, puis décidez pour chacune.",
+      "pendingIntro": "Le serveur n'a pas encore reçu ces saisies. Elles partent toutes seules, dans l'ordre, avec un essai toutes les 30 secondes.",
+      "sendNow": "Essayer maintenant",
+      "units": "{{count}} article(s)",
+      "unconfirmed": "Le serveur n'a pas confirmé cette saisie. Vérifiez si elle est déjà enregistrée avant de la refaire ou de l'abandonner.",
+      "countToday": "Compter sur aujourd'hui",
+      "lateSent": "Saisie envoyée pour la journée d'aujourd'hui.",
+      "lateTitle": "Compter cette saisie aujourd'hui ?",
+      "lateMessage": "« {{request}} », saisie le {{savedAt}}, sera comptée dans les chiffres et la caisse d'aujourd'hui, pas dans ceux du jour où elle a été faite.",
+      "othersTitle": "Saisies d'autres comptes sur ce poste",
+      "othersIntro": "Elles partiront quand leur compte se reconnectera ici. La journée ne se verrouille pas avant.",
+      "account": "Compte",
+      "unknownAccount": "Compte inconnu",
+      "unreachable": "Serveur injoignable au dernier essai."
     },
     "synced": "Synchronisé",
-    "method": {
-      "POST": "Création",
-      "PUT": "Modification",
-      "PATCH": "Mise à jour",
-      "DELETE": "Suppression"
-    }
+    "refusedToast": "Une saisie en attente n'a pas été enregistrée. Ouvrez Synchronisation pour décider.",
+    "kind": {
+      "sale": "Vente",
+      "expense": "Dépense",
+      "expenseCancellation": "Annulation d'une dépense",
+      "creditNote": "Avoir",
+      "delivery": "Commande à livrer",
+      "deliveryDone": "Livraison effectuée",
+      "deliveryFailure": "Livraison en échec",
+      "deliveryUndo": "Retour sur une livraison",
+      "deliveryChange": "Modification d'une livraison",
+      "serviceRecord": "Prestation salon",
+      "dayOpening": "Ouverture de la journée",
+      "dayCounts": "Comptage du soir",
+      "dayCash": "Comptage de la caisse",
+      "dayLock": "Clôture de la journée",
+      "stockReturn": "Retour de stock",
+      "transfer": "Transfert de stock",
+      "receipt": "Réception fournisseur",
+      "restockOrder": "Bon de réassort",
+      "inventory": "Inventaire",
+      "production": "Production",
+      "shooting": "Shooting",
+      "promotion": "Promotion",
+      "article": "Fiche article",
+      "supplier": "Fiche fournisseur",
+      "user": "Compte utilisateur",
+      "salonService": "Prestation du catalogue",
+      "commission": "Commission",
+      "discardTrace": "Trace d'un abandon pour le journal",
+      "other": "Autre saisie"
+    },
+    "others": "{{count}} saisie(s) d'un autre compte"
   },
   "layout": {
     "navigation": "Navigation principale",
@@ -179,6 +222,7 @@
       "STOCK_MOVEMENT": "Mouvement de stock",
       "SUPPLIER": "Fournisseur",
       "SUPPLIER_RECEIPT": "Réception",
+      "SYNC_ENTRY": "Saisie hors ligne",
       "TRANSFER": "Transfert",
       "USER": "Utilisateur"
     },
@@ -1423,7 +1467,10 @@
         "unknown": "—",
         "allDone": "Fait",
         "okSr": "validé",
-        "todoSr": "à faire"
+        "todoSr": "à faire",
+        "unrecorded": "Saisies de ce poste enregistrées",
+        "unrecordedValue": "{{count}} à envoyer ou à traiter · voir",
+        "unrecordedHelp": "Attendez leur envoi, ou traitez-les dans Synchronisation : une vente oubliée ici manquerait à la journée."
       }
     }
   },

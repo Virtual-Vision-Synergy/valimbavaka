@@ -22,7 +22,8 @@
       "hide": "Afeno ny teny miafina",
       "capsLock": "Mihidy ny litera lehibe.",
       "sessionExpired": "Tapitra ny fotoam-pidiranao. Midira indray amin'ny kaonty ihany : voatahiry ato amin'ity fitaovana ity ny fampidirana miandry ary halefa aorian'ny fidirana.",
-      "noAccount": "Tsy manana kaonty ? Ny mpitantana ihany no afaka mamorona."
+      "noAccount": "Tsy manana kaonty ? Ny mpitantana ihany no afaka mamorona.",
+      "lockoutHint": "Rehefa diso imbetsaka dia mihidy mandritra ny minitra vitsivitsy ny fidirana, na dia marina aza ny teny miafina. Miandrasa 5 minitra farafahakeliny vao manandrana indray, na mangataha teny miafina vaovao amin'ny mpitantana."
     },
     "password": {
       "title": "Misafidiana ny tenimiafinao",
@@ -41,17 +42,17 @@
   },
   "sync": {
     "offline": "Tsy mifandray : voatahiry ny nampidirinao",
-    "pending": "{{count}} miandry ny fampifanarahana",
-    "failed": "{{count}} nolavin'ny mpizara",
+    "pending": "{{count}} miandry halefa",
+    "failed": "{{count}} mila jerena",
     "page": {
       "title": "Fampifanarahana",
-      "empty": "Tsy misy nolavina : voafanaraka daholo.",
+      "empty": "Voarakitra daholo : tsy misy mila jerena.",
       "request": "Fampidirana",
-      "reason": "Antony nanoloana",
+      "reason": "Antony",
       "actions": "Hetsika",
       "retry": "Alefaso indray",
       "discard": "Foano",
-      "failedTitle": "Fampidirana nolavina",
+      "failedTitle": "Fampidirana mila jerena",
       "pendingTitle": "Fampidirana miandry halefa",
       "savedAt": "Daty nampidirana",
       "state": "Toe-javatra",
@@ -62,15 +63,57 @@
       "retriedOffline": "Naverina anaty filaharana : halefa rehefa miverina ny tambajotra.",
       "discarded": "Nofoanana ny fampidirana.",
       "discardTitle": "Hofoanana ve ity fampidirana ity ?",
-      "discardMessage": "Ho voafafa tanteraka amin'ity fitaovana ity ny fampidirana « {{request}} » ary tsy halefa mihitsy."
+      "discardMessage": "« {{request}} », nampidirina ny {{savedAt}}, dia ho voafafa amin'ity fitaovana ity ary tsy ho voarakitra mihitsy. Voasoratra ao amin'ny diary ny fanafoanana.",
+      "noneFailed": "Tsy misy mila jerena.",
+      "failedIntro": "Namaly ny mpizara nefa tsy nandrakitra ireto. Vakio ny antony, dia manapaha hevitra isaky ny iray.",
+      "pendingIntro": "Mbola tsy voarain'ny mpizara ireto. Handeha ho azy araka ny filaharany, andrana isaky ny 30 segondra.",
+      "sendNow": "Andramo izao",
+      "units": "Entana {{count}}",
+      "unconfirmed": "Tsy nohamafisin'ny mpizara ity fampidirana ity. Hamarino raha efa voarakitra izy alohan'ny hamerenana na hanafoanana azy.",
+      "countToday": "Isaina ho an'ny androany",
+      "lateSent": "Nalefa ho an'ny androany ny fampidirana.",
+      "lateTitle": "Hisaina androany ve ity ?",
+      "lateMessage": "« {{request}} », nampidirina ny {{savedAt}}, dia hisaina ao amin'ny tarehimarika sy ny kesy androany, fa tsy amin'ny andro nanaovana azy.",
+      "othersTitle": "Fampidiran'ny kaonty hafa amin'ity milina ity",
+      "othersIntro": "Handeha izy ireo rehefa miditra eto indray ny kaontiny. Tsy azo hidiana ny andro alohan'izay.",
+      "account": "Kaonty",
+      "unknownAccount": "Kaonty tsy fantatra",
+      "unreachable": "Tsy azo ny mpizara tamin'ny andrana farany."
     },
     "synced": "Mifanaraka",
-    "method": {
-      "POST": "Famoronana",
-      "PUT": "Fanovana",
-      "PATCH": "Fanavaozana",
-      "DELETE": "Famafana"
-    }
+    "refusedToast": "Nisy fampidirana niandry tsy voarakitra. Sokafy ny Fampifanarahana hanapahana hevitra.",
+    "kind": {
+      "sale": "Varotra",
+      "expense": "Fandaniana",
+      "expenseCancellation": "Fanafoanana fandaniana",
+      "creditNote": "Famerenam-bola",
+      "delivery": "Entana haterina",
+      "deliveryDone": "Fanaterana vita",
+      "deliveryFailure": "Fanaterana tsy tanteraka",
+      "deliveryUndo": "Famerenana fanaterana",
+      "deliveryChange": "Fanovana fanaterana",
+      "serviceRecord": "Asa tao amin'ny salon",
+      "dayOpening": "Fanokafana ny andro",
+      "dayCounts": "Fanisana hariva",
+      "dayCash": "Fanisana ny vola",
+      "dayLock": "Fanidiana ny andro",
+      "stockReturn": "Famerenana tahiry",
+      "transfer": "Famindrana tahiry",
+      "receipt": "Fandraisana entana",
+      "restockOrder": "Taratasy famenoana",
+      "inventory": "Fanisana",
+      "production": "Famokarana",
+      "shooting": "Shooting",
+      "promotion": "Fihenam-bidy",
+      "article": "Takelaka entana",
+      "supplier": "Takelaka mpamatsy",
+      "user": "Kaontin'ny mpampiasa",
+      "salonService": "Asa ao amin'ny katalaogy",
+      "commission": "Komisiona",
+      "discardTrace": "Firaketana fanafoanana ho an'ny diary",
+      "other": "Fampidirana hafa"
+    },
+    "others": "{{count}} an'ny kaonty hafa"
   },
   "layout": {
     "navigation": "Fandehanana lehibe",
@@ -179,6 +222,7 @@
       "STOCK_MOVEMENT": "Fihetsehan'ny tahiry",
       "SUPPLIER": "Mpamatsy",
       "SUPPLIER_RECEIPT": "Fandraisana",
+      "SYNC_ENTRY": "Fampidirana tsy nisy tambajotra",
       "TRANSFER": "Famindrana",
       "USER": "Mpampiasa"
     },
@@ -1423,7 +1467,10 @@
         "unknown": "—",
         "allDone": "Vita",
         "okSr": "voamarina",
-        "todoSr": "mbola hatao"
+        "todoSr": "mbola hatao",
+        "unrecorded": "Voarakitra ny fampidirana tamin'ity milina ity",
+        "unrecordedValue": "{{count}} mbola halefa na hojerena · jereo",
+        "unrecordedHelp": "Andraso ny fandefasana, na karakarao ao amin'ny Fampifanarahana : tsy ho tafiditra ao anatin'ny andro ny varotra hadino eto."
       }
     }
   },

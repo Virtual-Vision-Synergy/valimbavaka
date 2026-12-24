@@ -78,6 +78,9 @@ describe('LoginPage', () => {
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(
       'Identifiants invalides',
     );
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      'Attendez au moins 5 minutes',
+    );
     expect(TestBed.inject(AuthStore).isAuthenticated()).toBe(false);
   });
 

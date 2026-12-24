@@ -5,8 +5,8 @@ import { OutboxEntry } from './outbox-models';
  * « ordre strict par type »).
  *
  * - ORDERED : opérations métier rejouables (journal, ventes, factures, avoirs, stock, transferts, production,
- *   inventaire, livraisons…). Elles partent dans l'ordre strict de saisie et attendent derrière une saisie
- *   bloquée par le réseau de leur groupe, même quand ses relances sont épuisées (FAILED réseau).
+ *   inventaire, livraisons, prestations, journées…). Elles partent dans l'ordre strict de saisie et attendent
+ *   derrière une saisie non envoyée de leur groupe, clôture comprise (SYS-17).
  * - INDEPENDENT : fiches et référentiels (fournisseurs, articles, utilisateurs, promotions, catalogues…). Elles
  *   peuvent passer devant une saisie bloquée par le réseau ; seules les saisies d'une même fiche restent dans
  *   l'ordre entre elles.
@@ -46,15 +46,17 @@ export const SYNC_ORDER_RULES: readonly SyncOrderRule[] = [
   { prefix: '/api/v1/days', kind: 'ORDERED' },
   { prefix: '/api/v1/expenses', kind: 'ORDERED' },
   { prefix: '/api/v1/shootings', kind: 'ORDERED' },
+  { prefix: '/api/v1/service-records', kind: 'ORDERED' },
   { prefix: '/api/v1/suppliers', kind: 'INDEPENDENT' },
   { prefix: '/api/v1/articles', kind: 'INDEPENDENT' },
   { prefix: '/api/v1/users', kind: 'INDEPENDENT' },
   { prefix: '/api/v1/promotions', kind: 'INDEPENDENT' },
   { prefix: '/api/v1/catalogs', kind: 'INDEPENDENT' },
-  { prefix: '/api/v1/services', kind: 'INDEPENDENT' },
+  { prefix: '/api/v1/salon-services', kind: 'INDEPENDENT' },
   { prefix: '/api/v1/product-ranges', kind: 'INDEPENDENT' },
   { prefix: '/api/v1/sales-channels', kind: 'INDEPENDENT' },
   { prefix: '/api/v1/stock-locations', kind: 'INDEPENDENT' },
+  { prefix: '/api/v1/sync/discards', kind: 'INDEPENDENT' },
 ];
 
 /** Couloir de la saisie : groupe des opérations, fiche visée, ou file unique si l'adresse n'est pas classée. */
@@ -80,27 +82,20 @@ function matches(path: string, prefix: string): boolean {
 
 /**
  * Prochaine saisie à envoyer, dans l'ordre de la file. Une saisie est retenue si son couloir est bloqué par une
- * saisie plus ancienne : en attente de relance (`isDue` faux), ou FAILED réseau pour le groupe des opérations.
- * Une saisie refusée par le serveur (FAILED métier) ne retient rien (ADR 0001).
+ * saisie plus ancienne en attente de relance (`isDue` faux). Une saisie refusée par le serveur (FAILED) ne retient
+ * rien (ADR 0001).
  */
 export function nextSendableEntry(
   entries: readonly OutboxEntry[],
   isDue: (entry: OutboxEntry) => boolean,
 ): OutboxEntry | undefined {
   const waiting = new Set<string>();
-  const stuck = new Set<string>();
-  for (const entry of entries) {
+  for (const entry of entries.filter((candidate) => candidate.status === 'PENDING')) {
     const lane = syncLane(entry.url);
-    if (entry.status === 'FAILED') {
-      if (entry.networkFailure && lane.kind === 'ORDERED') {
-        stuck.add(lane.key);
-      }
-    } else if (!stuck.has(lane.key)) {
-      if (!isWaiting(lane, waiting) && isDue(entry)) {
-        return entry;
-      }
-      waiting.add(lane.key);
+    if (!isWaiting(lane, waiting) && isDue(entry)) {
+      return entry;
     }
+    waiting.add(lane.key);
   }
   return undefined;
 }
