@@ -4,7 +4,7 @@ Statut : ✅ implémenté, tests écrits mais non exécutés (à lancer en CI) �
 
 ## En bref
 
-L'administrateur ouvre le journal depuis une icône de la barre supérieure. La page affiche par défaut les opérations du jour UTC en ordre chronologique ; un sélecteur de jour et un bouton « Tout le journal » permettent de remonter plus loin. Aucune migration : seul un filtre `date` optionnel s'ajoute à l'API de JNL-01.
+L'administrateur ouvre le journal depuis une icône de la barre supérieure. La page affiche par défaut les opérations du jour en ordre chronologique ; un sélecteur de jour et un bouton « Tout le journal » permettent de remonter plus loin. Aucune migration : seul un filtre `date` optionnel s'ajoute à l'API de JNL-01.
 
 ## Contrat exposé
 
@@ -12,7 +12,7 @@ L'administrateur ouvre le journal depuis une icône de la barre supérieure. La 
 
 | Méthode | URL | Permission | Entrée | Sortie | Erreurs |
 |---|---|---|---|---|---|
-| GET | `/api/v1/journal` | `journal.read` (ADMIN) | `PageQuery` + `date` optionnel (`yyyy-MM-dd`, jour UTC) | 200 `PageResponse<JournalEntryRDto>` | 400 `MALFORMED_REQUEST` (date illisible), 401, 403 |
+| GET | `/api/v1/journal` | `journal.read` (ADMIN) | `PageQuery` + `date` optionnel (`yyyy-MM-dd`, jour de Madagascar) | 200 `PageResponse<JournalEntryRDto>` | 400 `MALFORMED_REQUEST` (date illisible), 401, 403 |
 
 Avec `date` : entrées dont `occurredAt` est dans `[date 00:00Z ; date+1 00:00Z[`, tri par défaut `occurredAt` croissant. Sans `date` : comportement JNL-01 inchangé (tout le journal, décroissant). `sortBy` / `sortDirection` explicites priment dans les deux cas.
 
@@ -25,7 +25,7 @@ Avec `date` : entrées dont `occurredAt` est dans `[date 00:00Z ; date+1 00:00Z[
 
 - Routes : `/journal` (inchangée, `journal.routes.ts`).
 - `JournalService.list(query, date?)` (`journal-service.ts`) : n'ajoute `date` que s'il est renseigné.
-- `JournalListPage` : signal `day` initialisé au jour UTC courant, méthode `onDayChange` ; les heures sont affichées en UTC.
+- `JournalListPage` : signal `day` initialisé au jour de la boutique, méthode `onDayChange` ; les heures sont celles de Madagascar ([JNL-04](../JNL-04/guide.md)).
 - `TopBar` : signal `canReadJournal` (permission `journal.read`) et lien `a.journal-link` vers `/journal`.
 
 ### Données
@@ -35,7 +35,7 @@ Avec `date` : entrées dont `occurredAt` est dans `[date 00:00Z ; date+1 00:00Z[
 
 ## Règles métier à respecter par les autres tickets
 
-- Le « jour » du journal est le jour UTC, pas le jour local. Un ticket qui affiche des dates du journal doit le préciser.
+- Le « jour » du journal est celui de Madagascar depuis [JNL-04](../JNL-04/guide.md) (jour UTC avant).
 - Le journal reste en lecture seule : aucune route d'écriture (`JournalSecurityIT.journal_writeVerbs_areNotExposed`).
 - Le lien de la barre supérieure améliore l'UX ; le serveur décide via `@HasPermission("journal.read")`.
 
@@ -59,6 +59,6 @@ GET /api/v1/journal?date=2026-10-29&page=1&size=20
 
 ## Points d'attention
 
-- Les entrées proches de minuit local (Madagascar = UTC+3) tombent dans le jour UTC voisin : décision validée avec le demandeur pour éviter les bugs de fuseau.
+- L'ancienne règle du jour UTC est remplacée par [JNL-04](../JNL-04/guide.md).
 - Changer la signature de `getEntries` impose de mettre à jour tout futur appelant.
 - `searchBetween` n'est pas couvert par un test d'intégration avec données (seul un jour vide et le jour courant sont testés) : une recette manuelle R1 est prévue.

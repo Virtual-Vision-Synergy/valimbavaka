@@ -11,7 +11,7 @@ export class JournalService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = '/api/v1/journal';
 
-  /** `date` (yyyy-MM-dd, jour UTC) limite la liste à ce jour, en ordre chronologique ; absent = tout le journal. */
+  /** `date` (yyyy-MM-dd, jour de Madagascar) limite la liste à ce jour, en ordre chronologique ; absent = tout. */
   list(query: PageQuery, date?: string): Observable<PageResponse<JournalEntryRDto>> {
     const params = toHttpParams(query);
     return this.http.get<PageResponse<JournalEntryRDto>>(this.baseUrl, {

@@ -2,7 +2,7 @@ package org.vvs.valimbavaka.feature.journal.service.impl;
 
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.Set;
 import java.util.UUID;
 
@@ -28,6 +28,9 @@ import org.vvs.valimbavaka.shared.dto.SortDirection;
 @Service
 @Transactional(readOnly = true)
 public class JournalServiceImpl implements JournalService {
+
+    /** Le journal se lit au jour et à l'heure de la boutique (JNL-04) ; la base garde des instants. */
+    static final ZoneId BUSINESS_ZONE = ZoneId.of("Indian/Antananarivo");
 
     static final String SYSTEM_ACTOR = "Système";
     static final String UNKNOWN_ACTOR = "Compte inconnu";
@@ -68,8 +71,8 @@ public class JournalServiceImpl implements JournalService {
                     journalEntryRepository.search(query.searchTerm(), pageable).map(journalMapper::toRDto));
         }
         var pageable = query.toPageable(SORT_FIELDS, "occurredAt", SortDirection.ASC);
-        var from = date.atStartOfDay(ZoneOffset.UTC).toInstant();
-        var to = date.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        var from = date.atStartOfDay(BUSINESS_ZONE).toInstant();
+        var to = date.plusDays(1).atStartOfDay(BUSINESS_ZONE).toInstant();
         return PageResponse.from(journalEntryRepository
                 .searchBetween(query.searchTerm(), from, to, pageable)
                 .map(journalMapper::toRDto));

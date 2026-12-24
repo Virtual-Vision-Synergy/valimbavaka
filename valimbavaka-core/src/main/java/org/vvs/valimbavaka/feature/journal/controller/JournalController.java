@@ -45,12 +45,12 @@ public class JournalController {
     @GetMapping
     @Operation(
             summary = "Journal des opérations",
-            description = "Sans date : du plus récent au plus ancien. Avec date (jour UTC) : ordre chronologique.")
+            description = "Sans date : du plus récent au plus ancien. Avec date : ordre chronologique.")
     @ApiResponse(responseCode = "200", description = "Page d'entrées du journal")
     @HasPermission("journal.read")
     public PageResponse<JournalEntryRDto> getEntries(
             @Valid PageQuery query,
-            @Parameter(description = "Jour UTC au format yyyy-MM-dd")
+            @Parameter(description = "Jour de Madagascar au format yyyy-MM-dd")
                     @RequestParam(required = false)
                     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     @Nullable

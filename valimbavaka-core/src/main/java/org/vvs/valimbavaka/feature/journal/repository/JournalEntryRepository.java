@@ -24,7 +24,7 @@ public interface JournalEntryRepository extends Repository<JournalEntry, UUID> {
             """)
     Page<JournalEntry> search(String search, Pageable pageable);
 
-    /** Même recherche, limitée aux entrées dont occurredAt est dans [from, to[ (un jour UTC). */
+    /** Même recherche, limitée aux entrées dont occurredAt est dans [from, to[ (un jour de Madagascar). */
     @Query("""
             select e from JournalEntry e
             where e.occurredAt >= :from and e.occurredAt < :to

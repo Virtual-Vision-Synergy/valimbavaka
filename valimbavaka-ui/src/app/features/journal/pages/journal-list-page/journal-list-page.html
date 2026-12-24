@@ -56,7 +56,7 @@
             <tr>
               <td>
                 <time class="time" [attr.datetime]="entry.occurredAt">{{
-                  entry.occurredAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC'
+                  entry.occurredAt | date: 'dd/MM/yyyy HH:mm:ss' : '+0300'
                 }}</time>
               </td>
               <td class="name">{{ entry.actorName }}</td>

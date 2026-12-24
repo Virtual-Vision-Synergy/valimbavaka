@@ -143,11 +143,11 @@
       "submit": "Hikaroka"
     },
     "day": {
-      "label": "Andro aseho (UTC)",
+      "label": "Andro aseho",
       "all": "Ny gazety rehetra"
     },
     "column": {
-      "date": "Daty (UTC)",
+      "date": "Daty",
       "author": "Mpanao",
       "action": "Hetsika",
       "resource": "Loharano",
