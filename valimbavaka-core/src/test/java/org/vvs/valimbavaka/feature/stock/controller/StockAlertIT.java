@@ -22,7 +22,7 @@ class StockAlertIT extends StockApiTestSupport {
         var name = uniqueName();
         var articleId = createArticle(name);
         move(articleId, "WAREHOUSE", StockMovementType.RECEIPT, "10");
-        move(articleId, "STORE", StockMovementType.RECEIPT, "2.5");
+        move(articleId, "STORE", StockMovementType.RECEIPT, "3");
 
         // Act + Assert
         mockMvc.perform(get(ALERTS).param("search", name).header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
@@ -30,9 +30,9 @@ class StockAlertIT extends StockApiTestSupport {
                 .andExpect(jsonPath("$.totalCount").value(1))
                 .andExpect(jsonPath("$.items[0].articleId").value(articleId.toString()))
                 .andExpect(jsonPath("$.items[0].unit").value("PIECE"))
-                .andExpect(jsonPath("$.items[0].quantity").value(12.5))
+                .andExpect(jsonPath("$.items[0].quantity").value(13.0))
                 .andExpect(jsonPath("$.items[0].threshold").value(40.0))
-                .andExpect(jsonPath("$.items[0].shortage").value(27.5))
+                .andExpect(jsonPath("$.items[0].shortage").value(27.0))
                 .andExpect(jsonPath("$.items[0].suggestedQuantity").value(30.0));
     }
 

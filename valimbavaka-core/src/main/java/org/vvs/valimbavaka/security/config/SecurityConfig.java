@@ -119,7 +119,7 @@ public class SecurityConfig {
 
     private static BearerTokenResolver bearerTokenResolver() {
         var header = new DefaultBearerTokenResolver();
-        return request -> TOKEN_FREE_ROUTES.contains(request.getServletPath()) ? null : header.resolve(request);
+        return request -> TOKEN_FREE_ROUTES.contains(request.getRequestURI()) ? null : header.resolve(request);
     }
 
     /**
