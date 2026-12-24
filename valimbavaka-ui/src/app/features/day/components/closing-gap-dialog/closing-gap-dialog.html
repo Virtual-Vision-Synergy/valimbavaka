@@ -1,0 +1,61 @@
+<dialog
+  #dialog
+  class="dialog"
+  aria-labelledby="gap-title"
+  aria-describedby="gap-intro"
+  (cancel)="$event.preventDefault(); cancelled.emit()"
+>
+  <form (submit)="submit($event)" novalidate>
+    <h2 id="gap-title">{{ 'day.gaps.dialogTitle' | translate }}</h2>
+    <p id="gap-intro" class="intro">
+      {{ isCash() ? ('day.gaps.cash' | translate) : gap().name }} · {{ amount() }}
+      @if (gap().note) {
+        <br />« {{ gap().note }} »
+      }
+    </p>
+
+    <div class="field">
+      <label for="gap-reason">{{ 'day.gaps.reason' | translate }}</label>
+      <select #reasonField id="gap-reason" class="input" (change)="choose(reasonField.value)">
+        <option value="" [selected]="!reason()">
+          {{ (isCash() ? 'day.gaps.noReason' : 'day.close.chooseReason') | translate }}
+        </option>
+        @for (option of reasons; track option) {
+          <option [value]="option" [selected]="option === reason()">
+            {{ 'day.reason.' + option | translate }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="gap-note">{{ 'day.gaps.note' | translate }}</label>
+      <textarea
+        #noteField
+        id="gap-note"
+        class="input"
+        rows="2"
+        maxlength="300"
+        [value]="note()"
+        (input)="note.set(noteField.value)"
+      ></textarea>
+    </div>
+
+    @if (failure(); as message) {
+      <p class="alert alert-danger" role="alert">{{ message }}</p>
+    }
+
+    <div class="actions">
+      <button
+        class="btn btn-secondary"
+        type="button"
+        [disabled]="submitting()"
+        (click)="cancelled.emit()"
+      >
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button class="btn btn-primary" type="submit" [disabled]="!ready()">
+        {{ 'day.gaps.confirm' | translate }}
+      </button>
+    </div>
+  </form>
+</dialog>

@@ -39,6 +39,11 @@ export class ClosingCashCard {
   protected readonly amount = formatAmount;
   protected readonly signedAmount = formatSignedAmount;
   protected readonly spending = signal(false);
+  /** Pourquoi le champ est vide alors que la caisse a déjà été comptée. */
+  protected readonly recount = computed(() => {
+    const { status } = this.row().line;
+    return status === 'RECOUNT' || status === 'MOVED' ? `day.close.cash.${status}` : null;
+  });
   /** Caisse affichée d'abord : c'est elle que le formulaire propose. */
   protected readonly tills = computed(() =>
     this.cashState

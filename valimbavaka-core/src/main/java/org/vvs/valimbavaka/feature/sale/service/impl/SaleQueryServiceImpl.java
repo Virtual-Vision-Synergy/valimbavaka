@@ -52,7 +52,7 @@ public class SaleQueryServiceImpl implements SaleQueryService {
         var requested = filter.businessDate();
         var day = requested != null ? requested : LocalDate.now(clock.withZone(BUSINESS_ZONE));
         var pageable = query.toPageable(SORT_FIELDS, "createdAt", SortDirection.DESC);
-        var ids = saleQueryRepository.searchIds(day, filter.salesChannelId(), filter.sellerId(), pageable);
+        var ids = saleQueryRepository.searchIds(day, filter, pageable);
         List<Sale> sales = ids.hasContent() ? saleQueryRepository.findWithLinesByIdIn(ids.getContent()) : List.of();
         return new PageResponse<>(
                 summaryAssembler.toRDtos(ids.getContent(), sales),

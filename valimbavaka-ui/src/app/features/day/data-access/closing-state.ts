@@ -1,108 +1,216 @@
-import { Injectable, computed, linkedSignal, signal } from '@angular/core';
+import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
+import { AuthStore } from '../../../core/auth/auth-store';
 import {
-  ClosingLine,
+  ClosingCountWDto,
+  ClosingLineRDto,
+  DISCREPANCY_REASONS,
   DayClosing,
   DayClosingCountsWDto,
   DiscrepancyReason,
   DispatchDestination,
-  theoretical,
+  SELLER_REASONS,
+  needsCount,
 } from './day-models';
+
+/** Quantité du serveur : 9 chiffres et 3 décimales au maximum, virgule ou point. */
+const QUANTITY_PATTERN = /^\d{1,9}([.,]\d{1,3})?$/;
+
+const SURPLUS_REASONS: readonly DiscrepancyReason[] = ['ENTRY_ERROR', 'OTHER'];
+
+/** Ce que l'écran dit d'une ligne : l'état du serveur, ou la saisie pas encore enregistrée. */
+export type ClosingRowState =
+  'TO_COUNT' | 'RECOUNT' | 'MOVED' | 'INVALID' | 'TYPED' | 'GAP' | 'EXPLAINED' | 'MATCHED';
 
 export interface ClosingRow {
   readonly key: string;
   readonly location: DispatchDestination;
   readonly locationId: string;
-  readonly line: ClosingLine;
-  readonly theoretical: number;
-  readonly counted: number;
-  readonly gap: number;
+  readonly line: ClosingLineRDto;
+  /** Texte du champ : vide tant qu'un comptage est attendu. */
+  readonly text: string;
+  readonly counted: number | null;
+  /** Compté − attendu ; `null` tant que l'un des deux est inconnu. */
+  readonly gap: number | null;
   readonly reason: DiscrepancyReason | null;
+  readonly note: string;
+  readonly state: ClosingRowState;
+  /** L'écart est connu, mais il manque le motif ou, pour une vendeuse, l'explication écrite. */
+  readonly unexplained: boolean;
+  readonly unsaved: boolean;
 }
 
-function keyOf(location: DispatchDestination, line: ClosingLine): string {
-  return `${location}:${line.articleId}`;
+interface Typed {
+  readonly count?: string;
+  readonly reason?: DiscrepancyReason | null;
+  readonly note?: string;
 }
 
-/** Saisies de la clôture (comptages et motifs du stock) dérivées des données du serveur. */
+/**
+ * Saisies de la clôture (comptages, motifs et explications du stock), par-dessus les données du serveur. Le champ part
+ * toujours vide : un comptage se saisit, il ne se confirme pas (JR-09). Une vendeuse ne voit l'attendu qu'après deux
+ * comptages ; le serveur décide de ce qu'il montre.
+ */
 @Injectable()
 export class ClosingState {
   readonly data = signal<DayClosing | undefined>(undefined);
+  /** Sans la revue des écarts, on compte à l'aveugle et on choisit parmi les motifs des vendeuses. */
+  readonly blind = !inject(AuthStore).hasPermission('days.review-gaps');
 
-  readonly counts = linkedSignal<Readonly<Record<string, number>>>(() =>
-    this.collect((location, line) => line.counted),
-  );
-  readonly reasons = linkedSignal<Readonly<Record<string, DiscrepancyReason | null>>>(() =>
-    this.collect((location, line) => line.reason),
-  );
+  /** Saisies pas encore enregistrées ; une relecture de la même journée les garde. */
+  private readonly typed = linkedSignal<string | undefined, Readonly<Record<string, Typed>>>({
+    source: () => this.data()?.date,
+    computation: () => ({}),
+  });
 
   readonly rows = computed<readonly ClosingRow[]>(() =>
     (this.data()?.locations ?? []).flatMap(({ location, locationId, lines }) =>
       lines.map((line) => {
-        const key = keyOf(location, line);
-        const counted = this.counts()[key] ?? line.counted;
-        const expected = theoretical(line);
-        const reason = this.reasons()[key] ?? null;
-        return {
-          key,
-          location,
-          locationId,
-          line,
-          theoretical: expected,
-          counted,
-          gap: counted - expected,
-          reason,
-        };
+        const key = `${location}:${line.articleId}`;
+        const typed = this.typed()[key] ?? {};
+        return { key, location, locationId, line, ...toEntry(line, typed, this) };
       }),
     ),
   );
-  /** Lignes dont le verrouillage ramènera le stock à la quantité comptée (JR-08). */
-  readonly corrected = computed(() => this.rows().filter((row) => row.gap !== 0).length);
-  readonly missingReasons = computed(
-    () => this.rows().filter((row) => row.gap !== 0 && !row.reason).length,
+  readonly toCount = computed(() => this.rows().filter((row) => isToCount(row)));
+  readonly gaps = computed(() => this.rows().filter((row) => !!row.gap));
+  /** Lignes que le verrouillage refuserait : pas comptées, à recompter, illisibles ou sans explication. */
+  readonly blocking = computed(() =>
+    this.rows().filter((row) => isToCount(row) || row.state === 'INVALID' || row.unexplained),
   );
+  readonly unsaved = computed(() => this.rows().filter((row) => row.unsaved));
+  readonly hasInvalid = computed(() => this.rows().some((row) => row.state === 'INVALID'));
 
-  /**
-   * Lignes dont le comptage affiché n'est pas celui que le serveur a enregistré : le verrouillage (JR-06) relit les
-   * comptages enregistrés, il faut donc les enregistrer d'abord. Le motif ne compte que s'il y a un écart.
-   */
-  readonly unsaved = computed(
-    () =>
-      this.rows().filter(
-        (row) =>
-          !row.line.saved ||
-          row.counted !== row.line.counted ||
-          (row.gap !== 0 && row.reason !== row.line.reason),
-      ).length,
-  );
+  /** Un article en trop n'est ni cassé, ni volé, ni offert. */
+  reasonsFor(gap: number): readonly DiscrepancyReason[] {
+    const offered = this.blind ? SELLER_REASONS : DISCREPANCY_REASONS;
+    return gap > 0 ? offered.filter((reason) => SURPLUS_REASONS.includes(reason)) : offered;
+  }
 
-  setCount(key: string, raw: string): void {
-    const value = Math.max(0, Math.floor(Number(raw) || 0));
-    this.counts.update((all) => ({ ...all, [key]: value }));
+  setCount(key: string, count: string): void {
+    this.change(key, { count });
   }
 
   setReason(key: string, reason: string): void {
-    this.reasons.update((all) => ({ ...all, [key]: (reason || null) as DiscrepancyReason | null }));
+    this.change(key, { reason: (reason || null) as DiscrepancyReason | null });
   }
 
-  /** Comptage de toutes les lignes ; le motif n'est envoyé que s'il y a un écart (le serveur l'exige alors). */
-  toCountsRequest(): DayClosingCountsWDto {
-    return {
-      counts: this.rows().map((row) => ({
-        locationId: row.locationId,
-        articleId: row.line.articleId,
-        counted: row.counted,
-        reason: row.gap === 0 ? null : row.reason,
-      })),
-    };
+  setNote(key: string, note: string): void {
+    this.change(key, { note });
   }
 
-  private collect<T>(
-    pick: (location: DispatchDestination, line: ClosingLine) => T,
-  ): Record<string, T> {
-    return Object.fromEntries(
-      (this.data()?.locations ?? []).flatMap(({ location, lines }) =>
-        lines.map((line) => [keyOf(location, line), pick(location, line)]),
-      ),
+  /** Lignes saisies depuis le dernier enregistrement ; `null` s'il n'y en a aucune. */
+  toCountsRequest(): DayClosingCountsWDto | null {
+    const counts = this.unsaved().map(toCount);
+    return counts.length ? { counts } : null;
+  }
+
+  /** Le serveur a pris ces lignes : l'écran repart de sa réponse, le champ d'une ligne à recompter se vide. */
+  accepted(request: DayClosingCountsWDto): void {
+    const saved = new Set(request.counts.map((count) => `${count.locationId}:${count.articleId}`));
+    const keys = this.rows()
+      .filter((row) => saved.has(`${row.locationId}:${row.line.articleId}`))
+      .map((row) => row.key);
+    this.typed.update((all) =>
+      Object.fromEntries(Object.entries(all).filter(([key]) => !keys.includes(key))),
     );
   }
+
+  private change(key: string, change: Typed): void {
+    this.typed.update((all) => ({ ...all, [key]: { ...all[key], ...change } }));
+  }
+}
+
+function isToCount(row: ClosingRow): boolean {
+  return row.state === 'TO_COUNT' || row.state === 'RECOUNT' || row.state === 'MOVED';
+}
+
+function toCount(row: ClosingRow): ClosingCountWDto {
+  const explained = !!row.gap && !row.unexplained;
+  return {
+    locationId: row.locationId,
+    articleId: row.line.articleId,
+    counted: row.counted ?? 0,
+    reason: explained ? row.reason : null,
+    note: explained ? row.note.trim() || null : null,
+  };
+}
+
+/** « 0,25 » ou « 12 » en nombre ; `null` si le texte n'est pas une quantité positive. */
+function toQuantity(text: string): number | null {
+  const compact = text.replace(/\s/g, '');
+  return QUANTITY_PATTERN.test(compact) ? Number(compact.replace(',', '.')) : null;
+}
+
+type Entry = Omit<ClosingRow, 'key' | 'location' | 'locationId' | 'line'>;
+
+type Explanation = Pick<ClosingRow, 'reason' | 'note'> & { readonly unexplained: boolean };
+
+function toEntry(line: ClosingLineRDto, typed: Typed, state: ClosingState): Entry {
+  const text = typed.count ?? (needsCount(line.status) ? '' : quantityText(line.counted));
+  const counted = toQuantity(text);
+  const gap = gapOf(counted, line.theoretical);
+  const explanation = explain(line, typed, gap, state);
+  return {
+    text,
+    counted,
+    gap,
+    ...explanation,
+    state: text.trim() ? typedState(counted, gap, explanation.unexplained) : emptyState(line),
+    unsaved: counted !== null && isNew(line, counted, gap, explanation),
+  };
+}
+
+function gapOf(counted: number | null, expected: number | null): number | null {
+  return counted === null || expected === null
+    ? null
+    : Math.round((counted - expected) * 1000) / 1000;
+}
+
+/** Un motif qui ne va plus avec l'écart (« Casse » pour un article en trop) est à choisir de nouveau. */
+function explain(
+  line: ClosingLineRDto,
+  typed: Typed,
+  gap: number | null,
+  state: ClosingState,
+): Explanation {
+  const given = typed.reason === undefined ? line.reason : typed.reason;
+  const reason = given && gap && !state.reasonsFor(gap).includes(given) ? null : given;
+  const note = typed.note ?? line.note ?? '';
+  return { reason, note, unexplained: !!gap && (!reason || (state.blind && !note.trim())) };
+}
+
+/** Une explication commencée ne part pas seule : le serveur la refuserait. */
+function isNew(
+  line: ClosingLineRDto,
+  counted: number,
+  gap: number | null,
+  explanation: Explanation,
+): boolean {
+  if (needsCount(line.status) || counted !== line.counted) {
+    return true;
+  }
+  const { reason, note, unexplained } = explanation;
+  return !!gap && !unexplained && (reason !== line.reason || note.trim() !== (line.note ?? ''));
+}
+
+function emptyState(line: ClosingLineRDto): ClosingRowState {
+  return line.status === 'RECOUNT' || line.status === 'MOVED' ? line.status : 'TO_COUNT';
+}
+
+function typedState(
+  counted: number | null,
+  gap: number | null,
+  unexplained: boolean,
+): ClosingRowState {
+  if (counted === null) {
+    return 'INVALID';
+  }
+  if (!gap) {
+    return gap === null ? 'TYPED' : 'MATCHED';
+  }
+  return unexplained ? 'GAP' : 'EXPLAINED';
+}
+
+function quantityText(value: number | null): string {
+  return value === null ? '' : String(value).replace('.', ',');
 }

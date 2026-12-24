@@ -5,12 +5,12 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { SubmitResult } from '../../../core/offline/outbox-models';
 import { OutboxService } from '../../../core/offline/outbox-service';
+import { SOAP, closingOf } from './closing-testing';
 import {
   DayClosing,
   DayClosingRDto,
   DayOpeningGrid,
   DayOpeningRDto,
-  theoretical,
   toDayOpeningWDto,
 } from './day-models';
 import { DayService } from './day-service';
@@ -38,37 +38,11 @@ const OPENING: DayOpeningRDto = {
   ],
 };
 
+const STORE_CLOSING = closingOf([SOAP]);
 const CLOSING: DayClosingRDto = {
-  businessDayId: 'day-id',
-  businessDate: '2026-11-11',
-  status: 'OPEN',
+  ...STORE_CLOSING,
   locations: [
-    {
-      locationId: 'store-id',
-      code: 'STORE',
-      label: 'Boutique',
-      lines: [
-        {
-          articleId: 'soap',
-          reference: 'ART-0031',
-          name: 'Savon noir',
-          opening: 4,
-          received: 0,
-          transferred: 30,
-          returned: 1,
-          sold: 19,
-          delivered: 0,
-          salon: 0,
-          shooting: 2,
-          theoretical: 14,
-          systemStock: 12,
-          gap: -2,
-          counted: null,
-          reason: null,
-        },
-      ],
-    },
-    { locationId: 'delivery-id', code: 'DELIVERY', label: 'Livraison', lines: [] },
+    ...STORE_CLOSING.locations.slice(0, 2),
     { locationId: 'warehouse-id', code: 'WAREHOUSE', label: 'Entrepôt', lines: [] },
   ],
 };
@@ -174,8 +148,8 @@ describe('DayService', () => {
     expect(closing?.locations.map((block) => block.location)).toEqual(['SHOP', 'DELIVERY']);
     const line = closing?.locations[0].lines[0];
     expect(line).toMatchObject({ reference: 'ART-0031', opening: 4, transferred: 30, shooting: 2 });
-    // sans comptage enregistré, le comptage proposé est le stock du système, sans motif
-    expect(line).toMatchObject({ counted: 12, reason: null });
+    // rien n'est proposé à la place d'un comptage (JR-09)
+    expect(line).toMatchObject({ counted: null, status: 'NOT_COUNTED' });
     expect(closing?.locations[0].locationId).toBe('store-id');
   });
 
@@ -198,7 +172,15 @@ describe('DayService', () => {
 
   it('enregistre le comptage par la file hors ligne (PUT /api/v1/days/closing/counts)', () => {
     const request = {
-      counts: [{ locationId: 'store-id', articleId: 'soap', counted: 9, reason: 'LOSS' as const }],
+      counts: [
+        {
+          locationId: 'store-id',
+          articleId: 'soap',
+          counted: 9,
+          reason: 'LOSS' as const,
+          note: 'Vol',
+        },
+      ],
     };
     let queued: boolean | undefined;
 
@@ -222,24 +204,6 @@ describe('DayService', () => {
     expect(result?.body?.locations.map((block) => block.location)).toEqual(['SHOP', 'DELIVERY']);
   });
 
-  it('marque comme enregistrée une ligne que le serveur a déjà comptée (JR-06)', () => {
-    let closing: DayClosing | undefined;
-    const saved = structuredClone(CLOSING);
-    const block = saved.locations[0];
-    const body: DayClosingRDto = {
-      ...saved,
-      locations: [{ ...block, lines: [{ ...block.lines[0], counted: 9, reason: null }] }],
-    };
-
-    TestBed.inject(DayService)
-      .closing()
-      .subscribe((value) => (closing = value));
-    TestBed.inject(HttpTestingController).expectOne('/api/v1/days/closing').flush(body);
-
-    expect(closing?.status).toBe('OPEN');
-    expect(closing?.locations[0].lines[0].saved).toBe(true);
-  });
-
   it('lit la caisse et la liste de contrôle du serveur (JR-06)', () => {
     const service = TestBed.inject(DayService);
     const http = TestBed.inject(HttpTestingController);
@@ -256,7 +220,9 @@ describe('DayService', () => {
   });
 
   it('enregistre la caisse par la file hors ligne (PUT /api/v1/days/closing/cash)', () => {
-    const request = { counts: [{ locationId: 'store-id', counted: 485000, floatLeft: 50000 }] };
+    const request = {
+      counts: [{ locationId: 'store-id', counted: 485000, floatLeft: 50000, note: null }],
+    };
 
     TestBed.inject(DayService).saveCash(request).subscribe();
 
@@ -284,27 +250,6 @@ describe('DayService', () => {
 
     expect(result?.queued).toBe(false);
     expect(result?.body?.status).toBe('CLOSED');
-  });
-
-  it('calcule le théorique : report + reçu + transféré + retour − vendu − livré − salon − shooting', () => {
-    const line = {
-      articleId: 'soap',
-      reference: 'ART-0031',
-      name: 'Savon noir',
-      opening: 4,
-      received: 5,
-      transferred: 30,
-      returned: 1,
-      sold: 19,
-      delivered: 2,
-      salon: 3,
-      shooting: 1,
-      counted: 0,
-      reason: null,
-      saved: false,
-    };
-
-    expect(theoretical(line)).toBe(15);
   });
 
   it('ouvre la journée par la file hors ligne (POST /api/v1/days)', () => {

@@ -68,6 +68,7 @@ class DayClosingExportIT extends StockApiTestSupport {
     @AfterEach
     void reopenTodayAndRemoveTheCounts() {
         jdbcTemplate.update("update business_days set status = 'OPEN' where business_date = ?", TODAY);
+        jdbcTemplate.update("delete from closing_gaps");
         jdbcTemplate.update("delete from day_closing_counts");
         jdbcTemplate.update("delete from day_closing_cash");
     }

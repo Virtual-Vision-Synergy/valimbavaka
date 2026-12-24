@@ -1,0 +1,166 @@
+<header class="table-head">
+  <h2 id="reco-title">
+    {{
+      'day.close.reconciliation'
+        | translate: { location: ('day.destination.' + location() | translate) }
+    }}
+  </h2>
+  @if (!locked()) {
+    <p class="progress" role="status">
+      {{
+        'day.close.progress' | translate: { done: rows().length - toCount(), total: rows().length }
+      }}
+    </p>
+  }
+  @if (canDetail()) {
+    <button
+      class="btn btn-ghost btn-sm"
+      type="button"
+      [attr.aria-pressed]="detail()"
+      (click)="showDetail.set(!showDetail())"
+    >
+      {{ (detail() ? 'day.close.hideDetail' : 'day.close.showDetail') | translate }}
+    </button>
+  }
+  <div class="views">
+    <vvs-filter-chips
+      [label]="'day.close.viewFilter' | translate"
+      [options]="views()"
+      [(value)]="view"
+    />
+  </div>
+  @if (!locked()) {
+    <p class="help">
+      {{ (state.blind ? 'day.close.helpBlind' : 'day.close.helpAdmin') | translate }}
+    </p>
+  }
+</header>
+
+<div class="scroller">
+  <table class="table table-cards" aria-labelledby="reco-title">
+    <thead>
+      <tr>
+        <th scope="col">{{ 'day.col.article' | translate }}</th>
+        <th scope="col">{{ 'day.col.counted' | translate }}</th>
+        <th scope="col">{{ 'day.col.result' | translate }}</th>
+        <th scope="col">{{ 'day.col.explanation' | translate }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of visible(); track row.key) {
+        @let l = row.line;
+        <tr [attr.data-state]="row.state">
+          <th scope="row">
+            <span class="name">{{ l.name }}</span>
+            <span class="mono ref">{{ l.reference }}</span>
+            @if (detail()) {
+              <span class="muted num">
+                @for (term of calculation(l); track term.key) {
+                  {{ 'day.col.' + term.key | translate }} {{ term.quantity }} ·
+                }
+                <strong>
+                  {{ 'day.col.theoretical' | translate }} {{ l.theoretical ?? 0 | decimal }}
+                </strong>
+              </span>
+            }
+          </th>
+          <td [attr.data-label]="'day.col.counted' | translate">
+            @if (locked()) {
+              <span class="num strong">{{ row.text || '—' }}</span>
+            } @else {
+              <input
+                #count
+                class="qty num"
+                inputmode="decimal"
+                autocomplete="off"
+                [id]="'count-' + row.key"
+                [value]="row.text"
+                [readOnly]="saving()"
+                [attr.aria-label]="('day.col.counted' | translate) + ' — ' + l.name"
+                [attr.aria-invalid]="row.state === 'INVALID'"
+                [attr.aria-describedby]="'result-' + row.key"
+                (focus)="count.select()"
+                (keydown.enter)="next($event)"
+                (input)="state.setCount(row.key, count.value)"
+              />
+            }
+          </td>
+          <td class="result" [attr.data-label]="'day.col.result' | translate">
+            <span [id]="'result-' + row.key">
+              @if (row.gap) {
+                <strong class="gap num"> {{ sign(row.gap) }}{{ abs(row.gap) | decimal }} </strong>
+                @if (l.theoretical !== null) {
+                  <span class="muted">
+                    {{ 'day.close.expected' | translate: { quantity: (l.theoretical | decimal) } }}
+                  </span>
+                }
+              } @else {
+                {{ 'day.close.state.' + row.state | translate }}
+              }
+            </span>
+            @if (l.seenGap !== null && l.seenGap !== row.gap) {
+              <span class="muted">
+                {{
+                  'day.close.seenGap'
+                    | translate: { gap: sign(l.seenGap) + (abs(l.seenGap) | decimal) }
+                }}
+              </span>
+            }
+          </td>
+          <td class="full explanation">
+            @if (row.gap && locked()) {
+              {{ row.reason ? ('day.reason.' + row.reason | translate) : '—' }}
+              @if (row.note) {
+                <span class="muted">{{ row.note }}</span>
+              }
+            } @else if (row.gap) {
+              <select
+                #reason
+                class="input"
+                [id]="'reason-' + row.key"
+                [disabled]="saving()"
+                [attr.aria-label]="('day.col.reason' | translate) + ' — ' + l.name"
+                [attr.aria-invalid]="!row.reason"
+                (change)="state.setReason(row.key, reason.value)"
+              >
+                <option value="" [selected]="!row.reason">
+                  {{ 'day.close.chooseReason' | translate }}
+                </option>
+                @for (option of state.reasonsFor(row.gap); track option) {
+                  <option [value]="option" [selected]="option === row.reason">
+                    {{ 'day.reason.' + option | translate }}
+                  </option>
+                }
+              </select>
+              <input
+                #note
+                class="input"
+                maxlength="300"
+                autocomplete="off"
+                [value]="row.note"
+                [readOnly]="saving()"
+                [placeholder]="
+                  (state.blind ? 'day.close.noteRequired' : 'day.close.noteOptional') | translate
+                "
+                [attr.aria-label]="('day.close.note' | translate) + ' — ' + l.name"
+                [attr.aria-invalid]="state.blind && !!row.reason && !row.note.trim()"
+                (input)="state.setNote(row.key, note.value)"
+              />
+              @if (row.gap < 0 && canSell()) {
+                <a class="link-arrow" routerLink="/pos">{{
+                  'day.close.forgottenSale' | translate
+                }}</a>
+              }
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="4" class="empty">
+            {{ 'day.close.empty.' + view() | translate }}
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

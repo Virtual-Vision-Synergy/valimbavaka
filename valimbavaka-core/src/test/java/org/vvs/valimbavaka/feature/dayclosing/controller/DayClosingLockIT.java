@@ -81,6 +81,7 @@ class DayClosingLockIT extends StockApiTestSupport {
     @AfterEach
     void reopenTodayAndRemoveTheCounts() {
         jdbcTemplate.update("update business_days set status = 'OPEN' where status = 'CLOSED'");
+        jdbcTemplate.update("delete from closing_gaps");
         jdbcTemplate.update("delete from day_closing_counts");
         jdbcTemplate.update("delete from day_closing_cash");
         jdbcTemplate.update("update users set is_active = false where id = ?", seller.getId());
@@ -185,38 +186,42 @@ class DayClosingLockIT extends StockApiTestSupport {
     }
 
     @Test
-    void lock_saleAfterTheCountLeavesAGapWithoutReason_returns422ThenPassesOnceRecounted() throws Exception {
-        // Arrange: counted 10 = theoretical, then 2 units leave the store: the theoretical is now 8
-        countEverything(null, null);
-        move(soap, "STORE", StockMovementType.SALE, "-2");
+    void lock_stockMovedAfterTheCount_returns422ThenPassesOnceRecounted() throws Exception {
+        // Arrange: 7 counted with a reason, then 5 units arrive from the warehouse
+        countEverything("7", "LOSS");
+        move(soap, "STORE", StockMovementType.TRANSFER, "5");
 
-        // Act + Assert: the gap is read again at the lock
+        // Act + Assert: locking now would bring the stock back to 7
         lock().andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.detail").value(containsString("Un motif est obligatoire")))
+                .andExpect(jsonPath("$.detail").value(containsString("Le stock a bougé depuis le comptage")))
                 .andExpect(jsonPath("$.detail").value(containsString(reference())));
         assertThat(todayStatus()).isEqualTo("OPEN");
 
-        // The administrator counts again on the new theoretical quantity
-        countEverything(null, null);
+        countEverything("12", "LOSS");
         lock().andExpect(status().isOk());
+        var stock = jdbcTemplate.queryForObject(
+                "select sum(quantity) from stock_movements where article_id = ? and location_id = ?",
+                BigDecimal.class,
+                soap,
+                location("STORE"));
+        assertThat(stock).isEqualByComparingTo("12");
     }
 
     @Test
-    void lock_saleAfterTheCountRemovesTheGap_freezesTheNewTheoreticalAndClearsTheReason() throws Exception {
-        // Arrange: 8 counted with a reason against 10; two units are sold afterwards: theoretical 8, no gap anymore
-        countEverything("8", "BREAKAGE");
-        move(soap, "STORE", StockMovementType.SALE, "-2");
-
-        // Act
+    void getClosing_transferAfterTheLock_keepsTheFrozenQuantity() throws Exception {
+        // Arrange
+        countEverything("8", "LOSS");
         lock().andExpect(status().isOk());
 
+        // Act
+        move(soap, "STORE", StockMovementType.TRANSFER, "5");
+
         // Assert
-        var theoretical = jdbcTemplate.queryForObject(
-                "select theoretical_quantity from day_closing_counts where article_id = ?", BigDecimal.class, soap);
-        var reason = jdbcTemplate.queryForObject(
-                "select reason from day_closing_counts where article_id = ?", String.class, soap);
-        assertThat(theoretical).isEqualByComparingTo("8");
-        assertThat(reason).isNull();
+        mockMvc.perform(get(CLOSING).header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
+                .andExpect(jsonPath("$.locations[*].lines[?(@.articleId == '%s')].theoretical".formatted(soap))
+                        .value(10.0))
+                .andExpect(jsonPath("$.locations[*].lines[?(@.articleId == '%s')].status".formatted(soap))
+                        .value("EXPLAINED"));
     }
 
     @Test

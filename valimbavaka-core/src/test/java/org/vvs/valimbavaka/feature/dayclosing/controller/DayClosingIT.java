@@ -137,7 +137,7 @@ class DayClosingIT extends StockApiTestSupport {
         assertThat(number(line, "shooting")).isEqualTo(3.0);
         assertThat(number(line, "theoretical")).isEqualTo(24.0);
         assertThat(number(line, "systemStock")).isEqualTo(24.0);
-        assertThat(number(line, "gap")).isZero();
+        assertThat(number(line, "systemStock")).isEqualTo(number(line, "theoretical"));
         assertThat(line.get("reference")).isNotNull();
     }
 
@@ -156,7 +156,7 @@ class DayClosingIT extends StockApiTestSupport {
         assertThat(number(line, "delivered")).isEqualTo(5.0);
         assertThat(number(line, "sold")).isZero();
         assertThat(number(line, "theoretical")).isEqualTo(5.0);
-        assertThat(number(line, "gap")).isZero();
+        assertThat(number(line, "systemStock")).isEqualTo(number(line, "theoretical"));
     }
 
     @Test
@@ -188,7 +188,7 @@ class DayClosingIT extends StockApiTestSupport {
         assertThat(number(line, "transferred")).isEqualTo(3.0);
         assertThat(number(line, "theoretical")).isEqualTo(10.0);
         assertThat(number(line, "systemStock")).isEqualTo(10.0);
-        assertThat(number(line, "gap")).isZero();
+        assertThat(number(line, "systemStock")).isEqualTo(number(line, "theoretical"));
     }
 
     @Test
@@ -219,7 +219,7 @@ class DayClosingIT extends StockApiTestSupport {
         assertThat(number(line, "received")).isEqualTo(10.0);
         assertThat(number(line, "theoretical")).isEqualTo(7.0);
         assertThat(number(line, "systemStock")).isEqualTo(7.0);
-        assertThat(number(line, "gap")).isZero();
+        assertThat(number(line, "systemStock")).isEqualTo(number(line, "theoretical"));
     }
 
     @Test
@@ -235,7 +235,7 @@ class DayClosingIT extends StockApiTestSupport {
         assertThat(number(line, "received")).isEqualTo(-2.0);
         assertThat(number(line, "theoretical")).isEqualTo(8.0);
         assertThat(number(line, "systemStock")).isEqualTo(8.0);
-        assertThat(number(line, "gap")).isZero();
+        assertThat(number(line, "systemStock")).isEqualTo(number(line, "theoretical"));
     }
 
     @Test

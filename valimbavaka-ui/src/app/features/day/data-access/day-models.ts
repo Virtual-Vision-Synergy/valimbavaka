@@ -126,31 +126,49 @@ export const DISCREPANCY_REASONS: readonly DiscrepancyReason[] = [
   'OTHER',
 ];
 
-/** Réconciliation d'un article dans un emplacement (JR-04), tel que le serveur la renvoie (`ClosingLineRDto`). */
+/** Motifs offerts aux vendeuses (JR-09) ; « Autre » attend l'accord de l'administrateur. */
+export const SELLER_REASONS: readonly DiscrepancyReason[] = ['BREAKAGE', 'LOSS', 'OTHER'];
+
+/**
+ * État d'un comptage donné par le serveur (JR-09) : pas compté, à recompter (le premier comptage à l'aveugle diffère),
+ * périmé (le stock ou la caisse a bougé depuis), écart à expliquer, écart expliqué, juste.
+ */
+export type ClosingCountStatus =
+  'NOT_COUNTED' | 'RECOUNT' | 'MOVED' | 'UNEXPLAINED' | 'EXPLAINED' | 'MATCHED';
+
+/** Ce comptage ne vaut plus rien : il faut en saisir un autre. */
+export function needsCount(status: ClosingCountStatus): boolean {
+  return status === 'NOT_COUNTED' || status === 'RECOUNT' || status === 'MOVED';
+}
+
+/**
+ * Un article d'un emplacement à la clôture (`ClosingViewLineRDto`). Les quantités attendues valent `null` tant que la
+ * vendeuse ne doit pas les connaître : elle compte à l'aveugle (JR-09).
+ */
 export interface ClosingLineRDto {
   readonly articleId: string;
   readonly reference: string;
   readonly name: string;
   /** Stock présent à l'ouverture de la journée (reste des jours précédents). */
-  readonly opening: number;
+  readonly opening: number | null;
   /** Entré directement dans l'emplacement : réceptions, productions et corrections d'inventaire (parfois négatif). */
-  readonly received: number;
-  readonly transferred: number;
-  readonly returned: number;
-  readonly sold: number;
-  readonly delivered: number;
-  readonly salon: number;
-  readonly shooting: number;
+  readonly received: number | null;
+  readonly transferred: number | null;
+  readonly returned: number | null;
+  readonly sold: number | null;
+  readonly delivered: number | null;
+  readonly salon: number | null;
+  readonly shooting: number | null;
   /** Théorique = report + reçu + transféré + retour − vendu − livré − salon − shooting. */
-  readonly theoretical: number;
-  /** Stock du système à l'instant de la lecture : point de départ du comptage du soir. */
-  readonly systemStock: number;
-  /** Stock du système − théorique : nul, chaque type de mouvement ayant sa composante. */
-  readonly gap: number;
-  /** Comptage du soir enregistré par l'administrateur (JR-05) ; null tant que la ligne n'est pas comptée. */
+  readonly theoretical: number | null;
+  readonly systemStock: number | null;
+  readonly status: ClosingCountStatus;
+  /** Comptage du soir enregistré (JR-05) ; `null` tant que la ligne n'est pas comptée. */
   readonly counted: number | null;
-  /** Motif de l'écart enregistré avec le comptage ; null sans écart ou sans comptage. */
   readonly reason: DiscrepancyReason | null;
+  readonly note: string | null;
+  /** Premier écart vu par la vendeuse avant qu'elle ne change son comptage ; montré à l'administrateur seulement. */
+  readonly seenGap: number | null;
 }
 
 export interface ClosingLocationRDto {
@@ -169,30 +187,11 @@ export interface DayClosingRDto {
   readonly locations: readonly ClosingLocationRDto[];
 }
 
-/** Ligne de l'écran de clôture : les composantes du serveur, le comptage et le motif saisis (JR-05, JR-06). */
-export interface ClosingLine {
-  readonly articleId: string;
-  readonly reference: string;
-  readonly name: string;
-  readonly opening: number;
-  readonly received: number;
-  readonly transferred: number;
-  readonly returned: number;
-  readonly sold: number;
-  readonly delivered: number;
-  readonly salon: number;
-  readonly shooting: number;
-  readonly counted: number;
-  readonly reason: DiscrepancyReason | null;
-  /** Vrai quand le serveur a déjà enregistré un comptage pour la ligne (JR-05) : le verrouillage l'exige (JR-06). */
-  readonly saved: boolean;
-}
-
 export interface ClosingLocation {
   readonly location: DispatchDestination;
   /** Identifiant de l'emplacement, envoyé avec chaque comptage. */
   readonly locationId: string;
-  readonly lines: readonly ClosingLine[];
+  readonly lines: readonly ClosingLineRDto[];
 }
 
 export interface DayClosing {
@@ -207,32 +206,17 @@ export interface ClosingCountWDto {
   readonly locationId: string;
   readonly articleId: string;
   readonly counted: number;
-  /** Obligatoire quand le comptage diffère du théorique (le serveur répond 422 sinon). */
   readonly reason: DiscrepancyReason | null;
+  readonly note: string | null;
 }
 
 export interface DayClosingCountsWDto {
   readonly counts: readonly ClosingCountWDto[];
 }
 
-/** Théorique d'une ligne : report + reçu + transféré + retour − vendu − livré − salon − shooting. */
-export function theoretical(line: ClosingLine): number {
-  return (
-    line.opening +
-    line.received +
-    line.transferred +
-    line.returned -
-    line.sold -
-    line.delivered -
-    line.salon -
-    line.shooting
-  );
-}
-
 /**
- * Écran de clôture à partir de la réconciliation du serveur : un bloc par colonne (Boutique, Livraison, Salon),
- * le comptage est celui enregistré par le serveur (JR-05), sinon le stock du système proposé ; le motif est celui
- * enregistré. Un emplacement inconnu de la grille est ignoré.
+ * Écran de clôture à partir de la réponse du serveur : un bloc par colonne (Boutique, Livraison, Salon). Un emplacement
+ * inconnu de la grille est ignoré.
  */
 export function toDayClosing(closing: DayClosingRDto): DayClosing {
   const locations = closing.locations.flatMap((block): ClosingLocation[] => {
@@ -240,32 +224,12 @@ export function toDayClosing(closing: DayClosingRDto): DayClosing {
     if (!location) {
       return [];
     }
-    const lines = block.lines.map(toClosingLine);
-    return [{ location, locationId: block.locationId, lines }];
+    return [{ location, locationId: block.locationId, lines: block.lines }];
   });
   return {
     date: closing.businessDate,
     status: closing.status,
     locations,
-  };
-}
-
-function toClosingLine(line: ClosingLineRDto): ClosingLine {
-  return {
-    articleId: line.articleId,
-    reference: line.reference,
-    name: line.name,
-    opening: line.opening,
-    received: line.received,
-    transferred: line.transferred,
-    returned: line.returned,
-    sold: line.sold,
-    delivered: line.delivered,
-    salon: line.salon,
-    shooting: line.shooting,
-    counted: line.counted ?? line.systemStock,
-    reason: line.reason,
-    saved: line.counted !== null,
   };
 }
 

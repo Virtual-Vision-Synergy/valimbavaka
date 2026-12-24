@@ -1,0 +1,52 @@
+<section aria-labelledby="day-payments-title">
+  <h2 id="day-payments-title">{{ 'sales.dayPayments.title' | translate }}</h2>
+  <div class="tiles" role="group" [attr.aria-label]="'sales.dayPayments.filter' | translate">
+    <button
+      class="tile"
+      type="button"
+      [attr.aria-pressed]="value() === 'ALL'"
+      (click)="value.set('ALL')"
+    >
+      <span class="name">{{ 'sales.dayPayments.all' | translate }}</span>
+      @if (total() !== null) {
+        <strong class="num">{{ total() ?? 0 | ariary }}</strong>
+      }
+    </button>
+    @for (payment of payments(); track payment.paymentMethod) {
+      <button
+        class="tile"
+        type="button"
+        [attr.aria-pressed]="value() === payment.paymentMethod"
+        (click)="toggle(payment.paymentMethod)"
+      >
+        <span class="name">{{ 'sales.payment.' + payment.paymentMethod | translate }}</span>
+        @if (payment.net !== null) {
+          <strong class="num">{{ payment.net | ariary }}</strong>
+        } @else {
+          <strong class="hidden">{{ 'sales.dayPayments.hidden' | translate }}</strong>
+        }
+        <span class="note">
+          {{ 'sales.dayPayments.count' | translate: { count: payment.salesCount } }}
+          @if (payment.sold && (payment.services || payment.refunded)) {
+            <span class="num">{{ payment.sold | ariary }}</span>
+          }
+        </span>
+        @if (payment.services) {
+          <span class="note">
+            {{ 'sales.dayPayments.services' | translate }}
+            <span class="num">+{{ payment.services | ariary }}</span>
+          </span>
+        }
+        @if (payment.refunded) {
+          <span class="note">
+            {{ 'sales.dayPayments.refunded' | translate }}
+            <span class="num">−{{ payment.refunded | ariary }}</span>
+          </span>
+        }
+      </button>
+    }
+  </div>
+  @if (totals().cashHidden) {
+    <p class="help">{{ 'sales.dayPayments.hiddenHelp' | translate }}</p>
+  }
+</section>
