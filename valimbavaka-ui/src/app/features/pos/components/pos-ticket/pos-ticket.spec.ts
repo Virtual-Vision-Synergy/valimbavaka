@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { buildUser } from '../../../../core/auth/auth-testing';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
+import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { formatAriary } from '../../../../shared/pipes/ariary-pipe';
 import { PosCart } from '../../data-access/pos-cart';
 import { PosArticleRDto } from '../../data-access/pos-models';
@@ -74,150 +76,110 @@ describe('PosTicket', () => {
       total: formatAriary(17000),
     });
     expect(text('.line-total')).toBe(formatAriary(17000));
-    expect(text('button.pay')).toContain(`Encaisser ${formatAriary(17000)}`);
+    expect(text('.net strong')).toBe(formatAriary(17000));
   });
 
-  it("garde le paiement, le total et « Encaisser » hors de la zone d'articles qui défile", () => {
+  it("garde le total et « Passer au paiement » hors de la zone d'articles qui défile", () => {
     cart.add(SAVON);
     fixture.detectChanges();
 
     expect(element.querySelector('.body .lines')).not.toBeNull();
-    expect(element.querySelector('.body .payments, .body .net, .body .pay')).toBeNull();
+    expect(element.querySelector('.body .net, .body .next')).toBeNull();
     expect(element.querySelector('.foot .net')).not.toBeNull();
-    expect(element.querySelector('.foot button.pay')).not.toBeNull();
+    expect(element.querySelector('.foot button.next')).not.toBeNull();
+    expect(element.querySelector('.payments')).toBeNull();
   });
 
-  it('affiche le rendu ou le manque selon le montant reçu', async () => {
-    cart.add(SAVON);
-    cart.received.set(10000);
-    fixture.detectChanges();
-    await fixture.whenStable();
+  it('demande la vendeuse avant de passer au paiement (VTE-11)', async () => {
+    const next = vi.fn();
+    fixture.componentInstance.next.subscribe(next);
+    const button = () => element.querySelector<HTMLButtonElement>('button.next');
+    expect(button()?.disabled).toBe(true);
+    expect(element.querySelector('#pos-blocked')).toBeNull();
 
-    expect(text('output.change')).toBe(formatAriary(1500));
-
-    cart.received.set(5000);
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(text('output.change')).toBe(`Manque ${formatAriary(3500)}`);
-    expect(element.querySelector('output.change')?.classList).toContain('missing');
-  });
-
-  it('dit pourquoi « Encaisser » est bloqué, puis « Montant exact » débloque en un geste', async () => {
-    const settle = async (): Promise<void> => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-    };
     cart.add(SAVON);
     await settle();
     expect(text('#pos-blocked')).toContain('Choisissez la vendeuse');
+    expect(button()?.disabled).toBe(true);
 
     cart.seller.set('seller-miora');
     await settle();
-    expect(text('#pos-blocked')).toContain('Saisissez le montant reçu');
-    expect(element.querySelector('button.pay')?.getAttribute('aria-describedby')).toBe(
-      'pos-blocked',
-    );
-
-    cart.received.set(5000);
-    await settle();
-    expect(text('#pos-blocked')).toContain(`il manque ${formatAriary(3500)}`);
-
-    element.querySelector<HTMLButtonElement>('button.exact')?.click();
-    await settle();
-    expect(cart.received()).toBe(8500);
+    button()?.click();
     expect(element.querySelector('#pos-blocked')).toBeNull();
-    expect(element.querySelector<HTMLButtonElement>('button.pay')?.disabled).toBe(false);
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  describe('quantité tapée (VTE-11)', () => {
+    const typeQuantity = async (value: string): Promise<HTMLInputElement> => {
+      const field = element.querySelector<HTMLInputElement>('input.qty')!;
+      field.value = value;
+      field.dispatchEvent(new Event('change'));
+      await settle();
+      return field;
+    };
+
+    beforeEach(async () => {
+      cart.add(SAVON);
+      await settle();
+    });
+
+    it('remplace la quantité de la ligne en une saisie', async () => {
+      await typeQuantity('6');
+
+      expect(cart.quantities().get(SAVON.id)).toBe(6);
+      expect(totalsShown().total).toBe(formatAriary(51000));
+    });
+
+    it('se limite au stock et le dit', async () => {
+      const show = vi.spyOn(TestBed.inject(ToastService), 'show');
+
+      const field = await typeQuantity('25');
+
+      expect(field.value).toBe('10');
+      expect(cart.quantities().get(SAVON.id)).toBe(10);
+      expect(show).toHaveBeenCalledWith(
+        'pos.toast.quantityLimited',
+        { name: SAVON.name, stock: 10 },
+        'warning',
+      );
+    });
+
+    it.each(['', '0', 'abc'])('garde la quantité quand la saisie est « %s »', async (value) => {
+      const field = await typeQuantity(value);
+
+      expect(field.value).toBe('1');
+      expect(cart.quantities().get(SAVON.id)).toBe(1);
+    });
+  });
+
+  it('retire une ligne en un geste, quelle que soit sa quantité', async () => {
+    cart.add(SAVON);
+    cart.add(SAVON);
+    await settle();
+
+    element.querySelector<HTMLButtonElement>('.line-remove')?.click();
+    await settle();
+
+    expect(cart.isEmpty()).toBe(true);
+  });
+
+  it('vide le ticket seulement après confirmation', async () => {
+    cart.add(SAVON);
+    await settle();
+
+    element.querySelector<HTMLButtonElement>('.empty-cart')?.click();
+    await settle();
+    expect(cart.isEmpty()).toBe(false);
+
+    element.querySelector<HTMLButtonElement>('vvs-confirm-dialog .btn-danger')?.click();
+    await settle();
+    expect(cart.isEmpty()).toBe(true);
+    expect(element.querySelector('vvs-confirm-dialog')).toBeNull();
   });
 
   it('ne propose plus d’associer une cliente et annonce le numéro comme prévu', () => {
     expect(element.textContent).not.toContain('cliente');
     expect(text('.number')).toBe('n° prévu VTE-0042');
-  });
-
-  describe('mode de règlement (VTE-05)', () => {
-    const radios = (): HTMLInputElement[] =>
-      Array.from(element.querySelectorAll<HTMLInputElement>('input[name="pos-payment"]'));
-
-    const choose = async (method: string): Promise<void> => {
-      radios()
-        .find((radio) => radio.value === method)
-        ?.click();
-      fixture.detectChanges();
-      await fixture.whenStable();
-    };
-
-    it("propose espèces, MVola, Orange Money et carte, espèces étant choisi à l'ouverture", () => {
-      expect(radios().map((radio) => radio.value)).toEqual([
-        'CASH',
-        'MVOLA',
-        'ORANGE_MONEY',
-        'CARD',
-      ]);
-      expect(
-        radios()
-          .filter((radio) => radio.checked)
-          .map((radio) => radio.value),
-      ).toEqual(['CASH']);
-      expect(text('.payment.selected')).toBe('Espèces');
-    });
-
-    it('enregistre le mode choisi dans le ticket, un seul mode à la fois', async () => {
-      await choose('CARD');
-
-      expect(cart.payment()).toBe('CARD');
-      expect(
-        radios()
-          .filter((radio) => radio.checked)
-          .map((radio) => radio.value),
-      ).toEqual(['CARD']);
-      expect(text('.payment.selected')).toBe('Carte');
-    });
-
-    it('masque la saisie du reçu hors espèces et encaisse sans montant reçu', async () => {
-      cart.add(SAVON);
-      cart.seller.set('seller-miora');
-      fixture.detectChanges();
-      await fixture.whenStable();
-      expect(element.querySelector('#pos-received')).not.toBeNull();
-      expect(element.querySelector<HTMLButtonElement>('button.pay')?.disabled).toBe(true);
-
-      await choose('MVOLA');
-
-      expect(element.querySelector('#pos-received')).toBeNull();
-      expect(element.querySelector<HTMLButtonElement>('button.pay')?.disabled).toBe(false);
-    });
-
-    const settle = async (): Promise<void> => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-    };
-
-    it('partage le paiement : la vendeuse saisit la part MVola, le reste en espèces est affiché', async () => {
-      cart.add(SAVON);
-      cart.seller.set('seller-miora');
-      await settle();
-      element.querySelector<HTMLButtonElement>('vvs-pos-split button')?.click();
-      await settle();
-
-      const part = element.querySelector<HTMLInputElement>('#pos-part-MVOLA');
-      part!.value = '3 000';
-      part!.dispatchEvent(new Event('input'));
-      await settle();
-
-      expect(text('.rest')).toContain('Reste en Espèces');
-      expect(text('.rest strong')).toBe(formatAriary(5500));
-      expect(text('button.exact')).toContain(formatAriary(5500));
-
-      part!.value = '9000';
-      part!.dispatchEvent(new Event('input'));
-      await settle();
-      expect(text('#pos-blocked')).toContain('dépassent le net à payer');
-    });
-
-    it('ne propose pas « à la livraison », réservé au livreur', () => {
-      expect(radios().map((radio) => radio.value)).not.toContain('ON_DELIVERY');
-    });
   });
 
   const settle = async (): Promise<void> => {

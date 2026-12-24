@@ -6,10 +6,10 @@ import {
   inject,
   linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { Plus, TriangleAlert, X } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -20,12 +20,9 @@ import { Icon } from '../../../../shared/components/icon/icon';
 import { KpiCard } from '../../../../shared/components/kpi-card/kpi-card';
 import { ListState } from '../../../../shared/components/list-state/list-state';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
-import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
-import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
-import { LOT_STATUS_TONES } from '../../data-access/lot-tones';
-import { toLotStatus } from '../../data-access/production-mapping';
+import { LotList } from '../../components/lot-list/lot-list';
 import {
   DraftLine,
   costsOf,
@@ -33,31 +30,22 @@ import {
   recipeLines,
   toRows,
 } from '../../data-access/lot-draft';
-import {
-  LotRDto,
-  LotStatus,
-  ProducibleArticleRDto,
-  ProductionBatchRDto,
-} from '../../data-access/production-models';
+import { ProducibleArticleRDto } from '../../data-access/production-models';
 import { CreatedLot, ProductionService } from '../../data-access/production-service';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
-import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 /** Production (PRD-01 à PRD-05) : un lot transforme des matières en produits finis, avec coût de revient. */
 @Component({
   selector: 'vvs-production-page',
   imports: [
-    DecimalPipe,
     ReactiveFormsModule,
-    RouterLink,
     TranslatePipe,
     AriaryPipe,
-    ShortDatePipe,
     Icon,
     KpiCard,
     ListState,
+    LotList,
     PageHeader,
-    StatusBadge,
   ],
   templateUrl: './production-page.html',
   styleUrl: './production-page.css',
@@ -69,19 +57,14 @@ export class ProductionPage {
   private readonly language = inject(LanguageService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly authStore = inject(AuthStore);
+  private readonly lotList = viewChild(LotList);
   /** Coût d'achat et valeur : le serveur ne les envoie pas à une vendeuse. */
   protected readonly canSeeCost = this.authStore.hasPermission('stocks.value');
 
   protected readonly icons = { Plus, TriangleAlert, X };
-  protected readonly lotTones = LOT_STATUS_TONES;
   protected readonly context = rxResource({ stream: () => this.productionService.context() });
   protected readonly loadedContext = computed(() => loadedValue(this.context));
   protected readonly submitting = signal(false);
-  protected readonly created = signal<readonly LotRDto[]>([]);
-  /** Statuts changés depuis l'écran (PRD-03), par identifiant de lot, sans recharger la liste. */
-  private readonly statuses = signal<Readonly<Record<string, LotStatus>>>({});
-  /** Lot dont le changement de statut est en cours d'envoi : ses boutons sont désactivés. */
-  protected readonly changing = signal<string | null>(null);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     articleId: ['', Validators.required],
@@ -117,13 +100,6 @@ export class ProductionPage {
       (material) => !this.lines().some((line) => line.materialId === material.id),
     ),
   );
-  protected readonly recentLots = computed(() => {
-    const statuses = this.statuses();
-    return [...this.created(), ...(this.loadedContext()?.recentLots ?? [])].map((lot) => {
-      const status = statuses[lot.id];
-      return status ? { ...lot, status } : lot;
-    });
-  });
   protected readonly numberFormat = computed(
     () => new Intl.NumberFormat(this.language.current(), { maximumFractionDigits: 3 }),
   );
@@ -131,8 +107,6 @@ export class ProductionPage {
   protected readonly canComplete = computed(() =>
     this.authStore.hasPermission('production.complete'),
   );
-  /** Démarrer un lot planifié (PRD-03) : `production.update` ; le serveur décide. */
-  protected readonly canStart = computed(() => this.authStore.hasPermission('production.update'));
   protected readonly canValidate = computed(
     () =>
       this.form.valid &&
@@ -195,51 +169,13 @@ export class ProductionPage {
       });
   }
 
-  /** Fait avancer le statut d'un lot (PRD-03) : planifié → en cours, ou → terminé (stock mouvementé, PRD-02). */
-  protected advance(lot: LotRDto, step: 'start' | 'finish'): void {
-    const request =
-      step === 'start'
-        ? this.productionService.startLot(lot.id)
-        : this.productionService.completeLot(lot.id);
-    this.changing.set(lot.id);
-    request
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.changing.set(null)),
-      )
-      .subscribe({
-        next: ({ body }) => this.onAdvanced(lot, body),
-        error: (error: unknown) =>
-          this.toast.show(
-            'production.statusError',
-            { number: lot.number, message: errorMessage(error) },
-            'danger',
-          ),
-      });
-  }
-
-  /** Sans réponse, la saisie attend le réseau : le statut affiché ne change qu'avec la réponse du serveur. */
-  private onAdvanced(lot: LotRDto, batch: ProductionBatchRDto | undefined): void {
-    if (!batch) {
-      this.toast.show('common.queuedSaved', {}, 'info');
-      return;
-    }
-    const status = toLotStatus(batch.status);
-    this.statuses.update((all) => ({ ...all, [lot.id]: status }));
-    this.toast.show(
-      status === 'VALIDATED' ? 'production.validatedToast' : 'production.startedToast',
-      { number: lot.number },
-      'success',
-    );
-  }
-
   /** Lot validé (PRD-02) : stock mis à jour par le serveur ; sinon lot planifié (PRD-01). */
   private onCreated({ queued, lot }: CreatedLot): void {
     if (!lot) {
       this.toast.show('common.queuedSaved', {}, 'info');
       return;
     }
-    this.created.update((all) => [lot, ...all]);
+    this.lotList()?.showNewest();
     this.toast.show(
       lot.status === 'VALIDATED' ? 'production.validatedToast' : 'production.draftToast',
       { number: lot.number },

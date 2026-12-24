@@ -17,6 +17,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.AuditorAware;
@@ -31,8 +33,11 @@ import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
 import org.vvs.valimbavaka.feature.shooting.domain.Shooting;
 import org.vvs.valimbavaka.feature.shooting.domain.ShootingDraft;
 import org.vvs.valimbavaka.feature.shooting.domain.ShootingItem;
+import org.vvs.valimbavaka.feature.shooting.domain.ShootingSettlement;
 import org.vvs.valimbavaka.feature.shooting.domain.ShootingStatus;
 import org.vvs.valimbavaka.feature.shooting.dto.ShootingItemWDto;
+import org.vvs.valimbavaka.feature.shooting.dto.ShootingReturnItemWDto;
+import org.vvs.valimbavaka.feature.shooting.dto.ShootingReturnWDto;
 import org.vvs.valimbavaka.feature.shooting.dto.ShootingWDto;
 import org.vvs.valimbavaka.security.AuthenticatedUser;
 import org.vvs.valimbavaka.security.AuthenticatedUserLoader;
@@ -172,8 +177,82 @@ class ShootingPolicyTest {
         assertThat(shooting.getStatus()).isEqualTo(ShootingStatus.OUT);
     }
 
+    @Test
+    void draft_halfAPiece_throwsBusinessExceptionNamingTheArticle() {
+        // Arrange
+        when(referentialService.isActiveStockLocation(LOCATION_ID)).thenReturn(true);
+        when(articleService.getArticleById(ARTICLE_ID)).thenReturn(article());
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.draft(request(NOW.plusSeconds(3600), null, item(ARTICLE_ID, "0.5"))))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("se compte à la pièce");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0.5, 0, 0", "0, 0.5, 0", "0, 0, 0.5"})
+    void settlements_halfAPieceReturnedBrokenOrLost_throwsBusinessException(
+            String returned, String broken, String lost) {
+        // Arrange
+        when(articleService.getArticlesByIds(Set.of(ARTICLE_ID))).thenReturn(List.of(article()));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.settlements(outShooting(), returnOf(returned, broken, lost)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("se compte à la pièce");
+    }
+
+    @Test
+    void settlements_exitRecordedWithAFractionBeforeTheRule_canStillBeClosed() {
+        // Arrange
+        when(articleService.getArticlesByIds(Set.of())).thenReturn(List.of());
+
+        // Act
+        var settlements = sut.settlements(outShooting("0.5"), returnOf("0.5", "0", "0"));
+
+        // Assert
+        assertThat(settlements)
+                .singleElement()
+                .satisfies(line -> assertThat(line.returned()).isEqualByComparingTo("0.5"));
+    }
+
+    @Test
+    void settlements_withoutRequest_returnsEverythingStillOut() {
+        // Arrange
+        var shooting = outShooting("5");
+        shooting.settle(
+                List.of(new ShootingSettlement(ARTICLE_ID, new BigDecimal("2"), BigDecimal.ONE, BigDecimal.ZERO)));
+
+        // Act
+        var settlements = sut.settlements(shooting, null);
+
+        // Assert
+        assertThat(settlements).containsExactly(ShootingSettlement.allReturned(ARTICLE_ID, new BigDecimal("2")));
+    }
+
+    @Test
+    void settlements_nothingOrTheSameArticleTwice_throwsBusinessException() {
+        // Arrange
+        var line = new ShootingReturnItemWDto(ARTICLE_ID, BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ZERO);
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.settlements(outShooting(), returnOf("0", "0", "0")))
+                .isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> sut.settlements(outShooting(), new ShootingReturnWDto(List.of(line, line))))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    private static ShootingReturnWDto returnOf(String returned, String broken, String lost) {
+        return new ShootingReturnWDto(List.of(new ShootingReturnItemWDto(
+                ARTICLE_ID, new BigDecimal(returned), new BigDecimal(broken), new BigDecimal(lost))));
+    }
+
     private static Shooting outShooting() {
-        var item = ShootingItem.of(ARTICLE_ID, "ART-0031", "Gommage café 200 g", BigDecimal.ONE);
+        return outShooting("1");
+    }
+
+    private static Shooting outShooting(String quantity) {
+        var item = ShootingItem.of(ARTICLE_ID, "ART-0031", "Gommage café 200 g", new BigDecimal(quantity));
         var draft = new ShootingDraft(LOCATION_ID, "Miora Andria", NOW.plusSeconds(3600), null, List.of(item));
         return Shooting.open("SHO-0001", draft);
     }

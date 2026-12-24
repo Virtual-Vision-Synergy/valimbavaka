@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -34,17 +33,6 @@ class ClosingSalonConsumptionIT extends ServiceRecordApiTestSupport {
 
     @Autowired
     private StockMovementService movements;
-
-    /** The closing needs today's day opened (JR-01); another test class may have removed it. */
-    @BeforeEach
-    void openToday() throws Exception {
-        var status = mockMvc.perform(postJson("/api/v1/days", "{\"lines\":[]}")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
-                .andReturn()
-                .getResponse()
-                .getStatus();
-        assertThat(status).isIn(201, 409);
-    }
 
     @Test
     void getSalonConsumption_withoutToken_returns401() throws Exception {
@@ -85,6 +73,30 @@ class ClosingSalonConsumptionIT extends ServiceRecordApiTestSupport {
         assertThat(closing).hasSize(1);
         assertThat(number(closing.getFirst(), "salon")).isEqualTo(number(salon, "consumed"));
         assertThat(balance(oil, SALON)).isEqualByComparingTo("0.965");
+    }
+
+    @Test
+    void getSalonConsumption_cancelledService_disappearsFromBothSides() throws Exception {
+        // Arrange
+        var oil = insertArticle("Huile de coco " + UUID.randomUUID());
+        receive(oil, SALON, "1");
+        var serviceId = createService(products(oil, "0.015"));
+        var before = servicesCount();
+        record(serviceId, "null");
+        var recordId = jdbcTemplate.queryForObject(
+                "select id from service_records where salon_service_id = ?", UUID.class, serviceId);
+
+        // Act
+        mockMvc.perform(postJson(RECORDS + "/" + recordId + "/cancellation", "{\"reason\":\"doublon\"}")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
+                .andExpect(status().isOk());
+
+        // Assert
+        var json = salonJson();
+        assertThat(JsonPath.<List<Object>>read(json, "$.lines[?(@.articleId=='%s')]".formatted(oil)))
+                .isEmpty();
+        assertThat(servicesCount()).isEqualTo(before);
+        assertThat(balance(oil, SALON)).isEqualByComparingTo("1");
     }
 
     @Test

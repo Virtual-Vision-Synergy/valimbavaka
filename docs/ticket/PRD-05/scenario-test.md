@@ -64,7 +64,7 @@ d'achat **actuels** (`estimated` = true). Un entrant sans coût laisse les totau
 
 ## Recette manuelle (🧪)
 
-1. En vendeuse, sur l'écran Production, cliquer sur le numéro d'un lot terminé dans « Lots récents » : la page détail
+1. En vendeuse, sur l'écran Production, cliquer sur le numéro d'un lot terminé dans « Lots de production » : la page détail
    affiche les entrants, le coût matière, le coût de revient unitaire et la marge ; vérifier à la main Σ lignes ÷ quantité.
 2. Modifier le coût d'achat d'une matière (fiche article) puis rouvrir le même lot terminé : coûts inchangés ; rouvrir un
    lot planifié qui l'utilise : coût estimé mis à jour.

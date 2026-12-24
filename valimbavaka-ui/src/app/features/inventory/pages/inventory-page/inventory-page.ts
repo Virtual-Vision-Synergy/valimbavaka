@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -33,6 +35,8 @@ import { closedOn, parseQuantity, toLocalMinute } from '../../data-access/invent
 import { InventoryService } from '../../data-access/inventory-service';
 import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
+import { Pagination } from '../../../../shared/components/pagination/pagination';
+import { pageSlice } from '../../../../shared/utils/page-slice';
 
 /**
  * Session d'inventaire en cours (INV-01 à INV-05) : comptage article par article enregistré sur le serveur
@@ -51,6 +55,7 @@ import { loadedValue } from '../../../../shared/utils/loaded-value';
     ShortDatePipe,
     Icon,
     ListState,
+    Pagination,
     FilterChips,
     StatusBadge,
   ],
@@ -63,6 +68,7 @@ export class InventoryPage {
   private readonly inventoryService = inject(InventoryService);
   private readonly toast = inject(ToastService);
   private readonly language = inject(LanguageService);
+  private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly closeDialog = viewChild<ElementRef<HTMLDialogElement>>('closeDialog');
   private readonly cancelDialog = viewChild<ElementRef<HTMLDialogElement>>('cancelDialog');
@@ -105,6 +111,10 @@ export class InventoryPage {
       label: `${item.locationLabel} · ${item.number}`,
     })),
   );
+  /** Filtres, avancement et bilan portent sur toute la feuille ; seul l'affichage est découpé (SYS-15). */
+  protected readonly slice = pageSlice('inventory-lines', 50, this.state.visible, () =>
+    [this.state.filter(), this.state.session()?.id].join(),
+  );
   protected readonly progress = computed(() => {
     const total = this.state.rows().length;
     return total ? (this.state.counted().length / total) * 100 : 0;
@@ -128,19 +138,23 @@ export class InventoryPage {
     this.selectedId.set(sessionId);
   }
 
-  /** Code-barres scanné : filtre levé, focus sur le champ de comptage de l'article. */
+  /** Code-barres scanné : filtre levé, page de l'article ouverte, focus sur le champ de comptage de l'article. */
   protected scanned(barcode: string): void {
-    const row = this.state.rows().find((item) => item.line.barcode === barcode.trim());
+    const rows = this.state.rows();
+    const index = rows.findIndex((item) => item.line.barcode === barcode.trim());
     this.scan.set('');
-    if (!row) {
+    if (index < 0) {
       this.toast.show('inventory.scanUnknown', { code: barcode }, 'warning');
       return;
     }
     this.state.filter.set('ALL');
-    queueMicrotask(() =>
-      this.host.nativeElement
-        .querySelector<HTMLInputElement>(`[id="count-${row.line.articleId}"]`)
-        ?.focus(),
+    this.slice.page.set(Math.floor(index / this.slice.size()) + 1);
+    afterNextRender(
+      () =>
+        this.host.nativeElement
+          .querySelector<HTMLInputElement>(`[id="count-${rows[index].line.articleId}"]`)
+          ?.focus(),
+      { injector: this.injector },
     );
   }
 

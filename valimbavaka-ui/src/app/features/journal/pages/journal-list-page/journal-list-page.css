@@ -67,15 +67,6 @@ tbody tr:hover {
   padding: var(--space-8);
 }
 
-.pagination {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  font-size: 13px;
-  color: var(--gris-moyen);
-}
-
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -114,4 +105,13 @@ tbody tr:hover {
 .badge-action-reverse {
   background: var(--warning-light);
   color: var(--warning-dark);
+}
+vvs-pagination {
+  display: block;
+  margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
+}
+@media (max-width: 640px) {
+  .description {
+    min-width: 0;
+  }
 }

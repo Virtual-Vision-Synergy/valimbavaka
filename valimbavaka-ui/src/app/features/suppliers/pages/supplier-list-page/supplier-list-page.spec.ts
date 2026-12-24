@@ -87,7 +87,7 @@ describe('SupplierListPage', () => {
     const request = nextRequest();
 
     expect(request.request.params.get('page')).toBe('1');
-    expect(request.request.params.get('size')).toBe('8');
+    expect(request.request.params.get('size')).toBe('10');
     expect(request.request.params.get('sortBy')).toBe('name');
     expect(request.request.params.has('type')).toBe(false);
     expect(request.request.params.has('search')).toBe(false);

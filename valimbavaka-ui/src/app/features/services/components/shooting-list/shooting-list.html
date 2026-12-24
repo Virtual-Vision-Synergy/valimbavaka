@@ -1,5 +1,5 @@
 <ul class="list">
-  @for (shooting of shootings(); track shooting.number) {
+  @for (shooting of rows.items(); track shooting.number) {
     <li>
       <div class="row">
         <span class="mono">{{ shooting.number }}</span>
@@ -9,13 +9,35 @@
         />
       </div>
       <p class="items">
-        @for (item of shooting.items; track item.name; let last = $last) {
+        @for (item of shooting.items; track item.articleId; let last = $last) {
           {{ item.name }} × {{ item.quantity | decimal }}
           @if (!last) {
             ·
           }
         }
       </p>
+      @for (item of shooting.items; track item.articleId) {
+        @if (item.broken || item.lost || (item.returned && item.remaining)) {
+          <p class="muted num">
+            {{
+              'services.shooting.outcome'
+                | translate
+                  : {
+                      name: item.name,
+                      returned: (item.returned | decimal),
+                      broken: (item.broken | decimal),
+                      lost: (item.lost | decimal),
+                    }
+            }}
+            @if (item.remaining) {
+              ·
+              {{
+                'services.shooting.stillOut' | translate: { quantity: (item.remaining | decimal) }
+              }}
+            }
+          </p>
+        }
+      }
       <div class="row foot">
         <span class="muted">
           {{
@@ -39,3 +61,6 @@
     <li class="empty muted">{{ 'services.shooting.none' | translate }}</li>
   }
 </ul>
+@if (rows.paged()) {
+  <vvs-pagination [(page)]="rows.page" [(size)]="rows.size" [total]="rows.total()" />
+}

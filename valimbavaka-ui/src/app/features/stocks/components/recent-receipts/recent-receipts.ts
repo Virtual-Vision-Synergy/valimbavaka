@@ -12,14 +12,15 @@ import { SupplierReceiptRDto } from '../../data-access/stock-models';
 import { StockService } from '../../data-access/stock-service';
 import { ArticleCostOffer, costChanges } from '../article-cost-offer/article-cost-offer';
 import { ReceiptCorrection } from '../receipt-correction/receipt-correction';
+import { Pagination } from '../../../../shared/components/pagination/pagination';
+import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
-const RECENT_RECEIPTS = 10;
 const MAX_REASON_LENGTH = 500;
 
 /**
- * Dernières réceptions fournisseur (STK-06), pour l'administrateur : une ligne se corrige (STK-07), ou la réception
- * s'annule avec un motif et le stock reçu ressort. Le serveur refuse si la marchandise n'est plus en stock à cet
- * emplacement.
+ * Réceptions fournisseur (STK-06), la plus récente d'abord, pour l'administrateur : une ligne se corrige (STK-07), ou
+ * la réception s'annule avec un motif et le stock reçu ressort. Le serveur refuse si la marchandise
+ * n'est plus en stock à cet emplacement.
  */
 @Component({
   selector: 'vvs-recent-receipts',
@@ -28,6 +29,7 @@ const MAX_REASON_LENGTH = 500;
     TranslatePipe,
     AriaryPipe,
     ShortDatePipe,
+    Pagination,
     ArticleCostOffer,
     ReceiptCorrection,
   ],
@@ -40,10 +42,14 @@ export class RecentReceipts {
   private readonly toast = inject(ToastService);
 
   protected readonly maxReason = MAX_REASON_LENGTH;
+  protected readonly page = signal(1);
+  protected readonly pageSize = rememberedPageSize('supplier-receipts', 10);
   protected readonly receipts = rxResource({
-    stream: () => this.stockService.recentReceipts(RECENT_RECEIPTS),
+    params: () => ({ page: this.page(), size: this.pageSize() }),
+    stream: ({ params }) => this.stockService.receipts(params),
   });
-  protected readonly items = computed(() => loadedValue(this.receipts)?.items ?? []);
+  protected readonly loadedReceipts = computed(() => loadedValue(this.receipts));
+  protected readonly items = computed(() => this.loadedReceipts()?.items ?? []);
   /** Réception dont l'annulation est en cours de saisie. */
   protected readonly selectedId = signal<string | null>(null);
   /** Réception dont une ligne est en cours de correction (STK-07). */

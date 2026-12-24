@@ -1,4 +1,8 @@
 <div class="page">
+  <a class="link-arrow back" routerLink="/articles">
+    <svg [vvsIcon]="icons.ChevronLeft" [size]="16"></svg>
+    {{ 'articles.backToList' | translate }}
+  </a>
   <div class="layout">
     <form class="card form" [formGroup]="form" (ngSubmit)="save(false)" novalidate>
       <header class="form-head">
@@ -310,7 +314,6 @@
           </div>
         </section>
       }
-      <a class="link-arrow back" routerLink="/articles">{{ 'articles.backToList' | translate }}</a>
     </aside>
   </div>
 </div>

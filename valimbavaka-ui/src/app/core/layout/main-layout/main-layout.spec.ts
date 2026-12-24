@@ -69,6 +69,20 @@ describe('MainLayout', () => {
     expect(toggles[0].getAttribute('aria-expanded')).not.toBe(before);
   });
 
+  it('should scroll the menu to the entry of the opened page', async () => {
+    const element = await render('ADMIN');
+    TestBed.inject(Router).resetConfig([{ path: 'users', children: [] }]);
+    const entry = element.querySelector<HTMLElement>('a.nav-link[href="/users"]') as HTMLElement;
+    const scroll = vi.fn();
+    entry.scrollIntoView = scroll;
+
+    await TestBed.inject(Router).navigateByUrl('/users');
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(entry.getAttribute('aria-current')).toBe('page');
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
+  });
+
   it('should keep a logout button in the top bar that ends the session', async () => {
     const element = await render('SELLER');
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);

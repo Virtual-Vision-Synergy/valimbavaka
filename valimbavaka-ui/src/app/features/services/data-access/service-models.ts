@@ -1,3 +1,5 @@
+import { PaymentMethod } from '../../../shared/models/commerce';
+
 /** Produit du stock salon consommé par une prestation : article actif, unité courte (`u.`, `kg`, `L`), stock salon. */
 export interface SalonProductRDto {
   readonly id: string;
@@ -25,6 +27,9 @@ export interface ServiceRecordRowProductRDto {
   readonly name: string;
   readonly quantity: number;
   readonly unit: string;
+  /** Quantité de la recette à l'enregistrement : 0 = hors recette, `null` = inconnue (avant SRV-05). */
+  readonly recipeQuantity: number | null;
+  readonly aboveRecipe: boolean;
 }
 
 /**
@@ -39,15 +44,27 @@ export interface ServiceRecordRowRDto {
   readonly customer: string | null;
   readonly products: readonly ServiceRecordRowProductRDto[];
   readonly price: number;
+  readonly sellerName: string;
+  /** `null` : prestation enregistrée avant SRV-05, « non saisi ». */
+  readonly paymentMethod: PaymentMethod | null;
+  readonly aboveRecipe: boolean;
+  readonly cancelled: boolean;
+  readonly cancelReason: string | null;
 }
 
 /** Statut affiché d'une sortie : `LATE` est calculé (encore sortie après le retour prévu). */
 export type ShootingStatus = 'OUT' | 'LATE' | 'RETURNED';
 
-/** Ligne affichée d'une sortie : nom de l'article et quantité sortie. */
+/** Ligne affichée d'une sortie : quantité sortie, et ce qu'elle est devenue (SRV-05). */
 export interface ShootingRowItemRDto {
+  readonly articleId: string;
   readonly name: string;
   readonly quantity: number;
+  readonly returned: number;
+  readonly broken: number;
+  readonly lost: number;
+  /** Encore dehors : ni rendu, ni cassé, ni perdu. */
+  readonly remaining: number;
 }
 
 /** Sortie shooting telle qu'affichée par `ShootingList` (SHO-01 à SHO-03), issue de `ShootingRDto`. */
@@ -71,6 +88,9 @@ export interface ShootingItemRDto {
   readonly articleCode: string;
   readonly articleName: string;
   readonly quantity: number;
+  readonly returnedQuantity: number;
+  readonly brokenQuantity: number;
+  readonly lostQuantity: number;
 }
 
 /**
@@ -119,6 +139,19 @@ export interface ShootingWDto {
   /** Instant ISO 8601, dans le futur. */
   readonly expectedReturnAt: string;
   readonly note: string | null;
+}
+
+/** Article d'un retour (SRV-05) : quantités de ce retour seulement, ce qui est cassé ou perdu ne revient jamais. */
+export interface ShootingReturnItemWDto {
+  readonly articleId: string;
+  readonly returned: number;
+  readonly broken: number;
+  readonly lost: number;
+}
+
+/** `POST /api/v1/shootings/{id}/return` : un article absent de la liste reste dehors. */
+export interface ShootingReturnWDto {
+  readonly items: readonly ShootingReturnItemWDto[];
 }
 
 export interface ServicesContextRDto {

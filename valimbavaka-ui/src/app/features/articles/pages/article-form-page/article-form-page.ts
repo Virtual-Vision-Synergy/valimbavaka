@@ -20,7 +20,7 @@ import {
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, debounceTime, finalize, of } from 'rxjs';
-import { Check } from 'lucide';
+import { Check, ChevronLeft } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
@@ -45,15 +45,13 @@ import { CSV_TEMPLATE_FILENAME, articleCsvTemplate } from '../../data-access/art
 import { ArticleImportStore } from '../../data-access/article-import-store';
 import { ArticleDraftStore } from '../../data-access/article-draft-store';
 import { ean13Validator } from '../../data-access/ean13';
+import { allPages } from '../../../../shared/data-access/all-pages';
 
 const MAX_NAME_LENGTH = 120;
 const DRAFT_DEBOUNCE_MS = 800;
 const RANGE_TONES: readonly string[] = ['ZEZIKA', 'BOTANIKA', 'SOLIKA'];
 const TYPES: readonly ArticleType[] = ['FINISHED', 'RAW_MATERIAL', 'SEMI_FINISHED'];
 const UNITS: readonly ArticleUnit[] = ['PIECE', 'KILOGRAM', 'LITER'];
-/** Une seule page de 100 fournisseurs suffit pour la liste de choix (comme les référentiels). */
-const SUPPLIER_OPTIONS = { page: 1, size: 100, sortBy: 'name' } as const;
-
 /** Champs dont l'erreur est affichée sous le contrôle. */
 type CheckedField = 'name' | 'barcode' | 'price' | 'cost' | 'threshold';
 
@@ -89,7 +87,7 @@ export class ArticleFormPage implements OnInit {
   /** Identifiant lié depuis la route (:id/edit) ; absent en création. */
   readonly id = input<string>();
 
-  protected readonly icons = { Check };
+  protected readonly icons = { Check, ChevronLeft };
   protected readonly types = TYPES;
   protected readonly units = UNITS;
   protected readonly maxNameLength = MAX_NAME_LENGTH;
@@ -105,10 +103,11 @@ export class ArticleFormPage implements OnInit {
       .pipe(catchError(() => of([]))),
     { initialValue: [] },
   );
+  private readonly supplierService = inject(SupplierService);
   private readonly supplierPage = toSignal(
-    inject(SupplierService)
-      .list(SUPPLIER_OPTIONS)
-      .pipe(catchError(() => of(null))),
+    allPages({ sortBy: 'name' }, (query) => this.supplierService.list(query)).pipe(
+      catchError(() => of(null)),
+    ),
     { initialValue: null },
   );
   protected readonly savedAt = signal(this.draftStore.draft()?.savedAt ?? null);

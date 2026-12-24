@@ -135,6 +135,13 @@ abstract class ShootingApiTestSupport {
                 post(SHOOTINGS + "/" + shootingId + "/return").header(HttpHeaders.AUTHORIZATION, bearer(token)));
     }
 
+    protected ResultActions postReturn(String token, UUID shootingId, String items) throws Exception {
+        return mockMvc.perform(post(SHOOTINGS + "/" + shootingId + "/return")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"items\":[%s]}".formatted(items)));
+    }
+
     protected static String bearer(String token) {
         return "Bearer " + token;
     }

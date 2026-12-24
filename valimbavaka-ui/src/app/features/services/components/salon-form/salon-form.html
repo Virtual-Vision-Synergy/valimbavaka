@@ -101,6 +101,15 @@
         <p class="alert alert-danger" role="alert">{{ 'services.shortage' | translate }}</p>
       }
     </section>
+
+    <section class="step" aria-labelledby="payment-title">
+      <h3 id="payment-title" class="step-title">4. {{ 'services.payment' | translate }}</h3>
+      <vvs-segmented-control
+        [label]="'services.payment' | translate"
+        [options]="paymentOptions"
+        [(value)]="payment"
+      />
+    </section>
   </div>
 
   <footer class="foot">

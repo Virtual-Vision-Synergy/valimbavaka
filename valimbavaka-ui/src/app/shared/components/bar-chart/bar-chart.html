@@ -1,5 +1,5 @@
 <figure class="chart">
-  <div class="plot" aria-hidden="true">
+  <div class="plot" [class.dense]="dense()" aria-hidden="true">
     <div class="axis">
       @for (tick of ticks(); track tick.value) {
         <span class="tick" [style.bottom.%]="position(tick.value)">{{ tick.label }}</span>
@@ -24,13 +24,20 @@
               [style.height.%]="height(bar.value)"
               [style.bottom.%]="bottom(bar.value)"
             >
-              <span class="value">{{ bar.display }}</span>
+              @if (!dense()) {
+                <span class="value">{{ bar.display }}</span>
+              }
             </span>
           </div>
           @if (bar.tooltip) {
-            <span class="tip">{{ bar.tooltip }}</span>
+            <span
+              class="tip"
+              [class.start]="$index < bars().length / 4"
+              [class.end]="$index >= (bars().length * 2) / 3"
+              >{{ bar.tooltip }}</span
+            >
           }
-          <span class="label">{{ bar.label }}</span>
+          <span class="label">{{ bar.axisLabel ?? bar.label }}</span>
         </div>
       }
     </div>

@@ -1,0 +1,97 @@
+<dialog
+  #dialog
+  class="dialog"
+  aria-labelledby="edit-title"
+  aria-describedby="edit-intro"
+  (cancel)="$event.preventDefault(); close()"
+>
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <h2 id="edit-title">
+      {{ 'deliveries.edit.title' | translate: { number: delivery().number } }}
+    </h2>
+    <p id="edit-intro" class="intro">{{ 'deliveries.edit.intro' | translate }}</p>
+
+    <div class="grid">
+      <div class="field">
+        <label for="edit-driverId">{{ 'deliveries.form.driver' | translate }} *</label>
+        <select
+          id="edit-driverId"
+          class="input"
+          formControlName="driverId"
+          aria-describedby="edit-driverId-error"
+        >
+          @for (driver of drivers(); track driver.id) {
+            <option [value]="driver.id" [selected]="driver.id === form.controls.driverId.value">
+              {{ driver.label }}
+            </option>
+          }
+        </select>
+        @if (form.controls.driverId.touched && form.controls.driverId.invalid) {
+          <span id="edit-driverId-error" class="field-error" aria-live="polite">{{
+            'deliveries.form.driverRequired' | translate
+          }}</span>
+        }
+      </div>
+      <div class="field">
+        <label for="edit-scheduledDate">{{ 'deliveries.form.scheduledDate' | translate }} *</label>
+        <vvs-date-input
+          inputId="edit-scheduledDate"
+          formControlName="scheduledDate"
+          [min]="earliest()"
+          describedBy="edit-scheduledDate-error"
+        />
+        @if (form.controls.scheduledDate.touched && form.controls.scheduledDate.invalid) {
+          <span id="edit-scheduledDate-error" class="field-error" aria-live="polite">{{
+            'deliveries.form.scheduledDateInvalid' | translate
+          }}</span>
+        }
+      </div>
+      <div class="field">
+        <label for="edit-customerPhone">{{ 'deliveries.form.customerPhone' | translate }} *</label>
+        <input
+          id="edit-customerPhone"
+          class="input num"
+          type="tel"
+          formControlName="customerPhone"
+          aria-describedby="edit-customerPhone-error"
+        />
+        @if (form.controls.customerPhone.touched && form.controls.customerPhone.invalid) {
+          <span id="edit-customerPhone-error" class="field-error" aria-live="polite">{{
+            'deliveries.form.customerPhoneInvalid' | translate
+          }}</span>
+        }
+      </div>
+      <div class="field">
+        <label for="edit-district">{{ 'deliveries.form.district' | translate }}</label>
+        <input id="edit-district" class="input" formControlName="district" maxlength="80" />
+      </div>
+      <div class="field wide">
+        <label for="edit-address">{{ 'deliveries.form.address' | translate }} *</label>
+        <input
+          id="edit-address"
+          class="input"
+          formControlName="address"
+          aria-describedby="edit-address-error"
+        />
+        @if (form.controls.address.touched && form.controls.address.invalid) {
+          <span id="edit-address-error" class="field-error" aria-live="polite">{{
+            'deliveries.form.addressRequired' | translate
+          }}</span>
+        }
+      </div>
+    </div>
+
+    @if (failure(); as message) {
+      <p class="alert alert-danger failure" role="alert">{{ message }}</p>
+    }
+
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" [disabled]="submitting()" (click)="close()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button class="btn btn-primary" type="submit" [disabled]="submitting()">
+        {{ 'deliveries.edit.confirm' | translate }}
+      </button>
+    </div>
+  </form>
+</dialog>

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -64,6 +65,10 @@ public class SaleServiceImpl implements SaleService {
     @Override
     @Transactional
     public SaleRDto record(SaleCommand command) {
+        return register(command, null);
+    }
+
+    private SaleRDto register(SaleCommand command, @Nullable UUID requestKey) {
         var day = businessDayService.requireOpenDay();
         var checked = policy.check(command);
         var header = new SaleHeader(
@@ -73,7 +78,8 @@ public class SaleServiceImpl implements SaleService {
                 checked.channel().stockLocationId(),
                 command.sellerId(),
                 command.paymentMethod(),
-                command.otherPayments());
+                command.otherPayments(),
+                requestKey);
         var lines = costs.freeze(checked.lines());
         var discount = discounts.of(command, lines);
         var number = "VTE-%04d".formatted(saleRepository.nextNumber());
@@ -92,17 +98,28 @@ public class SaleServiceImpl implements SaleService {
 
     @Override
     @Transactional
-    public SaleRDto createSale(SaleWDto request) {
+    public SaleRDto createSale(SaleWDto request, @Nullable UUID requestKey) {
+        var recorded = requestKey == null
+                ? null
+                : saleRepository.findByRequestKey(requestKey).orElse(null);
+        if (recorded != null) {
+            log.info("Vente {} déjà enregistrée par cette requête : renvoyée telle quelle", recorded.getNumber());
+            return saleMapper.toRDto(recorded);
+        }
+        return register(toCommand(request), requestKey);
+    }
+
+    private static SaleCommand toCommand(SaleWDto request) {
         var lines = request.lines().stream().map(SaleServiceImpl::toCommand).toList();
         var promoCode = request.promoCode() == null || request.promoCode().isBlank() ? null : request.promoCode();
-        return record(new SaleCommand(
+        return new SaleCommand(
                 request.salesChannelId(),
                 request.sellerId(),
                 request.paymentMethod(),
                 lines,
                 promoCode,
                 null,
-                otherPayments(request)));
+                otherPayments(request));
     }
 
     private static SaleLineCommand toCommand(SaleLineWDto line) {

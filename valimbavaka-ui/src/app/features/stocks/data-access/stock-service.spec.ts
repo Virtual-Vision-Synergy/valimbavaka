@@ -95,7 +95,7 @@ describe('StockService', () => {
     expect(totals?.ALL.value).toBe(12482);
   });
 
-  it('lit les 100 alertes de seuil les plus urgentes sans tri imposé (STK-04)', () => {
+  it('lit toutes les alertes de seuil, page après page, sans tri imposé (STK-04, SYS-15)', () => {
     let alerts: PageResponse<StockAlertRDto> | undefined;
     service.alerts().subscribe((value) => (alerts = value));
 
@@ -121,14 +121,18 @@ describe('StockService', () => {
           expectedDeliveryDate: '2026-12-03',
         },
       ]),
-      totalCount: 140,
+      totalCount: 101,
       totalPages: 2,
     });
+    expect(alerts).toBeUndefined();
+    const next = httpMock.expectOne((req) => req.url === '/api/v1/stocks/alerts');
+    expect(next.request.params.get('page')).toBe('2');
+    next.flush({ ...page([{ articleId: 'art-101' }]), page: 2, totalCount: 101, totalPages: 2 });
 
     expect(alerts?.items[0].shortage).toBe(15);
     expect(alerts?.items[0].leadTimeDays).toBe(30);
     expect(alerts?.items[0].suggestedQuantity).toBe(20);
-    expect(alerts?.totalCount).toBe(140);
+    expect(alerts?.items.map((alert) => alert.articleId)).toEqual(['art-1', 'art-101']);
   });
 
   it('renvoie une liste vide quand aucun article n’est actif', () => {

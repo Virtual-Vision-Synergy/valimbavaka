@@ -20,17 +20,17 @@ import {
   LotCostRDto,
   LotRDto,
   LotWDto,
+  OperatorOption,
+  ProducibleArticleRDto,
   ProductionBatchCostRDto,
   ProductionBatchRDto,
   ProductionContextRDto,
   ProductionIndicatorsRDto,
   ProductionOperatorRDto,
 } from './production-models';
+import { allPages } from '../../../shared/data-access/all-pages';
 
-/** Une page de 100 (taille maximale du serveur), triée par nom pour les sélecteurs. */
-const BY_NAME: PageQuery = { page: 1, size: 100, sortBy: 'name', sortDirection: 'ASC' };
-const RECENT_LOTS: PageQuery = { page: 1, size: 10 };
-const OPERATORS: PageQuery = { page: 1, size: 100 };
+const BY_NAME = { sortBy: 'name', sortDirection: 'ASC' } as const;
 
 /** Résultat d'une création : `lot` est absent si la saisie attend le réseau (file hors ligne). */
 export interface CreatedLot {
@@ -40,7 +40,8 @@ export interface CreatedLot {
 
 /**
  * Production (PRD-01 à PRD-05). Lectures par `HttpClient` : produits finis et entrants (ART-04), stock de
- * l'entrepôt (STK-01), vendeuses, lots récents, indicateurs du mois (PRD-04) et coût de revient d'un lot (PRD-05).
+ * l'entrepôt (STK-01), vendeuses, lots page par page, indicateurs du mois (PRD-04) et coût de revient d'un lot
+ * (PRD-05).
  * Écritures par la file hors ligne (SYS-07) : « Enregistrer » crée un lot planifié sans mouvement de stock ;
  * « Valider » crée et valide le lot en une seule requête, le serveur sortant les entrants et entrant le produit
  * fini dans la même transaction (PRD-02).
@@ -54,16 +55,15 @@ export class ProductionService {
 
   context(): Observable<ProductionContextRDto> {
     return forkJoin({
-      outputs: this.articles.listForProduction('OUTPUT', BY_NAME),
-      inputs: this.articles.listForProduction('INPUT', BY_NAME),
-      stocks: this.http.get<PageResponse<StockRDto>>('/api/v1/stocks', {
-        params: toHttpParams(BY_NAME),
-      }),
+      outputs: allPages(BY_NAME, (query) => this.articles.listForProduction('OUTPUT', query)),
+      inputs: allPages(BY_NAME, (query) => this.articles.listForProduction('INPUT', query)),
+      stocks: allPages(BY_NAME, (query) =>
+        this.http.get<PageResponse<StockRDto>>('/api/v1/stocks', { params: toHttpParams(query) }),
+      ),
       operators: this.operators(),
-      batches: this.batches(RECENT_LOTS),
       indicators: this.indicators(),
     }).pipe(
-      map(({ outputs, inputs, stocks, operators, batches, indicators }) => {
+      map(({ outputs, inputs, stocks, operators, indicators }) => {
         const products = outputs.items.map(toProducible);
         const options = operators.items.map(toOperator);
         return {
@@ -71,7 +71,6 @@ export class ProductionService {
           operators: options,
           materials: inputs.items.map((article) => toMaterial(article, stocks.items)),
           products,
-          recentLots: batches.items.map((batch) => toLot(batch, products, options)),
           kpis: toKpis(
             indicators,
             inputs.items.map((article) => article.id),
@@ -82,7 +81,21 @@ export class ProductionService {
     );
   }
 
-  batches(query: PageQuery): Observable<PageResponse<ProductionBatchRDto>> {
+  /** Une page de lots, le plus récent d'abord ; les noms viennent des listes déjà lues par l'écran. */
+  lots(
+    query: PageQuery,
+    products: readonly ProducibleArticleRDto[],
+    operators: readonly OperatorOption[],
+  ): Observable<PageResponse<LotRDto>> {
+    return this.batches(query).pipe(
+      map((page) => ({
+        ...page,
+        items: page.items.map((batch) => toLot(batch, products, operators)),
+      })),
+    );
+  }
+
+  private batches(query: PageQuery): Observable<PageResponse<ProductionBatchRDto>> {
     return this.http.get<PageResponse<ProductionBatchRDto>>(`${this.baseUrl}/batches`, {
       params: toHttpParams(query),
     });
@@ -105,9 +118,11 @@ export class ProductionService {
   }
 
   operators(): Observable<PageResponse<ProductionOperatorRDto>> {
-    return this.http.get<PageResponse<ProductionOperatorRDto>>(`${this.baseUrl}/operators`, {
-      params: toHttpParams(OPERATORS),
-    });
+    return allPages({}, (query) =>
+      this.http.get<PageResponse<ProductionOperatorRDto>>(`${this.baseUrl}/operators`, {
+        params: toHttpParams(query),
+      }),
+    );
   }
 
   /**

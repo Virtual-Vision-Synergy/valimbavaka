@@ -24,8 +24,8 @@ import { SupplierRDto, SupplierType } from '../../../supplier/data-access/suppli
 import { SupplierService } from '../../../supplier/data-access/supplier-service';
 import { SupplierDetail } from '../../components/supplier-detail/supplier-detail';
 import { SUPPLIER_TYPE_TONES } from '../../data-access/supplier-tones';
+import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
-export const SUPPLIER_PAGE_SIZE = 8;
 const SEARCH_DEBOUNCE_MS = 300;
 const TYPE_OPTIONS: readonly ChipOption<SupplierType | 'ALL'>[] = [
   { value: 'ALL', labelKey: 'supplier.filter.allTypes' },
@@ -62,7 +62,7 @@ export class SupplierListPage {
   private readonly docked = isPanelDocked();
 
   protected readonly icons = { Plus };
-  protected readonly pageSize = SUPPLIER_PAGE_SIZE;
+  protected readonly pageSize = rememberedPageSize('suppliers', 10);
   protected readonly typeTones = SUPPLIER_TYPE_TONES;
   protected readonly typeOptions = TYPE_OPTIONS;
   protected readonly query = signal('');
@@ -82,11 +82,16 @@ export class SupplierListPage {
 
   /** Une nouvelle page ou un nouveau filtre annule la requête précédente. */
   protected readonly suppliers = rxResource({
-    params: () => ({ page: this.page(), type: this.type(), search: this.search().trim() }),
+    params: () => ({
+      page: this.page(),
+      size: this.pageSize(),
+      type: this.type(),
+      search: this.search().trim(),
+    }),
     stream: ({ params }) =>
       this.supplierService.list({
         page: params.page,
-        size: SUPPLIER_PAGE_SIZE,
+        size: params.size,
         sortBy: 'name',
         sortDirection: 'ASC',
         search: params.search,

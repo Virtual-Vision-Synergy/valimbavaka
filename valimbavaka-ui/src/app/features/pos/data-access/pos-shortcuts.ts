@@ -1,11 +1,13 @@
 /** Actions déclenchables au clavier depuis le poste de caisse (VTE-03). */
-export type ShortcutAction = 'search' | 'promo' | 'hold' | 'checkout' | 'increase' | 'decrease';
+export type ShortcutAction =
+  'search' | 'promo' | 'hold' | 'checkout' | 'increase' | 'decrease' | 'back';
 
 const FUNCTION_KEYS: Readonly<Record<string, ShortcutAction>> = {
   F2: 'search',
   F6: 'promo',
   F8: 'hold',
   F12: 'checkout',
+  Escape: 'back',
 };
 
 const QUANTITY_KEYS: Readonly<Record<string, ShortcutAction>> = {
@@ -19,6 +21,7 @@ const ONCE_ONLY: ReadonlySet<ShortcutAction> = new Set<ShortcutAction>([
   'hold',
   'checkout',
   'promo',
+  'back',
 ]);
 
 function target(event: KeyboardEvent): HTMLElement | null {
@@ -44,8 +47,8 @@ function isForeign(event: KeyboardEvent): boolean {
 
 /**
  * Action de caisse associée à une frappe, ou `undefined` si la touche doit rester au navigateur.
- * F2 / F6 / F8 / F12 marchent partout (même dans un champ) ; + et − seulement hors saisie. Les combinaisons avec
- * Ctrl, Alt ou ⌘ (zoom du navigateur Ctrl −, par exemple) sont laissées au navigateur.
+ * F2 / F6 / F8 / F12 / Échap marchent partout (même dans un champ) ; + et − seulement hors saisie. Les combinaisons
+ * avec Ctrl, Alt ou ⌘ (zoom du navigateur Ctrl −, par exemple) sont laissées au navigateur.
  */
 export function shortcutAction(event: KeyboardEvent): ShortcutAction | undefined {
   if (isForeign(event)) {

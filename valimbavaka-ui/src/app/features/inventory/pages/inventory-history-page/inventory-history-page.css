@@ -1,3 +1,6 @@
+.back {
+  align-self: flex-start;
+}
 .list {
   padding: 0;
   overflow: hidden;

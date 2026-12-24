@@ -2,6 +2,7 @@ package org.vvs.valimbavaka.security.idempotency;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.sql.Types;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -11,7 +12,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import org.vvs.valimbavaka.support.IntegrationTest;
 
-/** SYS-02, SYS-12 : réservation atomique, mémorisation, libération et purge à 24 h des clés d'idempotence. */
+/** SYS-02, SYS-12 : réservation atomique, mémorisation, libération et purge des clés d'idempotence. */
 @IntegrationTest
 class IdempotencyStoreIT {
 
@@ -99,13 +100,13 @@ class IdempotencyStoreIT {
     }
 
     @Test
-    void claim_keysOlderThan24Hours_arePurgedAndYoungerOnesKept() {
+    void claim_answeredKeys_areKept180Days() {
         // Arrange
         var user = UUID.randomUUID();
         var old = UUID.randomUUID();
         var recent = UUID.randomUUID();
-        insertKeyCreated(user, old, OffsetDateTime.now().minusHours(25));
-        insertKeyCreated(user, recent, OffsetDateTime.now().minusHours(23));
+        insertKeyCreated(user, old, OffsetDateTime.now().minusDays(181), 201);
+        insertKeyCreated(user, recent, OffsetDateTime.now().minusDays(179), 201);
 
         // Act
         sut.claim(user, UUID.randomUUID(), REQUEST);
@@ -116,28 +117,32 @@ class IdempotencyStoreIT {
     }
 
     @Test
-    void claim_oldKeyOfTheSameUser_canBeReusedAfterThePurge() {
+    void claim_keysNeverAnswered_areFreedAfter24Hours() {
         // Arrange
         var user = UUID.randomUUID();
-        var key = UUID.randomUUID();
-        insertKeyCreated(user, key, OffsetDateTime.now().minusHours(25));
+        var abandoned = UUID.randomUUID();
+        var running = UUID.randomUUID();
+        insertKeyCreated(user, abandoned, OffsetDateTime.now().minusHours(25), null);
+        insertKeyCreated(user, running, OffsetDateTime.now().minusHours(23), null);
 
         // Act
-        var claimed = sut.claim(user, key, REQUEST);
+        var claimedAgain = sut.claim(user, abandoned, REQUEST);
 
         // Assert
-        assertThat(claimed).isTrue();
+        assertThat(claimedAgain).isTrue();
+        assertThat(sut.claim(user, running, REQUEST)).isFalse();
     }
 
-    private void insertKeyCreated(UUID user, UUID key, OffsetDateTime createdAt) {
+    private void insertKeyCreated(UUID user, UUID key, OffsetDateTime createdAt, Integer status) {
         jdbc.sql("""
                         INSERT INTO idempotency_keys
-                            (user_id, idempotency_key, http_method, request_path, created_at)
-                        VALUES (:user, :key, 'POST', '/api/v1/suppliers', :createdAt)
+                            (user_id, idempotency_key, http_method, request_path, created_at, response_status)
+                        VALUES (:user, :key, 'POST', '/api/v1/suppliers', :createdAt, :status)
                         """)
                 .param("user", user)
                 .param("key", key)
                 .param("createdAt", createdAt)
+                .param("status", status, Types.INTEGER)
                 .update();
     }
 }

@@ -69,8 +69,22 @@ describe('SalonForm', () => {
           { articleId: 'huile-coco', quantity: 0.015 },
           { articleId: 'masque', quantity: 1 },
         ],
+        paymentMethod: 'CASH',
       },
     ]);
+  });
+
+  it('envoie le moyen de paiement choisi puis revient aux espèces (SRV-05)', async () => {
+    await render();
+    const mvola = element.querySelector<HTMLInputElement>('input[type="radio"][value="MVOLA"]');
+    mvola?.click();
+    await fixture.whenStable();
+
+    await submit();
+    fixture.componentInstance.reset();
+    await submit();
+
+    expect(emitted.map((request) => request.paymentMethod)).toEqual(['MVOLA', 'CASH']);
   });
 
   it("n'envoie pas un produit ramené à zéro et arrondit la quantité à 3 décimales", async () => {

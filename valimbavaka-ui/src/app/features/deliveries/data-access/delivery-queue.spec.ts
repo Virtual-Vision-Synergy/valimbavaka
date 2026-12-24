@@ -34,6 +34,18 @@ describe('withQueuedActions', () => {
     expect(result.map((s) => s.status)).toEqual(['DELIVERED', 'TO_PREPARE']);
   });
 
+  it('garde le paiement dit hors ligne, et rien pour une saisie faite avant LIV-09', () => {
+    const result = withQueuedActions(
+      [stop('a'), stop('b')],
+      [
+        entry('/api/v1/deliveries/a/deliver', { paymentMethod: 'MVOLA' }),
+        entry('/api/v1/deliveries/b/deliver'),
+      ],
+    );
+
+    expect(result.map((s) => s.paymentMethod)).toEqual(['MVOLA', null]);
+  });
+
   it('montre en échec avec son motif une commande dont l’échec attend le réseau', () => {
     const result = withQueuedActions(
       [stop('a')],

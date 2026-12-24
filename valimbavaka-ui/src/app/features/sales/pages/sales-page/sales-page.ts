@@ -33,8 +33,8 @@ import { businessDate } from '../../../../shared/models/iso-day';
 import { SaleDayQuery, SaleDaySummaryRDto, SaleStatus } from '../../data-access/sales-models';
 import { SalesService } from '../../data-access/sales-service';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
+import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
-const PAGE_SIZE = 10;
 const ALL_CHANNELS = 'ALL';
 const ALL_SELLERS = 'ALL';
 const MINE = 'ME';
@@ -91,7 +91,7 @@ export class SalesPage {
 
   protected readonly icons = { ChartColumn, Download, Plus, Receipt };
   protected readonly tones = STATUS_TONES;
-  protected readonly pageSize = PAGE_SIZE;
+  protected readonly pageSize = rememberedPageSize('sales', 10);
   protected readonly date = signal(localIsoDate(businessDate()));
   protected readonly channel = signal(ALL_CHANNELS);
   /** Toutes, moi, ou l'identifiant d'une vendeuse du jour affiché. */
@@ -119,7 +119,7 @@ export class SalesPage {
     sellerId: this.sellerId(),
   }));
   protected readonly sales = rxResource({
-    params: () => ({ page: this.page(), size: PAGE_SIZE, ...this.filters() }),
+    params: () => ({ page: this.page(), size: this.pageSize(), ...this.filters() }),
     stream: ({ params }) => this.salesService.list(params),
   });
   protected readonly summary = rxResource({

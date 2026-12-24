@@ -14,7 +14,11 @@
     <p>
       {{ 'deliveries.detail.articles' | translate: { count: d.articleCount } }} ·
       <strong class="num">{{ d.amount | ariary }}</strong>
-      {{ (d.prepaid ? 'deliveries.detail.prepaid' : 'deliveries.detail.toCollect') | translate }}
+      @if (d.status === 'DELIVERED' && d.paymentMethod) {
+        · {{ paidKey(d) | translate }}
+      } @else if (d.status !== 'CANCELLED') {
+        {{ (d.prepaid ? 'deliveries.detail.prepaid' : 'deliveries.detail.toCollect') | translate }}
+      }
     </p>
     @if (d.discount > 0) {
       <p class="muted num">
@@ -27,6 +31,19 @@
           | translate: { date: (d.scheduledDate | shortDate), stop: d.stop ?? '—' }
       }}
     </p>
+    @if (d.late) {
+      <p>
+        <vvs-status-badge
+          tone="danger"
+          [label]="'deliveries.late' | translate: { date: (d.scheduledDate | shortDate) }"
+        />
+      </p>
+    }
+    @if (d.cancellationReason) {
+      <p class="failure">
+        {{ 'deliveries.detail.cancelled' | translate: { reason: d.cancellationReason } }}
+      </p>
+    }
     @if (d.status === 'FAILED' && d.failureReason) {
       <p class="failure">{{ 'deliveries.reason.' + d.failureReason | translate }}</p>
     }
@@ -63,6 +80,20 @@
     }
   </div>
 
+  @if (canUpdate() || canCancel()) {
+    <footer class="actions">
+      @if (canUpdate()) {
+        <button class="btn btn-secondary" type="button" (click)="editRequested.emit()">
+          {{ 'deliveries.edit.action' | translate }}
+        </button>
+      }
+      @if (canCancel()) {
+        <button class="btn btn-ghost cancel" type="button" (click)="cancelRequested.emit()">
+          {{ 'deliveries.cancel.action' | translate }}
+        </button>
+      }
+    </footer>
+  }
   @switch (d.status) {
     @case ('ON_ROUND') {
       <footer class="actions">

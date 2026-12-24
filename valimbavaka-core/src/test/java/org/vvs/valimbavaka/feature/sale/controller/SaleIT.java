@@ -446,6 +446,36 @@ class SaleIT extends StockApiTestSupport {
     }
 
     @Test
+    void createSale_sentAgainOnceTheKeyIsPurged_returnsTheFirstSaleAndSellsNothing() throws Exception {
+        // Arrange : la réponse mémorisée a disparu (renvoi très tardif), la vente a gardé la clé
+        var soap = createArticle(uniqueName());
+        move(soap, "STORE", StockMovementType.RECEIPT, "10");
+        var key = UUID.randomUUID();
+        var body = storeSale("CASH", line(soap, "2"));
+        var first = createdId(createSaleOnce(body, key));
+        jdbcTemplate.update("delete from idempotency_keys where idempotency_key = ?", key);
+
+        // Act
+        var second = createdId(createSaleOnce(body, key));
+
+        // Assert
+        assertThat(second).isEqualTo(first);
+        assertThat(balance(soap, "STORE")).isEqualByComparingTo("8");
+    }
+
+    @Test
+    void createSale_amountTooLargeForTheColumns_returns422AndRecordsNothing() throws Exception {
+        // Arrange
+        var soap = createArticle(uniqueName());
+        jdbcTemplate.update("update articles set price = 99999999999.99 where id = ?", soap);
+        var before = countSales();
+
+        // Act + Assert
+        assertValidationFailed(storeSale("CASH", line(soap, "999999999")));
+        assertThat(countSales()).isEqualTo(before);
+    }
+
+    @Test
     void createSale_withoutToken_returns401() throws Exception {
         mockMvc.perform(post(SALES).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized())
@@ -502,6 +532,14 @@ class SaleIT extends StockApiTestSupport {
     private ResultActions createSale(String token, String body) throws Exception {
         return mockMvc.perform(post(SALES)
                 .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    private ResultActions createSaleOnce(String body, UUID key) throws Exception {
+        return mockMvc.perform(post(SALES)
+                .header(HttpHeaders.AUTHORIZATION, bearer(sellerToken))
+                .header("Idempotency-Key", key)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
     }

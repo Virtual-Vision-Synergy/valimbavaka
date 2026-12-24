@@ -199,6 +199,38 @@ describe('PosCart', () => {
     });
   });
 
+  it('prend la quantité tapée dans la limite du stock, offerts compris (VTE-11)', () => {
+    cart.add(SAVON);
+
+    expect(cart.setQuantity(SAVON.id, 2)).toBe(2);
+    expect(cart.total()).toBe(17000);
+    cart.offer(SAVON.id, 2);
+
+    expect(cart.setQuantity(SAVON.id, 99)).toBe(2);
+    expect(cart.setQuantity(SAVON.id, 1)).toBe(1);
+    expect(cart.priced()[0].offeredQuantity).toBe(1);
+  });
+
+  it.each([0, -1, 1.5, Number.NaN])('ignore la quantité tapée %s (VTE-11)', (typed) => {
+    cart.add(SAVON);
+
+    expect(cart.setQuantity(SAVON.id, typed)).toBe(1);
+    expect(cart.total()).toBe(8500);
+  });
+
+  it('retire toute une ligne, sauf pendant l’envoi (VTE-11)', () => {
+    cart.add(SAVON);
+    cart.add(SAVON);
+
+    cart.locked.set(true);
+    cart.remove(SAVON.id);
+    expect(cart.isEmpty()).toBe(false);
+
+    cart.locked.set(false);
+    cart.remove(SAVON.id);
+    expect(cart.isEmpty()).toBe(true);
+  });
+
   it("calcule le rendu monnaie et bloque l'encaissement en espèces si le reçu ne couvre pas le net", () => {
     cart.start(POS_FIXTURE.articles, POS_FIXTURE.promotions, POS_TICKET_FIXTURE, 60000);
     cart.seller.set('seller-miora');

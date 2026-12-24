@@ -29,7 +29,7 @@
 
     @if (services().length > 0) {
       <div class="table-wrapper">
-        <table class="table">
+        <table class="table table-cards">
           <thead>
             <tr>
               <th scope="col">{{ 'salonCatalog.field.name' | translate }}</th>
@@ -47,21 +47,23 @@
                 <td>
                   <strong>{{ service.name }}</strong>
                 </td>
-                <td class="num">
+                <td class="num" [attr.data-label]="'salonCatalog.field.duration' | translate">
                   {{ 'salonCatalog.minutes' | translate: { count: service.durationMinutes } }}
                 </td>
-                <td class="num">{{ service.price | ariary }}</td>
-                <td class="num">
+                <td class="num" [attr.data-label]="'salonCatalog.field.price' | translate">
+                  {{ service.price | ariary }}
+                </td>
+                <td class="num" [attr.data-label]="'salonCatalog.field.commissionRate' | translate">
                   @if (service.commissionRate !== null) {
                     {{ service.commissionRate | decimal }} %
                   } @else {
                     <span class="muted">{{ 'salonCatalog.noRate' | translate }}</span>
                   }
                 </td>
-                <td>
+                <td [attr.data-label]="'salonCatalog.field.products' | translate">
                   {{ 'salonCatalog.products' | translate: { count: service.products.length } }}
                 </td>
-                <td>
+                <td [attr.data-label]="'salonCatalog.col.status' | translate">
                   <vvs-status-badge
                     [tone]="service.active ? 'success' : 'muted'"
                     [label]="
@@ -100,10 +102,10 @@
         </table>
       </div>
       <vvs-pagination
-        [page]="page()"
-        [size]="pageSize"
+        [(page)]="page"
+        [(size)]="pageSize"
         [total]="totalCount()"
-        (pageChange)="goToPage($event)"
+        (changed)="loadServices()"
       />
     } @else if (isLoading()) {
       <vvs-list-state kind="loading" [rows]="4" />

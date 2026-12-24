@@ -2,13 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { MapPin } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Icon } from '../../../../shared/components/icon/icon';
+import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
+import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
+import { paidKey } from '../../data-access/delivery-mapping';
 import { DeliveryRDto } from '../../data-access/delivery-models';
 
 /** Carte d'une commande dans sa colonne de statut (LIV-01) ; sélectionnable pour le détail. */
 @Component({
   selector: 'vvs-delivery-card',
-  imports: [TranslatePipe, AriaryPipe, Icon],
+  imports: [TranslatePipe, AriaryPipe, ShortDatePipe, Icon, StatusBadge],
   templateUrl: './delivery-card.html',
   styleUrl: './delivery-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -16,7 +19,6 @@ import { DeliveryRDto } from '../../data-access/delivery-models';
 export class DeliveryCard {
   protected readonly icons = { MapPin };
   readonly delivery = input.required<DeliveryRDto>();
-  readonly stopCount = input<number>(0);
   readonly selected = input(false);
   readonly picked = output<string>();
 
@@ -33,7 +35,7 @@ export class DeliveryCard {
         return this.stopFooter('info');
       case 'DELIVERED':
         return {
-          key: delivery.prepaid ? 'deliveries.card.prepaid' : 'deliveries.card.collected',
+          key: delivery.prepaid ? 'deliveries.card.prepaid' : paidKey(delivery),
           params: {},
           tone: 'success',
         };
@@ -51,7 +53,7 @@ export class DeliveryCard {
   private stopFooter(tone: string): { key: string; params: Record<string, number>; tone: string } {
     return {
       key: 'deliveries.card.stop',
-      params: { stop: this.delivery().stop ?? 0, count: this.stopCount() },
+      params: { stop: this.delivery().stop ?? 0 },
       tone,
     };
   }

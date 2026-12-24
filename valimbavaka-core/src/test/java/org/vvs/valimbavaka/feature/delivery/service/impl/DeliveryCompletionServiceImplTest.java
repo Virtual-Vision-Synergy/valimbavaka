@@ -3,6 +3,7 @@ package org.vvs.valimbavaka.feature.delivery.service.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.endsWith;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
@@ -29,7 +30,9 @@ import org.vvs.valimbavaka.feature.delivery.domain.DeliveryCustomer;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrder;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderCommand;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrderLineCommand;
+import org.vvs.valimbavaka.feature.delivery.domain.DeliveryPayment;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
+import org.vvs.valimbavaka.feature.delivery.dto.DeliveryCompletionWDto;
 import org.vvs.valimbavaka.feature.delivery.mapper.DeliveryMapper;
 import org.vvs.valimbavaka.feature.delivery.repository.DeliveryOrderRepository;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
@@ -78,10 +81,10 @@ class DeliveryCompletionServiceImplTest {
         var order = order();
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(DRIVER_ID));
-        when(deliverySale.record(order)).thenReturn(sale());
+        when(deliverySale.record(order, null)).thenReturn(sale());
 
         // Act
-        sut.markDelivered(ORDER_ID);
+        sut.markDelivered(ORDER_ID, null);
 
         // Assert
         assertThat(order.getStatus()).isEqualTo(DeliveryStatus.DELIVERED);
@@ -101,10 +104,10 @@ class DeliveryCompletionServiceImplTest {
         order.moveTo(DeliveryStatus.ON_ROUND);
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(DRIVER_ID));
-        when(deliverySale.record(order)).thenReturn(sale());
+        when(deliverySale.record(order, null)).thenReturn(sale());
 
         // Act
-        sut.markDelivered(ORDER_ID);
+        sut.markDelivered(ORDER_ID, null);
 
         // Assert
         assertThat(order.getStatus()).isEqualTo(DeliveryStatus.DELIVERED);
@@ -118,10 +121,10 @@ class DeliveryCompletionServiceImplTest {
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(adminId));
         when(userService.isDriver(adminId)).thenReturn(false);
-        when(deliverySale.record(order)).thenReturn(sale());
+        when(deliverySale.record(order, null)).thenReturn(sale());
 
         // Act
-        sut.markDelivered(ORDER_ID);
+        sut.markDelivered(ORDER_ID, null);
 
         // Assert
         assertThat(order.getStatus()).isEqualTo(DeliveryStatus.DELIVERED);
@@ -137,9 +140,9 @@ class DeliveryCompletionServiceImplTest {
         when(userService.isDriver(otherDriverId)).thenReturn(true);
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.markDelivered(ORDER_ID)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> sut.markDelivered(ORDER_ID, null)).isInstanceOf(NotFoundException.class);
         assertThat(order.getStatus()).isEqualTo(DeliveryStatus.TO_PREPARE);
-        verify(deliverySale, never()).record(any());
+        verify(deliverySale, never()).record(any(), any());
         verify(journalService, never()).record(any(), any(), any(), any());
     }
 
@@ -149,20 +152,20 @@ class DeliveryCompletionServiceImplTest {
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.empty());
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.markDelivered(ORDER_ID)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> sut.markDelivered(ORDER_ID, null)).isInstanceOf(NotFoundException.class);
     }
 
     @Test
     void markDelivered_alreadyDelivered_throwsConflictBeforeAnySale() {
         // Arrange
         var order = order();
-        order.deliver(UUID.randomUUID());
+        order.deliver(UUID.randomUUID(), null);
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(DRIVER_ID));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.markDelivered(ORDER_ID)).isInstanceOf(ConflictException.class);
-        verify(deliverySale, never()).record(any());
+        assertThatThrownBy(() -> sut.markDelivered(ORDER_ID, null)).isInstanceOf(ConflictException.class);
+        verify(deliverySale, never()).record(any(), any());
         verify(journalService, never()).record(any(), any(), any(), any());
     }
 
@@ -172,13 +175,29 @@ class DeliveryCompletionServiceImplTest {
         var order = order();
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
         when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(DRIVER_ID));
-        when(deliverySale.record(order)).thenThrow(new ConflictException("La journée n'est pas ouverte."));
+        when(deliverySale.record(order, null)).thenThrow(new ConflictException("La journée n'est pas ouverte."));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.markDelivered(ORDER_ID)).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> sut.markDelivered(ORDER_ID, null)).isInstanceOf(ConflictException.class);
         assertThat(order.getStatus()).isEqualTo(DeliveryStatus.TO_PREPARE);
         assertThat(order.getSaleId()).isNull();
         verify(journalService, never()).record(any(), any(), any(), any());
+    }
+
+    @Test
+    void markDelivered_paidByMobileMoney_keepsTheMethodOnTheOrderAndInTheJournal() {
+        // Arrange
+        var order = order();
+        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
+        when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(DRIVER_ID));
+        when(deliverySale.record(order, DeliveryPayment.MVOLA)).thenReturn(sale());
+
+        // Act
+        sut.markDelivered(ORDER_ID, new DeliveryCompletionWDto(DeliveryPayment.MVOLA));
+
+        // Assert
+        assertThat(order.getPaymentMethod()).isEqualTo(DeliveryPayment.MVOLA);
+        verify(journalService).record(any(), any(), any(), endsWith("17000.00 Ar à la livraison (MVola)"));
     }
 
     private static DeliveryOrder order() {

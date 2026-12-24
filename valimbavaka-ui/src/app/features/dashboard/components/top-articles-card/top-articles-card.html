@@ -5,11 +5,7 @@
       <p class="card-subtitle">{{ 'dashboard.top.subtitle' | translate }}</p>
     </div>
   </header>
-  @if (failed()) {
-    <vvs-list-state kind="error" (retry)="retry.emit()" />
-  } @else if (!overview()) {
-    <vvs-list-state kind="loading" [rows]="5" />
-  } @else if (articles().length === 0) {
+  @if (articles().length === 0) {
     <vvs-list-state
       kind="empty"
       titleKey="dashboard.top.emptyTitle"
@@ -46,11 +42,7 @@
       <p class="card-subtitle">{{ 'dashboard.sellers.subtitle' | translate }}</p>
     </div>
   </header>
-  @if (failed()) {
-    <vvs-list-state kind="error" (retry)="retry.emit()" />
-  } @else if (!overview()) {
-    <vvs-list-state kind="loading" [rows]="3" />
-  } @else if (sellers().length === 0) {
+  @if (sellers().length === 0) {
     <vvs-list-state
       kind="empty"
       titleKey="dashboard.sellers.emptyTitle"

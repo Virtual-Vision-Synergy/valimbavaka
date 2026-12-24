@@ -2,6 +2,8 @@ package org.vvs.valimbavaka.feature.sale.service;
 
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
+
 import org.vvs.valimbavaka.feature.sale.domain.SaleCommand;
 import org.vvs.valimbavaka.feature.sale.domain.SalePurchaseCost;
 import org.vvs.valimbavaka.feature.sale.dto.SaleFormRDto;
@@ -45,8 +47,14 @@ public interface SaleService {
      */
     SaleRDto reverse(UUID saleId, String reason);
 
-    /** Sale entered at the counter: {@link #record} with the current prices of the articles. */
-    SaleRDto createSale(SaleWDto request);
+    /**
+     * Sale entered at the counter: {@link #record} with the current prices of the articles. A request already recorded
+     * under the same key returns its sale as it is now, whatever the day and the time elapsed (VTE-12): a till that
+     * lost the answer can send it again without selling twice.
+     *
+     * @param requestKey {@code Idempotency-Key} of the request, {@code null} without one
+     */
+    SaleRDto createSale(SaleWDto request, @Nullable UUID requestKey);
 
     /** 404 if the sale is unknown. */
     SaleRDto getSaleById(UUID saleId);

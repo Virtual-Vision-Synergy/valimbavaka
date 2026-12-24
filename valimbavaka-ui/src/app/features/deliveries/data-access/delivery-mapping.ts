@@ -37,7 +37,7 @@ export function eventTime(instant: string): string {
 }
 
 /** Une commande de l'API en carte du tableau ; son historique est lu à part (`DeliveryService.history`). */
-export function toDelivery(order: DeliveryOrderRDto, status: DeliveryOrderStatus): DeliveryRDto {
+export function toDelivery(order: DeliveryOrderRDto, today: string): DeliveryRDto {
   return {
     id: order.id,
     number: order.number,
@@ -45,20 +45,37 @@ export function toDelivery(order: DeliveryOrderRDto, status: DeliveryOrderStatus
     customerName: order.customerName,
     district: order.district ?? '',
     address: order.district ? `${order.district}, ${order.address}` : order.address,
+    street: order.address,
     phone: order.customerPhone,
     channel: null,
     articleCount: order.lines.length,
     amount: order.amount,
     discount: order.discountAmount,
     prepaid: false,
-    status,
+    status: order.status,
     roundId: order.driverId,
     stop: order.stopNumber,
     scheduledDate: order.scheduledDate,
+    late: isPendingStop(order.status) && order.scheduledDate < today,
     note: order.note,
     failureReason: order.failureReason,
+    paymentMethod: order.paymentMethod,
+    cancellationReason: order.cancellationReason,
+    version: order.version,
     changedAt: order.updatedAt,
   };
+}
+
+/** Libellé du paiement d'une commande livrée : la façon dont le client a payé, ou « Encaissée » sans précision. */
+export function paidKey(delivery: DeliveryRDto): string {
+  return delivery.paymentMethod
+    ? `deliveries.paidBy.${delivery.paymentMethod}`
+    : 'deliveries.card.collected';
+}
+
+/** Ordre de passage : les commandes en retard d'abord (jour le plus ancien), puis l'arrêt dans la tournée. */
+function byDayThenStop(a: DeliveryRDto, b: DeliveryRDto): number {
+  return a.scheduledDate.localeCompare(b.scheduledDate) || (a.stop ?? 0) - (b.stop ?? 0);
 }
 
 /**
@@ -68,8 +85,9 @@ export function toDelivery(order: DeliveryOrderRDto, status: DeliveryOrderStatus
 export function toBoard(
   orders: readonly DeliveryOrderRDto[],
   drivers: readonly DeliveryDriverRDto[],
+  today: string = businessToday(),
 ): DeliveryBoardRDto {
-  const deliveries = orders.map((order) => toDelivery(order, order.status));
+  const deliveries = orders.map((order) => toDelivery(order, today)).sort(byDayThenStop);
   const driverIds = new Set(deliveries.map((delivery) => delivery.roundId));
   const rounds: DeliveryRoundRDto[] = drivers
     .filter((driver) => driverIds.has(driver.id))
@@ -105,8 +123,8 @@ export function isPendingStop(status: DeliveryOrderStatus): boolean {
 }
 
 /**
- * Tournée du jour d'un livreur (LIV-02) : ses commandes dans l'ordre des arrêts (`stopNumber` croissant), les
- * commandes annulées écartées.
+ * Tournée du jour d'un livreur (LIV-02) : ses commandes en retard, puis celles du jour dans l'ordre des arrêts
+ * (`stopNumber` croissant) ; les commandes annulées sont écartées.
  */
 export function toDriverRound(
   orders: readonly DeliveryOrderRDto[],
@@ -114,8 +132,9 @@ export function toDriverRound(
   day: string,
 ): DriverRoundRDto {
   const stops = orders
-    .flatMap((order) => (order.status === 'CANCELLED' ? [] : [toDelivery(order, order.status)]))
-    .sort((a, b) => (a.stop ?? 0) - (b.stop ?? 0));
+    .filter((order) => order.status !== 'CANCELLED')
+    .map((order) => toDelivery(order, day))
+    .sort(byDayThenStop);
   const label = driverLabel(driver);
   return { round: { id: driver.id, name: label, driverName: label }, date: day, stops };
 }

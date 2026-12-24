@@ -96,4 +96,7 @@
   @if (costOffer(); as receipt) {
     <vvs-article-cost-offer [receipt]="receipt" (done)="costOffer.set(null)" />
   }
+  @if (loadedReceipts()?.totalCount; as total) {
+    <vvs-pagination [(page)]="page" [(size)]="pageSize" [total]="total" />
+  }
 </section>

@@ -1,55 +1,68 @@
-<details class="card sold" open>
-  <summary>
-    <h2>{{ 'sales.sold.title' | translate }}</h2>
-    <span class="total">
-      {{ 'sales.sold.total' | translate: { quantity: (summary().quantity | decimal) } }}
-      <strong class="num">{{ summary().amount | ariary }}</strong>
-    </span>
-  </summary>
-  @if (summary().articles.length) {
-    <div class="scroller">
-      <table class="table">
-        <caption class="sr-only">
-          {{
-            'sales.sold.title' | translate
-          }}
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">{{ 'sales.sold.article' | translate }}</th>
-            <th scope="col" class="cell-num">{{ 'sales.sold.quantity' | translate }}</th>
-            <th scope="col" class="cell-num">{{ 'sales.sold.amount' | translate }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (article of summary().articles; track article.articleId) {
+@for (block of blocks(); track block.key) {
+  <details class="card sold" open>
+    <summary>
+      <h2>{{ 'sales.' + block.key + '.title' | translate }}</h2>
+      <span class="total">
+        {{ 'sales.' + block.key + '.total' | translate: { quantity: (block.quantity | decimal) } }}
+        <strong class="num">{{ block.amount | ariary }}</strong>
+      </span>
+    </summary>
+    @if (block.key === 'returned') {
+      <p class="empty">{{ 'sales.returned.help' | translate }}</p>
+    }
+    @if (block.articles.length) {
+      <div class="scroller">
+        <table class="table">
+          <caption class="sr-only">
+            {{
+              'sales.' + block.key + '.title' | translate
+            }}
+          </caption>
+          <thead>
             <tr>
-              <th scope="row">
-                {{ article.articleName ?? '—' }}
-                <span class="mono code">{{ article.articleCode }}</span>
-              </th>
-              <td class="cell-num quantity">{{ article.quantity | decimal }}</td>
-              <td class="cell-num">{{ article.amount | ariary }}</td>
+              <th scope="col">{{ 'sales.sold.article' | translate }}</th>
+              <th scope="col" class="cell-num">{{ 'sales.sold.quantity' | translate }}</th>
+              <th scope="col" class="cell-num">{{ 'sales.sold.amount' | translate }}</th>
             </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  } @else {
-    <p class="empty">{{ 'sales.sold.empty' | translate }}</p>
-  }
-</details>
+          </thead>
+          <tbody>
+            @for (article of block.articles; track article.articleId) {
+              <tr>
+                <th scope="row">
+                  {{ article.articleName ?? '—' }}
+                  <span class="mono code">{{ article.articleCode }}</span>
+                </th>
+                <td class="cell-num quantity">{{ article.quantity | decimal }}</td>
+                <td class="cell-num">{{ article.amount | ariary }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="empty">{{ 'sales.sold.empty' | translate }}</p>
+    }
+  </details>
+}
 
-@if (expenses() !== undefined) {
+@if (expenses() !== undefined || summary().returnedAmount) {
   <dl class="day-net">
     <div>
       <dt>{{ 'sales.sold.sales' | translate }}</dt>
       <dd class="num">{{ summary().amount | ariary }}</dd>
     </div>
-    <div>
-      <dt>{{ 'sales.sold.expenses' | translate }}</dt>
-      <dd class="num">{{ expenses() ? '−' : '' }}{{ expenses() ?? 0 | ariary }}</dd>
-    </div>
+    @if (summary().returnedAmount) {
+      <div>
+        <dt>{{ 'sales.returned.deducted' | translate }}</dt>
+        <dd class="num">−{{ summary().returnedAmount | ariary }}</dd>
+      </div>
+    }
+    @if (expenses() !== undefined) {
+      <div>
+        <dt>{{ 'sales.sold.expenses' | translate }}</dt>
+        <dd class="num">{{ expenses() ? '−' : '' }}{{ expenses() ?? 0 | ariary }}</dd>
+      </div>
+    }
     <div>
       <dt>{{ 'sales.sold.net' | translate }}</dt>
       <dd class="num strong">{{ net() | ariary }}</dd>

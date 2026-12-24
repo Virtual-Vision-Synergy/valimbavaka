@@ -40,7 +40,7 @@
       }
 
       <div class="table-wrap">
-        <table class="table">
+        <table class="table table-cards">
           <caption class="sr-only">
             {{
               'production.detail.inputs' | translate
@@ -63,16 +63,19 @@
                   <span class="cell-title">{{ line.name }}</span>
                   <span class="cell-sub mono">{{ line.code }}</span>
                 </th>
-                <td class="cell-num num">
+                <td class="cell-num num" [attr.data-label]="'production.col.quantity' | translate">
                   {{ numberFormat().format(line.quantity) }} {{ line.unit }}
                 </td>
                 @if (canSeeCost) {
-                  <td class="cell-num num">
+                  <td
+                    class="cell-num num"
+                    [attr.data-label]="'production.detail.unitCost' | translate"
+                  >
                     {{
                       line.unitCost === null ? '—' : (line.unitCost | ariary) + ' / ' + line.unit
                     }}
                   </td>
-                  <td class="cell-num num">
+                  <td class="cell-num num" [attr.data-label]="'production.col.cost' | translate">
                     {{ line.lineCost === null ? '—' : (line.lineCost | ariary) }}
                   </td>
                 }

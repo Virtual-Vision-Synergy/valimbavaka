@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import org.vvs.valimbavaka.core.exception.NotFoundException;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryFailure;
+import org.vvs.valimbavaka.feature.delivery.domain.DeliveryGoodsReturn;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrder;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryFailureWDto;
@@ -57,11 +58,15 @@ public class DeliveryFailureServiceImpl implements DeliveryFailureService {
         var order = findVisible(orderId);
         order.getStatus().ensureCanMoveTo(DeliveryStatus.FAILED);
         var failure = new DeliveryFailure(request.reason(), blankToNull(request.note()));
-        var returnTransferId = deliveryReturn.record(order);
-        order.fail(failure, returnTransferId);
+        var goods =
+                Boolean.FALSE.equals(request.goodsLeft()) ? DeliveryGoodsReturn.NOT_LEFT : deliveryReturn.record(order);
+        order.fail(failure, goods.transferId());
         journalService.record(
-                JournalAction.UPDATE, DeliveryOrderServiceImpl.RESOURCE_TYPE, order.getId(), describe(order, failure));
-        log.info("Commande à livrer {} en échec ({}), articles remis en stock", order.getNumber(), failure.reason());
+                JournalAction.UPDATE,
+                DeliveryOrderServiceImpl.RESOURCE_TYPE,
+                order.getId(),
+                describe(order, failure, goods));
+        log.info("Commande à livrer {} en échec ({}, {})", order.getNumber(), failure.reason(), goods.extent());
         return deliveryMapper.toRDto(order);
     }
 
@@ -78,13 +83,13 @@ public class DeliveryFailureServiceImpl implements DeliveryFailureService {
     }
 
     /** Reason only: the driver's comment may name the customer and stays out of the journal. */
-    private static String describe(DeliveryOrder order, DeliveryFailure failure) {
-        return "Commande %s %s : %s, %d article(s) remis en stock"
+    private static String describe(DeliveryOrder order, DeliveryFailure failure, DeliveryGoodsReturn goods) {
+        return "Commande %s %s : %s, %s"
                 .formatted(
                         order.getNumber(),
                         DeliveryStatus.FAILED.label(),
                         failure.reason().label(),
-                        order.getLines().size());
+                        goods.describe(order.getLines().size()));
     }
 
     private static @Nullable String blankToNull(@Nullable String value) {

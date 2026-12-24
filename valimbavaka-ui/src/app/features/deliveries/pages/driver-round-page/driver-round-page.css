@@ -111,6 +111,13 @@
   margin-top: var(--space-1);
   font-size: 24px;
 }
+.late {
+  margin-top: var(--space-2);
+}
+.who .late-text {
+  color: var(--danger-dark);
+  font-weight: 600;
+}
 .address {
   margin-top: var(--space-1);
   color: var(--gris-moyen);
@@ -335,6 +342,19 @@
   color: inherit;
   font: inherit;
   resize: vertical;
+}
+.stayed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  margin-top: var(--space-3);
+  cursor: pointer;
+}
+.stayed input {
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 .sheet-actions {
   display: grid;

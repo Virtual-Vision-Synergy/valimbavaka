@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { NEVER, of } from 'rxjs';
 import { vi } from 'vitest';
@@ -21,10 +22,27 @@ const FACIAL: ServiceRecordRowRDto = {
   time: '10:22',
   customer: 'Hanta',
   products: [
-    { name: 'Huile de coco vierge', quantity: 0.015, unit: 'L' },
-    { name: 'Masque argile rose', quantity: 1, unit: 'u.' },
+    {
+      name: 'Huile de coco vierge',
+      quantity: 0.015,
+      unit: 'L',
+      recipeQuantity: 0.01,
+      aboveRecipe: true,
+    },
+    {
+      name: 'Masque argile rose',
+      quantity: 1,
+      unit: 'u.',
+      recipeQuantity: 1,
+      aboveRecipe: false,
+    },
   ],
   price: 35000,
+  sellerName: 'Hanta Rasolofoson',
+  paymentMethod: 'MVOLA',
+  aboveRecipe: true,
+  cancelled: false,
+  cancelReason: null,
 };
 
 const MANICURE: ServiceRecordRowRDto = {
@@ -35,6 +53,11 @@ const MANICURE: ServiceRecordRowRDto = {
   customer: null,
   products: [],
   price: 15000,
+  sellerName: 'Hanta Rasolofoson',
+  paymentMethod: null,
+  aboveRecipe: false,
+  cancelled: false,
+  cancelReason: null,
 };
 
 const contextWith = (today: readonly ServiceRecordRowRDto[]): ServicesContextRDto => ({
@@ -54,6 +77,7 @@ describe('ServicesPage', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         provideTestTranslations(),
         {
           provide: SalonService,
@@ -74,6 +98,12 @@ describe('ServicesPage', () => {
       (row.textContent ?? '').replace(/\s+/g, ' ').trim(),
     );
 
+  it('should title the screen like the menu entry', async () => {
+    await render([]);
+
+    expect(element.querySelector('h1')?.textContent?.trim()).toBe('Salon & shooting');
+  });
+
   it("affiche l'heure, le service, la cliente et les produits consommés de chaque prestation", async () => {
     await render([FACIAL, MANICURE]);
 
@@ -85,6 +115,8 @@ describe('ServicesPage', () => {
     expect(facial).toContain('Masque argile rose · 1 u.');
     expect(manicure).toContain('09:05 · Cliente non renseignée');
     expect(manicure).toContain('Aucun produit consommé');
+    expect(facial).toContain('MVola');
+    expect(manicure).toContain('Paiement non saisi');
   });
 
   it("annonce qu'aucune prestation n'a encore été enregistrée aujourd'hui", async () => {

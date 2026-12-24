@@ -4,6 +4,7 @@ import {
   eventTime,
   isPendingStop,
   isUndoable,
+  paidKey,
   toBoard,
   toDriverRound,
 } from './delivery-mapping';
@@ -35,6 +36,8 @@ function order(
     failureReason: null,
     failureNote: null,
     returnTransferId: null,
+    paymentMethod: null,
+    cancellationReason: null,
     lines: [{ articleId: 'soap', quantity: 2, unitPrice: 8500, amount: 17000 }],
     createdAt: '2026-11-09T05:32:00Z',
     createdBy: 'seller',
@@ -124,6 +127,32 @@ describe('delivery-mapping', () => {
     const board = toBoard([failed], [TOJO]);
 
     expect(board.deliveries[0]).toMatchObject({ status: 'FAILED', failureReason: 'REFUSED' });
+  });
+
+  it('met en tête les commandes en retard, marquées, et garde celles terminées ce jour (LIV-09)', () => {
+    const late = { ...order('LIV-0001', 'tojo'), scheduledDate: '2026-11-08', stopNumber: 5 };
+    const done = {
+      ...order('LIV-0002', 'tojo', 'DELIVERED'),
+      scheduledDate: '2026-11-07',
+      stopNumber: 1,
+    };
+    const today = { ...order('LIV-0003', 'tojo'), stopNumber: 1 };
+
+    const { stops } = toDriverRound([today, late, done], TOJO, '2026-11-09');
+
+    expect(stops.map((stop) => [stop.number, stop.late])).toEqual([
+      ['LIV-0002', false],
+      ['LIV-0001', true],
+      ['LIV-0003', false],
+    ]);
+  });
+
+  it('nomme le paiement dit par le livreur, « Encaissée » sans précision (LIV-09)', () => {
+    const paid = (paymentMethod: DeliveryOrderRDto['paymentMethod']) =>
+      toBoard([{ ...order('LIV-0001', 'tojo', 'DELIVERED'), paymentMethod }], [TOJO]).deliveries[0];
+
+    expect(paidKey(paid('MVOLA'))).toBe('deliveries.paidBy.MVOLA');
+    expect(paidKey(paid(null))).toBe('deliveries.card.collected');
   });
 
   it('donne une tournée vide quand le livreur n’a aucun arrêt ce jour-là', () => {
