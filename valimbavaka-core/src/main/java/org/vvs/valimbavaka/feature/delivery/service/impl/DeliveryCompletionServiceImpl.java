@@ -2,6 +2,7 @@ package org.vvs.valimbavaka.feature.delivery.service.impl;
 
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.AuditorAware;
@@ -11,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryOrder;
 import org.vvs.valimbavaka.feature.delivery.domain.DeliveryStatus;
+import org.vvs.valimbavaka.feature.delivery.dto.DeliveryCompletionWDto;
 import org.vvs.valimbavaka.feature.delivery.dto.DeliveryOrderRDto;
 import org.vvs.valimbavaka.feature.delivery.mapper.DeliveryMapper;
 import org.vvs.valimbavaka.feature.delivery.repository.DeliveryOrderRepository;
@@ -51,11 +53,12 @@ public class DeliveryCompletionServiceImpl implements DeliveryCompletionService 
 
     @Override
     @Transactional
-    public DeliveryOrderRDto markDelivered(UUID orderId) {
+    public DeliveryOrderRDto markDelivered(UUID orderId, @Nullable DeliveryCompletionWDto request) {
         var order = findVisible(orderId);
         order.getStatus().ensureCanMoveTo(DeliveryStatus.DELIVERED);
-        var sale = deliverySale.record(order);
-        order.deliver(sale.id());
+        var payment = request == null ? null : request.paymentMethod();
+        var sale = deliverySale.record(order, payment);
+        order.deliver(sale.id(), payment);
         journalService.record(
                 JournalAction.UPDATE, DeliveryOrderServiceImpl.RESOURCE_TYPE, order.getId(), describe(order, sale));
         log.info("Commande à livrer {} livrée, vente {} enregistrée", order.getNumber(), sale.number());
@@ -76,12 +79,14 @@ public class DeliveryCompletionServiceImpl implements DeliveryCompletionService 
 
     /** No customer data: the order and sale numbers lead to them. */
     private static String describe(DeliveryOrder order, SaleRDto sale) {
-        return "Commande %s %s : vente %s, %d article(s), %s Ar à la livraison"
+        var payment = order.getPaymentMethod();
+        return "Commande %s %s : vente %s, %d article(s), %s Ar à la livraison%s"
                 .formatted(
                         order.getNumber(),
                         DeliveryStatus.DELIVERED.label(),
                         sale.number(),
                         order.getLines().size(),
-                        sale.total().toPlainString());
+                        sale.total().toPlainString(),
+                        payment == null ? "" : " (%s)".formatted(payment.label()));
     }
 }

@@ -298,6 +298,8 @@ class DayLiveServiceImplTest {
                 null,
                 null,
                 null,
+                null,
+                null,
                 List.of(),
                 Instant.parse(at),
                 null,

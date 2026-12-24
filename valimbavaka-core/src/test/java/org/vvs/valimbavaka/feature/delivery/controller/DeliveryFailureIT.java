@@ -217,7 +217,7 @@ class DeliveryFailureIT extends DeliveryApiTestSupport {
     }
 
     @Test
-    void reportFailure_articlesNotInTheDeliveryLocation_returns409AndChangesNothing() throws Exception {
+    void reportFailure_articlesNeverLeft_failsTheOrderWithoutAnyStockMovement() throws Exception {
         // Arrange
         var driverId = createDriver();
         var articleId = createArticle(uniqueName());
@@ -225,14 +225,28 @@ class DeliveryFailureIT extends DeliveryApiTestSupport {
 
         // Act
         reportFailure(tokenOfDriver(driverId), orderId, ABSENT)
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("CONFLICT"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FAILED"))
+                .andExpect(jsonPath("$.returnTransferId").doesNotExist());
 
         // Assert
-        assertThat(statusOf(orderId)).isEqualTo("TO_PREPARE");
-        var movements = jdbcTemplate.queryForObject(
-                "select count(*) from stock_movements where article_id = ?", Integer.class, articleId);
-        assertThat(movements).isZero();
+        assertThat(movements(articleId)).isZero();
+    }
+
+    @Test
+    void reportFailure_driverSaysTheGoodsDidNotLeave_keepsTheArticlesOfTheOtherOrders() throws Exception {
+        // Arrange
+        var driverId = createDriver();
+        var articleId = createArticle(uniqueName());
+        move(articleId, "DELIVERY", StockMovementType.RECEIPT, "2");
+        var orderId = createdOrderId(adminToken(), body(driverId, today(), line(articleId, "2")));
+
+        // Act
+        reportFailure(tokenOfDriver(driverId), orderId, "{\"reason\":\"REFUSED\",\"goodsLeft\":false}")
+                .andExpect(status().isOk());
+
+        // Assert
+        assertThat(balance(articleId, "DELIVERY")).isEqualByComparingTo("2");
     }
 
     @Test
@@ -290,6 +304,11 @@ class DeliveryFailureIT extends DeliveryApiTestSupport {
                 .header("Idempotency-Key", key)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(ABSENT));
+    }
+
+    private Integer movements(UUID articleId) {
+        return jdbcTemplate.queryForObject(
+                "select count(*) from stock_movements where article_id = ?", Integer.class, articleId);
     }
 
     private String statusOf(UUID orderId) {

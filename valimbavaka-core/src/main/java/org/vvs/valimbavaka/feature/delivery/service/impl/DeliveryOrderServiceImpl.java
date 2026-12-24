@@ -1,10 +1,12 @@
 package org.vvs.valimbavaka.feature.delivery.service.impl;
 
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.AuditorAware;
@@ -43,6 +45,7 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
     private final DeliveryOrderRepository orderRepository;
     private final DeliveryMapper deliveryMapper;
     private final DeliveryOrderPolicy policy;
+    private final DeliveryStops deliveryStops;
     private final JournalService journalService;
     private final UserService userService;
     private final AuditorAware<UUID> auditorAware;
@@ -51,12 +54,14 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
             DeliveryOrderRepository orderRepository,
             DeliveryMapper deliveryMapper,
             DeliveryOrderPolicy policy,
+            DeliveryStops deliveryStops,
             JournalService journalService,
             UserService userService,
             AuditorAware<UUID> auditorAware) {
         this.orderRepository = orderRepository;
         this.deliveryMapper = deliveryMapper;
         this.policy = policy;
+        this.deliveryStops = deliveryStops;
         this.journalService = journalService;
         this.userService = userService;
         this.auditorAware = auditorAware;
@@ -66,8 +71,7 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
     @Transactional
     public DeliveryOrderRDto createOrder(DeliveryOrderWDto request) {
         var command = policy.check(request);
-        orderRepository.lockRound("delivery-round:" + command.driverId() + ":" + command.scheduledDate());
-        var stopNumber = orderRepository.nextStopNumber(command.driverId(), command.scheduledDate());
+        var stopNumber = deliveryStops.next(command.driverId(), command.scheduledDate());
         var number = "LIV-%04d".formatted(orderRepository.nextNumber());
         var order = orderRepository.save(DeliveryOrder.create(number, stopNumber, command));
         journalService.record(JournalAction.CREATE, RESOURCE_TYPE, order.getId(), describe(order));
@@ -86,6 +90,16 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
         var pageable = query.toPageable(SORT_FIELDS, "createdAt", SortDirection.DESC);
         return PageResponse.from(orderRepository
                 .search(scoped.driverId(), scoped.scheduledDate(), scoped.status(), pageable)
+                .map(deliveryMapper::toRDto));
+    }
+
+    @Override
+    public PageResponse<DeliveryOrderRDto> getRound(PageQuery query, @Nullable UUID driverId, LocalDate day) {
+        var roundDriverId = ownDriverId().orElse(driverId);
+        var dayStart = day.atStartOfDay(DeliveryOrderPolicy.BUSINESS_ZONE).toInstant();
+        var pageable = query.toPageable(SORT_FIELDS, "scheduledDate", SortDirection.ASC);
+        return PageResponse.from(orderRepository
+                .findRound(roundDriverId, day, dayStart, pageable)
                 .map(deliveryMapper::toRDto));
     }
 
@@ -122,7 +136,7 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
         return order;
     }
 
-    /** The caller's id when he is a delivery driver, even deactivated since his login: he only sees the orders assigned to him. */
+    /** The caller's id when he is a delivery driver, even deactivated since his login: he only sees his own orders. */
     private Optional<UUID> ownDriverId() {
         return auditorAware.getCurrentAuditor().filter(userService::isDriver);
     }
