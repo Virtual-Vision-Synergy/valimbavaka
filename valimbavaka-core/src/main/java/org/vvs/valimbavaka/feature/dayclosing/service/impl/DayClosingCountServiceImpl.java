@@ -23,7 +23,6 @@ import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.day.domain.DayStatus;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
-import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingGapReason;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CountAuthor;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CountResult;
 import org.vvs.valimbavaka.feature.dayclosing.domain.DayClosingCount;
@@ -127,7 +126,7 @@ public class DayClosingCountServiceImpl implements DayClosingCountService {
         return lines;
     }
 
-    /** A piece is counted whole; a user who counts blind explains a reason in words and cannot blame the entry. */
+    /** A piece is counted whole; a user who counts blind explains it in words, with the reasons of a seller. */
     private void check(Map<LineKey, Entry> entries, CountAuthor author) {
         var ids = entries.keySet().stream().map(LineKey::articleId).collect(Collectors.toSet());
         var units = articleService.getArticlesByIds(ids).stream()
@@ -146,9 +145,9 @@ public class DayClosingCountServiceImpl implements DayClosingCountService {
 
     private static void requireExplained(Entry entry) {
         var reason = entry.count().reason();
-        if (reason == ClosingGapReason.ENTRY_ERROR) {
-            throw new BusinessException("Seul l'administrateur peut retenir une erreur de saisie : %s."
-                    .formatted(entry.line().reference()));
+        if (reason != null && !reason.isForSeller()) {
+            throw new BusinessException("Seul l'administrateur peut retenir le motif « %s » : %s."
+                    .formatted(reason.label(), entry.line().reference()));
         }
         if (reason != null && entry.count().cleanNote() == null) {
             throw new BusinessException("Écrivez ce qui s'est passé pour expliquer l'écart : %s."

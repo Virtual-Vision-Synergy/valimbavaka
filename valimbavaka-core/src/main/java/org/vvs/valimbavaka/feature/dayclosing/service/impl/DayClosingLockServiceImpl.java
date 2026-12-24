@@ -140,7 +140,7 @@ public class DayClosingLockServiceImpl implements DayClosingLockService {
     }
 
     /**
-     * E.g. {@code Clôture de la journée du 11/11/2026 : 12 ligne(s) comptée(s), 1 écart(s) (ART-0031 -2 Perte), stock
+     * E.g. {@code Clôture de la journée du 11/11/2026 : 12 ligne(s) comptée(s), 1 écart(s) (ART-0031 -2 Casse), stock
      * corrigé pour 1 ligne(s)}.
      */
     private static String description(DayClosingRDto closing, List<Line> lines, int corrected) {

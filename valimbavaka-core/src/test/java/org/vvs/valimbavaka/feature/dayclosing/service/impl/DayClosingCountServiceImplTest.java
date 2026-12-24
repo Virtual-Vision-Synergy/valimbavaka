@@ -144,7 +144,7 @@ class DayClosingCountServiceImplTest {
         // Act + Assert
         assertThatThrownBy(() -> sut.saveCounts(null, request))
                 .isInstanceOf(BusinessException.class)
-                .hasMessage("Seul l'administrateur peut retenir une erreur de saisie : ART-0031.");
+                .hasMessage("Seul l'administrateur peut retenir le motif « Erreur de saisie » : ART-0031.");
         verify(countRepository, never()).saveAll(anyList());
     }
 

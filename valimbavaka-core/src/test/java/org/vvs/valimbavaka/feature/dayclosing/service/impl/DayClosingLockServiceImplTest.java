@@ -109,7 +109,8 @@ class DayClosingLockServiceImplTest {
         var description = ArgumentCaptor.forClass(String.class);
         order.verify(journalService)
                 .record(any(JournalAction.class), any(String.class), any(UUID.class), description.capture());
-        var expected = "Clôture de la journée du 11/11/2026 : 2 ligne(s) comptée(s), 1 écart(s) (ART-0031 -2 Perte)";
+        var expected =
+                "Clôture de la journée du 11/11/2026 : 2 ligne(s) comptée(s), 1 écart(s) (ART-0031 -2 Vol ou perte)";
         assertThat(description.getValue()).isEqualTo(expected);
     }
 
@@ -130,7 +131,7 @@ class DayClosingLockServiceImplTest {
         var description = ArgumentCaptor.forClass(String.class);
         verify(journalService)
                 .record(any(JournalAction.class), any(String.class), any(UUID.class), description.capture());
-        assertThat(description.getValue()).endsWith("(ART-0031 -2 Perte), stock corrigé pour 1 ligne(s)");
+        assertThat(description.getValue()).endsWith("(ART-0031 -2 Vol ou perte), stock corrigé pour 1 ligne(s)");
     }
 
     @Test
