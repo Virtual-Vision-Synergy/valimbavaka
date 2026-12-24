@@ -24,7 +24,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0 var(--space-3);
+  gap: var(--space-2) var(--space-3);
 }
 .head-actions {
   display: flex;
@@ -69,6 +69,7 @@
 .channels ::ng-deep .segment {
   flex: 1;
   justify-content: center;
+  padding-inline: var(--space-2);
 }
 .empty {
   padding: var(--space-4);
