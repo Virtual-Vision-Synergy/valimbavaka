@@ -1,5 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormArray,
@@ -8,7 +15,6 @@ import {
   FormGroup,
   ReactiveFormsModule,
   ValidationErrors,
-  ValidatorFn,
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -16,21 +22,35 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
+import { SubmitResult } from '../../../../core/offline/outbox-models';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { StockLocationRDto } from '../../../referential/data-access/referential-models';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
 import { SupplierNameRDto } from '../../../supplier/data-access/supplier-models';
 import { SupplierService } from '../../../supplier/data-access/supplier-service';
-import { RestockOrderRDto, StockRDto, SupplierReceiptWDto } from '../../data-access/stock-models';
+import {
+  RestockOrderRDto,
+  StockRDto,
+  SupplierReceiptRDto,
+  SupplierReceiptWDto,
+} from '../../data-access/stock-models';
+import {
+  ArticleCostOffer,
+  costChanges,
+} from '../../components/article-cost-offer/article-cost-offer';
 import { RecentReceipts } from '../../components/recent-receipts/recent-receipts';
+import {
+  COST_PATTERN,
+  QUANTITY_PATTERN,
+  difference,
+  numberValidator,
+  toNumber,
+} from '../../data-access/receipt-numbers';
 import { StockService } from '../../data-access/stock-service';
 
 /** Mêmes bornes que le serveur (`SupplierReceiptWDto`). */
 export const MAX_RECEIPT_LINES = 100;
 const MAX_NOTE_LENGTH = 500;
-/** `@Digits(integer = 9, fraction = 3)` pour la quantité, `@Digits(integer = 12, fraction = 2)` pour le coût. */
-const QUANTITY_PATTERN = /^\d{1,9}([.,]\d{1,3})?$/;
-const COST_PATTERN = /^\d{1,12}([.,]\d{1,2})?$/;
 
 type ReceiptLineForm = FormGroup<{
   articleId: FormControl<string>;
@@ -38,31 +58,15 @@ type ReceiptLineForm = FormGroup<{
   unitCost: FormControl<string>;
 }>;
 
-/** Nombre saisi (« 2,5 » ou « 2.5 ») converti en nombre. */
-export function toNumber(value: string): number {
-  return Number(value.trim().replace(',', '.'));
-}
-
-/** Nombre au format du serveur, strictement positif si demandé ; le champ vide relève de `required`. */
-function numberValidator(pattern: RegExp, positive: boolean): ValidatorFn {
-  return (control: AbstractControl<string>): ValidationErrors | null => {
-    const value = control.value.trim();
-    if (!value) {
-      return null;
-    }
-    const valid = pattern.test(value) && (!positive || toNumber(value) > 0);
-    return valid ? null : { number: true };
-  };
-}
-
 /**
  * Réception d'une livraison fournisseur (STK-06) : l'administrateur ou la vendeuse saisit le fournisseur,
  * l'emplacement (l'entrepôt par défaut) et les articles reçus, librement ou en reprenant un bon de réapprovisionnement.
- * Le serveur fait entrer le stock et trace la réception ; une erreur se corrige par contre-passation (administrateur).
+ * Le serveur fait entrer le stock et trace la réception ; l'administrateur corrige une ligne ou annule la
+ * réception.
  */
 @Component({
   selector: 'vvs-supplier-receipt-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, RecentReceipts],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, ArticleCostOffer, RecentReceipts],
   templateUrl: './supplier-receipt-page.html',
   styleUrl: './supplier-receipt-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -92,6 +96,28 @@ export class SupplierReceiptPage {
     lines: this.fb.array([this.newLine()]),
     note: ['', Validators.maxLength(MAX_NOTE_LENGTH)],
   });
+
+  private readonly entered = toSignal(this.form.valueChanges);
+  /** Articles du bon reçus en moins, ou absents de la saisie : montrés avant de valider (STK-07). */
+  protected readonly shortages = computed(() => {
+    const value = this.entered();
+    const order = this.orders().find((item) => item.id === value?.restockOrderId);
+    return (order?.lines ?? [])
+      .map((line) => {
+        const typed = value?.lines?.find((item) => item.articleId === line.articleId)?.quantity;
+        const received = toNumber(typed ?? '') || 0;
+        return {
+          articleId: line.articleId,
+          name: line.articleName,
+          ordered: line.quantity,
+          received,
+          missing: difference(line.quantity, received),
+        };
+      })
+      .filter((line) => line.missing > 0);
+  });
+  /** Réception enregistrée dont un coût diffère de la fiche : la mise à jour est proposée (administrateur). */
+  protected readonly costOffer = signal<SupplierReceiptRDto | null>(null);
 
   constructor() {
     const fail = (error: unknown) => this.errorMessage.set(errorMessage(error));
@@ -169,16 +195,27 @@ export class SupplierReceiptPage {
         finalize(() => this.isSaving.set(false)),
       )
       .subscribe({
-        next: (result) => {
-          if (result.queued) {
-            this.toast.show('common.queuedSaved', {}, 'info');
-          } else if (result.body) {
-            this.toast.show('stocks.receipt.saved', { number: result.body.number });
-          }
-          void this.router.navigate(['/stocks']);
-        },
+        next: (result) => this.onRecorded(result),
         error: (error: unknown) => this.errorMessage.set(errorMessage(error)),
       });
+  }
+
+  /** Retour aux stocks, après la proposition de coût s'il y a lieu (administrateur, STK-07). */
+  private onRecorded(result: SubmitResult<SupplierReceiptRDto>): void {
+    if (result.queued) {
+      this.toast.show('common.queuedSaved', {}, 'info');
+    } else if (result.body) {
+      this.toast.show('stocks.receipt.saved', { number: result.body.number });
+      if (this.canEnterCost && costChanges(result.body).length > 0) {
+        this.costOffer.set(result.body);
+        return;
+      }
+    }
+    this.leave();
+  }
+
+  protected leave(): void {
+    void this.router.navigate(['/stocks']);
   }
 
   private body(): SupplierReceiptWDto {

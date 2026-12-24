@@ -12,11 +12,18 @@
       </span>
       <span class="label">
         {{ 'day.close.check.' + item.id | translate }}
+        @if (item.id === 'unrecorded' && !item.ok && !locked()) {
+          <span class="help">{{ 'day.close.check.unrecordedHelp' | translate }}</span>
+        }
         <span class="sr-only">
           · {{ (item.ok ? 'day.close.check.okSr' : 'day.close.check.todoSr') | translate }}
         </span>
       </span>
-      @if (item.action && !locked()) {
+      @if (item.link && !locked()) {
+        <a class="value action" [routerLink]="item.link">
+          {{ item.valueKey | translate: item.params }}
+        </a>
+      } @else if (item.action && !locked()) {
         <button class="value action" type="button" (click)="action.emit(item.action)">
           {{ item.valueKey | translate: item.params }}
         </button>

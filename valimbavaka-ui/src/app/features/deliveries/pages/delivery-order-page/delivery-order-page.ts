@@ -40,6 +40,7 @@ import {
   DeliveryOrderRDto,
   DeliveryOrderWDto,
 } from '../../data-access/delivery-models';
+import { PHONE_PATTERN } from '../../data-access/delivery-rules';
 import { DeliveryService } from '../../data-access/delivery-service';
 import { allPages } from '../../../../shared/data-access/all-pages';
 
@@ -47,8 +48,6 @@ import { allPages } from '../../../../shared/data-access/all-pages';
 export const MAX_ORDER_LINES = 100;
 /** Articles proposés : produits finis actifs, triés par nom. */
 const SELLABLE = { type: 'FINISHED', active: true, sortBy: 'name', sortDirection: 'ASC' } as const;
-/** Chiffres, espaces, points ou tirets, un « + » initial et 7 chiffres au moins (`@Pattern` du serveur). */
-const PHONE_PATTERN = /^\s*\+?[0-9][0-9 .-]{6,24}\s*$/;
 /** 9 chiffres et 3 décimales au maximum (`@Digits(integer = 9, fraction = 3)`), virgule ou point. */
 const QUANTITY_PATTERN = /^\d{1,9}([.,]\d{1,3})?$/;
 

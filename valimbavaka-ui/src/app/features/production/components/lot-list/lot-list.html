@@ -30,7 +30,7 @@
               {{ 'production.start' | translate }}
             </button>
           }
-          @if (canComplete() && lot.status !== 'VALIDATED') {
+          @if (canComplete() && (lot.status === 'DRAFT' || lot.status === 'CURING')) {
             <button
               class="btn btn-secondary btn-sm"
               type="button"

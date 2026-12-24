@@ -1,9 +1,11 @@
 package org.vvs.valimbavaka.feature.stock.service;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
+import org.vvs.valimbavaka.feature.stock.domain.StockPlace;
 import org.vvs.valimbavaka.feature.stock.dto.StockMovementRDto;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
@@ -28,6 +30,13 @@ public interface StockMovementService {
      * first refused movement fails the whole call. Must be called in a transaction.
      */
     List<StockMovementRDto> recordAll(List<StockMovementCommand> commands);
+
+    /**
+     * Takes at once, in a stable order, the locks of several operations of one transaction (JR-01: one transfer per
+     * destination). Without it each operation would take its own, and could deadlock with another one. The locks are
+     * reentrant: {@link #recordAll} takes them again at no risk. Must be called in a transaction.
+     */
+    void lock(Collection<StockPlace> places);
 
     /** The {@code limit} most recent movements of one article, all locations (ART-06); empty if it never moved. */
     List<StockMovementRDto> getRecentMovements(UUID articleId, int limit);

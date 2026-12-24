@@ -20,16 +20,18 @@ public interface SupplierReceiptRepository extends OperationRepository<SupplierR
 
     Page<SupplierReceipt> findAll(Pageable pageable);
 
-    /** Unit cost of the last validated receipt of each article; a reversed receipt does not count. */
+    /** Unit cost of the last validated receipt of each article; a reversed receipt or a line at zero does not count. */
     @Query("""
             select new org.vvs.valimbavaka.feature.stock.repository.ArticleUnitCost(l.articleId, l.unitCost)
             from SupplierReceipt r join r.lines l
             where r.status = org.vvs.valimbavaka.shared.operation.OperationStatus.VALIDATED
               and l.articleId in :articleIds
+              and l.quantity > 0
               and not exists (
                   select 1 from SupplierReceipt later join later.lines ll
                   where later.status = org.vvs.valimbavaka.shared.operation.OperationStatus.VALIDATED
                     and ll.articleId = l.articleId
+                    and ll.quantity > 0
                     and (later.createdAt > r.createdAt
                          or (later.createdAt = r.createdAt and later.number > r.number)))
             """)

@@ -6,12 +6,23 @@ const shooting = (overrides: Partial<ShootingRDto>): ShootingRDto => ({
   number: 'SHO-0042',
   locationId: 'loc-store',
   items: [
-    { articleId: 'art-1', articleCode: 'ART-0031', articleName: 'Gommage café 200 g', quantity: 1 },
+    {
+      articleId: 'art-1',
+      articleCode: 'ART-0031',
+      articleName: 'Gommage café 200 g',
+      quantity: 5,
+      returnedQuantity: 2,
+      brokenQuantity: 1,
+      lostQuantity: 1,
+    },
     {
       articleId: 'art-2',
       articleCode: 'ART-0007',
       articleName: 'Baume lèvres miel 15 g',
-      quantity: 2.5,
+      quantity: 0.3,
+      returnedQuantity: 0.1,
+      brokenQuantity: 0,
+      lostQuantity: 0,
     },
   ],
   takenById: 'user-1',
@@ -47,8 +58,24 @@ describe('shooting-mapping', () => {
     expect(row.number).toBe('SHO-0042');
     expect(row.takenBy).toBe('Miora Andria');
     expect(row.items).toEqual([
-      { name: 'Gommage café 200 g', quantity: 1 },
-      { name: 'Baume lèvres miel 15 g', quantity: 2.5 },
+      {
+        articleId: 'art-1',
+        name: 'Gommage café 200 g',
+        quantity: 5,
+        returned: 2,
+        broken: 1,
+        lost: 1,
+        remaining: 1,
+      },
+      {
+        articleId: 'art-2',
+        name: 'Baume lèvres miel 15 g',
+        quantity: 0.3,
+        returned: 0.1,
+        broken: 0,
+        lost: 0,
+        remaining: 0.2,
+      },
     ]);
     expect(row.expectedReturn).toBe(toLocalTimestamp(new Date('2026-11-08T13:00:00Z')));
     expect(row.expectedReturn).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);

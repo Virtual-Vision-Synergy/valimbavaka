@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
  * @param salonServiceId catalogue service performed; name, duration and price are copies taken when recording
  * @param seller account recording the service and its full name, copied for display
  * @param place sales channel (commission) and stock location (salon) of the service
+ * @param paymentMethod how the customer paid (SRV-05)
  * @param products articles already copied from their sheet, each article once
  */
 public record ServiceRecordDraft(
@@ -21,6 +22,7 @@ public record ServiceRecordDraft(
         Place place,
         @Nullable String customerName,
         @Nullable String note,
+        ServicePayment paymentMethod,
         List<ServiceRecordProduct> products) {
 
     /** Catalogue values copied into the performed service. */

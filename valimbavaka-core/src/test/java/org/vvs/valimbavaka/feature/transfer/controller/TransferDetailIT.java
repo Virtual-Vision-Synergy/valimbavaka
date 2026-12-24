@@ -40,6 +40,7 @@ class TransferDetailIT extends StockApiTestSupport {
         // Arrange
         var first = createArticle(uniqueName());
         var second = createArticle(uniqueName());
+        weighInKilograms(first);
         move(first, "STORE", StockMovementType.RECEIPT, "5");
         move(second, "STORE", StockMovementType.RECEIPT, "5");
         var id = recordReturn(adminToken(), first, second);
@@ -61,7 +62,7 @@ class TransferDetailIT extends StockApiTestSupport {
                 .andExpect(jsonPath("$.lines[0].articleId").value(first.toString()))
                 .andExpect(jsonPath("$.lines[0].articleCode").value(code(first)))
                 .andExpect(jsonPath("$.lines[0].articleName").value(name(first)))
-                .andExpect(jsonPath("$.lines[0].unit").value("PIECE"))
+                .andExpect(jsonPath("$.lines[0].unit").value("KILOGRAM"))
                 .andExpect(jsonPath("$.lines[0].quantity").value(2.5))
                 .andExpect(jsonPath("$.lines[1].articleId").value(second.toString()))
                 .andExpect(jsonPath("$.lines[1].quantity").value(1.0));

@@ -65,14 +65,6 @@ describe('OutboxService order rule when an entry is blocked', () => {
     await vi.advanceTimersByTimeAsync(0);
   };
 
-  /** Échecs réseau des 4 relances (1, 2, 4, 8 s) qui suivent le premier échec : la saisie passe FAILED. */
-  const failRemainingRetries = async (url: string): Promise<void> => {
-    for (const delayMs of [1_000, 2_000, 4_000, 8_000]) {
-      await vi.advanceTimersByTimeAsync(delayMs);
-      await failByNetwork(url);
-    }
-  };
-
   it('should send an independent record ahead of an operation blocked by the network', async () => {
     const flushing = await queueOfflineThenFlush(sale, supplier);
 
@@ -101,40 +93,26 @@ describe('OutboxService order rule when an entry is blocked', () => {
     expect(sut.pendingCount()).toBe(0);
   });
 
-  it('should hold later operations behind one whose network retries are exhausted until it is resent', async () => {
-    const flushing = await queueOfflineThenFlush(sale, invoice, supplier);
+  it('should never let an operation, day closing included, overtake one blocked by a long outage', async () => {
+    const lock = '/api/v1/days/closing/lock?date=2026-12-23';
+    const flushing = await queueOfflineThenFlush(sale, lock, supplier);
 
     await failByNetwork(sale);
     await succeed(supplier);
-    await failRemainingRetries(sale);
-    await flushing.done;
-    httpMock.expectNone(invoice);
-    expect(sut.failed()).toMatchObject([{ url: sale, status: 'FAILED', networkFailure: true }]);
-    expect(sut.pending().map((entry) => entry.url)).toEqual([invoice]);
+    for (const delayMs of [1_000, 2_000, 4_000, 8_000, 16_000, 30_000, 30_000]) {
+      await vi.advanceTimersByTimeAsync(delayMs);
+      await failByNetwork(sale);
+    }
+    httpMock.expectNone(lock);
+    expect(sut.failedCount()).toBe(0);
+    expect(sut.pending().map((entry) => entry.url)).toEqual([sale, lock]);
 
-    const retrying = sut.retry(sut.failed()[0].id);
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(30_000);
     await succeed(sale);
-    await succeed(invoice);
-    await retrying;
-
-    expect(sut.pendingCount()).toBe(0);
-    expect(sut.failedCount()).toBe(0);
-  });
-
-  it('should release the held operations when the blocked one is discarded', async () => {
-    const flushing = await queueOfflineThenFlush(sale, invoice);
-    await failByNetwork(sale);
-    await failRemainingRetries(sale);
+    await succeed(lock);
     await flushing.done;
-    httpMock.expectNone(invoice);
-
-    await sut.discard(sut.failed()[0].id);
-    await vi.advanceTimersByTimeAsync(0);
-    await succeed(invoice);
 
     expect(sut.pendingCount()).toBe(0);
-    expect(sut.failedCount()).toBe(0);
   });
 
   it('should not hold operations behind one refused by the server', async () => {
@@ -145,7 +123,7 @@ describe('OutboxService order rule when an entry is blocked', () => {
     await succeed(invoice);
     await flushing.done;
 
-    expect(sut.failed()).toMatchObject([{ url: sale, networkFailure: false }]);
+    expect(sut.failed()).toMatchObject([{ url: sale, status: 'FAILED' }]);
     expect(sut.pendingCount()).toBe(0);
   });
 

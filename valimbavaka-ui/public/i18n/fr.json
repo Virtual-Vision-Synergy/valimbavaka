@@ -22,7 +22,8 @@
       "hide": "Masquer le mot de passe",
       "capsLock": "Verrouillage des majuscules activé.",
       "sessionExpired": "Votre session a expiré. Reconnectez-vous avec le même compte : vos saisies en attente sont conservées sur cet appareil et seront envoyées après la connexion.",
-      "noAccount": "Pas de compte ? Seul un administrateur peut en créer un."
+      "noAccount": "Pas de compte ? Seul un administrateur peut en créer un.",
+      "lockoutHint": "Après plusieurs essais manqués, la connexion est bloquée quelques minutes, même avec le bon mot de passe. Attendez au moins 5 minutes avant de réessayer, ou demandez un nouveau mot de passe à l'administrateur."
     },
     "password": {
       "title": "Choisir votre mot de passe",
@@ -41,17 +42,17 @@
   },
   "sync": {
     "offline": "Hors ligne : vos saisies sont conservées",
-    "pending": "{{count}} saisie(s) en attente de synchronisation",
-    "failed": "{{count}} saisie(s) refusée(s)",
+    "pending": "{{count}} saisie(s) en attente d'envoi",
+    "failed": "{{count}} saisie(s) à traiter",
     "page": {
       "title": "Synchronisation",
-      "empty": "Aucune saisie refusée : tout est synchronisé.",
+      "empty": "Tout est enregistré : aucune saisie à traiter.",
       "request": "Saisie",
-      "reason": "Motif du refus",
+      "reason": "Motif",
       "actions": "Actions",
       "retry": "Renvoyer",
       "discard": "Abandonner",
-      "failedTitle": "Saisies refusées",
+      "failedTitle": "Saisies à traiter",
       "pendingTitle": "Saisies en attente d'envoi",
       "savedAt": "Saisie le",
       "state": "État",
@@ -62,15 +63,57 @@
       "retriedOffline": "Saisie remise en file : elle partira au retour du réseau.",
       "discarded": "Saisie abandonnée.",
       "discardTitle": "Abandonner cette saisie ?",
-      "discardMessage": "La saisie « {{request}} » sera supprimée définitivement de cet appareil et ne sera jamais envoyée."
+      "discardMessage": "« {{request}} », saisie le {{savedAt}}, sera supprimée de cet appareil et ne sera jamais enregistrée. L'abandon est noté au journal.",
+      "noneFailed": "Aucune saisie à traiter.",
+      "failedIntro": "Le serveur a répondu sans enregistrer ces saisies. Lisez le motif, puis décidez pour chacune.",
+      "pendingIntro": "Le serveur n'a pas encore reçu ces saisies. Elles partent toutes seules, dans l'ordre, avec un essai toutes les 30 secondes.",
+      "sendNow": "Essayer maintenant",
+      "units": "{{count}} article(s)",
+      "unconfirmed": "Le serveur n'a pas confirmé cette saisie. Vérifiez si elle est déjà enregistrée avant de la refaire ou de l'abandonner.",
+      "countToday": "Compter sur aujourd'hui",
+      "lateSent": "Saisie envoyée pour la journée d'aujourd'hui.",
+      "lateTitle": "Compter cette saisie aujourd'hui ?",
+      "lateMessage": "« {{request}} », saisie le {{savedAt}}, sera comptée dans les chiffres et la caisse d'aujourd'hui, pas dans ceux du jour où elle a été faite.",
+      "othersTitle": "Saisies d'autres comptes sur ce poste",
+      "othersIntro": "Elles partiront quand leur compte se reconnectera ici. La journée ne se verrouille pas avant.",
+      "account": "Compte",
+      "unknownAccount": "Compte inconnu",
+      "unreachable": "Serveur injoignable au dernier essai."
     },
     "synced": "Synchronisé",
-    "method": {
-      "POST": "Création",
-      "PUT": "Modification",
-      "PATCH": "Mise à jour",
-      "DELETE": "Suppression"
-    }
+    "refusedToast": "Une saisie en attente n'a pas été enregistrée. Ouvrez Synchronisation pour décider.",
+    "kind": {
+      "sale": "Vente",
+      "expense": "Dépense",
+      "expenseCancellation": "Annulation d'une dépense",
+      "creditNote": "Avoir",
+      "delivery": "Commande à livrer",
+      "deliveryDone": "Livraison effectuée",
+      "deliveryFailure": "Livraison en échec",
+      "deliveryUndo": "Retour sur une livraison",
+      "deliveryChange": "Modification d'une livraison",
+      "serviceRecord": "Prestation salon",
+      "dayOpening": "Ouverture de la journée",
+      "dayCounts": "Comptage du soir",
+      "dayCash": "Comptage de la caisse",
+      "dayLock": "Clôture de la journée",
+      "stockReturn": "Retour de stock",
+      "transfer": "Transfert de stock",
+      "receipt": "Réception fournisseur",
+      "restockOrder": "Bon de réassort",
+      "inventory": "Inventaire",
+      "production": "Production",
+      "shooting": "Shooting",
+      "promotion": "Promotion",
+      "article": "Fiche article",
+      "supplier": "Fiche fournisseur",
+      "user": "Compte utilisateur",
+      "salonService": "Prestation du catalogue",
+      "commission": "Commission",
+      "discardTrace": "Trace d'un abandon pour le journal",
+      "other": "Autre saisie"
+    },
+    "others": "{{count}} saisie(s) d'un autre compte"
   },
   "layout": {
     "navigation": "Navigation principale",
@@ -179,6 +222,7 @@
       "STOCK_MOVEMENT": "Mouvement de stock",
       "SUPPLIER": "Fournisseur",
       "SUPPLIER_RECEIPT": "Réception",
+      "SYNC_ENTRY": "Saisie hors ligne",
       "TRANSFER": "Transfert",
       "USER": "Utilisateur"
     },
@@ -836,6 +880,12 @@
       "expenses": "Dépenses internes",
       "net": "Net du jour"
     },
+    "returned": {
+      "title": "Articles rendus",
+      "total": "{{quantity}} rendu(s) ·",
+      "help": "Vendus un autre jour, remboursés ce jour-là par un avoir : leur montant est retiré du net.",
+      "deducted": "Retours remboursés"
+    },
     "saleStatus": {
       "VALIDATED": "Validée",
       "CANCELLED": "Annulée",
@@ -908,7 +958,7 @@
     },
     "receipt": {
       "title": "Réception fournisseur",
-      "subtitle": "Les marchandises reçues entrent en stock à l'emplacement choisi. Une réception validée ne se modifie plus : vérifiez les quantités avant de valider.",
+      "subtitle": "Les marchandises reçues entrent en stock à l'emplacement choisi. Vérifiez les quantités avant de valider : seul l'administrateur peut ensuite corriger une ligne ou annuler la réception.",
       "back": "← Retour aux stocks",
       "order": "Bon de réapprovisionnement",
       "freeEntry": "Saisie libre (sans bon)",
@@ -932,7 +982,10 @@
       "addLine": "Ajouter un article",
       "note": "Note",
       "submit": "Valider la réception",
-      "saved": "Réception {{number}} enregistrée : le stock est à jour."
+      "saved": "Réception {{number}} enregistrée : le stock est à jour.",
+      "shortTitle": "Livraison incomplète",
+      "shortLine": "{{name}} : {{received}} sur {{ordered}}, manque {{missing}}",
+      "shortHint": "Le bon sera clos avec ces manquants. Un article encore sous son seuil reviendra dans les alertes de stock."
     },
     "receipts": {
       "title": "Dernières réceptions",
@@ -941,15 +994,41 @@
       "reverse": "Annuler la réception",
       "reverseOf": "Annuler la réception {{number}}",
       "reversed": "Annulée",
-      "hint": "Les quantités reçues ressortent du stock. La réception reste visible, marquée « Annulée ».",
+      "hint": "Les quantités reçues ressortent du stock et le bon repris revient en attente. La réception reste visible, marquée « Annulée ».",
       "reason": "Motif de l'annulation",
       "reasonRequired": "Indiquez le motif.",
       "keep": "Garder la réception",
       "done": "Réception {{number}} annulée : le stock est à jour",
-      "failed": "Annulation de la réception {{number}} refusée : {{reason}}"
+      "failed": "Annulation de la réception {{number}} refusée : {{reason}}",
+      "correct": "Corriger",
+      "correctOf": "Corriger la réception {{number}}",
+      "short": "{{name}} : {{received}} reçu(s) sur {{ordered}} commandé(s)"
     },
     "exportPdfShort": "PDF",
-    "exportXlsxShort": "Excel"
+    "exportXlsxShort": "Excel",
+    "correction": {
+      "hint": "Saisissez ce qui a vraiment été reçu et payé. Seule la différence bouge dans le stock.",
+      "quantity": "Quantité reçue",
+      "quantityInvalid": "Quantité positive ou nulle, 3 décimales au maximum.",
+      "enters": "{{count}} de plus en stock",
+      "leaves": "{{count}} de moins en stock",
+      "location": "Emplacement à corriger",
+      "locationOption": "{{label}} · {{count}} en stock",
+      "tooLittle": "{{label}} n'en contient plus que {{count}} : choisissez un autre emplacement, ou corrigez en plusieurs fois.",
+      "reason": "Motif de la correction",
+      "submit": "Enregistrer la correction",
+      "saved": "Réception {{number}} corrigée : le stock est à jour",
+      "failed": "Correction refusée : {{reason}}"
+    },
+    "costOffer": {
+      "title": "Mettre à jour le coût d'achat ?",
+      "text": "Le coût reçu n'est pas celui de la fiche article. Les prochaines ventes et leurs bénéfices utilisent le coût de la fiche ; les ventes passées ne changent pas.",
+      "none": "Sans coût",
+      "keep": "Garder les fiches",
+      "apply": "Mettre à jour",
+      "saved": "{{count}} fiche(s) article mise(s) à jour",
+      "failed": "Coût non mis à jour : {{reason}}"
+    }
   },
   "articles": {
     "title": "Articles",
@@ -1135,7 +1214,8 @@
       "batchStatus": {
         "PLANNED": "Planifié",
         "IN_PROGRESS": "En cours",
-        "COMPLETED": "Terminé"
+        "COMPLETED": "Terminé",
+        "CANCELLED": "Annulé"
       },
       "promoCode": "code {{code}}",
       "noPromotion": "Aucune promotion active ne vise cet article.",
@@ -1183,7 +1263,7 @@
       "CANCELLED": "Annulée"
     },
     "card": {
-      "stop": "Arrêt {{stop}}/{{count}}",
+      "stop": "Arrêt {{stop}}",
       "prepaid": "Payée MVola",
       "collected": "Encaissée"
     },
@@ -1195,7 +1275,7 @@
     },
     "event": {
       "CREATE": "Commande créée",
-      "UPDATE": "Statut modifié",
+      "UPDATE": "Mise à jour",
       "DELETE": "Suppression",
       "CANCEL": "Annulation",
       "REVERSE": "Contre-passation"
@@ -1205,12 +1285,13 @@
       "prepaid": "déjà payés",
       "toCollect": "à encaisser",
       "discount": "Remise de la promotion déduite : {{amount}}",
-      "history": "Historique de statut",
+      "history": "Historique",
       "callCustomer": "Appeler le client",
       "seeSales": "Voir dans les ventes",
       "label": "Détail de la livraison {{number}}",
       "round": "Tournée du {{date}} · arrêt {{stop}}",
-      "noHistory": "Aucune étape enregistrée."
+      "noHistory": "Aucune étape enregistrée.",
+      "cancelled": "Commande annulée : {{reason}}"
     },
     "driver": {
       "title": "Ma tournée",
@@ -1238,7 +1319,7 @@
       "delivered": "Livrée",
       "deliveredPaid": "Livré et encaissé",
       "finished": "Tournée terminée",
-      "finishedHint": "{{amount}} encaissés. Rapportez la caisse à la boutique.",
+      "finishedHint": "{{amount}} en espèces à rapporter à la boutique.",
       "noStops": "Aucun arrêt aujourd'hui",
       "noStopsHint": "Aucune commande ne vous est confiée pour ce jour. Les nouvelles commandes apparaîtront ici.",
       "later": "Ensuite",
@@ -1257,7 +1338,43 @@
       "historyTitle": "Historique du jour",
       "historyHint": "Arrêts terminés, du plus récent au plus ancien.",
       "historyEmpty": "Aucun arrêt terminé pour l'instant",
-      "settings": "Réglages"
+      "settings": "Réglages",
+      "mobileMoneyHint": "{{amount}} reçus par MVola ou Orange Money.",
+      "stayedInStore": "Les articles ne sont pas partis de la boutique"
+    },
+    "late": "En retard · prévue le {{date}}",
+    "paidBy": {
+      "CASH": "Payée en espèces",
+      "MVOLA": "Payée par MVola",
+      "ORANGE_MONEY": "Payée par Orange Money"
+    },
+    "payment": {
+      "title": "Comment le client a-t-il payé ?",
+      "hint": {
+        "CASH": "À rapporter à la boutique",
+        "MVOLA": "Reçu sur le compte MVola",
+        "ORANGE_MONEY": "Reçu sur le compte Orange Money"
+      },
+      "back": "Retour, pas encore livrée"
+    },
+    "edit": {
+      "action": "Modifier",
+      "title": "Modifier la commande {{number}}",
+      "intro": "Un autre livreur ou un autre jour place la commande en fin de sa nouvelle tournée.",
+      "confirm": "Enregistrer",
+      "done": "Commande {{number}} modifiée (arrêt {{stop}})."
+    },
+    "cancel": {
+      "action": "Annuler la commande",
+      "title": "Annuler la commande {{number}} ?",
+      "intro": "La commande quitte la tournée et reste visible avec le filtre « Annulée ». Cette annulation est définitive.",
+      "reason": "Motif de l'annulation",
+      "reasonInvalid": "Le motif est obligatoire, {{max}} caractères au maximum.",
+      "goodsLeft": "Les articles sont déjà passés au stock Livraison",
+      "goodsLeftHint": "À cocher seulement s'ils ont été transférés : ils reviennent alors à l'entrepôt.",
+      "keep": "Garder la commande",
+      "confirm": "Annuler la commande",
+      "done": "Commande {{number}} annulée."
     },
     "form": {
       "title": "Nouvelle commande à livrer",
@@ -1477,7 +1594,7 @@
         "counted": "Espèces comptées",
         "gap": "Écart de caisse",
         "other": "MVola / Orange / Carte",
-        "services": "Prestations du jour (moyen de paiement non saisi) · {{count}}",
+        "services": "Prestations du jour (en plus des ventes) · {{count}}",
         "invalid": "Montant positif, 2 décimales au maximum.",
         "daySales": "Ventes du jour, toutes caisses",
         "dayExpenses": "Dépenses internes du jour",
@@ -1507,7 +1624,10 @@
         "unknown": "—",
         "allDone": "Fait",
         "okSr": "validé",
-        "todoSr": "à faire"
+        "todoSr": "à faire",
+        "unrecorded": "Saisies de ce poste enregistrées",
+        "unrecordedValue": "{{count}} à envoyer ou à traiter · voir",
+        "unrecordedHelp": "Attendez leur envoi, ou traitez-les dans Synchronisation : une vente oubliée ici manquerait à la journée."
       }
     }
   },
@@ -1590,7 +1710,8 @@
     "status": {
       "DRAFT": "Planifié",
       "CURING": "En cours",
-      "VALIDATED": "Terminé"
+      "VALIDATED": "Terminé",
+      "CANCELLED": "Annulé"
     },
     "draftToast": "Lot {{number}} enregistré : planifié, le stock n'a pas bougé",
     "saveError": "Le lot n'a pas été enregistré : {{message}}",
@@ -1614,9 +1735,18 @@
       "uncosted": "{{count}} entrant(s) sans coût d'achat : coût de revient non calculable, renseignez le coût de l'article.",
       "margin": "Marge sur prix de vente"
     },
+    "cancel": {
+      "submit": "Annuler le lot",
+      "keep": "Garder le lot",
+      "hint": "Le produit fini ressort de l'entrepôt et les matières y reviennent. Impossible si une partie du lot a déjà quitté l'entrepôt.",
+      "reason": "Motif de l'annulation",
+      "reasonRequired": "Indiquez le motif.",
+      "done": "Lot {{number}} annulé : le stock est à jour",
+      "failed": "Annulation du lot {{number}} refusée : {{reason}}"
+    },
     "finishConfirm": {
       "title": "Terminer le lot {{number}} ?",
-      "message": "{{quantity}} u. de {{article}} entrent en stock et les matières en sortent. Le coût du lot est figé : cette action ne s'annule pas.",
+      "message": "{{quantity}} u. de {{article}} entrent en stock et les matières en sortent. Le coût du lot est figé ; ensuite, seul l'administrateur peut annuler le lot.",
       "confirm": "Terminer le lot"
     }
   },
@@ -1711,7 +1841,7 @@
     "closeHint": "Disponible quand tout est compté et chaque écart expliqué.",
     "closeReady": "Tout est compté : vous pouvez clôturer.",
     "closedAt": "Session clôturée à {{time}}.",
-    "closedToast": "Session {{number}} clôturée : stock ajusté aux quantités comptées",
+    "closedToast": "Session {{number}} clôturée : écarts du comptage appliqués au stock",
     "closeFailed": "Clôture de la session {{number}} refusée : {{reason}}",
     "listLabel": "Articles à compter",
     "filterLabel": "Filtrer les articles",
@@ -1769,7 +1899,7 @@
       }
     },
     "confirmTitle": "Clôturer la session ?",
-    "confirmText": "Le stock théorique sera aligné sur le comptage ({{count}} article(s) avec écart). Cette action ne peut pas être annulée.",
+    "confirmText": "L'écart constaté au comptage sera appliqué au stock ({{count}} article(s) avec écart). Les entrées et transferts faits depuis le comptage sont conservés. Cette action ne peut pas être annulée.",
     "scope": {
       "ALL": "Tout l'emplacement",
       "RANGE": "Une gamme"
@@ -1789,7 +1919,8 @@
       "rangeRequired": "Choisissez la gamme à inventorier.",
       "pastDate": "La date du comptage ne peut pas être passée.",
       "submit": "Ouvrir la session",
-      "opened": "Session {{number}} ouverte"
+      "opened": "Session {{number}} ouverte",
+      "responsibleHint": "Seuls les administrateurs peuvent ouvrir la feuille de comptage."
     },
     "sessionsLabel": "Emplacements en cours de comptage",
     "cancel": {
@@ -2180,6 +2311,27 @@
     "noCustomer": "Cliente non renseignée",
     "withoutProduct": "Aucun produit consommé",
     "noServiceToday": "Aucune prestation enregistrée aujourd'hui.",
+    "payment": "Paiement",
+    "paymentUnknown": "Paiement non saisi",
+    "team": "Prestations du jour",
+    "day": "Jour",
+    "noServiceThatDay": "Aucune prestation ce jour-là.",
+    "aboveRecipe": "Au-dessus de la recette",
+    "recipeWas": "(recette : {{quantity}} {{unit}})",
+    "offRecipe": "(hors recette)",
+    "cancelled": "Annulée",
+    "cancelledBecause": "Motif : {{reason}}",
+    "cancel": {
+      "action": "Annuler",
+      "title": "Annuler la prestation {{number}}",
+      "intro": "Les produits reviennent au stock salon, la commission est annulée et l'argent est retiré de la caisse attendue. La prestation reste visible avec son motif.",
+      "reason": "Motif de l'annulation",
+      "reasonHint": "{{max}} caractères au maximum.",
+      "reasonInvalid": "Indiquez un motif ({{max}} caractères au maximum).",
+      "keep": "Garder la prestation",
+      "confirm": "Annuler la prestation",
+      "doneToast": "Prestation {{number}} annulée : stock, commission et caisse remis à jour"
+    },
     "shooting": {
       "title": "Sorties shooting",
       "hint": "Produits sortis du stock pour une séance photo, à réintégrer au retour.",
@@ -2187,8 +2339,7 @@
       "expected": "{{who}} · retour prévu {{when}}",
       "return": "Réintégrer",
       "none": "Aucune sortie en cours.",
-      "returnedToast": "Sortie {{number}} réintégrée : statut Réintégré, stock remis à jour",
-      "returnFailed": "Réintégration de {{number}} refusée : {{message}}",
+      "returnedToast": "Sortie {{number}} terminée : statut Réintégré, stock remis à jour",
       "kpi": {
         "label": "Suivi des sorties en cours",
         "out": "Sorties en cours",
@@ -2220,6 +2371,20 @@
         "note": "Note",
         "save": "Enregistrer la sortie",
         "savedToast": "Sortie {{number}} enregistrée : statut Sorti"
+      },
+      "partialToast": "Retour de {{number}} enregistré : il reste des articles dehors",
+      "outcome": "{{name}} : rendu {{returned}}, cassé {{broken}}, perdu {{lost}}",
+      "stillOut": "encore dehors {{quantity}}",
+      "back": {
+        "title": "Retour de la sortie {{number}}",
+        "intro": "Le rendu revient au stock. Le cassé et le perdu en sortent définitivement.",
+        "out": "dehors : {{quantity}}",
+        "returned": "Rendu",
+        "broken": "Cassé",
+        "lost": "Perdu",
+        "left": "Reste dehors : {{quantity}}",
+        "tooMany": "Le total dépasse ce qui est encore dehors.",
+        "confirm": "Enregistrer le retour"
       }
     },
     "subtitle": "Soins réalisés au salon et produits sortis pour les séances photo."

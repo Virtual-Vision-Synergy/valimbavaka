@@ -1,12 +1,15 @@
 package org.vvs.valimbavaka.feature.salonservice.service.impl;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -20,17 +23,18 @@ import org.vvs.valimbavaka.core.exception.UnauthorizedException;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionSource;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionSourceType;
 import org.vvs.valimbavaka.feature.commission.service.CommissionService;
+import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.salonservice.domain.ServiceRecord;
+import org.vvs.valimbavaka.feature.salonservice.domain.ServiceRecordDraft;
+import org.vvs.valimbavaka.feature.salonservice.domain.ServiceRecordProduct;
 import org.vvs.valimbavaka.feature.salonservice.dto.SalonConsumptionRDto;
 import org.vvs.valimbavaka.feature.salonservice.dto.ServiceRecordRDto;
 import org.vvs.valimbavaka.feature.salonservice.dto.ServiceRecordWDto;
 import org.vvs.valimbavaka.feature.salonservice.mapper.ServiceRecordMapper;
 import org.vvs.valimbavaka.feature.salonservice.repository.ServiceRecordRepository;
 import org.vvs.valimbavaka.feature.salonservice.service.ServiceRecordService;
-import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
-import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
@@ -44,11 +48,8 @@ public class ServiceRecordServiceImpl implements ServiceRecordService {
 
     static final String RESOURCE_TYPE = "SERVICE_RECORD";
 
-    /** Stock movement of a salon consumption: the « salon » type of STK-01 (see the SRV-02 guide). */
-    static final StockMovementType SALON_MOVEMENT = StockMovementType.TRADE_SHOW;
-
-    /** Business day of the salon (SRV-03): a day runs from midnight to midnight in Madagascar. */
-    static final ZoneId BUSINESS_ZONE = ZoneId.of("Indian/Antananarivo");
+    /** Bounds of « every day » in the paged list. */
+    private static final SalonDay ALWAYS = new SalonDay(Instant.EPOCH, Instant.parse("9999-12-31T00:00:00Z"));
 
     private static final Set<String> SORT_FIELDS = Set.of("createdAt", "number", "serviceName", "price");
 
@@ -60,6 +61,7 @@ public class ServiceRecordServiceImpl implements ServiceRecordService {
     private final AuditorAware<UUID> auditorAware;
     private final Clock clock;
     private final CommissionService commissionService;
+    private final BusinessDayService businessDayService;
 
     ServiceRecordServiceImpl(
             ServiceRecordRepository serviceRecordRepository,
@@ -69,7 +71,8 @@ public class ServiceRecordServiceImpl implements ServiceRecordService {
             JournalService journalService,
             AuditorAware<UUID> auditorAware,
             Clock clock,
-            CommissionService commissionService) {
+            CommissionService commissionService,
+            BusinessDayService businessDayService) {
         this.serviceRecordRepository = serviceRecordRepository;
         this.serviceRecordMapper = serviceRecordMapper;
         this.policy = policy;
@@ -78,13 +81,16 @@ public class ServiceRecordServiceImpl implements ServiceRecordService {
         this.auditorAware = auditorAware;
         this.clock = clock;
         this.commissionService = commissionService;
+        this.businessDayService = businessDayService;
     }
 
     @Override
-    public PageResponse<ServiceRecordRDto> getServiceRecords(PageQuery query) {
+    public PageResponse<ServiceRecordRDto> getServiceRecords(PageQuery query, @Nullable LocalDate date) {
+        var period = date == null ? ALWAYS : SalonDay.of(date);
         var pageable = query.toPageable(SORT_FIELDS, "createdAt", SortDirection.DESC);
-        return PageResponse.from(
-                serviceRecordRepository.search(query.searchTerm(), pageable).map(serviceRecordMapper::toRDto));
+        return PageResponse.from(serviceRecordRepository
+                .search(query.searchTerm(), period.from(), period.to(), pageable)
+                .map(serviceRecordMapper::toRDto));
     }
 
     @Override
@@ -92,12 +98,10 @@ public class ServiceRecordServiceImpl implements ServiceRecordService {
         var sellerId = auditorAware
                 .getCurrentAuditor()
                 .orElseThrow(() -> new UnauthorizedException("Une session active est requise."));
-        var day = date != null ? date : LocalDate.now(clock.withZone(BUSINESS_ZONE));
-        var from = day.atStartOfDay(BUSINESS_ZONE).toInstant();
-        var to = day.plusDays(1).atStartOfDay(BUSINESS_ZONE).toInstant();
+        var period = SalonDay.of(date != null ? date : SalonDay.dateOf(clock.instant()));
         var pageable = query.toPageable(SORT_FIELDS, "createdAt", SortDirection.DESC);
         return PageResponse.from(serviceRecordRepository
-                .findBySellerBetween(sellerId, from, to, pageable)
+                .findBySellerBetween(sellerId, period.from(), period.to(), pageable)
                 .map(serviceRecordMapper::toRDto));
     }
 
@@ -112,31 +116,43 @@ public class ServiceRecordServiceImpl implements ServiceRecordService {
     @Override
     @Transactional
     public ServiceRecordRDto recordService(ServiceRecordWDto request) {
+        // The day is held first: a closing running at the same time waits, or this service is refused
+        businessDayService.requireOpenDay();
         var draft = policy.draft(request);
         var number = "PRE-%04d".formatted(serviceRecordRepository.nextNumber());
         var serviceRecord = serviceRecordRepository.save(ServiceRecord.record(number, draft));
-        var movements = serviceRecord.getProducts().stream()
-                .map(product -> new StockMovementCommand(
-                        product.getArticleId(),
-                        serviceRecord.getLocationId(),
-                        SALON_MOVEMENT,
-                        product.getQuantity().negate(),
-                        serviceRecord.getId()))
-                .toList();
-        stockMovementService.recordAll(movements);
+        stockMovementService.recordAll(SalonMovements.consumed(serviceRecord));
         journalService.record(
-                JournalAction.CREATE,
-                RESOURCE_TYPE,
-                serviceRecord.getId(),
-                "Prestation %s : %s (%s Ar), %d produit(s) consommé(s) au salon"
-                        .formatted(
-                                number,
-                                serviceRecord.getServiceName(),
-                                serviceRecord.getPrice().toPlainString(),
-                                serviceRecord.getProducts().size()));
+                JournalAction.CREATE, RESOURCE_TYPE, serviceRecord.getId(), description(serviceRecord, draft));
         creditCommission(serviceRecord);
         log.info("Prestation {} enregistrée", serviceRecord.getId());
         return serviceRecordMapper.toRDto(serviceRecord);
+    }
+
+    /** E.g. {@code Prestation PRE-0012 : Manucure (15000 Ar, Espèces), 1 produit(s) consommé(s) au salon}. */
+    private static String description(ServiceRecord serviceRecord, ServiceRecordDraft draft) {
+        var text = "Prestation %s : %s (%s Ar, %s), %d produit(s) consommé(s) au salon"
+                .formatted(
+                        serviceRecord.getNumber(),
+                        serviceRecord.getServiceName(),
+                        serviceRecord.getPrice().toPlainString(),
+                        draft.paymentMethod().label(),
+                        serviceRecord.getProducts().size());
+        var above = serviceRecord.getProducts().stream()
+                .filter(ServiceRecordProduct::isAboveRecipe)
+                .map(ServiceRecordServiceImpl::overuse)
+                .collect(Collectors.joining(", "));
+        return above.isEmpty() ? text : text + ", au-dessus de la recette : " + above;
+    }
+
+    /** E.g. {@code Huile de coco 0.15 au lieu de 0.015}. */
+    private static String overuse(ServiceRecordProduct product) {
+        return "%s %s au lieu de %s"
+                .formatted(product.getArticleName(), plain(product.getQuantity()), plain(product.getRecipeQuantity()));
+    }
+
+    private static String plain(@Nullable BigDecimal quantity) {
+        return quantity == null ? "0" : quantity.stripTrailingZeros().toPlainString();
     }
 
     /**
@@ -152,7 +168,7 @@ public class ServiceRecordServiceImpl implements ServiceRecordService {
                 serviceRecord.getSellerId(),
                 serviceRecord.getSalesChannelId(),
                 serviceRecord.getSalonServiceId(),
-                LocalDate.now(clock.withZone(BUSINESS_ZONE)),
+                SalonDay.dateOf(clock.instant()),
                 serviceRecord.getPrice(),
                 null));
     }
@@ -166,6 +182,17 @@ public class ServiceRecordServiceImpl implements ServiceRecordService {
 
     @Override
     public List<SalonConsumptionRDto> getSalonConsumption(Instant from, Instant to) {
-        return serviceRecordRepository.consumptionBetween(from, to);
+        var quantities = new HashMap<UUID, BigDecimal>();
+        for (var consumed : serviceRecordRepository.consumptionBetween(from, to)) {
+            quantities.merge(consumed.articleId(), consumed.quantity(), BigDecimal::add);
+        }
+        for (var restored : serviceRecordRepository.restoredBetween(from, to)) {
+            quantities.merge(restored.articleId(), restored.quantity().negate(), BigDecimal::add);
+        }
+        return quantities.entrySet().stream()
+                .filter(entry -> entry.getValue().signum() != 0)
+                .map(entry -> new SalonConsumptionRDto(entry.getKey(), entry.getValue()))
+                .sorted(Comparator.comparing(SalonConsumptionRDto::articleId))
+                .toList();
     }
 }

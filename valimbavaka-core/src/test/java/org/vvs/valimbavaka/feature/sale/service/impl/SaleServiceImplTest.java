@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -107,7 +108,7 @@ class SaleServiceImplTest {
         var request = new SaleWDto(CHANNEL, SELLER, PaymentMethod.CARD, lines, null, null);
 
         // Act
-        sut.createSale(request);
+        sut.createSale(request, null);
 
         // Assert
         var commands = ArgumentCaptor.forClass(SaleCommand.class);
@@ -126,6 +127,45 @@ class SaleServiceImplTest {
     }
 
     @Test
+    void createSale_newRequestKey_isKeptWithTheSale() {
+        // Arrange
+        var key = UUID.randomUUID();
+        when(saleRepository.findByRequestKey(key)).thenReturn(Optional.empty());
+        when(businessDayService.requireOpenDay()).thenReturn(openDay());
+        var line = new PricedSaleLine(SOAP, BigDecimal.ONE, new BigDecimal("8500"), new BigDecimal("4000"));
+        var channel = new SaleChannelOptionRDto(CHANNEL, "STORE", "Boutique", STORE);
+        when(policy.check(any())).thenReturn(new CheckedSale(channel, List.of(line)));
+        when(discounts.of(any(), any())).thenReturn(SaleDiscount.NONE);
+        when(saleRepository.save(any(Sale.class))).then(returnsFirstArg());
+        var lines = List.of(new SaleLineWDto(SOAP, BigDecimal.ONE, null));
+
+        // Act
+        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null), key);
+
+        // Assert
+        var sales = ArgumentCaptor.forClass(Sale.class);
+        verify(ledger).post(sales.capture(), eq("Boutique"));
+        assertThat(sales.getValue().getRequestKey()).isEqualTo(key);
+    }
+
+    @Test
+    void createSale_requestKeyAlreadyRecorded_returnsTheFirstSaleWithoutSellingAgain() {
+        // Arrange : la journée de la première vente est close et celle du jour n'est pas ouverte
+        var key = UUID.randomUUID();
+        var first = validatedSale(DAY);
+        when(saleRepository.findByRequestKey(key)).thenReturn(Optional.of(first));
+        var lines = List.of(new SaleLineWDto(SOAP, BigDecimal.ONE, null));
+
+        // Act
+        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null), key);
+
+        // Assert
+        verify(saleMapper).toRDto(first);
+        verifyNoInteractions(businessDayService, policy, ledger);
+        verify(saleRepository, never()).save(any());
+    }
+
+    @Test
     void createSale_offeredQuantity_isHandedToThePolicyWithTheLine() {
         // Arrange
         when(businessDayService.requireOpenDay()).thenReturn(openDay());
@@ -134,7 +174,7 @@ class SaleServiceImplTest {
         var request = new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null);
 
         // Act
-        assertThatThrownBy(() -> sut.createSale(request)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> sut.createSale(request, null)).isInstanceOf(BusinessException.class);
 
         // Assert
         var commands = ArgumentCaptor.forClass(SaleCommand.class);
@@ -157,7 +197,7 @@ class SaleServiceImplTest {
         var lines = List.of(new SaleLineWDto(SOAP, BigDecimal.ONE, null));
 
         // Act
-        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null));
+        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null), null);
 
         // Assert
         var sales = ArgumentCaptor.forClass(Sale.class);
@@ -178,8 +218,8 @@ class SaleServiceImplTest {
         var lines = List.of(new SaleLineWDto(SOAP, new BigDecimal("2"), null));
 
         // Act
-        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, " octo20 ", null));
-        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, "   ", null));
+        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, " octo20 ", null), null);
+        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, "   ", null), null);
 
         // Assert
         var commands = ArgumentCaptor.forClass(SaleCommand.class);
@@ -201,7 +241,7 @@ class SaleServiceImplTest {
         var lines = List.of(new SaleLineWDto(SOAP, new BigDecimal("2"), null));
 
         // Act
-        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null));
+        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null), null);
 
         // Assert
         var sales = ArgumentCaptor.forClass(Sale.class);

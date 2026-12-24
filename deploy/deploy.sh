@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploie une version sur l'EliteBook : bash deploy/deploy.sh <staging|prod> <vX.Y.Z>
 #
-# 1. (prod) sauvegarde de la base avant toute chose ;
+# 1. sauvegarde de la base avant toute chose (staging compris : la boutique y saisit ses donnees) ;
 # 2. tire les images de la version et relance la stack ;
 # 3. attend que le backend reponde "UP" sur /actuator/health ;
 # 4. si ce n'est pas le cas : revient automatiquement a la version precedente et echoue ;
@@ -44,6 +44,10 @@ env_value() { grep -E "^$1=" "$ENV_FILE" | tail -n 1 | cut -d= -f2- || true; }
 backup_before_deploy() {
   local backup_dir db_user db_name db_container file
   backup_dir="$(env_value BACKUP_DIR)"
+  # Meme dossier par defaut que docker-compose.staging.yml ; en prod, la variable est obligatoire.
+  if [ -z "$backup_dir" ] && [ "$ENVIRONMENT" = "staging" ]; then
+    backup_dir="$HOME/valimbavaka/backups/staging"
+  fi
   db_user="$(env_value DB_USERNAME)"
   db_name="$(env_value DB_NAME)"
   [ -n "$backup_dir" ] || { echo "BACKUP_DIR manquant dans $ENV_FILE" >&2; exit 1; }
@@ -65,6 +69,11 @@ backup_before_deploy() {
   if ! docker exec "$db_container" pg_dump -U "$db_user" -d "$db_name" --no-owner | gzip > "$file.tmp"; then
     rm -f "$file.tmp"
     echo "La sauvegarde a echoue : deploiement annule, rien n'a ete modifie." >&2
+    exit 1
+  fi
+  if ! gunzip -c "$file.tmp" | tail -n 20 | grep 'PostgreSQL database dump complete' >/dev/null; then
+    rm -f "$file.tmp"
+    echo "La sauvegarde est incomplete : deploiement annule, rien n'a ete modifie." >&2
     exit 1
   fi
   mv "$file.tmp" "$file"
@@ -114,12 +123,20 @@ prune_images() {
   docker image prune -f >/dev/null 2>&1 || true
 }
 
+# N'arrete pas le deploiement : la sauvegarde prealable suffit a le couvrir.
+warn_if_backup_unhealthy() {
+  local health
+  health="$(docker inspect -f '{{.State.Health.Status}}' "valimbavaka-$ENVIRONMENT-backup-1" 2>/dev/null || true)"
+  if [ "$health" = "unhealthy" ]; then
+    log "ATTENTION : aucune sauvegarde automatique depuis 2 h (docker logs valimbavaka-$ENVIRONMENT-backup-1)."
+  fi
+}
+
 PREVIOUS_TAG="$(cat "$STATE_FILE" 2>/dev/null || true)"
 log "Deploiement $ENVIRONMENT : ${PREVIOUS_TAG:-aucune version} -> $TAG"
 
-if [ "$ENVIRONMENT" = "prod" ]; then
-  backup_before_deploy
-fi
+warn_if_backup_unhealthy
+backup_before_deploy
 
 up_version "$TAG"
 

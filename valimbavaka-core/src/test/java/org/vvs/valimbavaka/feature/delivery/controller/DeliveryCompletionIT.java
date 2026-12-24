@@ -14,6 +14,8 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -348,6 +350,47 @@ class DeliveryCompletionIT extends DeliveryApiTestSupport {
         // Assert
         assertThat(balance(articleId, "DELIVERY")).isEqualByComparingTo("2");
         assertThat(saleMovements(articleId)).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"CASH,ON_DELIVERY", "MVOLA,MVOLA", "ORANGE_MONEY,ORANGE_MONEY"})
+    void markDelivered_paymentToldByTheDriver_isTheMethodOfTheSale(String told, String recorded) throws Exception {
+        // Arrange
+        var driverId = createDriver();
+        var articleId = createArticle(uniqueName());
+        move(articleId, "DELIVERY", StockMovementType.RECEIPT, "1");
+        var orderId = createdOrderId(adminToken(), body(driverId, today(), line(articleId, "1")));
+
+        // Act
+        mockMvc.perform(post(DELIVERIES + "/" + orderId + "/deliver")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(tokenOfDriver(driverId)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"paymentMethod\":\"%s\"}".formatted(told)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paymentMethod").value(told));
+
+        // Assert
+        var method = jdbcTemplate.queryForObject(
+                "select p.payment_method from sale_payments p join delivery_orders d on d.sale_id = p.sale_id "
+                        + "where d.id = ?",
+                String.class,
+                orderId);
+        assertThat(method).isEqualTo(recorded);
+    }
+
+    @Test
+    void markDelivered_unknownPaymentMethod_returns400() throws Exception {
+        // Arrange
+        var driverId = createDriver();
+        var orderId = createdOrderId(adminToken(), body(driverId, today(), line(createArticle(uniqueName()), "1")));
+
+        // Act + Assert
+        mockMvc.perform(post(DELIVERIES + "/" + orderId + "/deliver")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(tokenOfDriver(driverId)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"paymentMethod\":\"CARD\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
     }
 
     private ResultActions markDelivered(String token, UUID orderId) throws Exception {

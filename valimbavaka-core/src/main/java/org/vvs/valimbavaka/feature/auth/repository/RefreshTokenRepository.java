@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.auth.repository;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,6 +13,14 @@ import org.vvs.valimbavaka.feature.auth.domain.RefreshToken;
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID> {
 
     Optional<RefreshToken> findByTokenHash(String tokenHash);
+
+    boolean existsByFamilyIdAndRevokedFalse(UUID familyId);
+
+    /** Une seule de deux requêtes simultanées remplace le jeton ; l'autre obtient 0 au lieu d'un conflit de version. */
+    @Modifying(clearAutomatically = true)
+    @Query(
+            "update RefreshToken t set t.revoked = true, t.rotatedAt = :rotatedAt where t.id = :id and t.revoked = false")
+    int rotate(UUID id, Instant rotatedAt);
 
     @Modifying
     @Query("update RefreshToken t set t.revoked = true where t.familyId = :familyId")

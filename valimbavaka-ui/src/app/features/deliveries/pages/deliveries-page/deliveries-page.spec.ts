@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { buildUser } from '../../../../core/auth/auth-testing';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
+import { ApiError } from '../../../../core/http/problem-detail';
 import { toBoard } from '../../data-access/delivery-mapping';
 import {
   DeliveryBoardRDto,
@@ -38,6 +39,8 @@ function order(stopNumber: number, status: DeliveryOrderStatus): DeliveryOrderRD
     failureReason: null,
     failureNote: null,
     returnTransferId: null,
+    paymentMethod: null,
+    cancellationReason: null,
     saleId: null,
     previousStatus: null,
     updatedAt: '2026-11-08T05:32:00Z',
@@ -68,16 +71,23 @@ describe('DeliveriesPage', () => {
   const board = vi.fn<(day?: string) => Observable<DeliveryBoardRDto>>();
   const history = vi.fn<(orderId: string) => Observable<DeliveryEventRDto[]>>();
 
-  const open = async (): Promise<void> => {
+  const drivers = vi.fn(() => of([TOJO]));
+  const updateOrder = vi.fn<DeliveryService['updateOrder']>();
+  const cancelOrder = vi.fn<DeliveryService['cancelOrder']>();
+
+  const open = async (role: 'ADMIN' | 'SELLER' = 'ADMIN'): Promise<void> => {
     await TestBed.configureTestingModule({
       imports: [DeliveriesPage],
       providers: [
         provideRouter([]),
         provideTestTranslations(),
-        { provide: DeliveryService, useValue: { board, history } },
+        {
+          provide: DeliveryService,
+          useValue: { board, history, drivers, updateOrder, cancelOrder },
+        },
       ],
     }).compileComponents();
-    TestBed.inject(AuthStore).signIn('jeton', buildUser('ADMIN'));
+    TestBed.inject(AuthStore).signIn('jeton', buildUser(role));
     fixture = TestBed.createComponent(DeliveriesPage);
     element = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
@@ -108,7 +118,35 @@ describe('DeliveriesPage', () => {
     await fixture.whenStable();
   };
 
+  const openCard = async (index: number): Promise<void> => {
+    element.querySelectorAll<HTMLButtonElement>('vvs-delivery-card button')[index].click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+  const actionButtons = (): HTMLButtonElement[] => [
+    ...element.querySelectorAll<HTMLButtonElement>('vvs-delivery-detail .actions button'),
+  ];
+  const detailActions = (): string[] =>
+    actionButtons().map((button) => button.textContent?.trim() ?? '');
+  const clickAction = async (label: string): Promise<void> => {
+    actionButtons()
+      .find((button) => button.textContent?.trim() === label)
+      ?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+  const type = (selector: string, value: string): void => {
+    const field = element.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector);
+    if (!field) {
+      throw new Error(`Champ introuvable : ${selector}`);
+    }
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+  };
+
   beforeEach(() => {
+    updateOrder.mockReset();
+    cancelOrder.mockReset();
     board.mockReset().mockReturnValue(of(BOARD));
     history.mockReset().mockReturnValue(of(HISTORY));
   });
@@ -174,6 +212,79 @@ describe('DeliveriesPage', () => {
       rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
     });
     expect(results.violations.map((violation) => violation.id)).toEqual([]);
+  });
+
+  it('propose « Modifier » et « Annuler la commande » pour une commande à préparer seulement (LIV-09)', async () => {
+    await open();
+
+    await openCard(0);
+    expect(detailActions()).toEqual(['Modifier', 'Annuler la commande']);
+    await openCard(1);
+    expect(detailActions()).toEqual([]);
+  });
+
+  it('ne propose ni modification ni annulation à la vendeuse', async () => {
+    await open('SELLER');
+
+    await openCard(0);
+
+    expect(detailActions()).toEqual([]);
+  });
+
+  it('annule la commande avec son motif, puis relit le tableau', async () => {
+    cancelOrder.mockReturnValue(of(order(1, 'CANCELLED')));
+    await open();
+    await openCard(0);
+    await clickAction('Annuler la commande');
+    const submit = async (): Promise<void> => {
+      element
+        .querySelector('vvs-delivery-cancel-dialog form')
+        ?.dispatchEvent(new Event('submit', { cancelable: true }));
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+
+    await submit();
+    expect(cancelOrder).not.toHaveBeenCalled();
+    expect(element.querySelector('#cancel-reason-error')).not.toBeNull();
+
+    type('#cancel-reason', ' Doublon ');
+    await submit();
+
+    expect(cancelOrder).toHaveBeenCalledWith('id-LIV-0001', {
+      reason: 'Doublon',
+      goodsLeft: false,
+    });
+    expect(element.querySelector('vvs-delivery-cancel-dialog')).toBeNull();
+    expect(board).toHaveBeenCalledTimes(2);
+  });
+
+  it('modifie l’adresse et le téléphone, et garde la boîte ouverte si le serveur refuse', async () => {
+    const message = 'La commande a été modifiée entre-temps : rechargez-la puis recommencez.';
+    updateOrder.mockReturnValue(throwError(() => new ApiError(409, 'CONFLICT', message)));
+    await open();
+    await openCard(0);
+    await clickAction('Modifier');
+
+    type('#edit-address', 'Lot 3, Analakely');
+    type('#edit-customerPhone', '033 11 222 33');
+    element
+      .querySelector('vvs-delivery-edit-dialog form')
+      ?.dispatchEvent(new Event('submit', { cancelable: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(updateOrder).toHaveBeenCalledWith('id-LIV-0001', {
+      driverId: 'tojo',
+      scheduledDate: '2026-11-08',
+      customerPhone: '033 11 222 33',
+      address: 'Lot 3, Analakely',
+      district: 'Ivandry',
+      version: 0,
+    });
+    expect(element.querySelector('vvs-delivery-edit-dialog .alert')?.textContent).toContain(
+      message,
+    );
   });
 
   it('propose de réessayer quand l’historique ne se charge pas', async () => {

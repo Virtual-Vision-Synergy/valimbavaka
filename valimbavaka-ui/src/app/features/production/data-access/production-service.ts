@@ -154,6 +154,15 @@ export class ProductionService {
       `${this.baseUrl}/batches/${id}/completion`,
     );
   }
+
+  /** Annule un lot terminé par erreur (`production.cancel`, STK-07) : le stock revient comme avant le lot. */
+  cancelLot(id: string, reason: string): Observable<SubmitResult<ProductionBatchRDto>> {
+    return this.outbox.submit<ProductionBatchRDto>(
+      'POST',
+      `${this.baseUrl}/batches/${id}/cancellation`,
+      { reason },
+    );
+  }
 }
 
 function toCreatedLot(

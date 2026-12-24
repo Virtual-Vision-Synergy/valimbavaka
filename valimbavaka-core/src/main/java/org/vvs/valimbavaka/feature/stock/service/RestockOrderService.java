@@ -1,6 +1,8 @@
 package org.vvs.valimbavaka.feature.stock.service;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.vvs.valimbavaka.feature.stock.dto.RestockOrderLineRDto;
@@ -39,4 +41,13 @@ public interface RestockOrderService {
      * @return the order reference ({@code BR-000007})
      */
     String markReceived(UUID restockOrderId, String receiptNumber);
+
+    /**
+     * The receipt of the order was reversed (STK-07): back to {@code PENDING}, traced in the journal ({@code UPDATE}).
+     * Must be called in the reversal transaction. 404 if unknown.
+     */
+    void reopen(UUID restockOrderId, String receiptNumber);
+
+    /** Lines of the given orders in one read, by order; an unknown order is absent (STK-07). */
+    Map<UUID, List<RestockOrderLineRDto>> getOrderedLines(Collection<UUID> restockOrderIds);
 }

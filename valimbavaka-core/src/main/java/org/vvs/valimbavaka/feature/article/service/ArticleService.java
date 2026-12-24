@@ -55,6 +55,9 @@ public interface ArticleService {
 
     ArticleRDto updateArticle(UUID articleId, ArticleWDto request);
 
+    /** Changes the purchase cost and nothing else (STK-07); no trace if it is already this one. */
+    ArticleRDto changeCost(UUID articleId, BigDecimal cost);
+
     /** Activates or deactivates an article (idempotent: no trace if the state is already the requested one). */
     ArticleRDto setActive(UUID articleId, boolean active);
 }

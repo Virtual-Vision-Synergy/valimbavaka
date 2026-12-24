@@ -44,6 +44,7 @@ class TransferHistoryIT extends StockApiTestSupport {
         // Arrange
         var first = createArticle(uniqueName());
         var second = createArticle(uniqueName());
+        weighInKilograms(first);
         move(first, "STORE", StockMovementType.RECEIPT, "5");
         move(second, "STORE", StockMovementType.RECEIPT, "5");
         var number = recordReturn(adminToken(), first, second);

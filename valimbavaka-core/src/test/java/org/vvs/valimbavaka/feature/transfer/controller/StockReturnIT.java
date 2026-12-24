@@ -63,6 +63,7 @@ class StockReturnIT extends StockApiTestSupport {
     void recordReturn_validReturn_isTracedInTheJournal() throws Exception {
         // Arrange
         var articleId = createArticle(uniqueName());
+        weighInKilograms(articleId);
         move(articleId, "DELIVERY", StockMovementType.RECEIPT, "3");
 
         // Act

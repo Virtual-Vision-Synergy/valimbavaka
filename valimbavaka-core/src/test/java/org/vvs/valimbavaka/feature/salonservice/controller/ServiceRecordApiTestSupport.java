@@ -1,11 +1,14 @@
 package org.vvs.valimbavaka.feature.salonservice.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
@@ -57,6 +60,24 @@ abstract class ServiceRecordApiTestSupport {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    /** A service needs today's business day open (SRV-05); another test class may have opened it already. */
+    @BeforeEach
+    void openToday() throws Exception {
+        var status = mockMvc.perform(postJson("/api/v1/days", "{\"lines\":[]}")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
+                .andReturn()
+                .getResponse()
+                .getStatus();
+        assertThat(status).isIn(201, 409);
+    }
+
+    /** Shared database: the money of these services must not reach the closing tests of the same day. */
+    @AfterEach
+    void reopenTodayAndForgetTheMoney() {
+        jdbcTemplate.update("update business_days set status = 'OPEN' where status = 'CLOSED'");
+        jdbcTemplate.update("update service_records set payment_method = null");
+    }
 
     /**
      * Shared database: the code sorts before the generated {@code ART-nnnn} codes, so that the inventory tests still

@@ -28,7 +28,7 @@ Aucun nouvel endpoint : le filtre s'applique à toutes les écritures authentifi
 - `security.idempotency.IdempotencyFilter` : réserve la clé (`claim`), exécute, mémorise (`complete`) ou libère (`release`).
 - `security.idempotency.RequestFingerprint(method, path, bodyHash)` : empreinte d'une requête ; `sameTarget` compare méthode et chemin, `differentContent` compare les corps quand les deux sont connus.
 - `security.idempotency.CachedBodyRequest` : lit le corps une fois pour calculer son SHA-256, puis le remet intact (`getInputStream`, `getReader`) à la chaîne. Les corps `multipart/*`, de plus de 1 Mio ou de longueur inconnue ne sont pas lus : pas d'empreinte, seuls méthode et chemin sont comparés.
-- `security.idempotency.IdempotencyStore` : `claim(userId, key, RequestFingerprint)`, `find`, `complete`, `release` ; la purge des clés de plus de 24 h se fait à chaque réservation. `StoredRequest` porte maintenant `request` (l'empreinte) au lieu de `method` et `path`.
+- `security.idempotency.IdempotencyStore` : `claim(userId, key, RequestFingerprint)`, `find`, `complete`, `release` ; la purge (180 jours, 24 h pour une requête jamais terminée, VTE-12) se fait à chaque réservation. `StoredRequest` porte maintenant `request` (l'empreinte) au lieu de `method` et `path`.
 
 ### Données
 

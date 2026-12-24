@@ -1,7 +1,10 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import axe from 'axe-core';
 import { of, throwError } from 'rxjs';
+import { vi } from 'vitest';
+import { AuthStore } from '../../../../core/auth/auth-store';
+import { buildUser } from '../../../../core/auth/auth-testing';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { LotCostRDto } from '../../data-access/production-models';
 import { ProductionService } from '../../data-access/production-service';
@@ -47,16 +50,23 @@ const lot = (overrides: Partial<LotCostRDto>): LotCostRDto => ({ ...LOT, ...over
 
 /** PRD-05 : le détail d'un lot affiche ses entrants et le coût de revient unitaire calculé à partir d'eux. */
 describe('ProductionLotPage', () => {
-  const open = async (cost: ProductionService['cost']): Promise<HTMLElement> => {
+  const cancelLot = vi.fn();
+  let fixture: ComponentFixture<ProductionLotPage>;
+
+  const open = async (
+    cost: ProductionService['cost'],
+    role: 'ADMIN' | 'SELLER' = 'ADMIN',
+  ): Promise<HTMLElement> => {
     await TestBed.configureTestingModule({
       imports: [ProductionLotPage],
       providers: [
         provideRouter([]),
         provideTestTranslations(),
-        { provide: ProductionService, useValue: { cost } },
+        { provide: ProductionService, useValue: { cost, cancelLot } },
       ],
     }).compileComponents();
-    const fixture = TestBed.createComponent(ProductionLotPage);
+    TestBed.inject(AuthStore).signIn('jeton', buildUser(role));
+    fixture = TestBed.createComponent(ProductionLotPage);
     fixture.componentRef.setInput('id', 'b1');
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
@@ -136,4 +146,49 @@ describe('ProductionLotPage', () => {
     expect(results.violations.map((violation) => violation.id)).toEqual([]);
     element.remove();
   });
+
+  it('cache tous les coûts à la vendeuse et ne lui propose pas d’annuler', async () => {
+    const lines = LOT.lines.map((line) => ({ ...line, unitCost: null, lineCost: null }));
+    const element = await open(
+      () => of(lot({ lines, materialCost: null, unitCost: null, margin: null })),
+      'SELLER',
+    );
+
+    expect(text(element.querySelector('tbody'))).toContain('Huile de coco');
+    expect(element.querySelector('.costs')).toBeNull();
+    expect(element.textContent).not.toContain('Coût');
+    expect(element.querySelector('.cancel')).toBeNull();
+  });
+
+  it('annule un lot terminé avec un motif, puis relit le lot', async () => {
+    cancelLot.mockReset().mockReturnValue(of({ queued: false, body: {} }));
+    const cost = vi.fn(() => of(LOT));
+    const element = await open(cost);
+    element.querySelector<HTMLButtonElement>('.cancel button')?.click();
+    await fixture.whenStable();
+    const submit = async (): Promise<void> => {
+      element.querySelector('form')?.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+    };
+
+    await submit();
+    expect(cancelLot).not.toHaveBeenCalled();
+
+    const reason = element.querySelector('#cancel-reason') as HTMLInputElement;
+    reason.value = ' Mauvais produit ';
+    reason.dispatchEvent(new Event('input'));
+    await submit();
+
+    expect(cancelLot).toHaveBeenCalledWith('b1', 'Mauvais produit');
+    expect(cost).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['DRAFT', 'CURING', 'CANCELLED'] as const)(
+    'ne propose pas d’annuler un lot %s',
+    async (status) => {
+      const element = await open(() => of(lot({ status })));
+
+      expect(element.querySelector('.cancel')).toBeNull();
+    },
+  );
 });

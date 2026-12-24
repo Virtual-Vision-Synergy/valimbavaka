@@ -35,7 +35,8 @@ public interface SupplierReceiptService {
 
     /**
      * Correction of an error: records the inverse movements (negative {@code RECEIPT}), marks the receipt
-     * {@code REVERSED} and traces the reason in the journal ({@code REVERSE}). 404 if unknown, 409 if already reversed
+     * {@code REVERSED}, puts its restock order back to {@code PENDING} (STK-07) and traces the reason in the journal
+     * ({@code REVERSE}). 404 if unknown, 409 if already reversed
      * or if the received goods are no longer in the location (stock would become negative).
      */
     SupplierReceiptRDto reverse(UUID receiptId, String reason);

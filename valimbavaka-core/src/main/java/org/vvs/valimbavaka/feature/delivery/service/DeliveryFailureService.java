@@ -10,9 +10,10 @@ public interface DeliveryFailureService {
 
     /**
      * Moves the order to {@code FAILED} with its reason, records a stock return ({@code RET-…}) of its articles from
-     * the delivery location back to the warehouse and traces it in the journal, all or nothing. 404 if the order is
-     * unknown (or assigned to another driver for a driver); 409 if it is already delivered, failed or cancelled, or
-     * if the delivery location does not hold the articles; 422 if a stock location is unknown or inactive.
+     * the delivery location back to the warehouse and traces it in the journal, all or nothing. Articles that never
+     * left, because the driver says so or because the delivery location does not hold them, do not move (LIV-09). 404
+     * if the order is unknown (or assigned to another driver for a driver); 409 if it is already delivered, failed or
+     * cancelled; 422 if a stock location is unknown or inactive.
      */
     DeliveryOrderRDto reportFailure(UUID orderId, DeliveryFailureWDto request);
 }

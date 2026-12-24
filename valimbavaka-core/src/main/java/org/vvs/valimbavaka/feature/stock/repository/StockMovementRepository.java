@@ -1,6 +1,5 @@
 package org.vvs.valimbavaka.feature.stock.repository;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -17,13 +16,6 @@ import org.vvs.valimbavaka.feature.stock.domain.StockMovement;
 public interface StockMovementRepository extends Repository<StockMovement, UUID> {
 
     StockMovement save(StockMovement movement);
-
-    /** Balance of one article in one location (zero when it never moved). */
-    @Query("""
-            select coalesce(sum(m.quantity), 0) from StockMovement m
-            where m.articleId = :articleId and m.locationId = :locationId
-            """)
-    BigDecimal balance(UUID articleId, UUID locationId);
 
     /** Balances of the given articles, one row per article and location that ever moved. */
     @Query("""
@@ -76,13 +68,29 @@ public interface StockMovementRepository extends Repository<StockMovement, UUID>
             """)
     List<StockBalance> balancesBefore(Instant before, Collection<UUID> locationIds);
 
+    /** Last {@code INVENTORY} correction of each given article in the location; absent when never corrected (STK-07). */
+    @Query("""
+            select new org.vvs.valimbavaka.feature.stock.repository.LastCorrection(m.articleId, max(m.occurredAt))
+            from StockMovement m
+            where m.locationId = :locationId and m.articleId in :articleIds
+              and m.type = org.vvs.valimbavaka.feature.stock.domain.StockMovementType.INVENTORY
+            group by m.articleId
+            """)
+    List<LastCorrection> lastInventoryCorrections(UUID locationId, Collection<UUID> articleIds);
+
     /** Movements of one article, most recent first; the page gives how many (ART-06: journal of the article). */
     List<StockMovement> findByArticleIdOrderByOccurredAtDescIdDesc(UUID articleId, Pageable pageable);
 
+    /**
+     * Serialises concurrent movements on the same articles and locations until the end of the transaction. The locks
+     * are taken one after the other in the order of {@code keys}: every caller must give them in the same order.
+     */
+    @Query(value = """
+            select count(pg_advisory_xact_lock(hashtextextended(place.key, 0)) is not null)
+            from (select key from unnest(cast(:keys as text[])) with ordinality as asked(key, rank) order by rank) place
+            """, nativeQuery = true)
+    long lockInOrder(String[] keys);
+
     /** Every movement of one article, most recent first, page by page (SYS-15). */
     Page<StockMovement> findAllByArticleIdOrderByOccurredAtDescIdDesc(UUID articleId, Pageable pageable);
-
-    /** Serialises concurrent movements on the same article and location until the end of the transaction. */
-    @Query(value = "select pg_advisory_xact_lock(hashtextextended(:key, 0)) is not null", nativeQuery = true)
-    boolean lock(String key);
 }

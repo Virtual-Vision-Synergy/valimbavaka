@@ -22,7 +22,12 @@ describe('SyncStatus accessibility', () => {
         { provide: ConnectivityService, useValue: { isOnline: signal(false).asReadonly() } },
         {
           provide: OutboxService,
-          useValue: { pendingCount: signal(2).asReadonly(), failedCount: signal(1).asReadonly() },
+          useValue: {
+            pendingCount: signal(2).asReadonly(),
+            failedCount: signal(1).asReadonly(),
+            lastRefusal: signal(null).asReadonly(),
+            fromOthers: signal([]).asReadonly(),
+          },
         },
       ],
     }).compileComponents();

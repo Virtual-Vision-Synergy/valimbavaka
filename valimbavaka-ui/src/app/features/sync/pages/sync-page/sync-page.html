@@ -12,8 +12,11 @@
   <div class="card">
     <h2>{{ 'sync.page.failedTitle' | translate }}</h2>
     @if (failed().length === 0) {
-      <p>{{ 'sync.page.empty' | translate }}</p>
+      <p>
+        {{ (pending().length > 0 ? 'sync.page.noneFailed' : 'sync.page.empty') | translate }}
+      </p>
     } @else {
+      <p>{{ 'sync.page.failedIntro' | translate }}</p>
       <div class="table-wrapper">
         <table>
           <thead>
@@ -28,23 +31,33 @@
             @for (entry of failed(); track entry.id) {
               <tr>
                 <td>{{ savedAt(entry) }}</td>
-                <td>
-                  <span>{{ 'sync.method.' + entry.method | translate }}</span>
-                  <span class="request">{{ entry.url }}</span>
-                </td>
-                <td class="reason">
-                  {{ entry.errorMessage || ('sync.page.noReason' | translate) }}
-                </td>
+                <td>{{ describe(entry) }}</td>
+                <td class="reason">{{ reason(entry) }}</td>
                 <td class="actions">
+                  @if (canCountToday(entry)) {
+                    <button
+                      class="btn btn-ghost btn-sm"
+                      type="button"
+                      [disabled]="isSyncing()"
+                      (click)="ask('late', entry)"
+                    >
+                      {{ 'sync.page.countToday' | translate }}
+                    </button>
+                  } @else if (canRetry(entry)) {
+                    <button
+                      class="btn btn-ghost btn-sm"
+                      type="button"
+                      [disabled]="isSyncing()"
+                      (click)="retry(entry)"
+                    >
+                      {{ 'sync.page.retry' | translate }}
+                    </button>
+                  }
                   <button
                     class="btn btn-ghost btn-sm"
                     type="button"
-                    [disabled]="isSyncing()"
-                    (click)="retry(entry)"
+                    (click)="ask('discard', entry)"
                   >
-                    {{ 'sync.page.retry' | translate }}
-                  </button>
-                  <button class="btn btn-ghost btn-sm" type="button" (click)="askDiscard(entry)">
                     {{ 'sync.page.discard' | translate }}
                   </button>
                 </td>
@@ -59,9 +72,14 @@
   @if (pending().length > 0) {
     <div class="card">
       <h2>{{ 'sync.page.pendingTitle' | translate }}</h2>
-      @if (!isOnline()) {
-        <p>{{ 'sync.offline' | translate }}</p>
-      }
+      <p>
+        {{ (isOnline() ? 'sync.page.pendingIntro' : 'sync.offline') | translate }}
+        @if (isOnline()) {
+          <button class="btn btn-ghost btn-sm" type="button" (click)="sendNow()">
+            {{ 'sync.page.sendNow' | translate }}
+          </button>
+        }
+      </p>
       <div class="table-wrapper">
         <table>
           <thead>
@@ -75,16 +93,50 @@
             @for (entry of pending(); track entry.id) {
               <tr>
                 <td>{{ savedAt(entry) }}</td>
-                <td>
-                  <span>{{ 'sync.method.' + entry.method | translate }}</span>
-                  <span class="request">{{ entry.url }}</span>
-                </td>
+                <td>{{ describe(entry) }}</td>
                 <td>
                   <vvs-status-badge tone="warning" [label]="'sync.page.waiting' | translate" />
                   @if (entry.errorMessage) {
-                    <span class="reason">{{
-                      'sync.page.lastError' | translate: { message: entry.errorMessage }
-                    }}</span>
+                    <span class="reason">{{ lastError(entry) }}</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  @if (fromOthers().length > 0) {
+    <div class="card">
+      <h2>{{ 'sync.page.othersTitle' | translate }}</h2>
+      <p>{{ 'sync.page.othersIntro' | translate }}</p>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'sync.page.savedAt' | translate }}</th>
+              <th scope="col">{{ 'sync.page.account' | translate }}</th>
+              <th scope="col">{{ 'sync.page.request' | translate }}</th>
+              <th scope="col" class="actions">{{ 'sync.page.actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of fromOthers(); track entry.id) {
+              <tr>
+                <td>{{ savedAt(entry) }}</td>
+                <td>{{ entry.ownerName || ('sync.page.unknownAccount' | translate) }}</td>
+                <td>{{ describe(entry) }}</td>
+                <td class="actions">
+                  @if (canDiscard(entry)) {
+                    <button
+                      class="btn btn-ghost btn-sm"
+                      type="button"
+                      (click)="ask('discard', entry)"
+                    >
+                      {{ 'sync.page.discard' | translate }}
+                    </button>
                   }
                 </td>
               </tr>
@@ -96,13 +148,18 @@
   }
 </section>
 
-@if (toDiscard(); as entry) {
+@if (decision(); as d) {
   <vvs-confirm-dialog
-    [heading]="'sync.page.discardTitle' | translate"
-    [message]="'sync.page.discardMessage' | translate: { request: entry.method + ' ' + entry.url }"
-    [confirmLabel]="'sync.page.discard' | translate"
-    [danger]="true"
-    (confirmed)="confirmDiscard()"
-    (cancelled)="cancelDiscard()"
+    [heading]="'sync.page.' + d.kind + 'Title' | translate"
+    [message]="
+      'sync.page.' + d.kind + 'Message'
+        | translate: { request: describe(d.entry), savedAt: savedAt(d.entry) }
+    "
+    [confirmLabel]="
+      (d.kind === 'discard' ? 'sync.page.discard' : 'sync.page.countToday') | translate
+    "
+    [danger]="d.kind === 'discard'"
+    (confirmed)="confirm()"
+    (cancelled)="cancel()"
   />
 }

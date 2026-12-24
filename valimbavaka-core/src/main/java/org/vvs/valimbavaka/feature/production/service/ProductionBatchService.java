@@ -55,4 +55,14 @@ public interface ProductionBatchService {
      * single request): same rules as {@link #createBatch} then {@link #completeBatch}; nothing is kept on refusal.
      */
     ProductionBatchRDto createCompletedBatch(ProductionBatchWDto request);
+
+    /**
+     * Cancels a batch completed by mistake (STK-07) in one transaction: the output leaves the warehouse, the inputs
+     * come back, status CANCELLED, reason traced in the journal.
+     *
+     * @throws org.vvs.valimbavaka.core.exception.NotFoundException if the batch is unknown
+     * @throws org.vvs.valimbavaka.core.exception.ConflictException if the batch is not completed or if its output is
+     *     no longer whole in the warehouse (409)
+     */
+    ProductionBatchRDto cancelBatch(UUID batchId, String reason);
 }

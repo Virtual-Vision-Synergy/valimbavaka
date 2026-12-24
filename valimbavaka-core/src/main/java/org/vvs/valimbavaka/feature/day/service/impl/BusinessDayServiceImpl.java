@@ -3,7 +3,6 @@ package org.vvs.valimbavaka.feature.day.service.impl;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -22,6 +21,7 @@ import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
 import org.vvs.valimbavaka.feature.day.dto.DayClosureRDto;
 import org.vvs.valimbavaka.feature.day.dto.DayOpeningRDto;
 import org.vvs.valimbavaka.feature.day.dto.DayOpeningWDto;
+import org.vvs.valimbavaka.feature.day.dto.DayStatusRDto;
 import org.vvs.valimbavaka.feature.day.mapper.BusinessDayMapper;
 import org.vvs.valimbavaka.feature.day.repository.BusinessDayRepository;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
@@ -73,17 +73,35 @@ public class BusinessDayServiceImpl implements BusinessDayService {
     }
 
     @Override
+    public DayStatusRDto getStatus() {
+        var date = policy.today();
+        var status = dayRepository
+                .findByBusinessDate(date)
+                .map(BusinessDay::getStatus)
+                .orElse(null);
+        return dayRepository
+                .findFirstByBusinessDateLessThanOrderByBusinessDateDesc(date)
+                .map(previous -> new DayStatusRDto(date, status, previous.getBusinessDate(), previous.getStatus()))
+                .orElseGet(() -> new DayStatusRDto(date, status, null, null));
+    }
+
+    @Override
     @Transactional
     public BusinessDayRDto openDay(DayOpeningWDto request) {
         var date = policy.today();
         var plan = policy.check(date, request);
         var day = BusinessDay.open(date);
         var note = morningNote(date);
-        plan.byDestination().forEach((destinationId, quantities) -> {
-            var command = morningTransfer(plan.warehouseId(), destinationId, quantities, note);
-            var transfer = transferService.record(command);
-            day.addTransfer(transfer.id(), transfer.number(), destinationId, List.copyOf(quantities.values()));
-        });
+        var commands = plan.byDestination().entrySet().stream()
+                .map(entry -> morningTransfer(plan.warehouseId(), entry.getKey(), entry.getValue(), note))
+                .toList();
+        var transfers = transferService.recordAll(commands).iterator();
+        for (var command : commands) {
+            var transfer = transfers.next();
+            var quantities =
+                    command.lines().stream().map(TransferLineCommand::quantity).toList();
+            day.addTransfer(transfer.id(), transfer.number(), command.toLocationId(), quantities);
+        }
         var saved = dayRepository.saveAndFlush(day);
         journalService.record(JournalAction.CREATE, RESOURCE_TYPE, saved.getId(), description(saved));
         log.info(

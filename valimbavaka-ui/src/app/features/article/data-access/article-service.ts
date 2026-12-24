@@ -86,6 +86,11 @@ export class ArticleService {
     return this.outbox.submit<ArticleRDto>('PUT', `${this.baseUrl}/${id}`, body);
   }
 
+  /** Coût d'achat seul (STK-07) : le reste de la fiche ne change pas. */
+  changeCost(id: string, cost: number): Observable<SubmitResult<ArticleRDto>> {
+    return this.outbox.submit<ArticleRDto>('PATCH', `${this.baseUrl}/${id}/cost`, { cost });
+  }
+
   setActive(id: string, active: boolean): Observable<SubmitResult<ArticleRDto>> {
     const body: ArticleStatusWDto = { active };
     return this.outbox.submit<ArticleRDto>('PATCH', `${this.baseUrl}/${id}/status`, body);

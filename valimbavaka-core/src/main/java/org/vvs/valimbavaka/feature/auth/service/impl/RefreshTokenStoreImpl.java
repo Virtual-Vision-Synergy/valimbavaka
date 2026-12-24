@@ -38,13 +38,19 @@ public class RefreshTokenStoreImpl implements RefreshTokenStore {
                         token.getUserId(),
                         token.getFamilyId(),
                         token.getExpiresAt(),
-                        token.isRevoked()));
+                        token.isRevoked(),
+                        token.getRotatedAt()));
     }
 
     @Override
     @Transactional
-    public void revoke(UUID tokenId) {
-        refreshTokenRepository.findById(tokenId).ifPresent(RefreshToken::revoke);
+    public boolean rotate(UUID tokenId, Instant rotatedAt) {
+        return refreshTokenRepository.rotate(tokenId, rotatedAt) == 1;
+    }
+
+    @Override
+    public boolean hasActiveToken(UUID familyId) {
+        return refreshTokenRepository.existsByFamilyIdAndRevokedFalse(familyId);
     }
 
     @Override

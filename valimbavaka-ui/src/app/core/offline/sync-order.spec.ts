@@ -24,6 +24,11 @@ describe('syncLane', () => {
     expect(syncLane('/api/v1/stocks/movements').kind).toBe('ORDERED');
   });
 
+  it('should keep the salon records with the operations and its catalogue apart', () => {
+    expect(syncLane('/api/v1/service-records').kind).toBe('ORDERED');
+    expect(syncLane('/api/v1/salon-services/s-1').kind).toBe('INDEPENDENT');
+  });
+
   it('should leave an unknown address unclassified', () => {
     expect(syncLane('/api/v1/unknown').kind).toBe('UNCLASSIFIED');
   });
@@ -64,12 +69,10 @@ describe('nextSendableEntry', () => {
     expect(nextSendableEntry(entries, due('1'))).toBeUndefined();
   });
 
-  it('should hold operations behind a network failure but not behind a refusal', () => {
-    const networkFailed = entry('1', '/api/v1/sales', { status: 'FAILED', networkFailure: true });
-    const refused = { ...networkFailed, networkFailure: false };
+  it('should not hold operations behind a refusal', () => {
+    const refused = entry('1', '/api/v1/sales', { status: 'FAILED' });
     const next = entry('2', '/api/v1/invoices');
 
-    expect(nextSendableEntry([networkFailed, next], () => true)).toBeUndefined();
     expect(nextSendableEntry([refused, next], () => true)?.id).toBe('2');
   });
 

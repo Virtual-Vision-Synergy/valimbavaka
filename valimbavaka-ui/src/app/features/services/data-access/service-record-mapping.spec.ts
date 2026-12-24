@@ -79,17 +79,26 @@ describe('service-record-mapping', () => {
           articleId: 'huile-coco',
           articleCode: 'ART-0001',
           articleName: 'Huile de coco',
-          quantity: 0.015,
+          quantity: 0.15,
+          recipeQuantity: 0.015,
+          aboveRecipe: true,
         },
         {
           articleId: 'ancien',
           articleCode: 'ART-0009',
           articleName: 'Article retiré',
           quantity: 1,
+          recipeQuantity: null,
+          aboveRecipe: false,
         },
       ],
       note: null,
       performedAt,
+      paymentMethod: 'MVOLA',
+      status: 'CANCELLED',
+      aboveRecipe: true,
+      cancelReason: 'doublon',
+      cancelledAt: performedAt,
     };
 
     expect(toServiceRow(record, new Map([['huile-coco', 'L']]))).toEqual({
@@ -99,10 +108,27 @@ describe('service-record-mapping', () => {
       time: '10:22',
       customer: 'Hanta',
       products: [
-        { name: 'Huile de coco', quantity: 0.015, unit: 'L' },
-        { name: 'Article retiré', quantity: 1, unit: '' },
+        {
+          name: 'Huile de coco',
+          quantity: 0.15,
+          unit: 'L',
+          recipeQuantity: 0.015,
+          aboveRecipe: true,
+        },
+        {
+          name: 'Article retiré',
+          quantity: 1,
+          unit: '',
+          recipeQuantity: null,
+          aboveRecipe: false,
+        },
       ],
       price: 35000,
+      sellerName: 'Miora Andriamasy',
+      paymentMethod: 'MVOLA',
+      aboveRecipe: true,
+      cancelled: true,
+      cancelReason: 'doublon',
     });
   });
 });

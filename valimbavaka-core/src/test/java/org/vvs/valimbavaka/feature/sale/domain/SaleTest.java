@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.shared.operation.OperationStatus;
 
@@ -275,5 +276,38 @@ class SaleTest {
         assertThat(sut.getPayments())
                 .singleElement()
                 .satisfies(payment -> assertThat(payment.amount()).isEqualByComparingTo("0"));
+    }
+
+    @Test
+    void record_lineTotalOrSubtotalAboveTheLargestAmount_throwsBusinessException() {
+        // Arrange
+        var tooLarge = priced("999999999", "99999999999.99", null);
+        var half = priced("1", "500000000000", null);
+
+        // Act + Assert
+        assertThatThrownBy(() -> Sale.record("VTE-0042", HEADER, List.of(tooLarge)))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("trop grand");
+        assertThatThrownBy(() -> Sale.record("VTE-0042", HEADER, List.of(half, priced("1", "500000000000", null))))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void record_purchaseCostAboveTheLargestAmount_throwsBusinessException() {
+        var line = priced("999999999", "1", "99999999999.99");
+
+        assertThatThrownBy(() -> Sale.record("VTE-0042", HEADER, List.of(line))).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void record_exactlyTheLargestAmount_isAccepted() {
+        var sut = Sale.record("VTE-0042", HEADER, List.of(priced("1", "999999999999.99", null)));
+
+        assertThat(sut.getTotal()).isEqualByComparingTo("999999999999.99");
+    }
+
+    private static PricedSaleLine priced(String quantity, String price, String cost) {
+        var unitCost = cost == null ? null : new BigDecimal(cost);
+        return new PricedSaleLine(UUID.randomUUID(), new BigDecimal(quantity), new BigDecimal(price), unitCost);
     }
 }

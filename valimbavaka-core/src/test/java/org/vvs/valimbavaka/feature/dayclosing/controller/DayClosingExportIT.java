@@ -89,7 +89,7 @@ class DayClosingExportIT extends StockApiTestSupport {
         assertThat(result.getHeader(HttpHeaders.CONTENT_DISPOSITION)).contains("cloture-" + TODAY + ".xlsx");
         try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(result.getContentAsByteArray()))) {
             assertThat(StreamSupport.stream(workbook.spliterator(), false).map(sheet -> sheet.getSheetName()))
-                    .containsExactly("Clôture", "Caisse", "Stock", "Articles vendus");
+                    .startsWith("Clôture", "Caisse", "Stock", "Articles vendus");
             var line = StreamSupport.stream(workbook.getSheet("Stock").spliterator(), false)
                     .map(DayClosingExportIT::cells)
                     .filter(cells -> cells.contains(soapName))

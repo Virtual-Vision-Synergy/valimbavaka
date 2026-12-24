@@ -18,6 +18,7 @@ import { Observable, catchError, concat, finalize, map, of, toArray } from 'rxjs
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage, statusOf } from '../../../../core/http/problem-detail';
 import { SubmitResult } from '../../../../core/offline/outbox-models';
+import { OutboxStore } from '../../../../core/offline/outbox-store';
 import { LanguageService } from '../../../../core/i18n/language-service';
 import { ChipOption, FilterChips } from '../../../../shared/components/filter-chips/filter-chips';
 import { Icon } from '../../../../shared/components/icon/icon';
@@ -82,6 +83,7 @@ export class DayClosePage {
   protected readonly cashState = inject(ClosingCashState);
   /** Tickets mis en attente à la caisse de ce poste : les autres postes gardent les leurs. */
   protected readonly heldTickets = inject(HeldTicketStore).count;
+  private readonly unrecorded = inject(OutboxStore).unrecordedCount;
   protected readonly icons = { Lock, LockKeyhole };
   protected readonly reasons = DISCREPANCY_REASONS;
   /** Journée passée affichée (oubliée ou à revoir) ; `null` pour celle d'aujourd'hui. */
@@ -152,8 +154,7 @@ export class DayClosePage {
       !!this.data() &&
       !this.locked() &&
       !this.locking() &&
-      this.state.missingReasons() === 0 &&
-      this.state.unsaved() === 0 &&
+      this.unrecorded() + this.state.missingReasons() + this.state.unsaved() === 0 &&
       this.cashState.ready(),
   );
   /** Comptage enregistrable : un motif pour chaque écart et des montants lisibles (le serveur le vérifie aussi). */

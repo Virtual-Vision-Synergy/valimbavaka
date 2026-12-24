@@ -1,0 +1,64 @@
+.dialog {
+  width: min(560px, calc(100vw - 32px));
+  margin: auto;
+  padding: var(--space-6);
+  border: 0;
+  border-radius: var(--radius-xl, 16px);
+  background: var(--blanc);
+  box-shadow: var(--shadow-lg);
+  color: inherit;
+}
+.dialog::backdrop {
+  background: rgba(26, 28, 30, 0.45);
+}
+h2 {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-xl);
+}
+.intro {
+  margin-bottom: var(--space-4);
+  color: var(--gris-moyen);
+}
+.failure {
+  margin-top: var(--space-4);
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lines li {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.article {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.quantities {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+}
+.quantity span {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+}
+.quantity .input {
+  width: 100%;
+  text-align: right;
+}
+.muted {
+  color: var(--gris-moyen);
+  font-size: var(--text-sm);
+}

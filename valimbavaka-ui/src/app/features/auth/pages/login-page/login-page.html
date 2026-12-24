@@ -41,7 +41,12 @@
       }
 
       @if (errorMessage(); as message) {
-        <div class="alert alert-danger" role="alert">{{ message }}</div>
+        <div class="alert alert-danger" role="alert">
+          {{ message }}
+          @if (credentialsRejected()) {
+            <p class="wait">{{ 'auth.login.lockoutHint' | translate }}</p>
+          }
+        </div>
       }
 
       <div class="field">

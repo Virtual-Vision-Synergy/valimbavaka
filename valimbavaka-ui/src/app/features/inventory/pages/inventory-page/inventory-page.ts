@@ -41,7 +41,8 @@ import { pageSlice } from '../../../../shared/utils/page-slice';
 /**
  * Session d'inventaire en cours (INV-01 à INV-05) : comptage article par article enregistré sur le serveur
  * (INV-02), écart calculé en direct, motif de chaque écart enregistré sur le serveur (INV-03), clôture quand tout
- * est compté et expliqué : le serveur ajuste alors le stock aux quantités comptées (INV-04). À côté, les dernières
+ * est compté et expliqué : le serveur applique alors au stock l'écart mesuré au comptage de chaque article (INV-04,
+ * STK-07). À côté, les dernières
  * sessions clôturées avec leur nombre d'écarts et un lien vers l'historique complet (INV-05).
  */
 @Component({

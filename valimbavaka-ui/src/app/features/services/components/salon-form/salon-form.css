@@ -173,3 +173,12 @@
     flex-wrap: wrap;
   }
 }
+vvs-segmented-control {
+  display: block;
+  overflow-x: auto;
+}
+@media (max-width: 480px) {
+  .body {
+    padding: var(--space-4);
+  }
+}

@@ -139,19 +139,53 @@ class InventoryClosingIT {
     }
 
     @Test
-    void closeSession_saleBetweenCountAndClosing_stockStillEqualsCount() throws Exception {
-        // Arrange
+    void closeSession_transferBetweenCountAndClosing_keepsTheTransfer() throws Exception {
+        // Arrange: 10 counted out of 12, then 4 come in and 1 oil goes out
         count(soapId, "10");
         qualify(soapId, "LOSS");
         count(oilId, "5");
-        move(soapId, "SALE", "-1");
+        move(soapId, "TRANSFER", "4");
+        move(oilId, "TRANSFER", "-1");
 
         // Act
         mockMvc.perform(asAdmin(post(closeUrl()))).andExpect(status().isOk());
 
         // Assert
-        assertThat(inventoryMovement(soapId)).isEqualByComparingTo("-1");
+        assertThat(inventoryMovement(soapId)).isEqualByComparingTo("-2");
+        assertThat(stock(soapId)).isEqualByComparingTo("14");
+        assertThat(inventoryMovementCount(oilId)).isZero();
+        assertThat(stock(oilId)).isEqualByComparingTo("4");
+    }
+
+    @Test
+    void closeSession_correctedByTheEveningClosingAfterTheCount_correctsItOnlyOnce() throws Exception {
+        // Arrange
+        count(soapId, "10");
+        qualify(soapId, "LOSS");
+        count(oilId, "5");
+        move(soapId, "INVENTORY", "-2");
+
+        // Act
+        mockMvc.perform(asAdmin(post(closeUrl()))).andExpect(status().isOk());
+
+        // Assert
         assertThat(stock(soapId)).isEqualByComparingTo("10");
+    }
+
+    @Test
+    void closeSession_stockTooLowSinceTheCount_returns409AndChangesNothing() throws Exception {
+        // Arrange
+        count(soapId, "2");
+        qualify(soapId, "LOSS");
+        count(oilId, "5");
+        move(soapId, "TRANSFER", "-5");
+
+        // Act + Assert
+        mockMvc.perform(asAdmin(post(closeUrl())))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONFLICT"));
+        assertThat(sessionStatus()).isEqualTo("IN_PROGRESS");
+        assertThat(stock(soapId)).isEqualByComparingTo("7");
     }
 
     @Test

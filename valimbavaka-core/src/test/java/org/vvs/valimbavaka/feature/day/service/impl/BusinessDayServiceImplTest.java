@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -32,6 +33,7 @@ import org.vvs.valimbavaka.feature.day.domain.DayStatus;
 import org.vvs.valimbavaka.feature.day.domain.DayTransfer;
 import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
 import org.vvs.valimbavaka.feature.day.dto.DayOpeningWDto;
+import org.vvs.valimbavaka.feature.day.dto.DayStatusRDto;
 import org.vvs.valimbavaka.feature.day.mapper.BusinessDayMapper;
 import org.vvs.valimbavaka.feature.day.repository.BusinessDayRepository;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
@@ -70,6 +72,9 @@ class BusinessDayServiceImplTest {
     @Mock
     private JournalService journalService;
 
+    @Captor
+    private ArgumentCaptor<List<TransferCommand>> commands;
+
     private BusinessDayServiceImpl sut;
 
     @BeforeEach
@@ -83,23 +88,23 @@ class BusinessDayServiceImplTest {
         var request = new DayOpeningWDto(List.of());
         when(policy.today()).thenReturn(TODAY);
         when(policy.check(TODAY, request)).thenReturn(plan());
-        when(transferService.record(any())).thenReturn(transfer("TRF-0093", STORE), transfer("TRF-0094", DELIVERY));
+        when(transferService.recordAll(any()))
+                .thenReturn(List.of(transfer("TRF-0093", STORE), transfer("TRF-0094", DELIVERY)));
         when(dayRepository.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
 
         // Act
         sut.openDay(request);
 
         // Assert
-        var commands = ArgumentCaptor.forClass(TransferCommand.class);
-        verify(transferService, times(2)).record(commands.capture());
-        assertThat(commands.getAllValues()).allSatisfy(command -> {
+        verify(transferService).recordAll(commands.capture());
+        assertThat(commands.getValue()).allSatisfy(command -> {
             assertThat(command.origin()).isEqualTo(TransferOrigin.MORNING);
             assertThat(command.fromLocationId()).isEqualTo(WAREHOUSE);
         });
-        assertThat(commands.getAllValues())
+        assertThat(commands.getValue())
                 .extracting(TransferCommand::toLocationId)
                 .containsExactly(STORE, DELIVERY);
-        assertThat(commands.getAllValues().getFirst().lines()).hasSize(2);
+        assertThat(commands.getValue().getFirst().lines()).hasSize(2);
         var saved = ArgumentCaptor.forClass(BusinessDay.class);
         verify(dayRepository).saveAndFlush(saved.capture());
         var day = saved.getValue();
@@ -118,7 +123,8 @@ class BusinessDayServiceImplTest {
         var request = new DayOpeningWDto(List.of());
         when(policy.today()).thenReturn(TODAY);
         when(policy.check(TODAY, request)).thenReturn(plan());
-        when(transferService.record(any())).thenReturn(transfer("TRF-0093", STORE), transfer("TRF-0094", DELIVERY));
+        when(transferService.recordAll(any()))
+                .thenReturn(List.of(transfer("TRF-0093", STORE), transfer("TRF-0094", DELIVERY)));
         when(dayRepository.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
 
         // Act
@@ -135,18 +141,47 @@ class BusinessDayServiceImplTest {
         var request = new DayOpeningWDto(List.of());
         when(policy.today()).thenReturn(TODAY);
         when(policy.check(TODAY, request)).thenReturn(plan());
-        when(transferService.record(any())).thenReturn(transfer("TRF-0093", STORE), transfer("TRF-0094", DELIVERY));
+        when(transferService.recordAll(any()))
+                .thenReturn(List.of(transfer("TRF-0093", STORE), transfer("TRF-0094", DELIVERY)));
         when(dayRepository.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
 
         // Act
         sut.openDay(request);
 
         // Assert
-        var commands = ArgumentCaptor.forClass(TransferCommand.class);
-        verify(transferService, times(2)).record(commands.capture());
-        assertThat(commands.getAllValues())
+        verify(transferService).recordAll(commands.capture());
+        assertThat(commands.getValue())
                 .extracting(TransferCommand::note)
                 .containsOnly("Ouverture de la journée du 08/11/2026");
+    }
+
+    @Test
+    void getStatus_previousDayForgotten_tellsBothStatusesWithoutTheGrid() {
+        // Arrange
+        var yesterday = TODAY.minusDays(1);
+        when(policy.today()).thenReturn(TODAY);
+        when(dayRepository.findByBusinessDate(TODAY)).thenReturn(Optional.of(closedDay()));
+        when(dayRepository.findFirstByBusinessDateLessThanOrderByBusinessDateDesc(TODAY))
+                .thenReturn(Optional.of(BusinessDay.open(yesterday)));
+
+        // Act
+        var result = sut.getStatus();
+
+        // Assert
+        assertThat(result).isEqualTo(new DayStatusRDto(TODAY, DayStatus.CLOSED, yesterday, DayStatus.OPEN));
+        verifyNoInteractions(grid);
+    }
+
+    @Test
+    void getStatus_firstDayNotOpened_hasNoStatusAtAll() {
+        // Arrange
+        when(policy.today()).thenReturn(TODAY);
+        when(dayRepository.findByBusinessDate(TODAY)).thenReturn(Optional.empty());
+        when(dayRepository.findFirstByBusinessDateLessThanOrderByBusinessDateDesc(TODAY))
+                .thenReturn(Optional.empty());
+
+        // Act + Assert
+        assertThat(sut.getStatus()).isEqualTo(new DayStatusRDto(TODAY, null, null, null));
     }
 
     @Test

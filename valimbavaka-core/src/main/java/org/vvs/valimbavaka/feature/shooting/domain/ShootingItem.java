@@ -10,6 +10,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import org.vvs.valimbavaka.core.exception.BusinessException;
+
 /**
  * One article taken out for a shooting. Code and name are copied when the exit is recorded, so that the exit stays
  * readable even if the article sheet changes later; the article itself is referenced by id (no JPA association).
@@ -32,6 +34,18 @@ public class ShootingItem {
     @Column(name = "quantity", nullable = false, updatable = false, precision = 12, scale = 3)
     private BigDecimal quantity;
 
+    /** Back in the stock so far (SRV-05). */
+    @Column(name = "returned_quantity", nullable = false, precision = 12, scale = 3)
+    private BigDecimal returnedQuantity = BigDecimal.ZERO;
+
+    /** Broken during the shooting: never back in the stock (SRV-05). */
+    @Column(name = "broken_quantity", nullable = false, precision = 12, scale = 3)
+    private BigDecimal brokenQuantity = BigDecimal.ZERO;
+
+    /** Lost during the shooting: never back in the stock (SRV-05). */
+    @Column(name = "lost_quantity", nullable = false, precision = 12, scale = 3)
+    private BigDecimal lostQuantity = BigDecimal.ZERO;
+
     public static ShootingItem of(UUID articleId, String articleCode, String articleName, BigDecimal quantity) {
         var item = new ShootingItem();
         item.articleId = articleId;
@@ -39,5 +53,25 @@ public class ShootingItem {
         item.articleName = articleName;
         item.quantity = quantity;
         return item;
+    }
+
+    /** Quantity still out: neither returned, broken nor lost. */
+    public BigDecimal remaining() {
+        return quantity.subtract(returnedQuantity).subtract(brokenQuantity).subtract(lostQuantity);
+    }
+
+    /** 422 when more comes back, breaks or gets lost than what is still out. */
+    void settle(ShootingSettlement settlement) {
+        if (settlement.total().compareTo(remaining()) > 0) {
+            throw new BusinessException("%s : %s encore dehors, impossible d'en rendre %s."
+                    .formatted(articleName, plain(remaining()), plain(settlement.total())));
+        }
+        returnedQuantity = returnedQuantity.add(settlement.returned());
+        brokenQuantity = brokenQuantity.add(settlement.broken());
+        lostQuantity = lostQuantity.add(settlement.lost());
+    }
+
+    private static String plain(BigDecimal quantity) {
+        return quantity.stripTrailingZeros().toPlainString();
     }
 }

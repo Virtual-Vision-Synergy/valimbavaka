@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -143,6 +145,24 @@ class TransferServiceImplTest {
         verify(ledger).post(saved.capture(), eq("Entrepôt → Boutique"));
         assertThat(saved.getValue().getNumber()).isEqualTo("TRF-0092");
         assertThat(saved.getValue().getStatus()).isEqualTo(TransferStatus.VALIDATED);
+    }
+
+    @Test
+    void recordAll_twoTransfers_locksAllTheirStockBeforeMovingAny() {
+        // Arrange
+        var toStore = new TransferCommand(TransferOrigin.MORNING, WAREHOUSE, STORE, List.of(), null);
+        var back = new TransferCommand(TransferOrigin.MORNING, STORE, WAREHOUSE, List.of(), null);
+        when(policy.check(any())).thenReturn("Trajet");
+        when(transferRepository.nextTransferNumber()).thenReturn(93L, 94L);
+        when(transferRepository.save(any(Transfer.class))).thenAnswer(call -> call.getArgument(0));
+
+        // Act
+        sut.recordAll(List.of(toStore, back));
+
+        // Assert
+        var order = inOrder(ledger);
+        order.verify(ledger).lock(List.of(toStore, back));
+        order.verify(ledger, times(2)).post(any(), eq("Trajet"));
     }
 
     @Test

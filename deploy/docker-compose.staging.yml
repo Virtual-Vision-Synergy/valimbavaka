@@ -1,7 +1,19 @@
-# Staging = environnement de test du client (UAT). Mis a jour a chaque release publiee,
-# puis fige : il ne change plus jusqu'a la release suivante.
+# Staging = la boutique y saisit ses vraies donnees : meme sauvegarde que la prod
+# (docker-compose.backup.yml). Mis a jour a chaque release publiee, puis fige jusqu'a la suivante.
 services:
   db:
     # Accessible uniquement depuis le poste lui-meme (DBeaver, debug), jamais depuis le reseau.
     ports:
       - "127.0.0.1:${DB_PUBLISHED_PORT:-5433}:5432"
+
+  backup:
+    extends:
+      file: docker-compose.backup.yml
+      service: backup
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      # Sans BACKUP_DIR dans .env.staging, meme dossier par defaut que deploy.sh.
+      - ${BACKUP_DIR:-${HOME}/valimbavaka/backups/staging}:/backups
+      - ${BACKUP_SECOND_DIR:-${BACKUP_DIR:-${HOME}/valimbavaka/backups/staging}}:/copie

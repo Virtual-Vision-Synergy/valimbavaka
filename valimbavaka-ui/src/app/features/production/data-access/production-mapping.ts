@@ -30,6 +30,7 @@ const LOT_STATUSES: Readonly<Record<ProductionBatchStatus, LotStatus>> = {
   PLANNED: 'DRAFT',
   IN_PROGRESS: 'CURING',
   COMPLETED: 'VALIDATED',
+  CANCELLED: 'CANCELLED',
 };
 
 export function toLotStatus(status: ProductionBatchStatus): LotStatus {

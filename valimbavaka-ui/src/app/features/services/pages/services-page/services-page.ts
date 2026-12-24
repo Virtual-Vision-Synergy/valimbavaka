@@ -17,18 +17,21 @@ import { ListState } from '../../../../shared/components/list-state/list-state';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { TabItem, Tabs } from '../../../../shared/components/tabs/tabs';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
-import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { SalonForm } from '../../components/salon-form/salon-form';
+import { ServiceDayPanel } from '../../components/service-day-panel/service-day-panel';
 import { ShootingForm } from '../../components/shooting-form/shooting-form';
 import { ShootingKpis } from '../../components/shooting-kpis/shooting-kpis';
 import { ShootingList } from '../../components/shooting-list/shooting-list';
+import {
+  ShootingReturnDialog,
+  ShootingReturned,
+} from '../../components/shooting-return-dialog/shooting-return-dialog';
 import { ShootingRowRDto, ShootingWDto } from '../../data-access/service-models';
 import { ServiceRecordWDto } from '../../data-access/service-record-models';
 import { ServiceRecordService } from '../../data-access/service-record-service';
 import { SalonService } from '../../data-access/service-service';
 import { ShootingService } from '../../data-access/shooting-service';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
-import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
 type ServicesTab = 'salon' | 'shooting';
 
@@ -40,9 +43,7 @@ type ServicesTab = 'salon' | 'shooting';
 @Component({
   selector: 'vvs-services-page',
   imports: [
-    DecimalPipe,
     TranslatePipe,
-    AriaryPipe,
     ListState,
     PageHeader,
     Tabs,
@@ -50,6 +51,8 @@ type ServicesTab = 'salon' | 'shooting';
     ShootingForm,
     ShootingKpis,
     ShootingList,
+    ServiceDayPanel,
+    ShootingReturnDialog,
   ],
   templateUrl: './services-page.html',
   styleUrl: './services-page.css',
@@ -62,6 +65,7 @@ export class ServicesPage {
   private readonly toast = inject(ToastService);
   private readonly salonForm = viewChild(SalonForm);
   private readonly shootingForm = viewChild(ShootingForm);
+  private readonly dayPanel = viewChild(ServiceDayPanel);
 
   protected readonly context = rxResource({ stream: () => this.salonService.context() });
   protected readonly loadedContext = computed(() => loadedValue(this.context));
@@ -102,6 +106,9 @@ export class ServicesPage {
   /** Réintégrations en file hors ligne : affichées « Réintégré » en attendant le serveur. */
   protected readonly returnedNumbers = signal<readonly string[]>([]);
 
+  /** Sortie dont le retour est en cours de saisie. */
+  protected readonly toReturn = signal<ShootingRowRDto | null>(null);
+
   protected readonly shootings = computed<readonly ShootingRowRDto[]>(() =>
     (this.loadedShootingRows() ?? []).map((shooting) =>
       this.returnedNumbers().includes(shooting.number)
@@ -116,10 +123,6 @@ export class ServicesPage {
     { id: 'salon', labelKey: 'services.tab.salon' },
     { id: 'shooting', labelKey: 'services.tab.shooting', count: this.active().length },
   ]);
-  protected readonly today = computed(() => this.loadedContext()?.today ?? []);
-  protected readonly todayTotal = computed(() =>
-    this.today().reduce((sum, service) => sum + service.price, 0),
-  );
 
   /** Le serveur déduit le stock salon ; la page relit ensuite mes prestations du jour et le stock. */
   protected register(request: ServiceRecordWDto): void {
@@ -141,6 +144,7 @@ export class ServicesPage {
         }
         this.toast.show('services.registeredToast', { name, number: result.body?.number ?? '' });
         this.context.reload();
+        this.dayPanel()?.reload();
       },
       error: (error: unknown) => {
         this.saving.set(false);
@@ -173,29 +177,25 @@ export class ServicesPage {
     });
   }
 
-  /** Réintégration (SHO-02) : statut Réintégré et stock de l'emplacement de sortie remis à jour par le serveur. */
-  protected returnShooting(number: string): void {
-    const shooting = this.shootings().find((row) => row.number === number);
-    if (!shooting) {
+  protected askReturn(number: string): void {
+    this.toReturn.set(this.shootings().find((row) => row.number === number) ?? null);
+  }
+
+  /** Retour accepté (SHO-02, SRV-05) : la sortie reste en cours s'il manque des articles. */
+  protected onReturned(number: string, { queued, settled }: ShootingReturned): void {
+    this.toReturn.set(null);
+    if (queued) {
+      if (settled) {
+        this.returnedNumbers.update((all) => [...all, number]);
+      }
+      this.toast.show('common.queuedSaved', {}, 'info');
       return;
     }
-    this.shootingService.returnShooting(shooting.id).subscribe({
-      next: (result) => {
-        if (result.queued) {
-          this.returnedNumbers.update((all) => [...all, number]);
-          this.toast.show('common.queuedSaved', {}, 'info');
-          return;
-        }
-        this.toast.show('services.shooting.returnedToast', { number });
-        this.reloadShootings();
-      },
-      error: (error: unknown) =>
-        this.toast.show(
-          'services.shooting.returnFailed',
-          { number, message: errorMessage(error) },
-          'danger',
-        ),
-    });
+    this.toast.show(
+      settled ? 'services.shooting.returnedToast' : 'services.shooting.partialToast',
+      { number },
+    );
+    this.reloadShootings();
   }
 
   /** Après une écriture acceptée : liste, stock du formulaire et indicateurs relus depuis le serveur. */

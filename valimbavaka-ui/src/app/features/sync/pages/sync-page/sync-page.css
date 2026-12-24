@@ -2,13 +2,14 @@
   margin-top: var(--space-4);
 }
 
-.request {
-  display: block;
-  font-family: monospace;
-  word-break: break-all;
-}
-
 .reason {
   display: block;
   white-space: pre-line;
+}
+
+th,
+td {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  text-align: left;
+  vertical-align: top;
 }

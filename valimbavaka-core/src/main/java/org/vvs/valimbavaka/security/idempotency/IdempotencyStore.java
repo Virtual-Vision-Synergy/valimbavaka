@@ -17,7 +17,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class IdempotencyStore {
 
-    static final Duration RETENTION = Duration.ofHours(24);
+    /**
+     * Une saisie peut attendre longtemps dans la file hors ligne (poste éteint, vendeuse absente) : sa réponse est
+     * gardée 180 jours, sinon un renvoi tardif serait exécuté une seconde fois (VTE-12).
+     */
+    static final Duration RETENTION = Duration.ofDays(180);
+
+    /** Requête jamais terminée (serveur arrêté en cours de route) : sa clé est libérée au bout d'un jour. */
+    static final Duration UNFINISHED_RETENTION = Duration.ofHours(24);
 
     private final JdbcClient jdbc;
     private final Clock clock;
@@ -30,9 +37,7 @@ public class IdempotencyStore {
     /** Réserve la clé ; false si elle existe déjà (requête déjà traitée ou en cours). */
     public boolean claim(UUID userId, UUID key, RequestFingerprint request) {
         var now = OffsetDateTime.now(clock);
-        jdbc.sql("DELETE FROM idempotency_keys WHERE created_at < :limit")
-                .param("limit", now.minus(RETENTION))
-                .update();
+        purge(now);
         return jdbc.sql("""
                         INSERT INTO idempotency_keys
                             (user_id, idempotency_key, http_method, request_path, request_hash, created_at)
@@ -47,6 +52,15 @@ public class IdempotencyStore {
                         .param("now", now)
                         .update()
                 == 1;
+    }
+
+    private void purge(OffsetDateTime now) {
+        jdbc.sql("DELETE FROM idempotency_keys WHERE created_at < :limit")
+                .param("limit", now.minus(RETENTION))
+                .update();
+        jdbc.sql("DELETE FROM idempotency_keys WHERE response_status IS NULL AND created_at < :limit")
+                .param("limit", now.minus(UNFINISHED_RETENTION))
+                .update();
     }
 
     public Optional<StoredRequest> find(UUID userId, UUID key) {

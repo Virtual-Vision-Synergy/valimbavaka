@@ -33,6 +33,8 @@ export class LoginPage {
   protected readonly icons = { Eye, EyeOff, Moon, Sun };
   protected readonly isSubmitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  /** Affiché à chaque refus, que le compte existe ou non, soit verrouillé ou non : rien n'est révélé (SYS-17). */
+  protected readonly credentialsRejected = signal(false);
   protected readonly passwordVisible = signal(false);
   protected readonly capsLock = signal(false);
   protected readonly theme = this.preferences.theme;
@@ -58,7 +60,10 @@ export class LoginPage {
       .pipe(finalize(() => this.isSubmitting.set(false)))
       .subscribe({
         next: () => void this.router.navigateByUrl('/'),
-        error: (error: unknown) => this.errorMessage.set(this.messageFor(error)),
+        error: (error: unknown) => {
+          this.credentialsRejected.set(isUnauthorized(error));
+          this.errorMessage.set(this.messageFor(error));
+        },
       });
   }
 
@@ -81,8 +86,12 @@ export class LoginPage {
   }
 
   private messageFor(error: unknown): string {
-    return error instanceof ApiError && error.status === HTTP_UNAUTHORIZED
+    return isUnauthorized(error)
       ? this.translate.instant('auth.login.invalidCredentials')
       : errorMessage(error);
   }
+}
+
+function isUnauthorized(error: unknown): boolean {
+  return error instanceof ApiError && error.status === HTTP_UNAUTHORIZED;
 }

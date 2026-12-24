@@ -22,6 +22,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.vvs.valimbavaka.feature.production.domain.ProductionBatchStatus;
+import org.vvs.valimbavaka.feature.production.dto.ProductionBatchCancellationWDto;
 import org.vvs.valimbavaka.feature.production.dto.ProductionBatchCostRDto;
 import org.vvs.valimbavaka.feature.production.dto.ProductionBatchRDto;
 import org.vvs.valimbavaka.feature.production.dto.ProductionBatchWDto;
@@ -138,6 +139,18 @@ public class ProductionController {
         var created = productionBatchService.createCompletedBatch(request);
         return ResponseEntity.created(URI.create("/api/v1/production/batches/" + created.id()))
                 .body(created);
+    }
+
+    @PostMapping("/batches/{id}/cancellation")
+    @Operation(summary = "Cancels a completed batch: output out of the warehouse, inputs back in, one transaction")
+    @ApiResponse(responseCode = "200", description = "Batch CANCELLED, stock moved back")
+    @ApiResponse(responseCode = "404", description = "Batch not found (NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Batch not completed, or output already gone (CONFLICT)")
+    @ApiResponse(responseCode = "422", description = "Missing reason (VALIDATION_FAILED)")
+    @HasPermission("production.cancel")
+    public ProductionBatchRDto cancelBatch(
+            @PathVariable UUID id, @Valid @RequestBody ProductionBatchCancellationWDto request) {
+        return productionBatchService.cancelBatch(id, request.reason());
     }
 
     @GetMapping("/operators")

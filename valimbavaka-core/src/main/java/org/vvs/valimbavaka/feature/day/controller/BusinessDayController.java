@@ -19,6 +19,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
 import org.vvs.valimbavaka.feature.day.dto.DayOpeningRDto;
 import org.vvs.valimbavaka.feature.day.dto.DayOpeningWDto;
+import org.vvs.valimbavaka.feature.day.dto.DayStatusRDto;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.security.annotation.HasPermission;
 
@@ -49,6 +50,14 @@ public class BusinessDayController {
     @HasPermission("days.open")
     public DayOpeningRDto getOpening() {
         return dayService.getOpening();
+    }
+
+    @GetMapping("/status")
+    @Operation(summary = "Status of today and of the previous day, without the dispatch grid (notification bell)")
+    @ApiResponse(responseCode = "200", description = "Day status; null fields when a day does not exist")
+    @HasPermission("days.open")
+    public DayStatusRDto getStatus() {
+        return dayService.getStatus();
     }
 
     @PostMapping

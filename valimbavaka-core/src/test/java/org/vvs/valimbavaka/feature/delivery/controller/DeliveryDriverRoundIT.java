@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.delivery.controller;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -47,6 +48,56 @@ class DeliveryDriverRoundIT extends DeliveryApiTestSupport {
     }
 
     @Test
+    void getRound_ordersOfYesterday_keepsTheUnfinishedAndThoseFinishedToday() throws Exception {
+        // Arrange
+        var driverId = createDriver();
+        var articleId = createArticle(uniqueName());
+        var today = LocalDate.now(BUSINESS_ZONE);
+        var token = adminToken();
+        var late = createdOrderId(token, body(driverId, today, line(articleId, "1")));
+        var finishedToday = createdOrderId(token, body(driverId, today, line(articleId, "1")));
+        var finishedBefore = createdOrderId(token, body(driverId, today, line(articleId, "1")));
+        var cancelled = createdOrderId(token, body(driverId, today, line(articleId, "1")));
+        var ofToday = createdOrderId(token, body(driverId, today, line(articleId, "1")));
+        moveToYesterday(late, "TO_PREPARE", "now()");
+        moveToYesterday(finishedToday, "FAILED", "now()");
+        moveToYesterday(finishedBefore, "FAILED", "now() - interval '2 days'");
+        moveToYesterday(cancelled, "CANCELLED", "now()");
+
+        // Act
+        var round = mockMvc.perform(get(DELIVERIES + "/round")
+                .param("date", today.toString())
+                .header(HttpHeaders.AUTHORIZATION, bearer(tokenOfDriver(driverId))));
+
+        // Assert
+        round.andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalCount").value(3))
+                .andExpect(jsonPath("$.items[*].id")
+                        .value(containsInAnyOrder(late.toString(), finishedToday.toString(), ofToday.toString())));
+    }
+
+    @Test
+    void getRound_driverAskingForAnotherDriver_onlySeesHisOwn() throws Exception {
+        // Arrange
+        var otherDriverId = createDriver();
+        var today = LocalDate.now(BUSINESS_ZONE);
+        createdOrderId(adminToken(), body(otherDriverId, today, line(createArticle(uniqueName()), "1")));
+
+        // Act + Assert
+        mockMvc.perform(get(DELIVERIES + "/round")
+                        .param("driverId", otherDriverId.toString())
+                        .param("date", today.toString())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(tokenOfDriver(createDriver()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalCount").value(0));
+    }
+
+    @Test
+    void getRound_withoutToken_returns401() throws Exception {
+        mockMvc.perform(get(DELIVERIES + "/round").param("date", "2026-12-24")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void getOrders_driverWithoutStopToday_returnsAnEmptyRound() throws Exception {
         // Arrange
         var driverId = createDriver();
@@ -84,6 +135,16 @@ class DeliveryDriverRoundIT extends DeliveryApiTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, bearer(tokenOfDriver(driverId))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalCount").value(1));
+    }
+
+    /** {@code updatedAt} is a constant SQL expression of the test, never a value received. */
+    private void moveToYesterday(UUID orderId, String status, String updatedAt) {
+        jdbcTemplate.update(
+                "update delivery_orders set scheduled_date = scheduled_date - 1, status = ?, "
+                        + "failure_reason = 'ABSENT', "
+                        + "updated_at = " + updatedAt + " where id = ?",
+                status,
+                orderId);
     }
 
     /** Request of the round page: own driver id, the day, one page of 100 stops in stop order. */

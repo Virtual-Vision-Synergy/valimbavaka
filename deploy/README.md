@@ -98,8 +98,8 @@ gh run watch <id>            # suit le déploiement en direct
 gh run view <id> --log       # journal complet, après coup
 ```
 
-Ce que fait le script (`deploy/deploy.sh`), dans l'ordre : sauvegarde de la base (prod
-seulement), téléchargement des images, redémarrage, attente du « UP » sur `/actuator/health`
+Ce que fait le script (`deploy/deploy.sh`), dans l'ordre : sauvegarde de la base,
+téléchargement des images, redémarrage, attente du « UP » sur `/actuator/health`
 (4 minutes au plus), puis écriture de la version dans `~/valimbavaka/state/prod.tag`. En cas
 d'échec, il affiche les 80 dernières lignes du backend et revient à la version précédente.
 
@@ -120,33 +120,74 @@ Le même workflow sert à la mise en prod (voir « Mettre en prod »).
 L'EliteBook garde en local les images de ses 10 dernières versions. Si la version visée y est
 encore, rien n'est téléchargé : un retour arrière fonctionne même sans connexion internet.
 
-## Sauvegardes (prod)
+## Sauvegardes (staging et prod)
 
-- **Automatique** : toutes les 30 minutes, 48 gardées (24 h), fichiers `auto-AAAAMMJJ-HHMM.sql.gz`.
-- **Avant chaque mise en prod** : `avant-vX.Y.Z-….sql.gz`, jamais supprimées automatiquement.
-  Si cette sauvegarde échoue, le déploiement est annulé avant de toucher quoi que ce soit.
-  Si une version a déjà été déployée et que la base est arrêtée, le déploiement est refusé : la
-  démarrer d'abord, sinon la sauvegarde manquerait.
-- **À vérifier avant de laisser le client saisir** : `ls -lh` sur le dossier montre un fichier
-  `avant-…` non vide (sauf à la toute première installation, où il n'y a rien à sauvegarder).
+La boutique saisit ses vraies données en staging : il est sauvegardé comme la prod, par le conteneur
+`backup` (`deploy/docker-compose.backup.yml`).
 
-Dossier : la valeur de `BACKUP_DIR` dans `~/valimbavaka/.env.prod`. Copier régulièrement ce
-dossier hors du poste (clé USB, Drive) : une sauvegarde sur le même disque ne protège pas d'une
-panne du disque.
+| Fichier | Quand | Combien |
+|---|---|---|
+| `auto-AAAAMMJJ-HHMM.sql.gz` | toutes les 30 minutes | les 48 dernières |
+| `jour-AAAAMMJJ.sql.gz` | dernière copie de chaque jour | 30 jours de sauvegarde |
+| `mois-AAAAMM.sql.gz` | dernière copie de chaque mois | 12 mois de sauvegarde |
+| `avant-vX.Y.Z-….sql.gz` | avant chaque déploiement, staging compris | jamais supprimées automatiquement |
+
+- Dates à l'heure de Madagascar. Dossier : `BACKUP_DIR` du fichier `.env.<env>` ; sans cette variable, le
+  staging écrit dans `~/valimbavaka/backups/staging`. **Un dossier différent par environnement.**
+- Chaque copie est relue jusqu'au bout avant d'être gardée. Si elle a échoué, rien n'est supprimé et la
+  ligne `ECHEC` apparaît dans `docker logs valimbavaka-staging-backup-1`.
+- Seuls les fichiers aux trois premiers noms sont supprimés un jour, jamais un autre fichier du dossier.
+- **Santé** : `docker ps` affiche `(unhealthy)` pour `backup` si la dernière copie a plus de 2 heures.
+  Normal pendant quelques minutes quand le poste sort de veille. Ne pas mettre
+  `BACKUP_INTERVAL_SECONDS` au-dessus de 7200.
+- Si la sauvegarde d'avant déploiement échoue, le déploiement est annulé avant de toucher quoi que ce soit.
+  Si une version a déjà été déployée et que la base est arrêtée, il est refusé : démarrer la base d'abord.
+- **À vérifier après un déploiement** : `ls -lh ~/valimbavaka/backups/staging` montre un fichier `avant-…` et un
+  fichier `auto-…` non vides.
+
+### Deuxième dossier, hors du disque
+
+Une sauvegarde sur le même disque ne protège ni d'une panne du disque ni d'un vol. Ajouter dans `.env.<env>`
+(chemin vu depuis WSL, sans guillemets), puis relancer le déploiement de la version en place :
+
+```
+BACKUP_SECOND_DIR=/mnt/c/Users/UTILISATEUR/Mon Drive/sauvegardes-staging
+```
+
+- Le dossier reçoit les copies du jour et du mois. Un dossier différent par environnement, créé à la main avant.
+- **Recommandé : un dossier Google Drive en mode « miroir »** (dossier réel sur `C:`). En mode « diffusion »
+  (lecteur `G:`), WSL ne le voit pas. Ne pas partager ce dossier : il contient les données des clients.
+- **Clé USB** : elle doit être branchée et visible dans WSL (`ls /mnt/e`) avant le démarrage du conteneur.
+  Sinon Docker crée un dossier vide au même endroit, sur le disque du poste, et la copie n'est pas sur la clé.
+  Après l'avoir branchée : `docker restart valimbavaka-staging-backup-1`, puis vérifier **depuis Windows** que
+  les fichiers sont bien sur la clé.
+- Dossier plein ou absent : `ECHEC de la copie dans le deuxieme dossier` dans le journal ; la sauvegarde
+  principale continue. Variable vide : rien n'est copié et rien n'est signalé.
 
 ### Restaurer une sauvegarde
 
-À faire sur l'EliteBook (WSL), en dernier recours et en connaissant la sauvegarde visée :
+À faire sur l'EliteBook (WSL), en dernier recours et en connaissant la sauvegarde visée. Tout ce qui a été
+saisi après elle est perdu. Exemple pour le staging (remplacer `staging` par `prod` pour la prod) :
 
 ```bash
 cd ~/valimbavaka
-P="docker compose -p valimbavaka-prod --env-file .env.prod -f deploy/docker-compose.yml -f deploy/docker-compose.prod.yml"
-export TAG=$(cat state/prod.tag)
+E=staging
+F=backups/$E/jour-AAAAMMJJ.sql.gz        # le fichier choisi
+P="docker compose -p valimbavaka-$E --env-file .env.$E -f deploy/docker-compose.yml -f deploy/docker-compose.$E.yml"
+export TAG=$(cat state/$E.tag)
+# 1. Le fichier est entier : la commande doit afficher « PostgreSQL database dump complete ».
+gunzip -c $F | tail -n 20 | grep 'dump complete'
+# 2. Garder l'état actuel avant de le remplacer.
 $P stop core backup
+$P exec -T db pg_dump -U valimbavaka -d valimbavaka --no-owner | gzip > backups/$E/avant-restauration-$(date +%Y%m%d-%H%M).sql.gz
+# 3. Remplacer la base.
 $P exec -T db psql -U valimbavaka -d postgres -c "DROP DATABASE valimbavaka WITH (FORCE);" -c "CREATE DATABASE valimbavaka;"
-gunzip -c backups/prod/FICHIER.sql.gz | $P exec -T db psql -U valimbavaka -d valimbavaka
+gunzip -c $F | $P exec -T db psql -U valimbavaka -d valimbavaka -v ON_ERROR_STOP=1
+# 4. Redémarrer, puis vérifier dans l'application la dernière vente et le stock.
 $P start core backup
 ```
+
+Ne pas passer à l'étape 3 si l'étape 1 n'affiche rien ou si l'étape 2 affiche une erreur.
 
 (`deploy/` ici = une copie du dossier `deploy/` du dépôt ; le runner en a une dans son dossier
 de travail.)
@@ -160,12 +201,16 @@ cat ~/valimbavaka/state/staging.tag ~/valimbavaka/state/prod.tag   # versions d�
 docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'     # conteneurs et leur état
 docker logs --tail 100 valimbavaka-prod-core-1                     # journal du backend (prod)
 docker logs --tail 20 valimbavaka-prod-backup-1                    # dernières sauvegardes
+docker ps --filter health=unhealthy                                # rien = tout va bien
 ls -lt ~/valimbavaka/backups/prod | head                           # fichiers de sauvegarde
 ```
 
 Pour le staging, remplacer `prod` par `staging` dans le nom du conteneur. Les fichiers
 `state/<env>.tag` sont écrits par `deploy.sh` après un déploiement réussi : c'est d'eux que
 dépend le retour arrière automatique. Ne pas les modifier à la main.
+
+Les journaux sont limités à 5 fichiers de 20 Mo par conteneur (10 Mo pour `backup`) : les plus anciens sont
+effacés. Pour garder une trace d'un incident : `docker logs valimbavaka-staging-core-1 > incident.txt 2>&1`.
 
 ## Dépannage
 
@@ -234,8 +279,9 @@ chez Njara. Modèle : `deploy/env.example`. Jamais commités, jamais sur GitHub,
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_FIRST_NAME`, `ADMIN_LAST_NAME` | au premier démarrage | premier administrateur, créé seulement sur une base sans administrateur ; mot de passe provisoire de 15 caractères au moins, à changer à la première connexion |
 | `INVOICE_ISSUER_NIF` | non | NIF de l'émetteur imprimé sur les factures ; vide = la ligne NIF est omise. Il est figé à l'émission : le renseigner ne modifie pas les factures déjà émises |
 | `CORE_MEM_LIMIT`, `DB_MEM_LIMIT` | non (`1g`, `512m`) | plafonds mémoire ; en prod, `CORE_MEM_LIMIT=2g` |
-| `BACKUP_DIR` | prod | dossier des sauvegardes, chemin absolu |
-| `BACKUP_INTERVAL_SECONDS`, `BACKUP_KEEP` | non (`1800`, `48`) | rythme et nombre des sauvegardes automatiques (prod) |
+| `BACKUP_DIR` | prod | dossier des sauvegardes, chemin absolu ; staging : `~/valimbavaka/backups/staging` par défaut |
+| `BACKUP_SECOND_DIR` | non | deuxième dossier (Drive, clé USB) pour les copies du jour et du mois ; vide = aucun |
+| `BACKUP_INTERVAL_SECONDS`, `BACKUP_KEEP` | non (`1800`, `48`) | rythme (7200 au plus) et nombre des sauvegardes rapprochées |
 | `DB_PUBLISHED_PORT` | non (staging `5433`, QA `5434`) | port local de PostgreSQL pour DBeaver ; en prod, la base n'est publiée nulle part |
 | `TAG` | QA seulement (`develop`) | version des images ; en staging et prod, `deploy.sh` la fournit |
 
@@ -245,7 +291,7 @@ Déjà fait : `.wslconfig` (10 Go), Docker Engine dans WSL2 Ubuntu, `docker logi
 
 1. **Fichiers d'environnement** dans WSL :
    ```bash
-   mkdir -p ~/valimbavaka/backups/prod ~/valimbavaka/state
+   mkdir -p ~/valimbavaka/backups/prod ~/valimbavaka/backups/staging ~/valimbavaka/state
    # copier deploy/env.example deux fois, puis remplir :
    #   ~/valimbavaka/.env.staging : SPRING_PROFILE=staging, HTTP_PORT=8081
    #   ~/valimbavaka/.env.prod    : SPRING_PROFILE=prod,    HTTP_PORT=80,
@@ -263,6 +309,54 @@ Déjà fait : `.wslconfig` (10 Go), Docker Engine dans WSL2 Ubuntu, `docker logi
    ```
 3. **Test à vide** : publier une release `v0.0.1` du socle actuel, vérifier le staging,
    forcer la prod avec *Deployer* (prod, `v0.0.1`), puis tester un retour arrière.
+
+4. **Démarrage avec Windows** : section suivante.
+
+## Démarrer l'application avec le poste (Windows)
+
+> **À tester sur le portable** : ces étapes n'ont pas encore été essayées sur l'EliteBook.
+
+Docker et le runner démarrent avec WSL, mais Windows ne lance pas WSL tout seul : après une coupure, l'application
+reste arrêtée jusqu'à l'ouverture d'un terminal Ubuntu. Une tâche planifiée la remplace.
+
+1. Dans WSL, vérifier que Docker démarre avec Linux (réponse attendue : `enabled`) :
+   ```bash
+   systemctl is-enabled docker
+   ```
+   Sinon : `sudo systemctl enable docker`.
+2. Dans Windows, **PowerShell en administrateur**, relever le nom exact de la distribution (`Ubuntu` ci-dessous) :
+   ```powershell
+   wsl -l -v
+   ```
+3. Dans la même fenêtre, créer la tâche. La fenêtre demande le compte Windows **sous lequel Ubuntu est installé** et son
+   mot de passe (pas le code PIN) ; ne pas l'écrire dans la commande :
+   ```powershell
+   $compte = Get-Credential -UserName "$env:COMPUTERNAME\$env:USERNAME" -Message "Compte Windows qui possede Ubuntu"
+   $action = New-ScheduledTaskAction -Execute "wsl.exe" -Argument "-d Ubuntu --exec /bin/sleep infinity"
+   $quand = New-ScheduledTaskTrigger -AtStartup
+   $quand.Delay = "PT30S"
+   $options = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
+   Register-ScheduledTask -TaskName "Valimbavaka - demarrer WSL" -Action $action -Trigger $quand -Settings $options -User $compte.UserName -Password $compte.GetNetworkCredential().Password
+   ```
+   `sleep infinity` garde WSL ouvert : sans programme en cours, Windows l'arrête.
+4. Tester tout de suite, sans redémarrer (`State` doit valoir `Running`) :
+   ```powershell
+   Start-ScheduledTask -TaskName "Valimbavaka - demarrer WSL"
+   Get-ScheduledTask -TaskName "Valimbavaka - demarrer WSL" | Select-Object TaskName, State
+   ```
+5. **Test réel, boutique fermée** : redémarrer le poste **sans ouvrir de session**, attendre 3 minutes, puis ouvrir
+   l'application depuis un téléphone sur le même Wi-Fi. Cocher « Se connecter automatiquement » pour ce Wi-Fi.
+
+Si l'étape 5 échoue alors que l'étape 4 réussit (WSL refuse parfois de démarrer sans session ouverte), remplacer
+`-AtStartup` par `-AtLogOn` à l'étape 3, après avoir supprimé la tâche : l'application démarre alors à l'ouverture de
+session. Pour supprimer la tâche :
+
+```powershell
+Unregister-ScheduledTask -TaskName "Valimbavaka - demarrer WSL"
+```
+
+Si le mot de passe Windows change, la tâche ne démarre plus : la supprimer et refaire l'étape 3. La mise en veille arrête
+aussi l'application : la désactiver sur secteur (Paramètres → Système → Alimentation).
 
 ## Environnement QA (Njara)
 

@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 import org.vvs.valimbavaka.feature.production.domain.ProductionBatchStatus;
+import org.vvs.valimbavaka.security.json.PurchaseCost;
 
 /**
  * Detail and cost price of a batch (PRD-05). {@code estimated}: the batch is not completed yet, its costs are the
@@ -26,8 +27,8 @@ public record ProductionBatchCostRDto(
         @Nullable Instant completedAt,
         boolean estimated,
         List<ProductionInputCostRDto> inputs,
-        @Nullable BigDecimal materialCost,
-        @Nullable BigDecimal unitCost,
+        @PurchaseCost @Nullable BigDecimal materialCost,
+        @PurchaseCost @Nullable BigDecimal unitCost,
         int uncostedInputs,
         @Nullable BigDecimal salePrice,
-        @Nullable Integer marginPercent) {}
+        @PurchaseCost @Nullable Integer marginPercent) {}

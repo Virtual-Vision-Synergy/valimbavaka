@@ -1,0 +1,102 @@
+<section class="card" aria-labelledby="today-title">
+  <header class="head">
+    <h2 id="today-title">
+      {{ (canCancel() ? 'services.team' : 'services.today') | translate }}
+    </h2>
+    <strong class="num">{{
+      'services.todaySummary' | translate: { count: count(), total: (total() | ariary) }
+    }}</strong>
+    @if (canCancel()) {
+      <label class="day" for="services-day">
+        <span>{{ 'services.day' | translate }}</span>
+        <vvs-date-input
+          inputId="services-day"
+          [value]="day()"
+          [max]="today"
+          (valueChange)="choose($event)"
+        />
+      </label>
+    }
+  </header>
+
+  @if (canCancel() && team.error()) {
+    <vvs-list-state kind="error" (retry)="team.reload()" />
+  } @else if (canCancel() && !team.hasValue()) {
+    <vvs-list-state kind="loading" [rows]="3" />
+  } @else {
+    <ul class="today">
+      @for (service of rows(); track service.id) {
+        <li [class.cancelled]="service.cancelled">
+          <div class="what">
+            <strong class="name">{{ service.treatmentName }}</strong>
+            <span class="muted num"
+              >{{ service.time }} ·
+              {{ service.customer ?? ('services.noCustomer' | translate) }}</span
+            >
+            @if (canCancel()) {
+              <span class="muted">{{ service.number }} · {{ service.sellerName }}</span>
+            }
+            @for (product of service.products; track $index) {
+              <span class="muted num"
+                >{{ product.name }} · {{ product.quantity | decimal }} {{ product.unit }}
+                @if (canCancel() && product.aboveRecipe) {
+                  <strong class="above">{{
+                    product.recipeQuantity
+                      ? ('services.recipeWas'
+                        | translate
+                          : { quantity: (product.recipeQuantity | decimal), unit: product.unit })
+                      : ('services.offRecipe' | translate)
+                  }}</strong>
+                }
+              </span>
+            } @empty {
+              <span class="muted">{{ 'services.withoutProduct' | translate }}</span>
+            }
+            @if (service.cancelled) {
+              <span class="muted">{{
+                'services.cancelledBecause' | translate: { reason: service.cancelReason }
+              }}</span>
+            } @else if (canCancel() && service.aboveRecipe) {
+              <span class="badge badge-warning">{{ 'services.aboveRecipe' | translate }}</span>
+            }
+          </div>
+          <div class="money">
+            <strong class="num">{{ service.price | ariary }}</strong>
+            <span class="muted">{{
+              (service.paymentMethod
+                ? 'sales.payment.' + service.paymentMethod
+                : 'services.paymentUnknown'
+              ) | translate
+            }}</span>
+            @if (service.cancelled) {
+              <span class="badge badge-danger">{{ 'services.cancelled' | translate }}</span>
+            } @else if (canCancel()) {
+              <button
+                class="btn btn-secondary btn-sm"
+                type="button"
+                [attr.aria-label]="('services.cancel.action' | translate) + ' ' + service.number"
+                (click)="toCancel.set(service)"
+              >
+                {{ 'services.cancel.action' | translate }}
+              </button>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="muted">
+          {{
+            (day() === today ? 'services.noServiceToday' : 'services.noServiceThatDay') | translate
+          }}
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (toCancel(); as service) {
+  <vvs-service-cancel-dialog
+    [service]="service"
+    (confirmed)="onCancelled()"
+    (cancelled)="toCancel.set(null)"
+  />
+}

@@ -41,9 +41,9 @@ public class DeliveryFailureController {
 
     @PostMapping("/{id}/failure")
     @Operation(summary = "Reports a failed delivery with its reason; the articles go back from delivery to warehouse")
-    @ApiResponse(responseCode = "200", description = "Order FAILED, stock return recorded")
+    @ApiResponse(responseCode = "200", description = "Order FAILED; the articles that had left are returned to stock")
     @ApiResponse(responseCode = "404", description = "Order not found or assigned to another driver (NOT_FOUND)")
-    @ApiResponse(responseCode = "409", description = "Order already closed or articles not in delivery (CONFLICT)")
+    @ApiResponse(responseCode = "409", description = "Order already closed (CONFLICT)")
     @ApiResponse(responseCode = "422", description = "Missing reason or comment too long (VALIDATION_FAILED)")
     @HasPermission("deliveries.fail")
     public DeliveryOrderRDto reportFailure(@PathVariable UUID id, @Valid @RequestBody DeliveryFailureWDto request) {

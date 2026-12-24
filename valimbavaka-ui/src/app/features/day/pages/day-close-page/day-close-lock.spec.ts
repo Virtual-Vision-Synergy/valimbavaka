@@ -10,6 +10,7 @@ import { errorInterceptor } from '../../../../core/http/error-interceptor';
 import { ApiError } from '../../../../core/http/problem-detail';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { OutboxService } from '../../../../core/offline/outbox-service';
+import { OutboxStore } from '../../../../core/offline/outbox-store';
 import { ClosingCashRDto } from '../../data-access/closing-cash-models';
 import { DayClosingRDto } from '../../data-access/day-models';
 import { DayClosePage } from './day-close-page';
@@ -244,6 +245,29 @@ describe('DayClosePage lock', () => {
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
+    expect(lockButton()?.disabled).toBe(true);
+  });
+
+  it('should keep the lock disabled while this device holds an entry of any account', async () => {
+    await open(closing('OPEN', true));
+    expect(lockButton()?.disabled).toBe(false);
+
+    await TestBed.inject(OutboxStore).put({
+      id: 'e1',
+      ownerId: 'autre-compte',
+      method: 'POST',
+      url: '/api/v1/sales',
+      body: {},
+      createdAt: 1,
+      attempts: 0,
+      status: 'PENDING',
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const link = host().querySelector('.checks a');
+    expect(link?.textContent).toContain('1 à envoyer ou à traiter');
+    expect(link?.getAttribute('href')).toBe('/synchronisation');
     expect(lockButton()?.disabled).toBe(true);
   });
 

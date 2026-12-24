@@ -7,12 +7,13 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 
-import org.vvs.valimbavaka.shared.domain.BaseEntity;
-
+import org.jspecify.annotations.Nullable;
 
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
+import org.vvs.valimbavaka.shared.domain.BaseEntity;
 
 /** Refresh token opaque : seul son hash SHA-256 est stocké ; la famille permet la révocation en cascade. */
 @Entity
@@ -37,6 +38,10 @@ public class RefreshToken extends BaseEntity {
     @Column(name = "is_revoked", nullable = false)
     private boolean revoked;
 
+    /** Heure du renouvellement qui l'a remplacé (SYS-17) ; nulle s'il est actif ou révoqué autrement. */
+    @Column(name = "rotated_at")
+    private @Nullable Instant rotatedAt;
+
     public static RefreshToken issue(UUID userId, UUID familyId, String tokenHash, Instant expiresAt) {
         var token = new RefreshToken();
         token.userId = userId;
@@ -44,9 +49,5 @@ public class RefreshToken extends BaseEntity {
         token.tokenHash = tokenHash;
         token.expiresAt = expiresAt;
         return token;
-    }
-
-    public void revoke() {
-        this.revoked = true;
     }
 }
