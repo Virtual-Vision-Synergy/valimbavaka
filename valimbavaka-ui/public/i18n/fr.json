@@ -1606,7 +1606,9 @@
         "unsaved": "{{count}} article(s) à enregistrer.",
         "blocking": "{{count}} article(s) à compter ou à expliquer.",
         "invalidStock": "Une quantité est illisible : corrigez-la pour enregistrer.",
-        "unsavedCash": "Espèces à enregistrer."
+        "unsavedCash": "Espèces à enregistrer.",
+        "floatMissing": "Fond de caisse gardé à écrire : {{locations}}.",
+        "unprepared": "Décaissement à préparer : {{locations}}. Si tout reste dans la caisse, écrivez le montant compté comme fond gardé."
       },
       "cash": {
         "openingFloat": "Fond de caisse du matin",
@@ -1629,11 +1631,13 @@
         "carriedOver": "Pas encore remis hier",
         "received": "Encaissé en espèces",
         "toHandOver": "À remettre au chef",
-        "nextFloat": "Fond de demain matin",
+        "floatLeft": "Fond de caisse gardé",
         "prepared": "Décaissement préparé",
         "returned": "Remis en caisse (décaissement annulé)",
         "countedAll": "Espèces comptées (préparé compris)",
-        "belowPrepared": "Comptez aussi l'argent préparé ({{amount}}), ou annulez la préparation."
+        "belowPrepared": "Comptez aussi l'argent préparé ({{amount}}), ou annulez la préparation.",
+        "floatInvalid": "Montant positif, au plus égal aux espèces comptées.",
+        "toPrepare": "À préparer pour le chef"
       },
       "lockWarning": "Après verrouillage, aucune opération ne peut plus être saisie sur le {{date}}. Les corrections passeront par une contre-opération datée du lendemain.",
       "stockCorrected": "{{count}} écart(s) : le stock prendra les quantités comptées.",
@@ -1693,16 +1697,12 @@
         "title": "Préparer un décaissement",
         "open": "Préparer un décaissement",
         "intro": "Mettez cette somme de côté pour le chef. Elle sort de la caisse ; un administrateur la confirmera en la recevant.",
-        "amount": "Montant à remettre (Ar)",
-        "amountInvalid": "Montant supérieur à 0, 2 décimales au maximum.",
-        "tooMuch": "Au plus ce qui est compté : {{counted}}.",
         "submit": "Mettre de côté",
         "saved": "{{amount}} mis de côté pour le chef.",
-        "hint": "Comptez les espèces, puis mettez de côté ce qui va au chef : le reste sera le fond de demain matin.",
+        "hint": "Écrivez ce qui reste dans la caisse pour demain : le reste est à préparer pour le chef. Si tout reste, écrivez le montant compté.",
         "done": "L'argent préparé ne compte plus dans la caisse de demain. Un administrateur le confirme en le recevant.",
         "cancel": "Annuler la préparation",
-        "cancelled": "Préparation annulée : l'argent reste dans la caisse.",
-        "missing": "{{location}} : rien n'est préparé pour le chef. Toute la caisse, {{amount}}, reste comme fond de demain."
+        "cancelled": "Préparation annulée : l'argent reste dans la caisse."
       }
     },
     "gaps": {

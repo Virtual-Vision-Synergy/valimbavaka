@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
+import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CashTotals;
 import org.vvs.valimbavaka.feature.dayclosing.domain.DayClosingCash;
@@ -97,11 +98,21 @@ class ClosingCashReader {
         return lastClosing(day, DayClosingCash::leftForTheNextDay);
     }
 
-    CashMovements movements(LocalDate day) {
+    CashMovements movements(BusinessDayRDto day) {
+        var date = day.businessDate();
         return new CashMovements(
-                lastClosing(day, DayClosingCash::getToHandOverAmount),
-                preparationService.getReturnedTotals(day),
-                preparationService.getPreparations(day));
+                lastClosing(date, DayClosingCash::getToHandOverAmount),
+                preparationService.getReturnedTotals(date),
+                preparationService.getPreparations(date),
+                usualFloats(day.id()));
+    }
+
+    /** Float written the last evening some cash was put aside, by location (JR-14). */
+    private Map<UUID, BigDecimal> usualFloats(UUID dayId) {
+        return cashRepository.findLastWithCashPutAside(dayId).stream()
+                .filter(line -> line.getFloatLeftAmount() != null)
+                .collect(Collectors.toMap(
+                        DayClosingCash::getLocationId, DayClosingCash::getFloatLeftAmount, (first, same) -> first));
     }
 
     private Map<UUID, BigDecimal> lastClosing(LocalDate day, Function<DayClosingCash, BigDecimal> amount) {

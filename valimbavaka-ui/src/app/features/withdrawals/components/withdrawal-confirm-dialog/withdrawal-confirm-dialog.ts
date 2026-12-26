@@ -18,7 +18,7 @@ import { finalize } from 'rxjs';
 import { errorMessage } from '../../../../core/http/problem-detail';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
-import { toAmount } from '../../../day/data-access/closing-cash-state';
+import { toAmount } from '../../../day/data-access/closing-float';
 import { WITHDRAWAL_BENEFICIARY_MAX, WithdrawalRDto } from '../../data-access/withdrawal-models';
 import { WithdrawalService } from '../../data-access/withdrawal-service';
 

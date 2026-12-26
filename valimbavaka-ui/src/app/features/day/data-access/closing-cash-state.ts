@@ -1,13 +1,11 @@
 import { Injectable, computed, linkedSignal, signal } from '@angular/core';
 import { ClosingCashLineRDto, ClosingCashRDto, ClosingCashWDto } from './closing-cash-models';
+import { ClosingFloat, floatOf, minus, toAmount } from './closing-float';
 import { DESTINATION_BY_LOCATION_CODE, DispatchDestination, needsCount } from './day-models';
-
-/** Montant du serveur : 13 chiffres et 2 décimales au maximum, virgule ou point. */
-const AMOUNT_PATTERN = /^\d{1,13}([.,]\d{1,2})?$/;
 
 const AMOUNT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 
-export interface ClosingCashRow {
+export interface ClosingCashRow extends ClosingFloat {
   readonly location: DispatchDestination;
   readonly line: ClosingCashLineRDto;
   /** Texte du champ, vide tant que rien n'est compté ou qu'un nouveau comptage est attendu (JR-09). */
@@ -19,20 +17,10 @@ export interface ClosingCashRow {
   readonly invalid: boolean;
   /** Montant plus petit que l'argent déjà préparé (DEP-04) : il n'a pas été compté avec le reste. */
   readonly belowPrepared: boolean;
-  /** Compté − préparé : ce qui reste dans la caisse pour demain ; `null` tant que rien n'est compté. */
-  readonly kept: number | null;
-  /** Ce qui reste en plus du fond du matin sans rien de préparé pour le chef ; 0 sinon. */
-  readonly unprepared: number;
   readonly note: string;
   /** Montant obligatoire absent : espèces attendues, comptage effacé ou périmé. */
   readonly missing: boolean;
   readonly unsaved: boolean;
-}
-
-/** Montant saisi (« 485 000 », « 1200,5 ») en nombre ; `null` si le texte n'est pas un montant positif. */
-export function toAmount(text: string): number | null {
-  const compact = text.replace(/\s/g, '');
-  return AMOUNT_PATTERN.test(compact) ? Number(compact.replace(',', '.')) : null;
 }
 
 /** Montant en ariary, avec ses décimales s'il en a ; « — » quand le serveur ne connaît pas la valeur. */
@@ -51,10 +39,14 @@ export function formatSignedAmount(value: number | null): string {
 
 interface CashTexts {
   readonly counted: string;
+  /** Fond gardé ; `null` tant que personne n'y a touché : l'écran propose alors le fond habituel. */
+  readonly float: string | null;
   readonly note: string;
 }
 
-const NO_TEXT: CashTexts = { counted: '', note: '' };
+type CashTextsByLocation = Readonly<Record<string, CashTexts>>;
+
+const NO_TEXT: CashTexts = { counted: '', float: null, note: '' };
 
 /**
  * Saisie des espèces comptées par emplacement (JR-06). Le champ ne part jamais de l'attendu, et se vide quand
@@ -65,22 +57,18 @@ export class ClosingCashState {
   readonly data = signal<ClosingCashRDto | undefined>(undefined);
 
   /** Une relecture (dépense saisie, verrou refusé) garde le texte tapé tant que le comptage enregistré est le même. */
-  private readonly texts = linkedSignal<
-    ClosingCashRDto | undefined,
-    Readonly<Record<string, CashTexts>>
-  >({
+  private readonly texts = linkedSignal<ClosingCashRDto | undefined, CashTextsByLocation>({
     source: this.data,
-    computation: (data, previous) =>
-      Object.fromEntries(
-        (data?.locations ?? []).map((line) => {
-          const old =
-            previous?.source?.businessDate === data?.businessDate
-              ? previous?.source?.locations.find((before) => sameCount(before, line))
-              : undefined;
-          const typed = old && previous?.value[line.locationId];
-          return [line.locationId, typed ? settled(typed, old, line) : savedTexts(line)];
-        }),
-      ),
+    computation: (data, previous) => {
+      const sameDay = previous?.source?.businessDate === data?.businessDate;
+      const before = sameDay ? previous : undefined;
+      return Object.fromEntries(
+        (data?.locations ?? []).map((line) => [
+          line.locationId,
+          textsAfter(line, before?.source, before?.value[line.locationId]),
+        ]),
+      );
+    },
   });
 
   readonly rows = computed<readonly ClosingCashRow[]>(() =>
@@ -91,20 +79,28 @@ export class ClosingCashState {
     }),
   );
   readonly missing = computed(() => this.rows().filter((row) => row.missing));
-  readonly hasInvalid = computed(() => this.rows().some((row) => row.invalid || row.belowPrepared));
-  /** Caisses où il reste plus que le fond du matin, sans rien de préparé : rappelées avant le verrouillage (DEP-04). */
-  readonly unprepared = computed(() => this.rows().filter((row) => row.unprepared > 0));
+  readonly hasInvalid = computed(() =>
+    this.rows().some((row) => row.invalid || row.belowPrepared || row.floatInvalid),
+  );
+  /** Caisses comptées sans fond gardé : on ne sait pas ce qui reste pour demain (JR-14). */
+  readonly floatMissing = computed(() => this.rows().filter((row) => row.floatMissing));
+  /** Caisses où l'argent en plus du fond gardé n'est pas encore préparé pour le chef. */
+  readonly unprepared = computed(() => this.rows().filter((row) => row.toPrepare > 0));
   /** Caisse prête pour le verrouillage : lue, complète et enregistrée. */
   readonly ready = computed(
     () =>
       !!this.data() &&
-      this.missing().length === 0 &&
+      this.missing().length + this.floatMissing().length + this.unprepared().length === 0 &&
       !this.hasInvalid() &&
       this.rows().every((row) => !row.unsaved),
   );
 
   setCounted(locationId: string, text: string): void {
     this.setText(locationId, { counted: text });
+  }
+
+  setFloat(locationId: string, text: string): void {
+    this.setText(locationId, { float: text });
   }
 
   setNote(locationId: string, text: string): void {
@@ -135,9 +131,21 @@ export class ClosingCashState {
   }
 }
 
+/** Le fond tapé reste tant qu'on est sur la même journée, même une fois le comptage enregistré (JR-14). */
+function textsAfter(
+  line: ClosingCashLineRDto,
+  before: ClosingCashRDto | undefined,
+  typed: CashTexts | undefined,
+): CashTexts {
+  const old = before?.locations.find((candidate) => sameCount(candidate, line));
+  const texts = typed && old ? settled(typed, old, line) : savedTexts(line);
+  return { ...texts, float: typed?.float ?? null };
+}
+
 function savedTexts(line: ClosingCashLineRDto): CashTexts {
   return {
     counted: line.counted === null || needsCount(line.status) ? '' : String(line.counted),
+    float: null,
     note: line.note ?? '',
   };
 }
@@ -170,10 +178,6 @@ function sameCount(old: ClosingCashLineRDto, line: ClosingCashLineRDto): boolean
   );
 }
 
-function minus(from: number | null, value: number | null): number | null {
-  return from === null || value === null ? null : Math.round((from - value) * 100) / 100;
-}
-
 function toRow(
   location: DispatchDestination,
   line: ClosingCashLineRDto,
@@ -182,17 +186,15 @@ function toRow(
   const empty = texts.counted.trim() === '';
   const counted = toAmount(texts.counted);
   const gap = minus(counted, line.expected);
-  const kept = minus(counted, line.prepared ?? 0);
   return {
+    ...floatOf(line, counted, texts.float),
     location,
     line,
     text: texts.counted,
     counted,
     gap,
     invalid: !empty && counted === null,
-    belowPrepared: (kept ?? 0) < 0,
-    kept,
-    unprepared: line.preparation ? 0 : Math.max(0, minus(kept, openingFloatOf(line)) ?? 0),
+    belowPrepared: (minus(counted, line.prepared ?? 0) ?? 0) < 0,
     note: texts.note,
     missing: empty && (line.required || line.counted !== null),
     unsaved:

@@ -17,7 +17,8 @@ import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalPreparationRDto;
  * own day (DEP-04). {@code otherMethods} holds the mobile money and card payments. All are {@code null} for a day
  * closed before the cash was recorded. {@code counted}, {@code gap} ({@code counted - expected}) and {@code countedAt}
  * are {@code null} until the cash is counted; {@code prepared} is the part of the counted cash put aside for the owner
- * by {@code preparation} and {@code floatLeft} the rest, which starts the next day. {@code toHandOver} is what a
+ * by {@code preparation} and {@code floatLeft} the rest, which starts the next day. {@code suggestedFloat} is the float
+ * kept the last evening some cash was put aside (JR-14), {@code null} if it never happened. {@code toHandOver} is what a
  * closing older than DEP-04 still had to hand over (JR-12) and {@code carriedOver} the part of {@code openingFloat} it
  * left. {@code cashReceived} is the cash of the sales and services. {@code required} says that some cash is expected.
  */
@@ -35,6 +36,7 @@ public record ClosingCashLineRDto(
         @Nullable BigDecimal cashReceived,
         @Nullable BigDecimal counted,
         @Nullable BigDecimal floatLeft,
+        @Nullable BigDecimal suggestedFloat,
         @Nullable BigDecimal prepared,
         @Nullable WithdrawalPreparationRDto preparation,
         @Nullable BigDecimal toHandOver,

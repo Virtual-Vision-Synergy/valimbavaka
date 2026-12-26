@@ -16,7 +16,7 @@ h2,
 .num {
   white-space: nowrap;
 }
-.kept {
+.total {
   padding-top: var(--space-3);
   border-top: 1px solid var(--border-subtle);
 }

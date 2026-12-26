@@ -109,6 +109,45 @@
       </dd>
     </div>
   }
+  <div class="cash-row cash-float">
+    <dt>
+      @if (locked() || c.line.preparation) {
+        {{ 'day.close.cash.floatLeft' | translate }}
+      } @else {
+        <label for="cash-float">{{ 'day.close.cash.floatLeft' | translate }}</label>
+      }
+    </dt>
+    <dd class="num strong">
+      @if (locked() || c.line.preparation) {
+        {{ amount(locked() ? c.line.floatLeft : c.kept) }}
+      } @else {
+        <input
+          #floatInput
+          id="cash-float"
+          class="input num cash-input"
+          inputmode="decimal"
+          autocomplete="off"
+          aria-describedby="float-error"
+          [value]="c.floatText"
+          [readOnly]="saving()"
+          [attr.aria-required]="c.counted !== null"
+          [attr.aria-invalid]="c.floatInvalid"
+          (input)="cashState.setFloat(c.line.locationId, floatInput.value)"
+        />
+        <span id="float-error" class="count-error float-error" aria-live="polite">
+          @if (c.floatInvalid) {
+            {{ 'day.close.cash.floatInvalid' | translate }}
+          }
+        </span>
+      }
+    </dd>
+  </div>
+  @if (!locked() && c.toPrepare > 0) {
+    <div class="cash-row cash-to-prepare">
+      <dt>{{ 'day.close.cash.toPrepare' | translate }}</dt>
+      <dd class="num strong">{{ amount(c.toPrepare) }}</dd>
+    </div>
+  }
   @if (c.line.toHandOver) {
     <div class="cash-row other cash-hand-over">
       <dt>{{ 'day.close.cash.toHandOver' | translate }}</dt>
@@ -130,10 +169,6 @@
       <dd class="num strong">{{ signedAmount(-preparation.amount) }}</dd>
     </div>
   }
-  <div class="cash-row cash-next-float">
-    <dt>{{ 'day.close.cash.nextFloat' | translate }}</dt>
-    <dd class="num strong">{{ amount(locked() ? c.line.floatLeft : c.kept) }}</dd>
-  </div>
   <div class="cash-row other">
     <dt>{{ 'day.close.cash.other' | translate }}</dt>
     <dd class="num">{{ amount(c.line.otherMethods) }}</dd>

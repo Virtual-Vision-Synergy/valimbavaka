@@ -27,5 +27,7 @@ le lendemain commence avec le fond gardé seulement.
 | Décaissement préparé | 929 420 Ar |
 | Fond de demain matin | 34 000 Ar |
 
+> Depuis [JR-14](../JR-14/description.md), on écrit le fond gardé et la somme à préparer se calcule.
+
 Remplace le champ « Fond de caisse gardé » de [JR-12](../JR-12/description.md) et complète
 [DEP-03](../DEP-03/description.md) : la vendeuse prépare, elle ne décaisse toujours pas.

@@ -38,6 +38,8 @@ export interface ClosingCashLineRDto {
   readonly cashReceived: number | null;
   readonly counted: number | null;
   readonly floatLeft: number | null;
+  /** Fond gardé le dernier soir où de l'argent a été préparé (JR-14) ; `null` si ce n'est jamais arrivé. */
+  readonly suggestedFloat: number | null;
   readonly prepared: number | null;
   readonly preparation: ClosingPreparationRDto | null;
   readonly toHandOver: number | null;

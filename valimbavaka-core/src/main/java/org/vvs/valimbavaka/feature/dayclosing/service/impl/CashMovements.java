@@ -12,11 +12,13 @@ import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalPreparationRDto;
  * @param carriedOver part of the opening float that the last closing still had to hand over (JR-12)
  * @param returned prepared cash put back in the till that day (DEP-04)
  * @param preparations withdrawals prepared by the closing of the day (DEP-04)
+ * @param usualFloats float kept the last evening some cash was put aside for the owner (JR-14)
  */
 record CashMovements(
         Map<UUID, BigDecimal> carriedOver,
         Map<UUID, BigDecimal> returned,
-        Map<UUID, WithdrawalPreparationRDto> preparations) {
+        Map<UUID, WithdrawalPreparationRDto> preparations,
+        Map<UUID, BigDecimal> usualFloats) {
 
     BigDecimal carriedOver(UUID locationId) {
         return carriedOver.getOrDefault(locationId, BigDecimal.ZERO);

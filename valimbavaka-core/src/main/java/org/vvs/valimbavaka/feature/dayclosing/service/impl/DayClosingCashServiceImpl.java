@@ -153,7 +153,7 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
     private ClosingCashRDto read(BusinessDayRDto day) {
         var saved = reader.saved(day.id());
         var totals = day.status() == DayStatus.CLOSED ? null : reader.totals(day.businessDate());
-        var movements = reader.movements(day.businessDate());
+        var movements = reader.movements(day);
         var lines = new ArrayList<ClosingCashLineRDto>();
         for (var location : ClosingLocations.active(referentialService)) {
             var line = saved.get(location.id());
@@ -203,6 +203,7 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
                 totals == null ? null : totals.received(),
                 counted,
                 saved == null || totals == null ? null : saved.kept(totals),
+                movements.usualFloats().get(location.id()),
                 totals == null ? null : totals.prepared(),
                 movements.preparations().get(location.id()),
                 saved == null ? null : saved.getToHandOverAmount(),

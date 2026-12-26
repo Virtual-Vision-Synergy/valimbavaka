@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -38,6 +39,8 @@ class DayClosingPreparationIT extends StockApiTestSupport {
     /** Only the day added by the test is removed: the days of the other tests may hold sales. */
     private final UUID yesterdayId = UUID.randomUUID();
 
+    private final UUID dayBeforeId = UUID.randomUUID();
+
     private String admin;
     private String seller;
 
@@ -57,7 +60,7 @@ class DayClosingPreparationIT extends StockApiTestSupport {
         jdbcTemplate.update("delete from closing_gaps");
         jdbcTemplate.update("delete from withdrawals");
         jdbcTemplate.update("delete from day_closing_cash");
-        jdbcTemplate.update("delete from business_days where id = ?", yesterdayId);
+        jdbcTemplate.update("delete from business_days where id in (?, ?)", yesterdayId, dayBeforeId);
         jdbcTemplate.update("update business_days set status = 'OPEN' where business_date = ?", TODAY);
     }
 
@@ -204,19 +207,42 @@ class DayClosingPreparationIT extends StockApiTestSupport {
         assertThat(amount("expected").subtract(before)).isEqualByComparingTo("9000");
     }
 
+    @Test
+    void getCash_nothingPreparedYesterday_suggestsTheFloatOfTheLastPreparation() throws Exception {
+        // Arrange: 2 000 kept two days ago, then the whole till stayed yesterday
+        jdbcTemplate.update("delete from day_closing_cash");
+        assertThat(line().get("suggestedFloat")).isNull();
+        closeDay(dayBeforeId, TODAY.minusDays(2), "2000", "7000");
+        closeDay(yesterdayId, TODAY.minusDays(1), "9000", "0");
+
+        // Act + Assert
+        assertThat(amount("openingFloat")).isEqualByComparingTo("9000");
+        assertThat(amount("suggestedFloat")).isEqualByComparingTo("2000");
+    }
+
     private void moveThePreparationToYesterday() {
+        closeDay(yesterdayId, TODAY.minusDays(1), "2000", "7000");
+        jdbcTemplate.update("update withdrawals set business_date = ?", TODAY.minusDays(1));
+    }
+
+    private void closeDay(UUID id, LocalDate date, String floatLeft, String prepared) {
         jdbcTemplate.update("""
                 insert into business_days (id, business_date, status, created_at, updated_at, version)
                 values (?, ?, 'CLOSED', now(), now(), 0)
                 on conflict (business_date) do update set status = 'CLOSED'
-                """, yesterdayId, TODAY.minusDays(1));
-        jdbcTemplate.update("""
+                """, id, date);
+        jdbcTemplate.update(
+                """
                 insert into day_closing_cash (id, business_day_id, location_id, expected_amount, other_methods_amount,
                     counted_amount, float_left_amount, prepared_amount, counted_at, created_at, updated_at)
-                select gen_random_uuid(), id, ?, 9000, 0, 9000, 2000, 7000, now(), now(), now()
+                select gen_random_uuid(), id, ?, 9000, 0, 9000, ?, ?, ?, now(), now()
                 from business_days where business_date = ?
-                """, location("STORE"), TODAY.minusDays(1));
-        jdbcTemplate.update("update withdrawals set business_date = ?", TODAY.minusDays(1));
+                """,
+                location("STORE"),
+                new BigDecimal(floatLeft),
+                new BigDecimal(prepared),
+                Timestamp.valueOf(date.atTime(18, 0)),
+                date);
     }
 
     private String cancellation() {

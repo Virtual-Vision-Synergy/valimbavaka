@@ -38,7 +38,7 @@ import { ClosingCashCard } from '../../components/closing-cash-card/closing-cash
 import { ClosingDayNotice } from '../../components/closing-day-notice/closing-day-notice';
 import { ClosingDayTools } from '../../components/closing-day-tools/closing-day-tools';
 import { ClosingCashRDto } from '../../data-access/closing-cash-models';
-import { ClosingCashState, formatAmount } from '../../data-access/closing-cash-state';
+import { ClosingCashState } from '../../data-access/closing-cash-state';
 import { SaveOutcome, SavePart } from '../../data-access/closing-save';
 import { closingHint } from '../../data-access/closing-hint';
 import { ClosingState } from '../../data-access/closing-state';
@@ -89,7 +89,6 @@ export class DayClosePage {
   protected readonly heldTickets = inject(HeldTicketStore).count;
   private readonly unrecorded = inject(OutboxStore).unrecordedCount;
   protected readonly icons = { Lock, LockKeyhole };
-  protected readonly amount = formatAmount;
   /** Journée passée affichée (oubliée ou à revoir) ; `null` pour celle d'aujourd'hui. */
   protected readonly day = signal<string | null>(null);
   private readonly auth = inject(AuthStore);

@@ -9,33 +9,15 @@
 
   <div class="line">
     <span>{{ 'day.close.cash.counted' | translate }}</span>
-    <span class="num counted">{{ amount(counted()) }}</span>
+    <span class="num">{{ amount(row().counted) }}</span>
   </div>
-
-  <div class="field">
-    <label for="preparation-amount">{{ 'day.close.preparation.amount' | translate }}</label>
-    <input
-      #field
-      id="preparation-amount"
-      class="input num"
-      inputmode="decimal"
-      autocomplete="off"
-      aria-required="true"
-      aria-describedby="preparation-error"
-      [value]="text()"
-      [attr.aria-invalid]="!!shownError()"
-      (input)="text.set(field.value)"
-    />
-    <span id="preparation-error" class="field-error" aria-live="polite">
-      @if (shownError(); as key) {
-        {{ key | translate: { counted: amount(counted()) } }}
-      }
-    </span>
+  <div class="line kept">
+    <span>{{ 'day.close.cash.floatLeft' | translate }}</span>
+    <span class="num">{{ amount(row().kept) }}</span>
   </div>
-
-  <div class="line kept" aria-live="polite">
-    <span>{{ 'day.close.cash.nextFloat' | translate }}</span>
-    <strong class="num">{{ amount(kept()) }}</strong>
+  <div class="line total">
+    <span>{{ 'day.close.cash.toPrepare' | translate }}</span>
+    <strong class="num">{{ amount(row().toPrepare) }}</strong>
   </div>
 
   @if (failure(); as message) {

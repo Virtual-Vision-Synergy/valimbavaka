@@ -27,7 +27,7 @@ const CLOSED_CASH = cashOf(TILL_SAVED, { status: 'CLOSED' });
 describe('DayClosePage lock', () => {
   let page: ClosingPageDriver;
 
-  const open = async (closing = SAVED, cash = cashOf(TILL_SAVED)): Promise<void> => {
+  const open = async (closing = SAVED, cash = cashOf(TILL_PREPARED)): Promise<void> => {
     await page.open();
     await page.answer(closing, cash);
   };
@@ -86,16 +86,22 @@ describe('DayClosePage lock', () => {
     expect(page.host.querySelector('tbody input')).toBeNull();
   });
 
-  it('should recall before the lock that nothing is prepared for the owner (DEP-04)', async () => {
-    await open();
-    expect(page.text('dialog .unprepared')).toContain('Boutique');
-    expect(page.text('dialog .unprepared')).toContain('485 000 Ar');
+  it('should keep the lock disabled until the kept float is written (JR-14)', async () => {
+    await open(SAVED, cashOf(TILL_SAVED));
+
+    expect(lockButton()?.disabled).toBe(true);
+    expect(page.text('#count-hint')).toBe('Fond de caisse gardé à écrire : Boutique.');
+
+    page.type('#cash-float', '485000');
+
+    expect(lockButton()?.disabled).toBe(false);
   });
 
-  it('should not recall it once the cash is prepared (DEP-04)', async () => {
-    await open(SAVED, cashOf(TILL_PREPARED));
+  it('should keep the lock disabled until the rest is prepared for the owner (JR-14)', async () => {
+    await open(SAVED, cashOf({ ...TILL_SAVED, suggestedFloat: 50000 }));
 
-    expect(page.host.querySelector('dialog .unprepared')).toBeNull();
+    expect(lockButton()?.disabled).toBe(true);
+    expect(page.text('#count-hint')).toContain('Décaissement à préparer : Boutique');
   });
 
   it('should announce how many gaps the lock will correct', async () => {
@@ -113,7 +119,7 @@ describe('DayClosePage lock', () => {
 
     await confirmLock();
     page.httpMock.expectOne(CLOSING_URL).flush(SAVED);
-    await page.reread(CASH_URL, cashOf(TILL_SAVED));
+    await page.reread(CASH_URL, cashOf(TILL_PREPARED));
 
     expect(page.text('.lock [role="alert"]')).toContain('Un motif est obligatoire');
     expect(page.host.querySelector('.locked-banner')).toBeNull();
@@ -144,10 +150,10 @@ describe('DayClosePage lock', () => {
 
   it('should keep the lock disabled while something typed is not saved', async () => {
     await open();
-    page.type('#cash-counted', '486500');
+    page.type('#cash-counted', '487000');
     expect(lockButton()?.disabled).toBe(true);
 
-    page.type('#cash-counted', '485000');
+    page.type('#cash-counted', '486500');
     expect(lockButton()?.disabled).toBe(false);
 
     page.type(countField('oil'), '5');
