@@ -82,12 +82,14 @@ describe('DayClosePage preparation', () => {
     await openForm();
     submit();
 
-    page.httpMock
-      .expectOne(PREPARE_URL)
-      .flush(
-        { code: 'CONFLICT', detail: 'Un décaissement est déjà préparé pour cette caisse.' },
-        { status: 409, statusText: 'Conflict' },
-      );
+    page.httpMock.expectOne(PREPARE_URL).flush(
+      {
+        status: 409,
+        code: 'CONFLICT',
+        detail: 'Un décaissement est déjà préparé pour cette caisse.',
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
     await page.settle();
 
     expect(page.text('vvs-closing-preparation-form .alert')).toContain('déjà préparé');
