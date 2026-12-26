@@ -21,10 +21,10 @@ import lombok.NoArgsConstructor;
 import org.vvs.valimbavaka.shared.domain.BaseEntity;
 
 /**
- * Gap found by the lock of a day (JR-09), of an article or of the cash of a location ({@code articleId} null), or by the
- * confirmation of a prepared withdrawal ({@code withdrawalId}, DEP-04): prepared, then received. What
- * was counted and said never changes; the administrator only adds the decision. A gap that a user saw and that a later
- * count removed is kept too, with {@code counted} equal to {@code expected}.
+ * Gap found by the lock of a day (JR-09), of an article or of the cash of a location ({@code articleId} null), or by
+ * the confirmation of a prepared withdrawal ({@code withdrawalId}, DEP-04): prepared, then received. What was counted
+ * and said never changes; the administrator only adds the decision. A gap that a user saw and that a later count
+ * removed is kept too, with {@code counted} equal to {@code expected}.
  */
 @Entity
 @Table(name = "closing_gaps")

@@ -12,11 +12,11 @@ import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingPreparationWDto;
 public interface DayClosingPreparationService {
 
     /**
-     * Saves the count, then prepares the withdrawal of its till, all or nothing. Returns the cash of the day (today when
-     * {@code date} is {@code null}).
+     * Saves the count, then prepares the withdrawal of its till, all or nothing. Returns the cash of the day (today
+     * when {@code date} is {@code null}).
      *
      * @throws org.vvs.valimbavaka.core.exception.ConflictException 409 if the day is not open or the till already has a
-     *     prepared withdrawal
+     * prepared withdrawal
      * @throws org.vvs.valimbavaka.core.exception.BusinessException 422 if the amount is above the counted cash
      */
     ClosingCashRDto prepare(@Nullable LocalDate date, ClosingPreparationWDto request);

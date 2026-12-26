@@ -21,8 +21,9 @@ import org.vvs.valimbavaka.shared.domain.BaseEntity;
 
 /**
  * Cash taken out of a till and handed to someone, the owner most often (DEP-02). It pays for nothing: the cash expected
- * at the closing goes down (JR-06), the expenses and the net of the day do not move. Recorded by the administrator, it is
- * done at once; prepared by a closing (DEP-04), it waits for the amount received. Never deleted (JNL-02), only cancelled.
+ * at the closing goes down (JR-06), the expenses and the net of the day do not move. Recorded by the administrator, it
+ * is done at once; prepared by a closing (DEP-04), it waits for the amount received. Never deleted (JNL-02), only
+ * cancelled.
  */
 @Entity
 @Table(name = "withdrawals")

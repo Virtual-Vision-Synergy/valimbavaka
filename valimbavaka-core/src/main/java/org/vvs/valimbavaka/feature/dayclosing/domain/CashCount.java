@@ -7,7 +7,8 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Cash counted in the till of a location, prepared cash included (DEP-04): how much, why it has a gap, when and by whom.
+ * Cash counted in the till of a location, prepared cash included (DEP-04): how much, why it has a gap, when and by
+ * whom.
  */
 public record CashCount(BigDecimal amount, @Nullable String note, Instant at, CountAuthor author) {
 

@@ -10,8 +10,8 @@ import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalPreparationRDto;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalRDto;
 
 /**
- * Withdrawals prepared by a closing (DEP-04): the cash leaves the till with the closing, the administrator then says how
- * much was received. The closing (JR-06) checks the count and holds the day before it calls {@link #prepare}.
+ * Withdrawals prepared by a closing (DEP-04): the cash leaves the till with the closing, the administrator then says
+ * how much was received. The closing (JR-06) checks the count and holds the day before it calls {@link #prepare}.
  */
 public interface WithdrawalPreparationService {
 
