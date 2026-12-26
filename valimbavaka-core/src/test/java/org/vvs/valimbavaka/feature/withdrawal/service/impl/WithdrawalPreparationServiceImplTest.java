@@ -27,14 +27,17 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.withdrawal.domain.Withdrawal;
 import org.vvs.valimbavaka.feature.withdrawal.domain.WithdrawalDraft;
+import org.vvs.valimbavaka.feature.withdrawal.domain.WithdrawalReceipt;
 import org.vvs.valimbavaka.feature.withdrawal.domain.WithdrawalStatus;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalConfirmationWDto;
+import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalCorrectionWDto;
 import org.vvs.valimbavaka.feature.withdrawal.mapper.WithdrawalMapperImpl;
 import org.vvs.valimbavaka.feature.withdrawal.repository.WithdrawalRepository;
 import org.vvs.valimbavaka.feature.withdrawal.service.HandOverGapRecorder;
@@ -152,6 +155,64 @@ class WithdrawalPreparationServiceImplTest {
         when(withdrawalRepository.findByIdForUpdate(WITHDRAWAL_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> sut.confirm(WITHDRAWAL_ID, received("1"))).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void correct_anotherAmount_tracesBothAmountsAndMovesTheGap() {
+        // Arrange
+        stub(confirmed("92942"));
+
+        // Act
+        var done = sut.correct(WITHDRAWAL_ID, correction("929420"));
+
+        // Assert
+        assertThat(done.receivedAmount()).isEqualByComparingTo("929420");
+        var gap = ArgumentCaptor.forClass(HandOverGap.class);
+        verify(gapRecorder).correct(gap.capture(), eq("zéro oublié"));
+        assertThat(gap.getValue().received()).isEqualByComparingTo("929420");
+        var text = ArgumentCaptor.forClass(String.class);
+        verify(journalService).record(eq(JournalAction.UPDATE), any(), any(), text.capture());
+        assertThat(text.getValue().replaceAll("\\h", " "))
+                .isEqualTo("Décaissement DEC-0005 corrigé : 929 420 Ar reçus au lieu de 92 942 Ar (zéro oublié)");
+    }
+
+    @Test
+    void correct_sameAmount_throwsBusinessExceptionWithoutTrace() {
+        // Arrange
+        stub(confirmed("900000"));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.correct(WITHDRAWAL_ID, correction("900000.00")))
+                .isInstanceOf(BusinessException.class)
+                .isNotInstanceOf(ConflictException.class);
+        verifyNoInteractions(gapRecorder, journalService);
+    }
+
+    @Test
+    void correct_notConfirmedYet_throwsConflictExceptionWithoutTrace() {
+        // Arrange
+        stub(prepared());
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.correct(WITHDRAWAL_ID, correction("1"))).isInstanceOf(ConflictException.class);
+        verifyNoInteractions(gapRecorder, journalService);
+    }
+
+    @Test
+    void correct_unknown_throwsNotFoundException() {
+        when(withdrawalRepository.findByIdForUpdate(WITHDRAWAL_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> sut.correct(WITHDRAWAL_ID, correction("1"))).isInstanceOf(NotFoundException.class);
+    }
+
+    private static Withdrawal confirmed(String received) {
+        var withdrawal = prepared();
+        withdrawal.confirm(new WithdrawalReceipt(new BigDecimal(received), "Le chef", "Miora A.", NOW));
+        return withdrawal;
+    }
+
+    private static WithdrawalCorrectionWDto correction(String amount) {
+        return new WithdrawalCorrectionWDto(new BigDecimal(amount), " zéro oublié ");
     }
 
     private void stub(Withdrawal withdrawal) {

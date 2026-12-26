@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalConfirmationWDto;
+import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalCorrectionWDto;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalPreparationRDto;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalRDto;
 
@@ -23,6 +24,12 @@ public interface WithdrawalPreparationService {
      * unknown, 409 if it is already done or cancelled.
      */
     WithdrawalRDto confirm(UUID withdrawalId, WithdrawalConfirmationWDto request);
+
+    /**
+     * The amount received was typed wrong (DEP-05): traced in the journal with both amounts and the motive, the gap to
+     * review follows. 404 if it is unknown, 409 if it was not prepared then confirmed, 422 for the same amount.
+     */
+    WithdrawalRDto correct(UUID withdrawalId, WithdrawalCorrectionWDto request);
 
     /** Prepared withdrawals that left the tills of the day, by location, done since or not. */
     Map<UUID, WithdrawalPreparationRDto> getPreparations(LocalDate day);

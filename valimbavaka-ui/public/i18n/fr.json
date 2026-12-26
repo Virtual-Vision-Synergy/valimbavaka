@@ -2741,6 +2741,19 @@
     "empty": "Aucune dépense pour ces choix"
   },
   "withdrawals": {
+    "correct": {
+      "open": "Corriger le montant reçu {{number}}",
+      "short": "Corriger",
+      "title": "Corriger la remise {{number}}",
+      "intro": "Préparé : {{prepared}}. Enregistré comme reçu : {{received}}. Rien ne change dans la caisse.",
+      "received": "Montant vraiment reçu (Ar)",
+      "unchanged": "C'est le montant déjà enregistré.",
+      "noGap": "Plus d'écart : c'est le montant préparé.",
+      "reason": "Motif de la correction",
+      "reasonHint": "Par exemple : chiffres inversés. Les deux montants restent dans le journal.",
+      "action": "Enregistrer la correction",
+      "done": "Montant reçu corrigé : {{number}}."
+    },
     "title": "Décaissements",
     "subtitle": "L'argent de la caisse remis au chef. Ce n'est pas une dépense : la caisse baisse, le net du jour ne change pas.",
     "listLabel": "Liste des décaissements",

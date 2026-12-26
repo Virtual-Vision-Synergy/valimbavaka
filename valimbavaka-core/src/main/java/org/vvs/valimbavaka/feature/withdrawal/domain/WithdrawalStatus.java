@@ -30,6 +30,16 @@ public enum WithdrawalStatus {
         }
     }
 
+    /** Only an amount already confirmed is corrected (DEP-05). */
+    void ensureCanCorrect() {
+        if (this != VALIDATED) {
+            throw new ConflictException(
+                    this == PREPARED
+                            ? "Ce décaissement n'est pas encore confirmé."
+                            : "Ce décaissement est annulé : son montant ne se corrige plus.");
+        }
+    }
+
     void ensureCanConfirm() {
         if (this != PREPARED) {
             throw new ConflictException("Ce décaissement est déjà %s.".formatted(label.toLowerCase(Locale.FRENCH)));

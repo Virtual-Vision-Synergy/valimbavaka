@@ -88,4 +88,40 @@ class WithdrawalTest {
                 .hasMessageContaining("déjà annulé");
         assertThat(cancelled.getReturnedOn()).isEqualTo(LocalDate.of(2026, 12, 24));
     }
+
+    @Test
+    void correctReceived_confirmedPreparation_changesOnlyTheAmountReceived() {
+        // Arrange
+        var prepared = Withdrawal.prepare("DEC-0002", DRAFT, NOW);
+        prepared.confirm(new WithdrawalReceipt(new BigDecimal("29000"), "Miora", "Miora Rakoto", NOW));
+
+        // Act
+        prepared.correctReceived(new BigDecimal("290000"));
+
+        // Assert
+        assertThat(prepared.getReceivedAmount()).isEqualByComparingTo("290000");
+        assertThat(prepared.getAmount()).isEqualByComparingTo("300000");
+        assertThat(prepared.getStatus()).isEqualTo(WithdrawalStatus.VALIDATED);
+        assertThat(prepared.getConfirmedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void correctReceived_directPreparedOrCancelled_throwsConflictException() {
+        // Arrange
+        var prepared = Withdrawal.prepare("DEC-0002", DRAFT, NOW);
+        var cancelled = Withdrawal.record("DEC-0003", DRAFT);
+        cancelled.cancel("saisie deux fois", NOW, null);
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.correctReceived(BigDecimal.ONE))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("saisi directement");
+        assertThatThrownBy(() -> prepared.correctReceived(BigDecimal.ONE))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("pas encore confirmé");
+        assertThatThrownBy(() -> cancelled.correctReceived(BigDecimal.ONE))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("annulé");
+        assertThat(sut.getReceivedAmount()).isEqualByComparingTo("300000");
+    }
 }

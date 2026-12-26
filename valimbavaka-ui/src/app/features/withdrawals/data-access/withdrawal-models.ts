@@ -51,6 +51,12 @@ export interface WithdrawalConfirmationWDto {
   readonly beneficiary: string;
 }
 
+/** Bon montant d'une remise déjà confirmée (DEP-05), et pourquoi il change. */
+export interface WithdrawalCorrectionWDto {
+  readonly received: number;
+  readonly reason: string;
+}
+
 /** Total des décaissements effectués d'une période ; `pending…` : à remettre encore, tous jours compris. */
 export interface WithdrawalSummaryRDto {
   readonly from: string;

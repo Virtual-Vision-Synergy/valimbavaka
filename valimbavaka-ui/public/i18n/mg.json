@@ -2741,6 +2741,19 @@
     "empty": "Tsy misy fandaniana mifanaraka amin'ireo safidy ireo"
   },
   "withdrawals": {
+    "correct": {
+      "open": "Ahitsy ny vola voaray {{number}}",
+      "short": "Ahitsy",
+      "title": "Ahitsy ny fanomezana {{number}}",
+      "intro": "Voaomana : {{prepared}}. Voasoratra ho voaray : {{received}}. Tsy misy miova ao anaty kesy.",
+      "received": "Vola tena voaray (Ar)",
+      "unchanged": "Io no vola efa voasoratra.",
+      "noGap": "Tsy misy elanelana intsony : io ny vola voaomana.",
+      "reason": "Antony anitsiana",
+      "reasonHint": "Ohatra : isa nifamadika. Mijanona ao amin'ny diary ireo vola roa.",
+      "action": "Tehirizo ny fanitsiana",
+      "done": "Voahitsy ny vola voaray : {{number}}."
+    },
     "title": "Vola nalaina",
     "subtitle": "Ny vola tao anaty kesy nomena ny lehibe. Tsy fandaniana izany : mihena ny kesy, tsy miova ny sisa androany.",
     "listLabel": "Lisitry ny vola nalaina",

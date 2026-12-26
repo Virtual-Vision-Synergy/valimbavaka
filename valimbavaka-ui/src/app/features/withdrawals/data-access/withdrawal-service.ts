@@ -9,6 +9,7 @@ import { PageResponse } from '../../../shared/models/page-response';
 import {
   WithdrawalCancellationWDto,
   WithdrawalConfirmationWDto,
+  WithdrawalCorrectionWDto,
   WithdrawalFilter,
   WithdrawalPeriod,
   WithdrawalQuery,
@@ -49,6 +50,11 @@ export class WithdrawalService {
   /** Confirme un décaissement préparé avec le montant reçu ; en ligne seulement. */
   confirm(id: string, body: WithdrawalConfirmationWDto): Observable<WithdrawalRDto> {
     return this.http.post<WithdrawalRDto>(`${this.baseUrl}/${id}/confirmation`, body);
+  }
+
+  /** Corrige le montant reçu d'une remise confirmée (DEP-05), même journée fermée ; en ligne seulement. */
+  correct(id: string, body: WithdrawalCorrectionWDto): Observable<WithdrawalRDto> {
+    return this.http.post<WithdrawalRDto>(`${this.baseUrl}/${id}/correction`, body);
   }
 
   /**

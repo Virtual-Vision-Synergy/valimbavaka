@@ -75,6 +75,15 @@ dl {
 .amount .detail {
   font-weight: 400;
 }
+.row-actions .btn {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  margin-inline: 0;
+}
+.row-actions .correct {
+  margin-bottom: var(--space-2);
+}
 .voided .amount {
   text-decoration: line-through;
 }
@@ -105,5 +114,8 @@ dl {
   }
   .table .btn {
     padding-inline: var(--space-2);
+  }
+  .amount .detail {
+    white-space: normal;
   }
 }
