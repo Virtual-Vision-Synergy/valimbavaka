@@ -83,6 +83,10 @@ export class DayOpenPage {
   protected readonly icons = { CircleCheck, RotateCcw, TriangleAlert, Undo2 };
   protected readonly opening = rxResource({ stream: () => this.dayService.opening() });
   protected readonly loadedOpening = computed(() => loadedValue(this.opening));
+  /** Veille restée ouverte (JR-15) : le matin, sa caisse n'a pas encore bougé. */
+  protected readonly unclosedDay = computed(() =>
+    dayLabel(this.loadedOpening()?.unclosedDay, this.language.current()),
+  );
   /** Colonnes de la grille : les destinations renvoyées par le serveur pour ce compte. */
   protected readonly destinations = computed(() => {
     const ids = this.loadedOpening()?.destinationIds ?? {};

@@ -76,7 +76,7 @@ public class DayClosingLockServiceImpl implements DayClosingLockService {
     @Transactional
     public DayClosingViewRDto lock(@Nullable LocalDate date) {
         // The day is locked first: a count saved at the same time (JR-05) waits for the end of the closing.
-        businessDayService.lockOpenDay(date);
+        businessDayService.lockDayToClose(date);
         var closing = dayClosingService.getClosing(date);
         var lines = countedLines(closing);
         var cash = cashFreezer.freeze(closing.businessDayId(), closing.businessDate());

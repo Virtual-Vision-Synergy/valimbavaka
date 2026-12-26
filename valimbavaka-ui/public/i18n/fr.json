@@ -1564,7 +1564,8 @@
       "voucherLines": "{{lines}} ligne(s) · {{units}} u.",
       "goPos": "Aller à la caisse",
       "goDashboard": "Voir le tableau de bord",
-      "goTransfers": "Voir les transferts du matin"
+      "goTransfers": "Voir les transferts du matin",
+      "unclosed": "La journée du {{date}} n'a pas été clôturée. Faites-le avant la première vente : sa caisse n'a pas encore bougé."
     },
     "close": {
       "title": "Clôture du {{date}}",
@@ -1581,7 +1582,8 @@
         "shown": "Vous êtes sur la journée du {{date}}. Comptez ce qu'il restait ce soir-là, sans les mouvements des jours suivants.",
         "past": "Vous consultez la journée du {{date}}.",
         "close": "Clôturer cette journée",
-        "back": "Revenir à aujourd'hui"
+        "back": "Revenir à aujourd'hui",
+        "blocked": "Clôturez d'abord la journée du {{date}} : elle est restée ouverte et sa caisse compte pour les jours suivants."
       },
       "chooseReason": "Choisir un motif…",
       "count": {
@@ -1608,7 +1610,8 @@
         "invalidStock": "Une quantité est illisible : corrigez-la pour enregistrer.",
         "unsavedCash": "Espèces à enregistrer.",
         "floatMissing": "Fond de caisse gardé à écrire : {{locations}}.",
-        "unprepared": "Décaissement à préparer : {{locations}}. Si tout reste dans la caisse, écrivez le montant compté comme fond gardé."
+        "unprepared": "Décaissement à préparer : {{locations}}. Si tout reste dans la caisse, écrivez le montant compté comme fond gardé.",
+        "blocked": "Clôturez d'abord la journée du {{date}} : le décaissement et le verrouillage attendent."
       },
       "cash": {
         "openingFloat": "Fond de caisse du matin",

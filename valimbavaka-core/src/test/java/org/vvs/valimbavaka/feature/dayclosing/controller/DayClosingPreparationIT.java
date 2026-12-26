@@ -46,6 +46,7 @@ class DayClosingPreparationIT extends StockApiTestSupport {
 
     @BeforeEach
     void openToday() throws Exception {
+        closeTheOlderDays();
         admin = bearer(adminToken());
         seller = bearer(tokenOf(RoleName.SELLER));
         var status = send("/api/v1/days", admin, "{\"lines\":[]}")

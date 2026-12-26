@@ -16,6 +16,7 @@ import { DayOpenPage, MORNING_HISTORY_SIZE } from './day-open-page';
 const GRID: DayOpeningGrid = {
   date: '2026-11-08',
   previousDay: '2026-11-07',
+  unclosedDay: null,
   rounds: 0,
   destinationIds: { SHOP: 'store-id', DELIVERY: 'delivery-id', SALON: 'salon-id' },
   vouchers: null,
@@ -215,6 +216,13 @@ describe('DayOpenPage', () => {
     await render({ ...GRID, previousDay: null });
 
     expect(yesterdayButton().disabled).toBe(true);
+  });
+
+  it('rappelle dès le matin la journée restée ouverte et mène à la clôture (JR-15)', async () => {
+    await render({ ...GRID, unclosedDay: '2026-11-07' });
+
+    expect(element.querySelector('.unclosed')?.textContent).toContain('samedi 07/11/2026');
+    expect(element.querySelector('.unclosed a')?.getAttribute('href')).toBe('/day/close');
   });
 
   it('relit les bons générés dans l’historique : statut Validé et lien vers les transferts du matin', async () => {

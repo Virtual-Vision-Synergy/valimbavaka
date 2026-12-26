@@ -48,6 +48,13 @@ public interface BusinessDayService {
     @Nullable
     LocalDate findForgottenDate();
 
+    /**
+     * Oldest open day that must be closed before the day of the date (JR-15), {@code null} without any. A day left open
+     * before the last closing blocks nothing: that closing already counted its cash.
+     */
+    @Nullable
+    LocalDate findBlockingDate(LocalDate date);
+
     /** Last closed day before the date (JR-06), the days nobody closed being skipped; {@code null} without any. */
     @Nullable
     BusinessDayRDto findLastClosedDayBefore(LocalDate date);
@@ -73,6 +80,12 @@ public interface BusinessDayService {
      * not opened or already closed.
      */
     BusinessDayRDto lockOpenDay(@Nullable LocalDate date);
+
+    /**
+     * Same lock as {@link #lockOpenDay}, for what ends the day: its closing and the cash put aside for the owner
+     * (JR-15). 409 (CONFLICT) as well while {@link #findBlockingDate} names an older day, whose cash would be missing.
+     */
+    BusinessDayRDto lockDayToClose(@Nullable LocalDate date);
 
     /**
      * Closes the day of the date, today when {@code null} (JR-06): from then on {@link #requireOpenDay} refuses, so no sale, cancellation, credit

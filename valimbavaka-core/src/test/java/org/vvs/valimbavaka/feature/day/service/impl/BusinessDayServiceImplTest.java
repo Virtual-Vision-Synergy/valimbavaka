@@ -252,6 +252,33 @@ class BusinessDayServiceImplTest {
     }
 
     @Test
+    void lockDayToClose_olderDayOpen_throwsConflictNamingIt() {
+        // Arrange
+        when(policy.today()).thenReturn(TODAY);
+        when(dayRepository.findByBusinessDateForUpdate(TODAY)).thenReturn(Optional.of(BusinessDay.open(TODAY)));
+        when(dayRepository.findBlockingDate(TODAY)).thenReturn(Optional.of(TODAY.minusDays(1)));
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.lockDayToClose(null))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("Clôturez d'abord la journée du 07/11/2026 : elle est restée ouverte.");
+    }
+
+    @Test
+    void lockDayToClose_noOlderDayOpen_readsTheDayLockedInWriting() {
+        // Arrange
+        var day = BusinessDay.open(TODAY);
+        var expected = new BusinessDayRDto(UUID.randomUUID(), TODAY, DayStatus.OPEN, List.of(), Instant.EPOCH, null);
+        when(policy.today()).thenReturn(TODAY);
+        when(dayRepository.findByBusinessDateForUpdate(TODAY)).thenReturn(Optional.of(day));
+        when(dayRepository.findBlockingDate(TODAY)).thenReturn(Optional.empty());
+        when(dayMapper.toRDto(day)).thenReturn(expected);
+
+        // Act + Assert
+        assertThat(sut.lockDayToClose(null)).isSameAs(expected);
+    }
+
+    @Test
     void closeDay_openedToday_setsTheStatusToClosedAndSaves() {
         // Arrange
         var day = BusinessDay.open(TODAY);

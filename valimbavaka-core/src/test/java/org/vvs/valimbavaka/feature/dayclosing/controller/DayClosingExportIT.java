@@ -52,6 +52,7 @@ class DayClosingExportIT extends StockApiTestSupport {
 
     @BeforeEach
     void openTodayAndStockTheStore() throws Exception {
+        closeTheOlderDays();
         var opened = mockMvc.perform(post("/api/v1/days")
                         .header(HttpHeaders.AUTHORIZATION, bearer(adminToken()))
                         .contentType(MediaType.APPLICATION_JSON)

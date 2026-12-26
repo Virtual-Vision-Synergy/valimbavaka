@@ -65,6 +65,7 @@ class DayClosingLockIT extends StockApiTestSupport {
     /** Today's day opened (another test class may have removed it), 10 units of a new article in the store. */
     @BeforeEach
     void openTodayAndStockTheStore() throws Exception {
+        closeTheOlderDays();
         endAutomaticPromotions();
         openToday();
         var email = "vendeuse-" + UUID.randomUUID() + "@valimbavaka.mg";

@@ -40,6 +40,19 @@ public interface BusinessDayRepository extends OperationRepository<BusinessDay, 
     Optional<BusinessDay> findFirstByStatusAndBusinessDateLessThanOrderByBusinessDateAsc(
             DayStatus status, LocalDate businessDate);
 
+    /**
+     * Oldest open day before the given date whose cash no closing has counted since (JR-15): once a later day is
+     * closed, its count holds the cash of the days before it.
+     */
+    @Query("""
+            select min(d.businessDate) from BusinessDay d
+            where d.status = org.vvs.valimbavaka.feature.day.domain.DayStatus.OPEN and d.businessDate < :date
+              and not exists (select c.id from BusinessDay c
+                where c.status = org.vvs.valimbavaka.feature.day.domain.DayStatus.CLOSED
+                  and c.businessDate > d.businessDate and c.businessDate < :date)
+            """)
+    Optional<LocalDate> findBlockingDate(LocalDate date);
+
     /** Last day before the given date in the status: the evening whose cash float starts that date (JR-06). */
     Optional<BusinessDay> findFirstByStatusAndBusinessDateLessThanOrderByBusinessDateDesc(
             DayStatus status, LocalDate businessDate);

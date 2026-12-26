@@ -103,7 +103,7 @@ class DayClosingLockServiceImplTest {
 
         // Assert
         var order = inOrder(businessDayService, journalService);
-        order.verify(businessDayService).lockOpenDay(null);
+        order.verify(businessDayService).lockDayToClose(null);
         order.verify(businessDayService).closeDay(null);
         var description = ArgumentCaptor.forClass(String.class);
         order.verify(journalService)
@@ -241,7 +241,7 @@ class DayClosingLockServiceImplTest {
     void lock_dayNotOpen_propagatesTheConflictAndReadsNothing() {
         // Arrange
         var closed = new ConflictException("La journée du 11/11/2026 est déjà clôturée.");
-        when(businessDayService.lockOpenDay(null)).thenThrow(closed);
+        when(businessDayService.lockDayToClose(null)).thenThrow(closed);
 
         // Act + Assert
         assertThatThrownBy(() -> sut.lock(null)).isInstanceOf(ConflictException.class);

@@ -47,7 +47,7 @@ public class DayClosingPreparationServiceImpl implements DayClosingPreparationSe
     @Override
     @Transactional
     public ClosingCashRDto prepare(@Nullable LocalDate date, ClosingPreparationWDto request) {
-        var day = businessDayService.lockOpenDay(date);
+        var day = businessDayService.lockDayToClose(date);
         var count = request.count();
         if (request.amount().compareTo(count.counted()) > 0) {
             throw new BusinessException("Le montant à remettre ne peut pas dépasser les espèces comptées (%s Ar)."

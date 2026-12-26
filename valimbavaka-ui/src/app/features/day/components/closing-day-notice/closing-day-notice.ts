@@ -7,7 +7,8 @@ import { dayLabel } from '../../data-access/day-label';
 
 /**
  * Journée passée (JR-06) : signale celle que personne n'a clôturée, dit quelle journée est affichée et ramène à
- * aujourd'hui. Rien ne s'affiche pour aujourd'hui quand toutes les journées passées sont clôturées.
+ * aujourd'hui. Une journée plus ancienne à clôturer d'abord (JR-15) passe avant tout le reste. Rien ne s'affiche pour
+ * aujourd'hui quand toutes les journées passées sont clôturées.
  */
 @Component({
   selector: 'vvs-closing-day-notice',
@@ -23,19 +24,28 @@ export class ClosingDayNotice {
   /** Journée passée affichée ; `null` quand l'écran montre aujourd'hui. */
   readonly day = input.required<string | null>();
   readonly forgottenDate = input.required<string | null>();
+  /** Journée plus ancienne sans laquelle celle affichée ne peut pas être clôturée ; `null` si aucune. */
+  readonly blockedBy = input<string | null>(null);
   /** La journée affichée est encore ouverte : reste à la clôturer, sinon on la consulte. */
   readonly open = input(false);
   readonly disabled = input(false);
   /** Journée à afficher ; `null` pour aujourd'hui. */
   readonly dayChange = output<string | null>();
 
+  /** Où mène le bouton. */
+  protected readonly target = computed(
+    () => this.blockedBy() ?? (this.day() ? null : this.forgottenDate()),
+  );
   protected readonly messageKey = computed(() => {
+    if (this.blockedBy()) {
+      return 'day.close.forgotten.blocked';
+    }
     if (!this.day()) {
       return 'day.close.forgotten.notice';
     }
     return this.open() ? 'day.close.forgotten.shown' : 'day.close.forgotten.past';
   });
   protected readonly date = computed(() =>
-    dayLabel(this.day() ?? this.forgottenDate(), this.language.current()),
+    dayLabel(this.blockedBy() ?? this.day() ?? this.forgottenDate(), this.language.current()),
   );
 }

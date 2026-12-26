@@ -18,6 +18,7 @@ import { DayService } from './day-service';
 const OPENING: DayOpeningRDto = {
   businessDate: '2026-11-08',
   previousDay: '2026-11-07',
+  unclosedDay: null,
   day: null,
   warehouseLocationId: 'warehouse-id',
   destinations: [
@@ -268,6 +269,7 @@ describe('DayService', () => {
     const grid: DayOpeningGrid = {
       date: '2026-11-08',
       previousDay: null,
+      unclosedDay: null,
       rounds: 0,
       lines: [],
       destinationIds: { SHOP: 'store-id', DELIVERY: 'delivery-id' },

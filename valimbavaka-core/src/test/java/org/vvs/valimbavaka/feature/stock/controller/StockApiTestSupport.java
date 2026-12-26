@@ -144,4 +144,10 @@ public abstract class StockApiTestSupport {
         }
         return email;
     }
+
+    /** The closing of today is refused while an older day is open (JR-15): other test classes reopen every day. */
+    protected void closeTheOlderDays() {
+        jdbcTemplate.update("update business_days set status = 'CLOSED' "
+                + "where business_date < (now() at time zone 'Indian/Antananarivo')::date");
+    }
 }

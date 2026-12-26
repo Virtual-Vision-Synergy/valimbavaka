@@ -45,6 +45,11 @@ public class DayClosingChecklistServiceImpl implements DayClosingChecklistServic
             }
         }
         var lateShootings = shootingSummaryService.getSummary().lateCount();
-        return new ClosingChecklistRDto(done, total, lateShootings, businessDayService.findForgottenDate());
+        return new ClosingChecklistRDto(
+                done,
+                total,
+                lateShootings,
+                businessDayService.findForgottenDate(),
+                businessDayService.findBlockingDate(day));
     }
 }

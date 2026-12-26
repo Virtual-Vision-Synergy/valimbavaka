@@ -57,6 +57,8 @@ export class ClosingCashCard {
   readonly canSpend = input(false);
   readonly canWithdraw = input(false);
   readonly canPrepare = input(false);
+  /** Journée plus ancienne à clôturer avant de préparer quoi que ce soit (JR-15) ; vide si aucune. */
+  readonly blockingDay = input('');
   /** Une dépense ou un décaissement vient de changer les espèces attendues. */
   readonly cashChanged = output();
   /** Caisse relue par le serveur après une préparation ou son annulation. */
@@ -91,7 +93,9 @@ export class ClosingCashCard {
     return (withdrawals ?? 0) + (returned ?? 0);
   });
   /** On ne prépare que ce qui dépasse le fond gardé : le bouton attend les deux montants. */
-  protected readonly preparable = computed(() => this.row().toPrepare > 0 && !this.saving());
+  protected readonly preparable = computed(
+    () => this.row().toPrepare > 0 && !this.saving() && !this.blockingDay(),
+  );
   protected readonly expectedCash = computed(() => expectedCashOf(this.cashState.data()));
   protected readonly preparedCash = computed(() => preparedCashOf(this.cashState.data()));
   private readonly shownId = computed(() => this.row().line.locationId);
