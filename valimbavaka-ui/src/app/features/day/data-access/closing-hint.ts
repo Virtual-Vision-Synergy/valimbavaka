@@ -1,4 +1,4 @@
-import { ClosingCashState } from './closing-cash-state';
+import { ClosingCashRow, ClosingCashState } from './closing-cash-state';
 import { ClosingState } from './closing-state';
 
 export interface ClosingHint {
@@ -26,7 +26,17 @@ export function closingHint(stock: ClosingState, cash: ClosingCashState): Closin
   }
   const missing = cash.missing();
   if (missing.length) {
-    return hint('missingCash', { locations: missing.map((row) => row.line.label).join(', ') });
+    return hint('missingCash', { locations: labels(missing) });
+  }
+  if (cash.floatMissing().length) {
+    return hint('floatMissing', { locations: labels(cash.floatMissing()) });
+  }
+  if (cash.unprepared().length) {
+    return hint('unprepared', { locations: labels(cash.unprepared()) });
   }
   return hint(cash.ready() ? 'ready' : 'unsavedCash');
+}
+
+function labels(rows: readonly ClosingCashRow[]): string {
+  return rows.map((row) => row.line.label).join(', ');
 }

@@ -32,9 +32,9 @@ import { ClosingEntryDialog } from '../closing-entry-dialog/closing-entry-dialog
 import { ClosingPreparationForm } from '../closing-preparation-form/closing-preparation-form';
 
 /**
- * Caisse d'un emplacement à la clôture (JR-06) : fond du matin, encaissé, attendu, compté, écart, puis l'argent préparé
- * pour le chef et le fond de demain (DEP-04). Une dépense (DEP-01) ou un décaissement (DEP-02) oublié se saisit d'ici,
- * sans perdre les montants déjà tapés.
+ * Caisse d'un emplacement à la clôture (JR-06) : fond du matin, encaissé, attendu, compté, écart, fond gardé pour
+ * demain (JR-14), puis l'argent préparé pour le chef (DEP-04). Une dépense (DEP-01) ou un décaissement (DEP-02) oublié
+ * se saisit d'ici, sans perdre les montants déjà tapés.
  */
 @Component({
   selector: 'vvs-closing-cash-card',
@@ -90,8 +90,8 @@ export class ClosingCashCard {
     const { withdrawals, returned } = this.row().line;
     return (withdrawals ?? 0) + (returned ?? 0);
   });
-  /** On ne prépare que de l'argent compté : le bouton attend un montant lisible. */
-  protected readonly preparable = computed(() => (this.row().counted ?? 0) > 0 && !this.saving());
+  /** On ne prépare que ce qui dépasse le fond gardé : le bouton attend les deux montants. */
+  protected readonly preparable = computed(() => this.row().toPrepare > 0 && !this.saving());
   protected readonly expectedCash = computed(() => expectedCashOf(this.cashState.data()));
   protected readonly preparedCash = computed(() => preparedCashOf(this.cashState.data()));
   private readonly shownId = computed(() => this.row().line.locationId);

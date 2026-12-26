@@ -5,7 +5,7 @@ import { CASH_URL, ClosingPageDriver } from './day-close-testing';
 const PREPARE_URL = `${CASH_URL}/preparations?date=2026-11-11`;
 const CANCEL_URL = `${CASH_URL}/preparations/store-id/cancellation?date=2026-11-11`;
 
-/** Décaissement préparé à la clôture (DEP-04) : une seule somme, le fond de demain se calcule. */
+/** Décaissement préparé à la clôture (DEP-04) : on écrit le fond gardé, la somme se calcule (JR-14). */
 describe('DayClosePage preparation', () => {
   let page: ClosingPageDriver;
 
@@ -22,26 +22,40 @@ describe('DayClosePage preparation', () => {
 
   afterEach(() => page.httpMock.verify());
 
-  it('should wait for a count before preparing anything', async () => {
+  it('should wait for the count and the kept float before preparing anything', async () => {
     await page.open('SELLER');
     await page.answer();
     const button = page.find<HTMLButtonElement>('.cash-prepare');
     expect(button.disabled).toBe(true);
 
     page.type('#cash-counted', '486500');
+    expect(button.disabled).toBe(true);
+
+    page.type('#cash-float', '34000');
 
     expect(button.disabled).toBe(false);
-    expect(page.text('.cash-next-float dd')).toBe('486 500 Ar');
+    expect(page.text('.cash-to-prepare dd')).toBe('452 500 Ar');
   });
 
-  it('should propose to leave the morning float, then send the count and the amount together', async () => {
+  it('should have nothing to prepare when the whole till stays', async () => {
     await page.open('SELLER');
-    await page.answer(closingOf(), cashOf({ openingFloat: 50000 }));
+    await page.answer(closingOf(), cashOf({ suggestedFloat: 50000 }));
     page.type('#cash-counted', '486500');
+    page.type('#cash-float', '486500');
+
+    expect(page.host.querySelector('.cash-to-prepare')).toBeNull();
+    expect(page.find<HTMLButtonElement>('.cash-prepare').disabled).toBe(true);
+  });
+
+  it('should propose the last float kept, then send the count and the amount together', async () => {
+    await page.open('SELLER');
+    await page.answer(closingOf(), cashOf({ openingFloat: 350000, suggestedFloat: 50000 }));
+    page.type('#cash-counted', '486500');
+    expect(page.find<HTMLInputElement>('#cash-float').value).toBe('50000');
 
     await openForm();
-    expect(page.find<HTMLInputElement>('#preparation-amount').value).toBe('436500');
-    expect(page.text('vvs-closing-preparation-form .kept strong')).toBe('50 000 Ar');
+    expect(page.text('vvs-closing-preparation-form .kept .num')).toBe('50 000 Ar');
+    expect(page.text('vvs-closing-preparation-form .total .num')).toBe('436 500 Ar');
     submit();
 
     const request = page.httpMock.expectOne(PREPARE_URL);
@@ -55,30 +69,28 @@ describe('DayClosePage preparation', () => {
     expect(page.text('.cash-prepared')).toContain('DEC-0005');
     expect(page.text('.cash-prepared vvs-status-badge')).toBe('Préparé');
     expect(page.text('.cash-prepared dd')).toBe('−436 500 Ar');
-    expect(page.text('.cash-next-float dd')).toBe('50 000 Ar');
+    expect(page.host.querySelector('#cash-float')).toBeNull();
+    expect(page.text('.cash-float dd')).toBe('50 000 Ar');
   });
 
-  it('should refuse more than the counted cash, or nothing', async () => {
+  it('should refuse a float larger than the counted cash', async () => {
     await page.open('SELLER');
     await page.answer();
     page.type('#cash-counted', '486500');
-    await openForm();
 
-    for (const [amount, message] of [
-      ['486500,01', 'Au plus ce qui est compté'],
-      ['0', 'supérieur à 0'],
-      ['abc', 'supérieur à 0'],
-    ]) {
-      page.type('#preparation-amount', amount);
-      submit();
-      expect(page.text('#preparation-error')).toContain(message);
-    }
+    page.type('#cash-float', '486500,01');
+
+    expect(page.find('#cash-float').getAttribute('aria-invalid')).toBe('true');
+    expect(page.text('#float-error')).toContain('au plus égal aux espèces comptées');
+    expect(page.find<HTMLButtonElement>('.cash-prepare').disabled).toBe(true);
+    expect(page.saveButton.disabled).toBe(true);
   });
 
   it('should keep the form and say why the server refuses', async () => {
     await page.open('SELLER');
     await page.answer();
     page.type('#cash-counted', '486500');
+    page.type('#cash-float', '50000');
     await openForm();
     submit();
 
@@ -112,11 +124,18 @@ describe('DayClosePage preparation', () => {
     page.find('.cash-cancel-preparation').click();
     await page.reread(
       CANCEL_URL,
-      cashOf({ ...TILL_PREPARED, prepared: 0, preparation: null, floatLeft: 486500 }),
+      cashOf({
+        ...TILL_PREPARED,
+        prepared: 0,
+        preparation: null,
+        floatLeft: 486500,
+        suggestedFloat: 34000,
+      }),
     );
 
     expect(page.host.querySelector('.cash-prepared')).toBeNull();
-    expect(page.text('.cash-next-float dd')).toBe('486 500 Ar');
+    expect(page.find<HTMLInputElement>('#cash-float').value).toBe('34000');
+    expect(page.text('.cash-to-prepare dd')).toBe('452 500 Ar');
   });
 
   it('should only show the preparation once the cash is received or the day locked', async () => {

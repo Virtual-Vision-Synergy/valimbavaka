@@ -1606,7 +1606,9 @@
         "unsaved": "Entana {{count}} mbola hotehirizina.",
         "blocking": "Entana {{count}} mbola hisaina na hazavaina.",
         "invalidStock": "Misy isa tsy azo vakina : ahitsio vao tehirizina.",
-        "unsavedCash": "Vola mbola hotehirizina."
+        "unsavedCash": "Vola mbola hotehirizina.",
+        "floatMissing": "Vola avela ao anaty kesy mbola hosoratana : {{locations}}.",
+        "unprepared": "Vola homanina ho an'ny lehibe : {{locations}}. Raha mijanona ao anaty kesy daholo, soraty ny vola nisaina ho vola avela."
       },
       "cash": {
         "openingFloat": "Vola tao anaty kesy maraina",
@@ -1629,11 +1631,13 @@
         "carriedOver": "Tsy mbola nomena omaly",
         "received": "Vola an-tanana voaray",
         "toHandOver": "Homena ny lehibe",
-        "nextFloat": "Vola ho an'ny ampitso maraina",
+        "floatLeft": "Vola avela ao anaty kesy",
         "prepared": "Vola voaomana homena",
         "returned": "Naverina anaty kesy (nofoanana ny famoahana)",
         "countedAll": "Vola nisaina, miaraka amin'ny voaomana",
-        "belowPrepared": "Isao koa ny vola voaomana ({{amount}}), na foanana ny fanomanana."
+        "belowPrepared": "Isao koa ny vola voaomana ({{amount}}), na foanana ny fanomanana.",
+        "floatInvalid": "Tsy latsaky ny aotra, tsy mihoatra ny vola nisaina.",
+        "toPrepare": "Homanina ho an'ny lehibe"
       },
       "lockWarning": "Rehefa voahidy, tsy azo ampidirana fandidiana intsony ny {{date}}. Ny fanitsiana dia atao amin'ny fandidiana mifanohitra rahampitso.",
       "stockCorrected": "Elanelana {{count}} : handray ny isa voaisa ny tahiry.",
@@ -1693,16 +1697,12 @@
         "title": "Hanomana vola homena",
         "open": "Hanomana vola homena",
         "intro": "Ataovy mitokana ho an'ny lehibe io vola io. Mivoaka ny kesy izy ; ny mpitantana no manamafy rehefa mandray azy.",
-        "amount": "Vola homena (Ar)",
-        "amountInvalid": "Vola mihoatra ny 0, desimaly 2 farafahabetsany.",
-        "tooMuch": "Tsy mihoatra ny voaisa : {{counted}}.",
         "submit": "Ataovy mitokana",
         "saved": "{{amount}} natokana ho an'ny lehibe.",
-        "hint": "Isao ny vola, dia atokany izay homena ny lehibe : ny sisa no vola ho an'ny ampitso maraina.",
+        "hint": "Soraty izay mijanona ao anaty kesy ho an'ny ampitso : ny sisa no homanina ho an'ny lehibe. Raha mijanona daholo, soraty ny vola nisaina.",
         "done": "Tsy isaina ao anaty kesy rahampitso intsony ny vola voaomana. Ny mpitantana no manamafy rehefa mandray azy.",
         "cancel": "Foanana ny fanomanana",
-        "cancelled": "Nofoanana ny fanomanana : mijanona ao anaty kesy ny vola.",
-        "missing": "{{location}} : tsy misy voaomana ho an'ny lehibe. Ny ao anaty kesy rehetra, {{amount}}, dia mijanona ho an'ny ampitso."
+        "cancelled": "Nofoanana ny fanomanana : mijanona ao anaty kesy ny vola."
       }
     },
     "gaps": {

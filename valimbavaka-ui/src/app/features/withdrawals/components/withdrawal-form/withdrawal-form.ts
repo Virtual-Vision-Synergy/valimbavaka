@@ -21,7 +21,7 @@ import { finalize } from 'rxjs';
 import { errorMessage } from '../../../../core/http/problem-detail';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { AriaryPipe, formatAriary } from '../../../../shared/pipes/ariary-pipe';
-import { toAmount } from '../../../day/data-access/closing-cash-state';
+import { toAmount } from '../../../day/data-access/closing-float';
 import { StockLocationRDto } from '../../../referential/data-access/referential-models';
 import {
   WITHDRAWAL_BENEFICIARY_MAX,

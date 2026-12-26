@@ -5,6 +5,7 @@
 Dossier : [scénario de test](scenario-test.md) · [guide d'intégration](guide.md) · [index des tickets](../README.md)
 
 > Depuis [DEP-04](../DEP-04/description.md), le fond gardé ne se saisit plus : c'est le compté moins l'argent préparé.
+> Depuis [JR-14](../JR-14/description.md), il se saisit de nouveau et l'argent à préparer se calcule.
 
 ## User story
 

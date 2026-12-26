@@ -74,6 +74,7 @@ export const TILL: ClosingCashLineRDto = {
   cashReceived: 486500,
   counted: null,
   floatLeft: null,
+  suggestedFloat: null,
   prepared: 0,
   preparation: null,
   toHandOver: null,

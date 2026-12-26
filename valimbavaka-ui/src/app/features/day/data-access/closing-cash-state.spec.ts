@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ClosingCashLineRDto } from './closing-cash-models';
-import { ClosingCashState, expectedCashOf, preparedCashOf, toAmount } from './closing-cash-state';
+import { ClosingCashState, expectedCashOf, preparedCashOf } from './closing-cash-state';
 import { TILL, TILL_PREPARED, cashOf } from './closing-testing';
 
 describe('ClosingCashState', () => {
@@ -12,15 +12,6 @@ describe('ClosingCashState', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [ClosingCashState] });
     sut = TestBed.inject(ClosingCashState);
-  });
-
-  it('should read spaces and a decimal comma, and refuse anything else', () => {
-    expect(toAmount('485 000')).toBe(485000);
-    expect(toAmount('1200,5')).toBe(1200.5);
-    expect(toAmount('0')).toBe(0);
-    for (const text of ['', '-1', '1,234', 'abc', '12345678901234']) {
-      expect(toAmount(text)).toBeNull();
-    }
   });
 
   it('should not be ready before the cash is read', () => {
@@ -40,6 +31,7 @@ describe('ClosingCashState', () => {
   it('should be ready only once the typed amount is the saved one', () => {
     load({});
     sut.setCounted('store-id', '1000,50');
+    sut.setFloat('store-id', '1000,50');
 
     expect(sut.rows()[0].gap).toBe(0);
     expect(sut.ready()).toBe(false);
@@ -73,6 +65,7 @@ describe('ClosingCashState', () => {
 
   it('should leave the explanation of a gap to the seller', () => {
     load({ counted: 900, floatLeft: 900, status: 'UNEXPLAINED' });
+    sut.setFloat('store-id', '900');
     expect(sut.rows()[0].gap).toBe(-100.5);
     expect(sut.ready()).toBe(true);
 
@@ -80,8 +73,8 @@ describe('ClosingCashState', () => {
     expect(sut.toRequest()?.counts[0].note).toBe('Monnaie rendue en trop');
   });
 
-  it('should leave for tomorrow what is not prepared (DEP-04)', () => {
-    load({ prepared: 950 });
+  it('should count the prepared cash with the rest (DEP-04)', () => {
+    load({ ...TILL_PREPARED, prepared: 950 });
     sut.setCounted('store-id', '1000,5');
     expect(sut.rows()[0]).toMatchObject({ kept: 50.5, belowPrepared: false });
 
@@ -91,16 +84,31 @@ describe('ClosingCashState', () => {
     expect(sut.hasInvalid()).toBe(true);
   });
 
-  it('should recall a till that keeps more than its morning float without preparation (DEP-04)', () => {
-    load({ openingFloat: 50 });
-    sut.setCounted('store-id', '50');
-    expect(sut.unprepared()).toHaveLength(0);
+  it('should wait for the kept float, then for the preparation of the rest (JR-14)', () => {
+    const line = { counted: 1000.5, floatLeft: 1000.5, status: 'MATCHED' as const };
+    load(line);
+    expect(sut.floatMissing()).toHaveLength(1);
+    expect(sut.ready()).toBe(false);
 
+    sut.setFloat('store-id', '50');
+    expect(sut.floatMissing()).toHaveLength(0);
+    expect(sut.unprepared()[0].toPrepare).toBe(950.5);
+    expect(sut.ready()).toBe(false);
+
+    sut.setFloat('store-id', '1000,5');
+    expect(sut.ready()).toBe(true);
+  });
+
+  it('should keep the typed float when the count is saved, not for another day (JR-14)', () => {
+    load({ suggestedFloat: 50 });
     sut.setCounted('store-id', '1000,5');
-    expect(sut.unprepared()[0].unprepared).toBe(950.5);
+    sut.setFloat('store-id', '80');
 
-    load({ ...TILL_PREPARED, openingFloat: 50 });
-    expect(sut.unprepared()).toHaveLength(0);
+    load({ suggestedFloat: 50, counted: 1000.5, floatLeft: 1000.5, status: 'MATCHED' });
+    expect(sut.rows()[0]).toMatchObject({ floatText: '80', toPrepare: 920.5 });
+
+    sut.data.update((data) => data && { ...data, businessDate: '2026-12-22' });
+    expect(sut.rows()[0].floatText).toBe('50');
   });
 
   it('should know the cash left to take and the cash waiting for the owner (DEP-04)', () => {
