@@ -1,6 +1,6 @@
 # Guide d'intégration — DEP-04 · Préparer un décaissement à la clôture
 
-Statut : écrit le 26/12/2026 · [description](description.md) · [scénario](scenario-test.md)
+Statut : écrit le 26/12/2026, tests automatiques verts en CI (PR #337) · [description](description.md) · [scénario](scenario-test.md)
 
 ## API
 
