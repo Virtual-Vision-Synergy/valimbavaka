@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
@@ -19,6 +20,7 @@ import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.withdrawal.domain.Withdrawal;
 import org.vvs.valimbavaka.feature.withdrawal.domain.WithdrawalReceipt;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalConfirmationWDto;
+import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalCorrectionWDto;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalPreparationRDto;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalRDto;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalWDto;
@@ -80,9 +82,7 @@ public class WithdrawalPreparationServiceImpl implements WithdrawalPreparationSe
     @Override
     @Transactional
     public WithdrawalRDto confirm(UUID withdrawalId, WithdrawalConfirmationWDto request) {
-        var withdrawal = withdrawalRepository
-                .findByIdForUpdate(withdrawalId)
-                .orElseThrow(() -> new NotFoundException("Décaissement introuvable : " + withdrawalId));
+        var withdrawal = lock(withdrawalId);
         var received = request.received();
         var beneficiary = request.beneficiary().strip();
         withdrawal.confirm(new WithdrawalReceipt(received, beneficiary, policy.authorName(), clock.instant()));
@@ -100,7 +100,32 @@ public class WithdrawalPreparationServiceImpl implements WithdrawalPreparationSe
                                 FrenchNumbers.ariary(withdrawal.getAmount()),
                                 withdrawal.getRecordedByName()));
         log.info("Décaissement {} confirmé", withdrawal.getId());
-        return withdrawalMapper.toRDto(withdrawal, policy.tills().get(withdrawal.getStockLocationId()));
+        return toRDto(withdrawal);
+    }
+
+    @Override
+    @Transactional
+    public WithdrawalRDto correct(UUID withdrawalId, WithdrawalCorrectionWDto request) {
+        var withdrawal = lock(withdrawalId);
+        var before = withdrawal.getReceivedAmount();
+        var received = request.received();
+        var motive = request.reason().strip();
+        withdrawal.correctReceived(received);
+        if (before == null || received.compareTo(before) == 0) {
+            throw new BusinessException("Ce montant est déjà celui qui est enregistré.");
+        }
+        gapRecorder.correct(gapOf(withdrawal, received), motive);
+        trace(
+                JournalAction.UPDATE,
+                withdrawal,
+                "Décaissement %s corrigé : %s reçus au lieu de %s (%s)"
+                        .formatted(
+                                withdrawal.getNumber(),
+                                FrenchNumbers.ariary(received),
+                                FrenchNumbers.ariary(before),
+                                motive));
+        log.info("Décaissement {} corrigé", withdrawal.getId());
+        return toRDto(withdrawal);
     }
 
     @Override
@@ -114,6 +139,16 @@ public class WithdrawalPreparationServiceImpl implements WithdrawalPreparationSe
     public Map<UUID, BigDecimal> getReturnedTotals(LocalDate day) {
         return withdrawalRepository.returnedTotals(day).stream()
                 .collect(Collectors.toMap(WithdrawalTotal::stockLocationId, WithdrawalTotal::amount));
+    }
+
+    private Withdrawal lock(UUID withdrawalId) {
+        return withdrawalRepository
+                .findByIdForUpdate(withdrawalId)
+                .orElseThrow(() -> new NotFoundException("Décaissement introuvable : " + withdrawalId));
+    }
+
+    private WithdrawalRDto toRDto(Withdrawal withdrawal) {
+        return withdrawalMapper.toRDto(withdrawal, policy.tills().get(withdrawal.getStockLocationId()));
     }
 
     private static HandOverGap gapOf(Withdrawal withdrawal, BigDecimal received) {

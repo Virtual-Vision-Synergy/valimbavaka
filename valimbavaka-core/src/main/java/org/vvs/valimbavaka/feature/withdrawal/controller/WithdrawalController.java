@@ -27,6 +27,7 @@ import org.vvs.valimbavaka.feature.withdrawal.domain.WithdrawalFilter;
 import org.vvs.valimbavaka.feature.withdrawal.domain.WithdrawalStatus;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalCancellationWDto;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalConfirmationWDto;
+import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalCorrectionWDto;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalRDto;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalSummaryRDto;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalWDto;
@@ -40,7 +41,7 @@ import org.vvs.valimbavaka.shared.excel.annotation.ExcelExport;
 /**
  * Withdrawals (DEP-02): only the administrator records, reads and cancels them (DEP-03), and confirms the prepared ones
  * (DEP-04).
- * Never updated nor deleted (JNL-02).
+ * Never deleted (JNL-02); only the amount received is corrected, with a reason (DEP-05).
  */
 @Tag(name = "Withdrawals")
 @ApiResponses({
@@ -105,6 +106,19 @@ public class WithdrawalController {
     public WithdrawalRDto confirmWithdrawal(
             @PathVariable UUID id, @Valid @RequestBody WithdrawalConfirmationWDto request) {
         return preparationService.confirm(id, request);
+    }
+
+    @PostMapping("/{id}/correction")
+    @Operation(
+            summary = "Corrects the amount received of a confirmed withdrawal, with a reason",
+            description = "Also once its day is closed: no till changes, the gap to review follows the new amount.")
+    @ApiResponse(responseCode = "200", description = "Amount corrected")
+    @ApiResponse(responseCode = "404", description = "Unknown withdrawal (NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Not prepared then confirmed, or cancelled (CONFLICT)")
+    @HasPermission("withdrawals.confirm")
+    public WithdrawalRDto correctWithdrawal(
+            @PathVariable UUID id, @Valid @RequestBody WithdrawalCorrectionWDto request) {
+        return preparationService.correct(id, request);
     }
 
     @PostMapping("/{id}/cancellation")

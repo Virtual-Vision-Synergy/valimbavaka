@@ -17,6 +17,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.shared.domain.BaseEntity;
 
 /**
@@ -120,6 +121,19 @@ public class Withdrawal extends BaseEntity {
         beneficiary = receipt.beneficiary();
         confirmedByName = receipt.confirmedByName();
         confirmedAt = receipt.at();
+    }
+
+    /**
+     * Amount typed wrong at the confirmation (DEP-05), even once its day is closed: no till depends on it. 409 unless
+     * it was prepared then confirmed; one recorded directly already lowered the expected cash of its day.
+     */
+    public void correctReceived(BigDecimal received) {
+        status.ensureCanCorrect();
+        if (preparedAt == null) {
+            throw new ConflictException("Ce décaissement a été saisi directement : annulez-le tant que sa journée est"
+                    + " ouverte, puis refaites-le.");
+        }
+        receivedAmount = received;
     }
 
     /**

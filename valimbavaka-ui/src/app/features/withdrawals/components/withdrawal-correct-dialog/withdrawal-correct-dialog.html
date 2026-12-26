@@ -1,0 +1,90 @@
+<dialog
+  #dialog
+  class="dialog"
+  aria-labelledby="correct-title"
+  aria-describedby="correct-intro"
+  (cancel)="$event.preventDefault(); close()"
+>
+  <form (submit)="submit($event)" novalidate>
+    <h2 id="correct-title">
+      {{ 'withdrawals.correct.title' | translate: { number: withdrawal().number } }}
+    </h2>
+    <p id="correct-intro" class="intro">
+      {{
+        'withdrawals.correct.intro'
+          | translate
+            : {
+                prepared: (withdrawal().amount | ariary),
+                received: (withdrawal().receivedAmount ?? 0 | ariary),
+              }
+      }}
+    </p>
+
+    <div class="field">
+      <label for="corrected-amount">{{ 'withdrawals.correct.received' | translate }}</label>
+      <input
+        #receivedInput
+        id="corrected-amount"
+        class="input num"
+        inputmode="decimal"
+        autocomplete="off"
+        aria-required="true"
+        aria-describedby="corrected-status"
+        [value]="receivedText()"
+        [attr.aria-invalid]="receivedInvalid() || unchanged()"
+        (input)="receivedText.set(receivedInput.value)"
+      />
+      <span id="corrected-status" aria-live="polite">
+        @if (receivedInvalid()) {
+          <span class="field-error">{{ 'withdrawals.confirm.receivedInvalid' | translate }}</span>
+        } @else if (unchanged()) {
+          <span class="field-error">{{ 'withdrawals.correct.unchanged' | translate }}</span>
+        } @else if (difference() === 0) {
+          <span class="field-hint">{{ 'withdrawals.correct.noGap' | translate }}</span>
+        } @else if (difference() !== null) {
+          <span class="difference">{{
+            (difference()! < 0 ? 'withdrawals.confirm.missing' : 'withdrawals.confirm.extra')
+              | translate: { amount: (gap() | ariary), name: withdrawal().recordedByName }
+          }}</span>
+        }
+      </span>
+    </div>
+
+    <div class="field">
+      <label for="correct-reason">{{ 'withdrawals.correct.reason' | translate }}</label>
+      <input
+        #reasonInput
+        id="correct-reason"
+        class="input"
+        autocomplete="off"
+        aria-required="true"
+        aria-describedby="correct-reason-hint"
+        [value]="reason()"
+        [attr.aria-invalid]="submitted() && reasonInvalid()"
+        (input)="reason.set(reasonInput.value)"
+      />
+      @if (submitted() && reasonInvalid()) {
+        <span id="correct-reason-hint" class="field-error" role="alert">
+          {{ 'withdrawals.cancel.reasonInvalid' | translate: { max: reasonMax } }}
+        </span>
+      } @else {
+        <span id="correct-reason-hint" class="field-hint">
+          {{ 'withdrawals.correct.reasonHint' | translate }}
+        </span>
+      }
+    </div>
+
+    @if (failure(); as message) {
+      <p class="alert alert-danger failure" role="alert">{{ message }}</p>
+    }
+
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" [disabled]="submitting()" (click)="close()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button class="btn btn-primary" type="submit" [disabled]="submitting()">
+        {{ 'withdrawals.correct.action' | translate }}
+      </button>
+    </div>
+  </form>
+</dialog>

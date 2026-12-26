@@ -30,6 +30,7 @@ import { ReferentialService } from '../../../referential/data-access/referential
 import { tillsOf } from '../../../referential/data-access/tills';
 import { WithdrawalCancelDialog } from '../../components/withdrawal-cancel-dialog/withdrawal-cancel-dialog';
 import { WithdrawalConfirmDialog } from '../../components/withdrawal-confirm-dialog/withdrawal-confirm-dialog';
+import { WithdrawalCorrectDialog } from '../../components/withdrawal-correct-dialog/withdrawal-correct-dialog';
 import { PendingWithdrawals } from '../../components/pending-withdrawals/pending-withdrawals';
 import { WithdrawalForm } from '../../components/withdrawal-form/withdrawal-form';
 import {
@@ -70,6 +71,7 @@ function lastYear(): WithdrawalPeriod {
     WithdrawalForm,
     WithdrawalCancelDialog,
     WithdrawalConfirmDialog,
+    WithdrawalCorrectDialog,
     PendingWithdrawals,
     DateInput,
   ],
@@ -139,6 +141,7 @@ export class WithdrawalsPage {
   protected readonly pending = computed(() => loadedValue(this.preparedList)?.items ?? []);
 
   protected readonly toConfirm = signal<WithdrawalRDto | null>(null);
+  protected readonly toCorrect = signal<WithdrawalRDto | null>(null);
   protected readonly toCancel = signal<WithdrawalRDto | null>(null);
   protected readonly exporting = signal(false);
 
@@ -170,6 +173,17 @@ export class WithdrawalsPage {
   protected onConfirmed(withdrawal: WithdrawalRDto): void {
     this.toConfirm.set(null);
     this.toast.show('withdrawals.confirm.done', { number: withdrawal.number });
+    this.reload();
+  }
+
+  /** Une remise confirmée se corrige (DEP-05) ; un décaissement saisi directement s'annule et se refait. */
+  protected canCorrect(withdrawal: WithdrawalRDto): boolean {
+    return this.canConfirm && withdrawal.status === 'VALIDATED' && withdrawal.preparedAt !== null;
+  }
+
+  protected onCorrected(withdrawal: WithdrawalRDto): void {
+    this.toCorrect.set(null);
+    this.toast.show('withdrawals.correct.done', { number: withdrawal.number });
     this.reload();
   }
 

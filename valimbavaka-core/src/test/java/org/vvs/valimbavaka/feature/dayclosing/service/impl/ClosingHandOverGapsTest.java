@@ -1,6 +1,10 @@
 package org.vvs.valimbavaka.feature.dayclosing.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -10,6 +14,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +28,7 @@ import org.vvs.valimbavaka.feature.day.domain.DayStatus;
 import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingGap;
+import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingGapReview;
 import org.vvs.valimbavaka.feature.dayclosing.domain.ClosingGapStatus;
 import org.vvs.valimbavaka.feature.dayclosing.domain.CountAuthor;
 import org.vvs.valimbavaka.feature.dayclosing.repository.ClosingGapRepository;
@@ -49,10 +55,11 @@ class ClosingHandOverGapsTest {
 
     @BeforeEach
     void setUp() {
-        when(businessDayService.findDay(DAY))
+        lenient()
+                .when(businessDayService.findDay(DAY))
                 .thenReturn(
                         new BusinessDayRDto(UUID.randomUUID(), DAY, DayStatus.CLOSED, List.of(), Instant.EPOCH, null));
-        when(closingAuthor.current()).thenReturn(new CountAuthor(MIORA, true));
+        lenient().when(closingAuthor.current()).thenReturn(new CountAuthor(MIORA, true));
         sut = new ClosingHandOverGaps(
                 businessDayService, gapRepository, closingAuthor, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
     }
@@ -79,6 +86,59 @@ class ClosingHandOverGapsTest {
         assertThat(saved().getStatus()).isEqualTo(ClosingGapStatus.REVIEWED);
     }
 
+    @Test
+    void correct_reviewedGap_followsTheAmountAndWaitsAgain() {
+        // Arrange
+        var gap = known(HANTA, "900000");
+        gap.review(new ClosingGapReview(null, "retenue", Instant.EPOCH, MIORA));
+
+        // Act
+        sut.correct(handOver(HANTA, "929000"), "chiffres inversés");
+
+        // Assert
+        assertThat(saved()).isSameAs(gap);
+        assertThat(gap.getValueAmount()).isEqualByComparingTo("-420");
+        assertThat(gap.getStatus()).isEqualTo(ClosingGapStatus.TO_REVIEW);
+        assertThat(gap.getReviewNote()).isNull();
+        assertThat(gap.getReviewedAt()).isNull();
+    }
+
+    @Test
+    void correct_wholeAmountReceived_closesTheGapWithTheMotive() {
+        // Arrange
+        var gap = known(HANTA, "900000");
+
+        // Act
+        sut.correct(handOver(HANTA, "929420.00"), "chiffres inversés");
+
+        // Assert
+        assertThat(gap.getValueAmount()).isEqualByComparingTo("0");
+        assertThat(gap.getStatus()).isEqualTo(ClosingGapStatus.REVIEWED);
+        assertThat(gap.getReviewNote()).isEqualTo("chiffres inversés");
+        assertThat(gap.getReviewedBy()).isEqualTo(MIORA);
+    }
+
+    @Test
+    void correct_noGapBefore_createsItOnlyWhenTheAmountsDiffer() {
+        // Arrange
+        when(gapRepository.findByWithdrawalId(any())).thenReturn(Optional.empty());
+
+        // Act + Assert
+        sut.correct(handOver(HANTA, "929420"), "chiffres inversés");
+        verify(gapRepository, never()).save(any());
+
+        sut.correct(handOver(HANTA, "900000"), "chiffres inversés");
+        assertThat(saved().getValueAmount()).isEqualByComparingTo("-29420");
+    }
+
+    private ClosingGap known(UUID preparedBy, String received) {
+        sut.record(handOver(preparedBy, received));
+        var gap = saved();
+        clearInvocations(gapRepository);
+        when(gapRepository.findByWithdrawalId(any())).thenReturn(Optional.of(gap));
+        return gap;
+    }
+
     private ClosingGap saved() {
         var gap = ArgumentCaptor.forClass(ClosingGap.class);
         verify(gapRepository).save(gap.capture());
@@ -86,13 +146,17 @@ class ClosingHandOverGapsTest {
     }
 
     private static HandOverGap handOver(UUID preparedBy) {
+        return handOver(preparedBy, "900000");
+    }
+
+    private static HandOverGap handOver(UUID preparedBy, String received) {
         return new HandOverGap(
                 UUID.randomUUID(),
                 "DEC-0005",
                 DAY,
                 UUID.randomUUID(),
                 new BigDecimal("929420"),
-                new BigDecimal("900000"),
+                new BigDecimal(received),
                 preparedBy);
     }
 }

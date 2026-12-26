@@ -137,7 +137,20 @@
                         }
                       </td>
                       @if (canCancel) {
-                        <td>
+                        <td class="row-actions">
+                          @if (canCorrect(withdrawal)) {
+                            <button
+                              class="btn btn-secondary correct"
+                              type="button"
+                              [attr.aria-label]="
+                                'withdrawals.correct.open'
+                                  | translate: { number: withdrawal.number }
+                              "
+                              (click)="toCorrect.set(withdrawal)"
+                            >
+                              {{ 'withdrawals.correct.short' | translate }}
+                            </button>
+                          }
                           @if (withdrawal.status !== 'CANCELLED') {
                             <button
                               class="btn btn-secondary"
@@ -191,6 +204,13 @@
       [withdrawal]="withdrawal"
       (confirmed)="onConfirmed($event)"
       (closed)="toConfirm.set(null)"
+    />
+  }
+  @if (toCorrect(); as withdrawal) {
+    <vvs-withdrawal-correct-dialog
+      [withdrawal]="withdrawal"
+      (corrected)="onCorrected($event)"
+      (closed)="toCorrect.set(null)"
     />
   }
   @if (toCancel(); as withdrawal) {

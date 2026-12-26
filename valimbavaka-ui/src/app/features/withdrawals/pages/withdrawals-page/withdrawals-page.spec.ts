@@ -51,11 +51,18 @@ const PREPARED: WithdrawalRDto = {
   preparedAt: '2026-12-23T16:00:00Z',
 };
 
+function type(host: HTMLElement, selector: string, value: string): void {
+  const input = host.querySelector<HTMLInputElement>(selector) as HTMLInputElement;
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+}
+
 /** Décaissements (DEP-02) : liste, total et annulation réservée à l'administrateur. */
 describe('WithdrawalsPage', () => {
   const list = vi.fn();
   const summary = vi.fn();
   const confirm = vi.fn();
+  const correct = vi.fn();
   const listStockLocations = vi.fn(() =>
     of([{ id: 'store-id', code: 'STORE', label: 'Boutique' }]),
   );
@@ -63,10 +70,13 @@ describe('WithdrawalsPage', () => {
   let fixture: ComponentFixture<WithdrawalsPage>;
   let element: HTMLElement;
 
-  const render = async (prepared: readonly WithdrawalRDto[] = []): Promise<void> => {
+  const render = async (
+    prepared: readonly WithdrawalRDto[] = [],
+    rows: readonly WithdrawalRDto[] = [HANDED_OVER, CANCELLED],
+  ): Promise<void> => {
     list.mockReset().mockImplementation((query: WithdrawalQuery) =>
       of({
-        items: query.status === 'PREPARED' ? prepared : [HANDED_OVER, CANCELLED],
+        items: query.status === 'PREPARED' ? prepared : rows,
         page: 1,
         pageSize: 10,
         totalCount: 2,
@@ -88,7 +98,7 @@ describe('WithdrawalsPage', () => {
       providers: [
         provideRouter([]),
         provideTestTranslations(),
-        { provide: WithdrawalService, useValue: { list, summary, confirm } },
+        { provide: WithdrawalService, useValue: { list, summary, confirm, correct } },
         { provide: ReferentialService, useValue: { listStockLocations } },
         { provide: DayService, useValue: { cash: () => of(cashOf({ expected: 530000 })) } },
         { provide: ConnectivityService, useValue: { isOnline } },
@@ -121,6 +131,26 @@ describe('WithdrawalsPage', () => {
     await fixture.whenStable();
 
     expect(element.querySelector('dialog')?.textContent).toContain('DEC-0001');
+  });
+
+  it('corrige une remise confirmée seulement, puis relit la liste (DEP-05)', async () => {
+    const received = { ...PREPARED, status: 'VALIDATED' as const, receivedAmount: 290000 };
+    correct.mockReturnValue(of({ ...received, receivedAmount: 300000 }));
+    await render([], [HANDED_OVER, received, { ...received, id: 'e-4', status: 'CANCELLED' }]);
+
+    const buttons = element.querySelectorAll<HTMLButtonElement>('tbody .correct');
+    expect(buttons).toHaveLength(1);
+    buttons[0].click();
+    await fixture.whenStable();
+    list.mockClear();
+    type(element, '#corrected-amount', '300 000');
+    type(element, '#correct-reason', 'chiffres inversés');
+    element.querySelector('dialog form')?.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+
+    expect(correct).toHaveBeenCalledWith('e-3', { received: 300000, reason: 'chiffres inversés' });
+    expect(element.querySelector('dialog')).toBeNull();
+    expect(list).toHaveBeenCalled();
   });
 
   it("n'interroge pas le serveur pour une période à l'envers", async () => {

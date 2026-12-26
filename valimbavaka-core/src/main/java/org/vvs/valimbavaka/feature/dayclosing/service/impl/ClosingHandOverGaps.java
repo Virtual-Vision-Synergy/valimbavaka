@@ -51,10 +51,35 @@ class ClosingHandOverGaps implements HandOverGapRecorder {
                 handOver.received(),
                 handOver.preparedBy());
         var gap = ClosingGap.ofHandOver(new ClosedDay(day.id(), day.businessDate()), amounts);
+        reviewOwn(gap);
+        gapRepository.save(gap);
+    }
+
+    @Override
+    public void correct(HandOverGap handOver, String motive) {
+        var known = gapRepository.findByWithdrawalId(handOver.withdrawalId());
+        var equal = handOver.received().compareTo(handOver.prepared()) == 0;
+        if (known.isEmpty()) {
+            if (!equal) {
+                record(handOver);
+            }
+            return;
+        }
+        var gap = known.get();
+        gap.correctReceived(handOver.received());
+        if (equal) {
+            gap.review(new ClosingGapReview(
+                    null, motive, clock.instant(), closingAuthor.current().userId()));
+        } else {
+            reviewOwn(gap);
+        }
+        gapRepository.save(gap);
+    }
+
+    private void reviewOwn(ClosingGap gap) {
         var author = closingAuthor.current();
         if (author.reviewer() && Objects.equals(gap.getCountedBy(), author.userId())) {
             gap.review(new ClosingGapReview(null, gap.getNote(), clock.instant(), author.userId()));
         }
-        gapRepository.save(gap);
     }
 }

@@ -12,6 +12,12 @@ public interface HandOverGapRecorder {
     /** Called in the transaction of the confirmation, only when the amounts differ. */
     void record(HandOverGap gap);
 
+    /**
+     * Called in the transaction of a correction (DEP-05): the gap follows the new amount, it is closed when the
+     * amounts are now equal, created when they were equal before.
+     */
+    void correct(HandOverGap gap, String motive);
+
     /** @param preparedBy account that prepared the cash, {@code null} when it is unknown */
     record HandOverGap(
             UUID withdrawalId,

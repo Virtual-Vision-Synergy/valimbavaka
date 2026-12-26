@@ -3,6 +3,7 @@ package org.vvs.valimbavaka.feature.dayclosing.repository;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
@@ -26,6 +27,9 @@ public interface ClosingGapRepository extends OperationRepository<ClosingGap, UU
               and (:status is null or g.status = :status)
             """)
     Page<ClosingGap> search(LocalDate from, LocalDate to, @Nullable ClosingGapStatus status, Pageable pageable);
+
+    /** Gap between the prepared and the received cash of a withdrawal (DEP-04): at most one. */
+    Optional<ClosingGap> findByWithdrawalId(UUID withdrawalId);
 
     List<ClosingGap> findByBusinessDayIdIn(Collection<UUID> businessDayIds);
 }
