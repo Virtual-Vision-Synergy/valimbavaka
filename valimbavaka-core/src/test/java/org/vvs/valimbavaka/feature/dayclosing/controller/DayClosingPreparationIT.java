@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +35,9 @@ class DayClosingPreparationIT extends StockApiTestSupport {
     private static final String WITHDRAWALS = "/api/v1/withdrawals";
     private static final LocalDate TODAY = LocalDate.now(ZoneId.of("Indian/Antananarivo"));
 
+    /** Only the day added by the test is removed: the days of the other tests may hold sales. */
+    private final UUID yesterdayId = UUID.randomUUID();
+
     private String admin;
     private String seller;
 
@@ -53,8 +57,8 @@ class DayClosingPreparationIT extends StockApiTestSupport {
         jdbcTemplate.update("delete from closing_gaps");
         jdbcTemplate.update("delete from withdrawals");
         jdbcTemplate.update("delete from day_closing_cash");
-        jdbcTemplate.update("delete from business_days where business_date < ?", TODAY);
-        jdbcTemplate.update("update business_days set status = 'OPEN' where status = 'CLOSED'");
+        jdbcTemplate.update("delete from business_days where id = ?", yesterdayId);
+        jdbcTemplate.update("update business_days set status = 'OPEN' where business_date = ?", TODAY);
     }
 
     @Test
@@ -203,8 +207,9 @@ class DayClosingPreparationIT extends StockApiTestSupport {
     private void moveThePreparationToYesterday() {
         jdbcTemplate.update("""
                 insert into business_days (id, business_date, status, created_at, updated_at, version)
-                values (gen_random_uuid(), ?, 'CLOSED', now(), now(), 0)
-                """, TODAY.minusDays(1));
+                values (?, ?, 'CLOSED', now(), now(), 0)
+                on conflict (business_date) do update set status = 'CLOSED'
+                """, yesterdayId, TODAY.minusDays(1));
         jdbcTemplate.update("""
                 insert into day_closing_cash (id, business_day_id, location_id, expected_amount, other_methods_amount,
                     counted_amount, float_left_amount, prepared_amount, counted_at, created_at, updated_at)
