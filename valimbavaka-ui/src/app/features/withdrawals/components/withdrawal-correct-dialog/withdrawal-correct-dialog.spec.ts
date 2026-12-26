@@ -1,7 +1,7 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
+import { ApiError } from '../../../../core/http/problem-detail';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { WithdrawalRDto } from '../../data-access/withdrawal-models';
 import { WithdrawalService } from '../../data-access/withdrawal-service';
@@ -100,12 +100,7 @@ describe('WithdrawalCorrectDialog', () => {
 
   it('garde la saisie et le message quand le serveur refuse', async () => {
     const detail = 'Ce décaissement est annulé : son montant ne se corrige plus.';
-    correct.mockReturnValue(
-      throwError(
-        () =>
-          new HttpErrorResponse({ status: 409, error: { status: 409, code: 'CONFLICT', detail } }),
-      ),
-    );
+    correct.mockReturnValue(throwError(() => new ApiError(409, 'CONFLICT', detail)));
     await type('#corrected-amount', '29000');
     await type('#correct-reason', 'chiffres inversés');
     await submit();
