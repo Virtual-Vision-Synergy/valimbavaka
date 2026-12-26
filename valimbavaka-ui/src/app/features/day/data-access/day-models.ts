@@ -59,6 +59,8 @@ export interface DayOpeningLineRDto {
 export interface DayOpeningRDto {
   readonly businessDate: string;
   readonly previousDay: string | null;
+  /** Journée plus ancienne à clôturer avant celle d'aujourd'hui (JR-15) ; `null` si aucune. */
+  readonly unclosedDay: string | null;
   readonly day: BusinessDayRDto | null;
   readonly warehouseLocationId: string;
   readonly destinations: readonly StockLocationRDto[];
@@ -107,6 +109,8 @@ export interface DispatchVoucherRDto {
 export interface DayOpeningGrid {
   readonly date: string;
   readonly previousDay: string | null;
+  /** Journée plus ancienne à clôturer avant celle d'aujourd'hui (JR-15) ; `null` si aucune. */
+  readonly unclosedDay: string | null;
   readonly rounds: number;
   readonly lines: readonly DispatchLineRDto[];
   /** Identifiant de l'emplacement de chaque colonne ; absent si l'emplacement est inactif. */
@@ -246,6 +250,7 @@ export function toOpeningGrid(opening: DayOpeningRDto): DayOpeningGrid {
   return {
     date: opening.businessDate,
     previousDay: opening.previousDay,
+    unclosedDay: opening.unclosedDay,
     rounds: 0,
     destinationIds,
     vouchers: opening.day ? toVouchers(opening.day, destinationIds) : null,

@@ -59,7 +59,12 @@ class DayOpeningGrid {
         this.scope = scope;
     }
 
-    DayOpeningRDto build(LocalDate date, @Nullable BusinessDay previousDay, @Nullable BusinessDayRDto day) {
+    /** {@code unclosedDay}: older day still to close before today, {@code null} without any (JR-15). */
+    DayOpeningRDto build(
+            LocalDate date,
+            @Nullable BusinessDay previousDay,
+            @Nullable BusinessDayRDto day,
+            @Nullable LocalDate unclosedDay) {
         var warehouseId = referentialService.requireActiveStockLocationId(DayOpeningPolicy.WAREHOUSE_CODE);
         var storeOnly = day == null && scope.storeOnly();
         var destinations = referentialService.getStockLocations(ALL_LOCATIONS).items().stream()
@@ -69,7 +74,8 @@ class DayOpeningGrid {
         var previousDate = previousDay == null ? null : previousDay.getBusinessDate();
         var previousStatus = previousDay == null ? null : previousDay.getStatus();
         var lines = lines(warehouseId, previousDayQuantities.of(previousDay));
-        return new DayOpeningRDto(date, previousDate, previousStatus, day, warehouseId, destinations, lines);
+        return new DayOpeningRDto(
+                date, previousDate, previousStatus, unclosedDay, day, warehouseId, destinations, lines);
     }
 
     private List<DayOpeningLineRDto> lines(UUID warehouseId, Map<UUID, List<DayQuantityRDto>> yesterday) {

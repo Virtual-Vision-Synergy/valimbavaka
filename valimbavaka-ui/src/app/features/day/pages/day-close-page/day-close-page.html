@@ -23,6 +23,7 @@
   <vvs-closing-day-notice
     [day]="day()"
     [forgottenDate]="checklistData()?.forgottenDate ?? null"
+    [blockedBy]="blockedBy()"
     [open]="data()?.status === 'OPEN'"
     [disabled]="saving() || locking()"
     (dayChange)="showDay($event)"
@@ -104,6 +105,7 @@
               [canSpend]="canSpend()"
               [canWithdraw]="canWithdraw()"
               [canPrepare]="canPrepare"
+              [blockingDay]="blockingDay()"
               (cashChanged)="cash.reload()"
               (cashSaved)="cash.set($event)"
             />
@@ -132,7 +134,11 @@
               {{ 'day.close.lock' | translate }}
             </button>
             <p id="lock-hint" class="hint">
-              {{ (canLock() ? 'day.close.lockReady' : 'day.close.lockHint') | translate }}
+              @if (blockingDay(); as date) {
+                {{ 'day.close.count.blocked' | translate: { date } }}
+              } @else {
+                {{ (canLock() ? 'day.close.lockReady' : 'day.close.lockHint') | translate }}
+              }
             </p>
             @if (lockError(); as message) {
               <p class="count-error" role="alert">{{ message }}</p>

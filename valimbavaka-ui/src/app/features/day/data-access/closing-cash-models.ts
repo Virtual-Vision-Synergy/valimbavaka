@@ -87,7 +87,8 @@ export interface ClosingPreparationWDto {
 }
 
 /**
- * Réponse de `GET /api/v1/days/closing/checklist` : points à vérifier avant le verrouillage, sans le bloquer.
+ * Réponse de `GET /api/v1/days/closing/checklist` : points à vérifier avant le verrouillage. Seule `blockingDate` le
+ * bloque : la journée plus ancienne à clôturer d'abord (JR-15).
  * `deliveriesDone` compte les livraisons du jour livrées, en échec ou annulées ; `lateShootings` les sorties dont le
  * retour prévu est dépassé, `forgottenDate` la plus ancienne journée passée que personne n'a clôturée (`null` si
  * aucune).
@@ -97,4 +98,5 @@ export interface ClosingChecklistRDto {
   readonly deliveriesTotal: number;
   readonly lateShootings: number;
   readonly forgottenDate: string | null;
+  readonly blockingDate: string | null;
 }

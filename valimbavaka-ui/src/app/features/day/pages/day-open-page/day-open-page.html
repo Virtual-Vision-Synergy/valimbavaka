@@ -10,6 +10,15 @@
   />
 
   @if (loadedOpening(); as data) {
+    @if (unclosedDay(); as date) {
+      <div class="unclosed" role="status">
+        <svg [vvsIcon]="icons.TriangleAlert" [size]="20"></svg>
+        <p>{{ 'day.open.unclosed' | translate: { date } }}</p>
+        <a class="btn btn-secondary btn-sm" routerLink="/day/close">{{
+          'day.close.forgotten.close' | translate
+        }}</a>
+      </div>
+    }
     <vvs-stepper [label]="'day.open.stepsLabel' | translate" [steps]="steps()" />
 
     <div class="layout">

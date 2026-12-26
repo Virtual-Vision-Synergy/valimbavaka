@@ -52,7 +52,7 @@ class DayClosingChecklistServiceImplTest {
                 .thenReturn(new ShootingSummaryRDto(4, 2, BigDecimal.ZERO, BigDecimal.ZERO));
 
         // Act + Assert
-        assertThat(sut.getChecklist(null)).isEqualTo(new ClosingChecklistRDto(7, 10, 2, null));
+        assertThat(sut.getChecklist(null)).isEqualTo(new ClosingChecklistRDto(7, 10, 2, null, null));
     }
 
     @Test
@@ -64,9 +64,11 @@ class DayClosingChecklistServiceImplTest {
         when(shootingSummaryService.getSummary())
                 .thenReturn(new ShootingSummaryRDto(0, 0, BigDecimal.ZERO, BigDecimal.ZERO));
         when(businessDayService.findForgottenDate()).thenReturn(forgotten);
+        when(businessDayService.findBlockingDate(forgotten)).thenReturn(forgotten.minusDays(1));
 
         // Act + Assert
-        assertThat(sut.getChecklist(forgotten)).isEqualTo(new ClosingChecklistRDto(3, 3, 0, forgotten));
+        assertThat(sut.getChecklist(forgotten))
+                .isEqualTo(new ClosingChecklistRDto(3, 3, 0, forgotten, forgotten.minusDays(1)));
     }
 
     private DayClosingChecklistServiceImpl sut() {

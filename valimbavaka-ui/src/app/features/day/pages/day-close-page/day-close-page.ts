@@ -116,6 +116,13 @@ export class DayClosePage {
   protected readonly checklistData = computed(() =>
     this.checklist.hasValue() ? this.checklist.value() : null,
   );
+  /** Journée plus ancienne à clôturer avant celle affichée (JR-15) : le serveur refuse aussi. */
+  protected readonly blockedBy = computed(() =>
+    this.locked() ? null : (this.checklistData()?.blockingDate ?? null),
+  );
+  protected readonly blockingDay = computed(() =>
+    dayLabel(this.blockedBy(), this.language.current()),
+  );
   /** Le serveur refuse la réconciliation (409) tant que la journée du jour n'est pas ouverte (JR-01). */
   protected readonly notOpened = computed(() => statusOf(this.closing.error()) === 409);
   /** Réconciliation lue ; `undefined` tant qu'elle charge ou si la lecture a échoué (`value()` lève en erreur). */
@@ -159,6 +166,7 @@ export class DayClosePage {
       !!this.data() &&
       !this.locked() &&
       !this.locking() &&
+      !this.blockedBy() &&
       this.unrecorded() + this.state.blocking().length + this.state.unsaved().length === 0 &&
       this.cashState.ready(),
   );
@@ -172,7 +180,9 @@ export class DayClosePage {
       !this.cashState.hasInvalid(),
   );
   /** Ce qui reste à faire avant d'enregistrer ou de verrouiller. */
-  protected readonly countHint = computed(() => closingHint(this.state, this.cashState));
+  protected readonly countHint = computed(() =>
+    closingHint(this.state, this.cashState, this.blockingDay()),
+  );
   protected readonly title = computed(() => dayLabel(this.data()?.date, this.language.current()));
 
   protected readonly dayName = computed(() => dayLabel(this.day(), this.language.current()));

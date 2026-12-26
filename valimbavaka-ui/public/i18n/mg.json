@@ -1564,7 +1564,8 @@
       "voucherLines": "Andalana {{lines}} · {{units}} isa",
       "goPos": "Hankany amin'ny kesy",
       "goDashboard": "Jereo ny tabilao",
-      "goTransfers": "Jereo ny famindrana maraina"
+      "goTransfers": "Jereo ny famindrana maraina",
+      "unclosed": "Mbola tsy voahidy ny andron'ny {{date}}. Ataovy alohan'ny varotra voalohany : mbola tsy nihetsika ny kesiny."
     },
     "close": {
       "title": "Fanakatonana ny {{date}}",
@@ -1581,7 +1582,8 @@
         "shown": "Eo amin'ny andro {{date}} ianao. Isao izay sisa tavela tamin'io hariva io, tsy misy ny hetsika tamin'ny andro manaraka.",
         "past": "Mijery ny andro {{date}} ianao.",
         "close": "Akatona io andro io",
-        "back": "Hiverina amin'ny androany"
+        "back": "Hiverina amin'ny androany",
+        "blocked": "Hidio aloha ny andron'ny {{date}} : mbola nisokatra izy ary miditra amin'ny kaonty ny andro manaraka ny kesiny."
       },
       "chooseReason": "Safidio ny antony…",
       "count": {
@@ -1608,7 +1610,8 @@
         "invalidStock": "Misy isa tsy azo vakina : ahitsio vao tehirizina.",
         "unsavedCash": "Vola mbola hotehirizina.",
         "floatMissing": "Vola avela ao anaty kesy mbola hosoratana : {{locations}}.",
-        "unprepared": "Vola homanina ho an'ny lehibe : {{locations}}. Raha mijanona ao anaty kesy daholo, soraty ny vola nisaina ho vola avela."
+        "unprepared": "Vola homanina ho an'ny lehibe : {{locations}}. Raha mijanona ao anaty kesy daholo, soraty ny vola nisaina ho vola avela.",
+        "blocked": "Hidio aloha ny andron'ny {{date}} : miandry izany ny famoahana vola sy ny fanidiana."
       },
       "cash": {
         "openingFloat": "Vola tao anaty kesy maraina",

@@ -6,12 +6,15 @@ export interface ClosingHint {
   readonly params: Readonly<Record<string, string | number>>;
 }
 
-/** Prochaine chose à faire à la clôture, une seule à la fois : lisible, enregistré, stock complet, puis caisse. */
-export function closingHint(stock: ClosingState, cash: ClosingCashState): ClosingHint {
-  const hint = (key: string, params: ClosingHint['params'] = {}): ClosingHint => ({
-    key: `day.close.count.${key}`,
-    params,
-  });
+/**
+ * Prochaine chose à faire à la clôture, une seule à la fois : lisible, enregistré, stock complet, puis caisse.
+ * `blockedBy` : journée plus ancienne à clôturer d'abord (JR-15), vide si aucune.
+ */
+export function closingHint(
+  stock: ClosingState,
+  cash: ClosingCashState,
+  blockedBy: string,
+): ClosingHint {
   if (stock.hasInvalid()) {
     return hint('invalidStock');
   }
@@ -24,6 +27,10 @@ export function closingHint(stock: ClosingState, cash: ClosingCashState): Closin
   if (stock.blocking().length) {
     return hint('blocking', { count: stock.blocking().length });
   }
+  return cashHint(cash, blockedBy);
+}
+
+function cashHint(cash: ClosingCashState, blockedBy: string): ClosingHint {
   const missing = cash.missing();
   if (missing.length) {
     return hint('missingCash', { locations: labels(missing) });
@@ -31,10 +38,17 @@ export function closingHint(stock: ClosingState, cash: ClosingCashState): Closin
   if (cash.floatMissing().length) {
     return hint('floatMissing', { locations: labels(cash.floatMissing()) });
   }
+  if (blockedBy) {
+    return hint('blocked', { date: blockedBy });
+  }
   if (cash.unprepared().length) {
     return hint('unprepared', { locations: labels(cash.unprepared()) });
   }
   return hint(cash.ready() ? 'ready' : 'unsavedCash');
+}
+
+function hint(key: string, params: ClosingHint['params'] = {}): ClosingHint {
+  return { key: `day.close.count.${key}`, params };
 }
 
 function labels(rows: readonly ClosingCashRow[]): string {

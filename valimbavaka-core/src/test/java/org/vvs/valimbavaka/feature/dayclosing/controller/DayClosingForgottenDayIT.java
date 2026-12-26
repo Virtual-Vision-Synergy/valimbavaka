@@ -50,6 +50,7 @@ class DayClosingForgottenDayIT extends StockApiTestSupport {
 
     @BeforeEach
     void openToday() throws Exception {
+        closeTheOlderDays();
         var status = perform(post("/api/v1/days")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"lines\":[]}"))

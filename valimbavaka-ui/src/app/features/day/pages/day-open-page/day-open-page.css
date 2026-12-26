@@ -266,3 +266,19 @@ tr[data-level='error'] .qty {
     grid-area: 2 / 2 / 3 / 4;
   }
 }
+.unclosed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--warning-light);
+  color: var(--warning-dark);
+}
+.unclosed p {
+  flex: 1 1 16rem;
+  margin: 0;
+  font-weight: 600;
+}

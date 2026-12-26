@@ -63,6 +63,7 @@ class DayClosingCashIT extends StockApiTestSupport {
 
     @BeforeEach
     void openToday() throws Exception {
+        closeTheOlderDays();
         token = bearer(adminToken());
         var status = mockMvc.perform(post("/api/v1/days")
                         .header(HttpHeaders.AUTHORIZATION, token)

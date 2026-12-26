@@ -12,6 +12,7 @@ import {
 } from '../../data-access/closing-testing';
 import {
   CASH_URL,
+  CHECKLIST_URL,
   CLOSING_URL,
   ClosingPageDriver,
   LOCK_URL,
@@ -102,6 +103,44 @@ describe('DayClosePage lock', () => {
 
     expect(lockButton()?.disabled).toBe(true);
     expect(page.text('#count-hint')).toContain('Décaissement à préparer : Boutique');
+  });
+
+  it('should wait for an older day left open, and lead to it (JR-15)', async () => {
+    const older = { forgottenDate: '2026-11-10', blockingDate: '2026-11-10' };
+    await page.open();
+    await page.answer(SAVED, cashOf(TILL_PREPARED), older);
+
+    expect(lockButton()?.disabled).toBe(true);
+    expect(page.text('#lock-hint')).toContain("Clôturez d'abord la journée du mardi 10/11/2026");
+    expect(page.text('vvs-closing-day-notice')).toContain('elle est restée ouverte');
+
+    page.find('vvs-closing-day-notice button').click();
+    TestBed.tick();
+
+    const query = '?date=2026-11-10';
+    const conflict = { status: 409, statusText: 'Conflict' };
+    page.httpMock.expectOne(`${CLOSING_URL}${query}`).flush({ status: 409 }, conflict);
+    page.httpMock.expectOne(`${CASH_URL}${query}`).flush({ status: 409 }, conflict);
+    page.httpMock.expectOne(`${CHECKLIST_URL}${query}`).flush({ ...older, blockingDate: null });
+  });
+
+  it('should not prepare the cash of the owner while an older day is open (JR-15)', async () => {
+    await page.open('SELLER');
+    await page.answer(SAVED, cashOf({ ...TILL_SAVED, suggestedFloat: 50000 }), {
+      blockingDate: '2026-11-10',
+    });
+
+    expect(page.find<HTMLButtonElement>('.cash-prepare').disabled).toBe(true);
+    expect(page.text('#prepare-hint')).toContain('mardi 10/11/2026');
+    expect(page.text('#count-hint')).toContain('mardi 10/11/2026');
+  });
+
+  it('should let the day be locked when the forgotten day blocks nothing (JR-15)', async () => {
+    await page.open();
+    await page.answer(SAVED, cashOf(TILL_PREPARED), { forgottenDate: '2026-11-08' });
+
+    expect(lockButton()?.disabled).toBe(false);
+    expect(page.text('vvs-closing-day-notice')).toContain("n'a pas été clôturée");
   });
 
   it('should announce how many gaps the lock will correct', async () => {

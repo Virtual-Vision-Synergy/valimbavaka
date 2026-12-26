@@ -69,7 +69,7 @@ public class BusinessDayServiceImpl implements BusinessDayService {
         var previousDay = dayRepository
                 .findFirstByBusinessDateLessThanOrderByBusinessDateDesc(date)
                 .orElse(null);
-        return grid.build(date, previousDay, day);
+        return grid.build(date, previousDay, day, findBlockingDate(date));
     }
 
     @Override
@@ -131,6 +131,11 @@ public class BusinessDayServiceImpl implements BusinessDayService {
     }
 
     @Override
+    public @Nullable LocalDate findBlockingDate(LocalDate date) {
+        return dayRepository.findBlockingDate(date).orElse(null);
+    }
+
+    @Override
     public @Nullable BusinessDayRDto findLastClosedDayBefore(LocalDate date) {
         return dayRepository
                 .findFirstByStatusAndBusinessDateLessThanOrderByBusinessDateDesc(DayStatus.CLOSED, date)
@@ -168,6 +173,18 @@ public class BusinessDayServiceImpl implements BusinessDayService {
     @Transactional
     public BusinessDayRDto lockOpenDay(@Nullable LocalDate date) {
         return dayMapper.toRDto(requireOpenForUpdate(orToday(date)));
+    }
+
+    @Override
+    @Transactional
+    public BusinessDayRDto lockDayToClose(@Nullable LocalDate date) {
+        var day = requireOpenForUpdate(orToday(date));
+        var older = findBlockingDate(day.getBusinessDate());
+        if (older != null) {
+            throw new ConflictException(
+                    "Clôturez d'abord la journée du %s : elle est restée ouverte.".formatted(format(older)));
+        }
+        return dayMapper.toRDto(day);
     }
 
     @Override

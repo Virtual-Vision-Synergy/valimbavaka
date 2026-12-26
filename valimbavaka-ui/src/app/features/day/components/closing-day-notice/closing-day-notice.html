@@ -8,9 +8,9 @@
       class="btn btn-secondary btn-sm"
       type="button"
       [disabled]="disabled()"
-      (click)="dayChange.emit(day() ? null : forgottenDate())"
+      (click)="dayChange.emit(target())"
     >
-      {{ (day() ? 'day.close.forgotten.back' : 'day.close.forgotten.close') | translate }}
+      {{ (target() ? 'day.close.forgotten.close' : 'day.close.forgotten.back') | translate }}
     </button>
   </div>
 }

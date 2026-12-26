@@ -27,6 +27,7 @@ const CHECKLIST: ClosingChecklistRDto = {
   deliveriesTotal: 14,
   lateShootings: 2,
   forgottenDate: null,
+  blockingDate: null,
 };
 
 /** Écran de clôture ouvert dans un test : lectures du serveur, saisies et textes affichés. */
@@ -55,10 +56,11 @@ export class ClosingPageDriver {
   async answer(
     closing: DayClosingRDto = closingOf(),
     cash: ClosingCashRDto = cashOf(),
+    checklist: Partial<ClosingChecklistRDto> = {},
   ): Promise<void> {
     this.httpMock.expectOne(CLOSING_URL).flush(closing);
     this.httpMock.expectOne(CASH_URL).flush(cash);
-    this.httpMock.expectOne(CHECKLIST_URL).flush(CHECKLIST);
+    this.httpMock.expectOne(CHECKLIST_URL).flush({ ...CHECKLIST, ...checklist });
     await this.settle();
   }
 
