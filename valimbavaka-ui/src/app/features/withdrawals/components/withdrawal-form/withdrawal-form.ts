@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
   computed,
   inject,
   input,
@@ -53,7 +52,7 @@ const USUAL_BENEFICIARY = 'Le chef';
   styleUrl: './withdrawal-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class WithdrawalForm implements OnInit {
+export class WithdrawalForm {
   private readonly withdrawalService = inject(WithdrawalService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -62,8 +61,8 @@ export class WithdrawalForm implements OnInit {
   readonly tills = input.required<readonly StockLocationRDto[]>();
   /** Espèces attendues par caisse ; vide quand elles ne sont pas connues (hors ligne, journée fermée). */
   readonly cash = input<ReadonlyMap<string, number>>(new Map());
-  /** Montant proposé : ce que la clôture dit de remettre (JR-12). */
-  readonly suggested = input<number | null>(null);
+  /** Argent déjà préparé par caisse (DEP-04) : il se confirme, il ne se saisit pas une deuxième fois. */
+  readonly prepared = input<ReadonlyMap<string, number>>(new Map());
   readonly recorded = output();
 
   protected readonly reasonMax = WITHDRAWAL_REASON_MAX;
@@ -76,11 +75,13 @@ export class WithdrawalForm implements OnInit {
   });
   private readonly till = toSignal(this.form.controls.till.valueChanges, { initialValue: '' });
   private readonly amount = toSignal(this.form.controls.amount.valueChanges, { initialValue: '' });
+  private readonly tillId = computed(() => this.till() || (this.tills().at(0)?.id ?? ''));
   /** Espèces de la caisse choisie, d'après les ventes et ce qui en est déjà sorti. */
   protected readonly tillCash = computed(() => {
-    const cash = this.cash().get(this.till() || (this.tills().at(0)?.id ?? ''));
+    const cash = this.cash().get(this.tillId());
     return cash === undefined ? null : Math.max(0, cash);
   });
+  protected readonly tillPrepared = computed(() => this.prepared().get(this.tillId()) ?? 0);
   /** Un montant plus grand que la caisse est signalé, pas refusé : le tiroir a raison sur l'application. */
   protected readonly tooMuch = computed(
     () => (toAmount(this.amount()) ?? 0) > (this.tillCash() ?? 0),
@@ -88,13 +89,6 @@ export class WithdrawalForm implements OnInit {
   protected readonly saving = signal(false);
   protected readonly submitted = signal(false);
   protected readonly failure = signal<string | null>(null);
-
-  ngOnInit(): void {
-    const suggested = this.suggested();
-    if (suggested) {
-      this.form.controls.amount.setValue(String(suggested));
-    }
-  }
 
   protected showError(name: 'amount' | 'reason' | 'beneficiary'): boolean {
     const control = this.form.controls[name];

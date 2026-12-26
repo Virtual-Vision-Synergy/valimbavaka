@@ -102,9 +102,13 @@ describe('NotificationService', () => {
     const gaps = httpMock.expectOne((request) => request.url === GAPS_URL);
     expect(gaps.request.params.get('status')).toBe('TO_REVIEW');
     gaps.flush({ ...page(), totalCount: 2 });
-    const withdrawals = httpMock.expectOne((request) => request.url === WITHDRAWALS_URL);
-    expect(withdrawals.request.params.get('status')).toBe('VALIDATED');
-    withdrawals.flush(page());
+    const [prepared, done] = httpMock.match((request) => request.url === WITHDRAWALS_URL);
+    expect(prepared.request.params.get('status')).toBe('PREPARED');
+    expect(prepared.request.params.get('from')).toBe('2025-12-21');
+    expect(done.request.params.get('status')).toBe('VALIDATED');
+    expect(done.request.params.get('from')).toBe('2026-12-21');
+    prepared.flush(page());
+    done.flush(page());
     const deliveries = httpMock.expectOne((request) => request.url === DELIVERIES_URL);
     expect(deliveries.request.params.get('status')).toBe('FAILED');
     expect(deliveries.request.params.get('date')).toBe('2026-12-21');

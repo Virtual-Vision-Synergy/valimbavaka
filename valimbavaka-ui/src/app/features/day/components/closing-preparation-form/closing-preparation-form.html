@@ -1,0 +1,48 @@
+<form
+  class="card pad form"
+  aria-labelledby="preparation-form-title"
+  (submit)="submit($event)"
+  novalidate
+>
+  <h2 id="preparation-form-title">{{ 'day.close.preparation.title' | translate }}</h2>
+  <p class="field-hint">{{ 'day.close.preparation.intro' | translate }}</p>
+
+  <div class="line">
+    <span>{{ 'day.close.cash.counted' | translate }}</span>
+    <span class="num counted">{{ amount(counted()) }}</span>
+  </div>
+
+  <div class="field">
+    <label for="preparation-amount">{{ 'day.close.preparation.amount' | translate }}</label>
+    <input
+      #field
+      id="preparation-amount"
+      class="input num"
+      inputmode="decimal"
+      autocomplete="off"
+      aria-required="true"
+      aria-describedby="preparation-error"
+      [value]="text()"
+      [attr.aria-invalid]="!!shownError()"
+      (input)="text.set(field.value)"
+    />
+    <span id="preparation-error" class="field-error" aria-live="polite">
+      @if (shownError(); as key) {
+        {{ key | translate: { counted: amount(counted()) } }}
+      }
+    </span>
+  </div>
+
+  <div class="line kept" aria-live="polite">
+    <span>{{ 'day.close.cash.nextFloat' | translate }}</span>
+    <strong class="num">{{ amount(kept()) }}</strong>
+  </div>
+
+  @if (failure(); as message) {
+    <p class="alert alert-danger" role="alert">{{ message }}</p>
+  }
+
+  <button class="btn btn-primary" type="submit" [disabled]="saving()">
+    {{ 'day.close.preparation.submit' | translate }}
+  </button>
+</form>

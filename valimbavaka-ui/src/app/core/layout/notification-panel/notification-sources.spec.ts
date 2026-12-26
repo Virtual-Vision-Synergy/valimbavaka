@@ -1,8 +1,10 @@
 import {
   DayStatusRDto,
   StockAlertView,
+  WithdrawalView,
   dayNotifications,
   gapNotifications,
+  preparedNotifications,
   stockNotifications,
   withdrawalNotifications,
 } from './notification-sources';
@@ -54,7 +56,10 @@ describe('withdrawalNotifications', () => {
   it('dit combien, à qui et qui a saisi', () => {
     const item = {
       id: 'dep-1',
+      businessDate: '2026-12-21',
+      status: 'VALIDATED' as const,
       amount: 500000,
+      receivedAmount: 500000,
       beneficiary: 'Le chef',
       recordedByName: 'Hanta R.',
       createdAt: '2026-12-21T14:30:00Z',
@@ -66,6 +71,29 @@ describe('withdrawalNotifications', () => {
       params: { beneficiary: 'Le chef', author: 'Hanta R.' },
       route: '/withdrawals',
       minutesAgo: 30,
+    });
+  });
+});
+
+describe('preparedNotifications', () => {
+  it("rappelle l'argent préparé, par qui et de quel jour (DEP-04)", () => {
+    const item: WithdrawalView = {
+      id: 'dec-5',
+      businessDate: '2026-12-20',
+      status: 'PREPARED',
+      amount: 929420,
+      receivedAmount: null,
+      beneficiary: 'Le chef',
+      recordedByName: 'Hanta R.',
+      createdAt: '2026-12-21T14:00:00Z',
+    };
+
+    expect(preparedNotifications([item], SIX_PM)[0]).toMatchObject({
+      id: 'cash:prepared:dec-5',
+      messageKey: 'notifications.item.withdrawalPrepared',
+      params: { author: 'Hanta R.', date: '20/12/2026' },
+      route: '/withdrawals',
+      minutesAgo: 60,
     });
   });
 });

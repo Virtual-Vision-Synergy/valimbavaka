@@ -379,7 +379,8 @@
       "previousDayOpen": "Mbola misokatra ny andro {{date}}",
       "closingDue": "Mbola tsy nakatona ny andro {{date}}",
       "gapsToReview": "Elanelana {{count}} tamin'ny fanakatonana hamarinina",
-      "withdrawal": "Vola nalaina {{amount}} ({{beneficiary}}), nampidirin'i {{author}}"
+      "withdrawal": "Vola nalaina {{amount}} ({{beneficiary}}), nampidirin'i {{author}}",
+      "withdrawalPrepared": "Horaisina : {{amount}} nomanin'i {{author}} tamin'ny {{date}}"
     }
   },
   "dashboard": {
@@ -1609,9 +1610,6 @@
       },
       "cash": {
         "openingFloat": "Vola tao anaty kesy maraina",
-        "floatLeft": "Vola avela ao anaty kesy",
-        "floatHint": "Vola avela : ny mijanona ao anaty kesy ho an'ny ampitso. Avelao ho banga raha mijanona daholo. Rehefa alain'ny lehibe ny sisa, ampidiro ny vola nalaina : miova ho azy ny vola, tsy mila manisa indray.",
-        "floatHintSeller": "Vola avela : ny mijanona ao anaty kesy ho an'ny ampitso. Avelao ho banga raha mijanona daholo. Rehefa alain'ny lehibe ny sisa, ny mpitantana no mampiditra ny vola nalaina.",
         "addExpense": "Hampiditra fandaniana",
         "addWithdrawal": "Hampiditra vola nalaina",
         "title": "Kesy {{location}}",
@@ -1631,7 +1629,11 @@
         "carriedOver": "Tsy mbola nomena omaly",
         "received": "Vola an-tanana voaray",
         "toHandOver": "Homena ny lehibe",
-        "floatInvalid": "Vola avela : tsy latsaky ny aotra, tsy mihoatra ny vola nisaina."
+        "nextFloat": "Vola ho an'ny ampitso maraina",
+        "prepared": "Vola voaomana homena",
+        "returned": "Naverina anaty kesy (nofoanana ny famoahana)",
+        "countedAll": "Vola nisaina, miaraka amin'ny voaomana",
+        "belowPrepared": "Isao koa ny vola voaomana ({{amount}}), na foanana ny fanomanana."
       },
       "lockWarning": "Rehefa voahidy, tsy azo ampidirana fandidiana intsony ny {{date}}. Ny fanitsiana dia atao amin'ny fandidiana mifanohitra rahampitso.",
       "stockCorrected": "Elanelana {{count}} : handray ny isa voaisa ny tahiry.",
@@ -1686,7 +1688,22 @@
       "noteOptional": "Fanamarihana (tsy voatery)",
       "forgottenSale": "Varotra hadino ? Ampidiro ao amin'ny kesy",
       "stockPastDay": "Elanelana {{count}}. Andro efa lasa : ahitsy ny tahirin'izay voaisa tamin'io hariva io na tsy nihetsika nanomboka teo. Ny ambiny ahitsy amin'ny fanakatonana androany.",
-      "gapsSent": "Ho voarain'ny mpitantana ireo elanelana ireo ary izy no hanapaka ny antony."
+      "gapsSent": "Ho voarain'ny mpitantana ireo elanelana ireo ary izy no hanapaka ny antony.",
+      "preparation": {
+        "title": "Hanomana vola homena",
+        "open": "Hanomana vola homena",
+        "intro": "Ataovy mitokana ho an'ny lehibe io vola io. Mivoaka ny kesy izy ; ny mpitantana no manamafy rehefa mandray azy.",
+        "amount": "Vola homena (Ar)",
+        "amountInvalid": "Vola mihoatra ny 0, desimaly 2 farafahabetsany.",
+        "tooMuch": "Tsy mihoatra ny voaisa : {{counted}}.",
+        "submit": "Ataovy mitokana",
+        "saved": "{{amount}} natokana ho an'ny lehibe.",
+        "hint": "Isao ny vola, dia atokany izay homena ny lehibe : ny sisa no vola ho an'ny ampitso maraina.",
+        "done": "Tsy isaina ao anaty kesy rahampitso intsony ny vola voaomana. Ny mpitantana no manamafy rehefa mandray azy.",
+        "cancel": "Foanana ny fanomanana",
+        "cancelled": "Nofoanana ny fanomanana : mijanona ao anaty kesy ny vola.",
+        "missing": "{{location}} : tsy misy voaomana ho an'ny lehibe. Ny ao anaty kesy rehetra, {{amount}}, dia mijanona ho an'ny ampitso."
+      }
     },
     "gaps": {
       "title": "Elanelana hamarinina",
@@ -1728,7 +1745,9 @@
       "note": "Fanamarihanao (tsy voatery)",
       "confirm": "Tahiry ny fanapahan-kevitra",
       "saved": "Voatahiry ny fanapahan-kevitra",
-      "noReason": "Tsy misy antony"
+      "noReason": "Tsy misy antony",
+      "handOver": "Fanomezana ny lehibe",
+      "handOverDetail": "voaray {{counted}}, voaomana {{expected}}"
     }
   },
   "suppliers": {
@@ -2719,7 +2738,6 @@
     "listLabel": "Lisitry ny vola nalaina",
     "totals": "Fitambaran'ny vanim-potoana",
     "total": "Fitambaran'ny vola nalaina · {{count}}",
-    "cancelled": "Nofoanana",
     "col": {
       "number": "Laharana",
       "beneficiary": "Nomena an'i",
@@ -2742,7 +2760,8 @@
       "reasonInvalid": "{{max}} litera farafahabetsany.",
       "submit": "Tehirizo ny vola nalaina",
       "saved": "Voatahiry ny vola nalaina {{amount}}.",
-      "queued": "Miandry tambajotra ny vola nalaina {{amount}}."
+      "queued": "Miandry tambajotra ny vola nalaina {{amount}}.",
+      "prepared": "Efa misy {{amount}} voaomana ao amin'ity kesy ity : hamafiso ny fanomezana fa aza ampidirina eto."
     },
     "cancel": {
       "open": "Foanana ny vola nalaina {{number}}",
@@ -2767,6 +2786,29 @@
     "export": {
       "xlsx": "Excel",
       "pdf": "PDF"
+    },
+    "status": {
+      "PREPARED": "Voaomana",
+      "VALIDATED": "Vita",
+      "CANCELLED": "Nofoanana"
+    },
+    "confirmedBy": "Nohamafisin'i {{name}}",
+    "preparedAmount": "voaomana : {{amount}}",
+    "pending": {
+      "title": "Miandry homena",
+      "by": "Nomanin'i {{name}}"
+    },
+    "confirm": {
+      "open": "Hamafiso ny fanomezana {{number}}",
+      "action": "Hamafiso ny fanomezana",
+      "title": "Fanomezana {{number}}",
+      "intro": "Nanomana {{amount}} i {{name}} tamin'ny {{date}}. Isao izay raisinao.",
+      "received": "Vola voaray (Ar)",
+      "receivedHint": "Ny vola voaisa tamin'ny fandraisana, fa tsy ny aseho etsy ambony.",
+      "receivedInvalid": "Soraty ny vola voaray, desimaly 2 farafahabetsany.",
+      "missing": "Tsy ampy {{amount}} : hohamarinina ny elanelana, amin'ny anaran'i {{name}}.",
+      "extra": "Mihoatra {{amount}} noho ny voaomana : hohamarinina ny elanelana, amin'ny anaran'i {{name}}.",
+      "done": "Vita ny famoahana vola {{number}}."
     }
   },
   "dateInput": {

@@ -40,6 +40,18 @@
     </label>
   </div>
 
+  @if (pending().length) {
+    <vvs-pending-withdrawals
+      [withdrawals]="pending()"
+      [canConfirm]="canConfirm"
+      [canCancel]="canCancel"
+      (confirm)="toConfirm.set($event)"
+      (cancelRequested)="toCancel.set($event)"
+    />
+  } @else if (preparedList.error()) {
+    <div class="card"><vvs-list-state kind="error" (retry)="preparedList.reload()" /></div>
+  }
+
   <div class="grid" [class.grid-main-aside]="canCreate">
     <div class="main">
       @if (invalidPeriod()) {
@@ -97,19 +109,36 @@
                             · {{ withdrawal.reason }}
                           }
                         </span>
+                        <vvs-status-badge
+                          [tone]="tones[withdrawal.status]"
+                          [label]="'withdrawals.status.' + withdrawal.status | translate"
+                        />
+                        @if (withdrawal.confirmedByName) {
+                          <span class="detail">{{
+                            'withdrawals.confirmedBy'
+                              | translate: { name: withdrawal.confirmedByName }
+                          }}</span>
+                        }
                         @if (withdrawal.status === 'CANCELLED') {
-                          <vvs-status-badge
-                            tone="danger"
-                            [label]="'withdrawals.cancelled' | translate"
-                          />
                           <span class="detail">{{ withdrawal.cancelReason }}</span>
                         }
                       </td>
                       <td class="c-author">{{ withdrawal.recordedByName }}</td>
-                      <td class="cell-num amount">{{ withdrawal.amount | ariary }}</td>
+                      <td class="cell-num amount">
+                        {{ withdrawal.receivedAmount ?? withdrawal.amount | ariary }}
+                        @if (
+                          withdrawal.receivedAmount !== null &&
+                          withdrawal.receivedAmount !== withdrawal.amount
+                        ) {
+                          <span class="detail">{{
+                            'withdrawals.preparedAmount'
+                              | translate: { amount: (withdrawal.amount | ariary) }
+                          }}</span>
+                        }
+                      </td>
                       @if (canCancel) {
                         <td>
-                          @if (withdrawal.status === 'VALIDATED') {
+                          @if (withdrawal.status !== 'CANCELLED') {
                             <button
                               class="btn btn-secondary"
                               type="button"
@@ -144,7 +173,12 @@
 
     @if (canCreate) {
       <div class="aside">
-        <vvs-withdrawal-form [tills]="tills()" [cash]="cash()" (recorded)="reload()" />
+        <vvs-withdrawal-form
+          [tills]="tills()"
+          [cash]="cash()"
+          [prepared]="prepared()"
+          (recorded)="reload()"
+        />
         @if (locations.error()) {
           <div class="card"><vvs-list-state kind="error" (retry)="locations.reload()" /></div>
         }
@@ -152,6 +186,13 @@
     }
   </div>
 
+  @if (toConfirm(); as withdrawal) {
+    <vvs-withdrawal-confirm-dialog
+      [withdrawal]="withdrawal"
+      (confirmed)="onConfirmed($event)"
+      (closed)="toConfirm.set(null)"
+    />
+  }
   @if (toCancel(); as withdrawal) {
     <vvs-withdrawal-cancel-dialog
       [withdrawal]="withdrawal"

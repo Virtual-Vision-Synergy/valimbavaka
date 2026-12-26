@@ -103,7 +103,9 @@
               [saving]="saving()"
               [canSpend]="canSpend()"
               [canWithdraw]="canWithdraw()"
+              [canPrepare]="canPrepare"
               (cashChanged)="cash.reload()"
+              (cashSaved)="cash.set($event)"
             />
           } @else if (cash.error()) {
             <vvs-list-state kind="error" (retry)="cash.reload()" />
@@ -158,6 +160,14 @@
   <h2 id="confirm-title">{{ 'day.close.confirmTitle' | translate }}</h2>
   <div id="confirm-text">
     <p>{{ 'day.close.lockWarning' | translate: { date: title() } }}</p>
+    @for (row of cashState.unprepared(); track row.line.locationId) {
+      <p class="unprepared">
+        {{
+          'day.close.preparation.missing'
+            | translate: { location: row.line.label, amount: amount(row.kept) }
+        }}
+      </p>
+    }
     @if (state.gaps().length; as count) {
       <p class="correction">
         {{ (day() ? 'day.close.stockPastDay' : 'day.close.stockCorrected') | translate: { count } }}

@@ -52,7 +52,11 @@
             @for (gap of result.items; track gap.id) {
               <tr>
                 <th scope="row">
-                  {{ gap.articleId === null ? ('day.gaps.cash' | translate) : gap.name }}
+                  {{
+                    gap.articleId === null
+                      ? ((gap.handOver ? 'day.gaps.handOver' : 'day.gaps.cash') | translate)
+                      : gap.name
+                  }}
                   <span class="detail">
                     {{ gap.location }}
                     @if (gap.reference) {
@@ -72,7 +76,7 @@
                   }
                   <span class="detail">
                     {{
-                      'day.gaps.detail'
+                      (gap.handOver ? 'day.gaps.handOverDetail' : 'day.gaps.detail')
                         | translate
                           : {
                               counted: quantity(gap, gap.counted),

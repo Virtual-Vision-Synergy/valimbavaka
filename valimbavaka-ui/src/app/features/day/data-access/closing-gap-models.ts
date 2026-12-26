@@ -13,6 +13,8 @@ export interface ClosingGapEntryRDto {
   readonly id: string;
   readonly businessDate: string;
   readonly location: string;
+  /** Argent préparé (`expected`) puis reçu pour un autre montant (`counted`), DEP-04. */
+  readonly handOver: boolean;
   readonly articleId: string | null;
   readonly reference: string | null;
   readonly name: string | null;

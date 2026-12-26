@@ -3,7 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { SubmitResult } from '../../../core/offline/outbox-models';
 import { OutboxService } from '../../../core/offline/outbox-service';
-import { ClosingCashRDto, ClosingCashWDto, ClosingChecklistRDto } from './closing-cash-models';
+import {
+  ClosingCashRDto,
+  ClosingCashWDto,
+  ClosingChecklistRDto,
+  ClosingPreparationWDto,
+} from './closing-cash-models';
 import {
   BusinessDayRDto,
   DayClosing,
@@ -69,6 +74,17 @@ export class DayService {
     date: string | null = null,
   ): Observable<SubmitResult<ClosingCashRDto>> {
     return this.outbox.submit<ClosingCashRDto>('PUT', this.closingUrl('/cash', date), request);
+  }
+
+  /** Met de côté l'argent du chef (DEP-04), comptage compris ; en ligne seulement, la réponse est attendue. */
+  prepareWithdrawal(request: ClosingPreparationWDto, date: string): Observable<ClosingCashRDto> {
+    return this.http.post<ClosingCashRDto>(this.closingUrl('/cash/preparations', date), request);
+  }
+
+  /** Remet dans sa caisse l'argent préparé, tant que la journée est ouverte. */
+  cancelPreparation(locationId: string, date: string): Observable<ClosingCashRDto> {
+    const path = `/cash/preparations/${locationId}/cancellation`;
+    return this.http.post<ClosingCashRDto>(this.closingUrl(path, date), {});
   }
 
   /** Points à vérifier avant le verrouillage : livraisons, shootings en retard, journée oubliée. */

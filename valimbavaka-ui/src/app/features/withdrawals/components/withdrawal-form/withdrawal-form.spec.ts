@@ -94,6 +94,16 @@ describe('WithdrawalForm', () => {
     expect(element.querySelector('.too-much')).not.toBeNull();
   });
 
+  it("rappelle l'argent déjà préparé de la caisse choisie (DEP-04)", async () => {
+    fixture.componentRef.setInput('prepared', new Map([['delivery', 40000]]));
+    await fixture.whenStable();
+    expect(element.querySelector('.already-prepared')).toBeNull();
+
+    set('withdrawal-till', 'delivery', 'change');
+    await fixture.whenStable();
+    expect(element.querySelector('.already-prepared')?.textContent).toMatch(/40\s000 Ar/);
+  });
+
   it('garde la saisie et affiche le refus du serveur', async () => {
     record.mockReturnValue(throwError(() => new Error('La journée est déjà clôturée.')));
     set('withdrawal-amount', '15000');

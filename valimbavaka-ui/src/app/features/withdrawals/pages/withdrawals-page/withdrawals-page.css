@@ -72,6 +72,9 @@ dl {
   font-weight: 700;
   white-space: nowrap;
 }
+.amount .detail {
+  font-weight: 400;
+}
 .voided .amount {
   text-decoration: line-through;
 }

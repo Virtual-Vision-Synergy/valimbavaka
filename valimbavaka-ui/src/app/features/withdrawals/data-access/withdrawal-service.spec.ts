@@ -53,6 +53,15 @@ describe('WithdrawalService', () => {
     expect(submit).toHaveBeenCalledWith('POST', '/api/v1/withdrawals', body);
   });
 
+  it('confirme en ligne le montant reçu (DEP-04)', () => {
+    const body = { received: 290000, beneficiary: 'Le chef' };
+
+    sut.confirm('dec-1', body).subscribe();
+
+    const request = http.expectOne('/api/v1/withdrawals/dec-1/confirmation');
+    expect([request.request.method, request.request.body]).toEqual(['POST', body]);
+  });
+
   it('exporte la période sans les décaissements annulés', () => {
     sut.export('xlsx', PERIOD).subscribe();
 
