@@ -8,7 +8,12 @@
   <form (submit)="submit($event)" novalidate>
     <h2 id="gap-title">{{ 'day.gaps.dialogTitle' | translate }}</h2>
     <p id="gap-intro" class="intro">
-      {{ isCash() ? ('day.gaps.cash' | translate) : gap().name }} · {{ amount() }}
+      {{
+        isCash()
+          ? ((gap().handOver ? 'day.gaps.handOver' : 'day.gaps.cash') | translate)
+          : gap().name
+      }}
+      · {{ amount() }}
       @if (gap().note) {
         <br />« {{ gap().note }} »
       }

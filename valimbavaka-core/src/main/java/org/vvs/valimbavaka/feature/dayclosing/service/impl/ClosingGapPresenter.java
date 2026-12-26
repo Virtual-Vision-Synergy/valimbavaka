@@ -73,7 +73,9 @@ class ClosingGapPresenter {
     }
 
     private static boolean isSamePlace(ClosingGap gap, ClosingGap other) {
-        return !other.getId().equals(gap.getId())
+        return gap.getWithdrawalId() == null
+                && other.getWithdrawalId() == null
+                && !other.getId().equals(gap.getId())
                 && other.getBusinessDayId().equals(gap.getBusinessDayId())
                 && other.getLocationId().equals(gap.getLocationId());
     }
@@ -96,6 +98,7 @@ class ClosingGapPresenter {
                 gap.getId(),
                 gap.getBusinessDate(),
                 names.locations().getOrDefault(gap.getLocationId(), UNKNOWN),
+                gap.getWithdrawalId() != null,
                 gap.getArticleId(),
                 article == null ? null : article.code(),
                 article == null ? null : article.name(),

@@ -1,10 +1,16 @@
 package org.vvs.valimbavaka.feature.withdrawal.domain;
 
+import java.util.Locale;
+
 import org.vvs.valimbavaka.core.exception.ConflictException;
 
-/** A withdrawal is never deleted (JNL-02): a wrong one is cancelled, with a reason. */
+/**
+ * A withdrawal is never deleted (JNL-02): a wrong one is cancelled, with a reason. {@link #PREPARED} is the cash that a
+ * closing took out of the till, waiting for the administrator to say how much was received (DEP-04).
+ */
 public enum WithdrawalStatus {
-    VALIDATED("Validé"),
+    PREPARED("Préparé"),
+    VALIDATED("Effectué"),
     CANCELLED("Annulé");
 
     private final String label;
@@ -19,8 +25,14 @@ public enum WithdrawalStatus {
     }
 
     void ensureCanCancel() {
-        if (this != VALIDATED) {
+        if (this == CANCELLED) {
             throw new ConflictException("Ce décaissement est déjà annulé.");
+        }
+    }
+
+    void ensureCanConfirm() {
+        if (this != PREPARED) {
+            throw new ConflictException("Ce décaissement est déjà %s.".formatted(label.toLowerCase(Locale.FRENCH)));
         }
     }
 }

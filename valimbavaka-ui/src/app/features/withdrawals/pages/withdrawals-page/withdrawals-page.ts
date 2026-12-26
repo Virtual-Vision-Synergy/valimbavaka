@@ -24,15 +24,19 @@ import { businessToday } from '../../../../shared/models/iso-day';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
-import { expectedCashOf } from '../../../day/data-access/closing-cash-state';
+import { expectedCashOf, preparedCashOf } from '../../../day/data-access/closing-cash-state';
 import { DayService } from '../../../day/data-access/day-service';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
 import { tillsOf } from '../../../referential/data-access/tills';
 import { WithdrawalCancelDialog } from '../../components/withdrawal-cancel-dialog/withdrawal-cancel-dialog';
+import { WithdrawalConfirmDialog } from '../../components/withdrawal-confirm-dialog/withdrawal-confirm-dialog';
+import { PendingWithdrawals } from '../../components/pending-withdrawals/pending-withdrawals';
 import { WithdrawalForm } from '../../components/withdrawal-form/withdrawal-form';
 import {
   WITHDRAWAL_MAX_DAYS,
+  WITHDRAWAL_TONES,
   WithdrawalFilter,
+  WithdrawalPeriod,
   WithdrawalRDto,
 } from '../../data-access/withdrawal-models';
 import { WithdrawalService } from '../../data-access/withdrawal-service';
@@ -40,9 +44,17 @@ import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** La plus longue période que le serveur accepte, jusqu'à aujourd'hui. */
+function lastYear(): WithdrawalPeriod {
+  const to = businessToday();
+  const from = new Date(Date.parse(to) - (WITHDRAWAL_MAX_DAYS - 1) * DAY_MS);
+  return { from: from.toISOString().slice(0, 10), to };
+}
+
 /**
- * Décaissements (DEP-02) : les espèces de la caisse remises au chef, à part des dépenses. Saisie sur la journée du
- * jour, liste paginée par le serveur, total et export de la période (aujourd'hui par défaut).
+ * Décaissements (DEP-02) : les espèces de la caisse remises au chef, à part des dépenses. Ceux préparés à la clôture
+ * (DEP-04) attendent en tête de page qu'un administrateur confirme le montant reçu. Saisie sur la journée du jour,
+ * liste paginée par le serveur, total et export de la période (aujourd'hui par défaut).
  */
 @Component({
   selector: 'vvs-withdrawals-page',
@@ -57,6 +69,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
     StatusBadge,
     WithdrawalForm,
     WithdrawalCancelDialog,
+    WithdrawalConfirmDialog,
+    PendingWithdrawals,
     DateInput,
   ],
   templateUrl: './withdrawals-page.html',
@@ -72,7 +86,9 @@ export class WithdrawalsPage {
 
   protected readonly canCreate = this.auth.hasPermission('withdrawals.create');
   protected readonly canCancel = this.auth.hasPermission('withdrawals.cancel');
+  protected readonly canConfirm = this.auth.hasPermission('withdrawals.confirm');
   protected readonly icons = { Download };
+  protected readonly tones = WITHDRAWAL_TONES;
   protected readonly pageSize = rememberedPageSize('withdrawals', 10);
   protected readonly from = signal(businessToday());
   protected readonly to = signal(businessToday());
@@ -113,7 +129,16 @@ export class WithdrawalsPage {
     stream: () => this.dayService.cash(),
   });
   protected readonly cash = computed(() => expectedCashOf(loadedValue(this.closingCash)));
+  protected readonly prepared = computed(() => preparedCashOf(loadedValue(this.closingCash)));
 
+  /** Décaissements préparés à confirmer, quelle que soit la période affichée. */
+  protected readonly preparedList = rxResource({
+    stream: () =>
+      this.withdrawalService.list({ page: 1, size: 100, status: 'PREPARED', ...lastYear() }),
+  });
+  protected readonly pending = computed(() => loadedValue(this.preparedList)?.items ?? []);
+
+  protected readonly toConfirm = signal<WithdrawalRDto | null>(null);
   protected readonly toCancel = signal<WithdrawalRDto | null>(null);
   protected readonly exporting = signal(false);
 
@@ -139,6 +164,13 @@ export class WithdrawalsPage {
     this.withdrawals.reload();
     this.summary.reload();
     this.closingCash.reload();
+    this.preparedList.reload();
+  }
+
+  protected onConfirmed(withdrawal: WithdrawalRDto): void {
+    this.toConfirm.set(null);
+    this.toast.show('withdrawals.confirm.done', { number: withdrawal.number });
+    this.reload();
   }
 
   protected onCancelled(withdrawal: WithdrawalRDto): void {

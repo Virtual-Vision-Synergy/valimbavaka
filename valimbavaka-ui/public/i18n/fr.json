@@ -379,7 +379,8 @@
       "previousDayOpen": "La journée du {{date}} est restée ouverte",
       "closingDue": "La journée du {{date}} n'est pas encore clôturée",
       "gapsToReview": "{{count}} écart(s) de clôture à vérifier",
-      "withdrawal": "Décaissement de {{amount}} ({{beneficiary}}), saisi par {{author}}"
+      "withdrawal": "Décaissement de {{amount}} ({{beneficiary}}), saisi par {{author}}",
+      "withdrawalPrepared": "À recevoir : {{amount}} préparés par {{author}} le {{date}}"
     }
   },
   "dashboard": {
@@ -1609,9 +1610,6 @@
       },
       "cash": {
         "openingFloat": "Fond de caisse du matin",
-        "floatLeft": "Fond de caisse gardé",
-        "floatHint": "Fond gardé : ce qui reste dans la caisse pour demain. Laissez vide si tout reste. Quand le chef prend le reste, saisissez le décaissement : les montants se mettent à jour, sans recompter.",
-        "floatHintSeller": "Fond gardé : ce qui reste dans la caisse pour demain. Laissez vide si tout reste. Quand le chef prend le reste, un administrateur saisit le décaissement.",
         "addExpense": "Saisir une dépense",
         "addWithdrawal": "Saisir un décaissement",
         "title": "Caisse {{location}}",
@@ -1631,7 +1629,11 @@
         "carriedOver": "Pas encore remis hier",
         "received": "Encaissé en espèces",
         "toHandOver": "À remettre au chef",
-        "floatInvalid": "Fond de caisse : montant positif, au plus égal aux espèces comptées."
+        "nextFloat": "Fond de demain matin",
+        "prepared": "Décaissement préparé",
+        "returned": "Remis en caisse (décaissement annulé)",
+        "countedAll": "Espèces comptées (préparé compris)",
+        "belowPrepared": "Comptez aussi l'argent préparé ({{amount}}), ou annulez la préparation."
       },
       "lockWarning": "Après verrouillage, aucune opération ne peut plus être saisie sur le {{date}}. Les corrections passeront par une contre-opération datée du lendemain.",
       "stockCorrected": "{{count}} écart(s) : le stock prendra les quantités comptées.",
@@ -1686,7 +1688,22 @@
       "noteOptional": "Note (facultative)",
       "forgottenSale": "Vente oubliée ? Saisissez-la à la caisse",
       "stockPastDay": "{{count}} écart(s). Journée passée : le stock est corrigé pour ce qui a été compté ce soir-là ou n'a pas bougé depuis. Le reste se corrige à la clôture d'aujourd'hui.",
-      "gapsSent": "L'administrateur recevra ces écarts et décidera du motif retenu."
+      "gapsSent": "L'administrateur recevra ces écarts et décidera du motif retenu.",
+      "preparation": {
+        "title": "Préparer un décaissement",
+        "open": "Préparer un décaissement",
+        "intro": "Mettez cette somme de côté pour le chef. Elle sort de la caisse ; un administrateur la confirmera en la recevant.",
+        "amount": "Montant à remettre (Ar)",
+        "amountInvalid": "Montant supérieur à 0, 2 décimales au maximum.",
+        "tooMuch": "Au plus ce qui est compté : {{counted}}.",
+        "submit": "Mettre de côté",
+        "saved": "{{amount}} mis de côté pour le chef.",
+        "hint": "Comptez les espèces, puis mettez de côté ce qui va au chef : le reste sera le fond de demain matin.",
+        "done": "L'argent préparé ne compte plus dans la caisse de demain. Un administrateur le confirme en le recevant.",
+        "cancel": "Annuler la préparation",
+        "cancelled": "Préparation annulée : l'argent reste dans la caisse.",
+        "missing": "{{location}} : rien n'est préparé pour le chef. Toute la caisse, {{amount}}, reste comme fond de demain."
+      }
     },
     "gaps": {
       "title": "Écarts à vérifier",
@@ -1728,7 +1745,9 @@
       "note": "Votre note (facultative)",
       "confirm": "Enregistrer la décision",
       "saved": "Décision enregistrée",
-      "noReason": "Sans motif"
+      "noReason": "Sans motif",
+      "handOver": "Remise au chef",
+      "handOverDetail": "reçu {{counted}}, préparé {{expected}}"
     }
   },
   "suppliers": {
@@ -2719,7 +2738,6 @@
     "listLabel": "Liste des décaissements",
     "totals": "Total de la période",
     "total": "Total décaissé · {{count}}",
-    "cancelled": "Annulé",
     "col": {
       "number": "N°",
       "beneficiary": "Remis à",
@@ -2742,7 +2760,8 @@
       "reasonInvalid": "{{max}} caractères au maximum.",
       "submit": "Enregistrer le décaissement",
       "saved": "Décaissement de {{amount}} enregistré.",
-      "queued": "Décaissement de {{amount}} en attente du réseau."
+      "queued": "Décaissement de {{amount}} en attente du réseau.",
+      "prepared": "{{amount}} sont déjà préparés dans cette caisse : confirmez la remise au lieu de les saisir ici."
     },
     "cancel": {
       "open": "Annuler le décaissement {{number}}",
@@ -2767,6 +2786,29 @@
     "export": {
       "xlsx": "Excel",
       "pdf": "PDF"
+    },
+    "status": {
+      "PREPARED": "Préparé",
+      "VALIDATED": "Effectué",
+      "CANCELLED": "Annulé"
+    },
+    "confirmedBy": "Confirmé par {{name}}",
+    "preparedAmount": "préparé : {{amount}}",
+    "pending": {
+      "title": "En attente de remise",
+      "by": "Préparé par {{name}}"
+    },
+    "confirm": {
+      "open": "Confirmer la remise {{number}}",
+      "action": "Confirmer la remise",
+      "title": "Remise {{number}}",
+      "intro": "{{name}} a préparé {{amount}} le {{date}}. Comptez ce que vous recevez.",
+      "received": "Montant reçu (Ar)",
+      "receivedHint": "Le montant compté à la remise, pas celui qui est affiché au-dessus.",
+      "receivedInvalid": "Tapez le montant reçu, 2 décimales au maximum.",
+      "missing": "Il manque {{amount}} : l'écart sera à vérifier, au nom de {{name}}.",
+      "extra": "{{amount}} de plus que préparé : l'écart sera à vérifier, au nom de {{name}}.",
+      "done": "Décaissement {{number}} effectué."
     }
   },
   "dateInput": {

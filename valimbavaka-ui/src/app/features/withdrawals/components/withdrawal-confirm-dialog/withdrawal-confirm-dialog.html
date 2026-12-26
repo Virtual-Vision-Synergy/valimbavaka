@@ -1,0 +1,91 @@
+<dialog
+  #dialog
+  class="dialog"
+  aria-labelledby="confirm-title"
+  aria-describedby="confirm-intro"
+  (cancel)="$event.preventDefault(); close()"
+>
+  <form (submit)="submit($event)" novalidate>
+    <h2 id="confirm-title">
+      {{ 'withdrawals.confirm.title' | translate: { number: withdrawal().number } }}
+    </h2>
+    <p id="confirm-intro" class="intro">
+      {{
+        'withdrawals.confirm.intro'
+          | translate
+            : {
+                amount: (withdrawal().amount | ariary),
+                name: withdrawal().recordedByName,
+                date: (withdrawal().businessDate | shortDate),
+              }
+      }}
+    </p>
+
+    <div class="field">
+      <label for="received-amount">{{ 'withdrawals.confirm.received' | translate }}</label>
+      <input
+        #receivedInput
+        id="received-amount"
+        class="input num"
+        inputmode="decimal"
+        autocomplete="off"
+        aria-required="true"
+        aria-describedby="received-hint received-status"
+        [value]="receivedText()"
+        [attr.aria-invalid]="receivedInvalid()"
+        (input)="receivedText.set(receivedInput.value)"
+      />
+      <span id="received-hint" class="field-hint">
+        {{ 'withdrawals.confirm.receivedHint' | translate }}
+      </span>
+      <span id="received-status" aria-live="polite">
+        @if (receivedInvalid()) {
+          <span class="field-error">{{ 'withdrawals.confirm.receivedInvalid' | translate }}</span>
+        } @else if (missing()) {
+          <span class="difference">{{
+            'withdrawals.confirm.missing'
+              | translate: { amount: (missing() | ariary), name: withdrawal().recordedByName }
+          }}</span>
+        } @else if (extra()) {
+          <span class="difference">{{
+            'withdrawals.confirm.extra'
+              | translate: { amount: (extra() | ariary), name: withdrawal().recordedByName }
+          }}</span>
+        }
+      </span>
+    </div>
+
+    <div class="field">
+      <label for="received-by">{{ 'withdrawals.form.beneficiary' | translate }}</label>
+      <input
+        #beneficiaryInput
+        id="received-by"
+        class="input"
+        autocomplete="off"
+        aria-required="true"
+        [value]="beneficiary()"
+        [attr.aria-invalid]="beneficiaryInvalid()"
+        [attr.aria-describedby]="beneficiaryInvalid() ? 'received-by-error' : null"
+        (input)="beneficiary.set(beneficiaryInput.value)"
+      />
+      @if (beneficiaryInvalid()) {
+        <span id="received-by-error" class="field-error" role="alert">
+          {{ 'withdrawals.form.beneficiaryInvalid' | translate: { max: beneficiaryMax } }}
+        </span>
+      }
+    </div>
+
+    @if (failure(); as message) {
+      <p class="alert alert-danger failure" role="alert">{{ message }}</p>
+    }
+
+    <div class="actions">
+      <button class="btn btn-secondary" type="button" [disabled]="submitting()" (click)="close()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button class="btn btn-primary" type="submit" [disabled]="submitting()">
+        {{ 'withdrawals.confirm.action' | translate }}
+      </button>
+    </div>
+  </form>
+</dialog>

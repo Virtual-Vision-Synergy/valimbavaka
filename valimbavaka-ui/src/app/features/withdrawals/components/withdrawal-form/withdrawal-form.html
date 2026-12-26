@@ -18,6 +18,12 @@
     </div>
   }
 
+  @if (tillPrepared(); as amount) {
+    <p class="already-prepared" role="status">
+      {{ 'withdrawals.form.prepared' | translate: { amount: (amount | ariary) } }}
+    </p>
+  }
+
   <div class="field">
     <label for="withdrawal-amount">{{ 'withdrawals.form.amount' | translate }}</label>
     <input

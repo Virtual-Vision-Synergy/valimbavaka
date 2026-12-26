@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, forkJoin, map } from 'rxjs';
 import { PageResponse } from '../../../shared/models/page-response';
 import { formatAriary } from '../../../shared/pipes/ariary-pipe';
 
@@ -42,7 +42,10 @@ export interface FailedDeliveryView {
 /** Champs lus de `WithdrawalRDto` (DEP-02). */
 export interface WithdrawalView {
   readonly id: string;
+  readonly businessDate: string;
+  readonly status: 'PREPARED' | 'VALIDATED' | 'CANCELLED';
   readonly amount: number;
+  readonly receivedAmount: number | null;
   readonly beneficiary: string;
   readonly recordedByName: string;
   readonly createdAt: string;
@@ -62,6 +65,9 @@ const CLOSING_HOUR = 18;
 const MAX_STOCK_OUTS = 5;
 const PAGE_SIZE = 100;
 const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+/** Un décaissement préparé se rappelle jusqu'à sa remise : la plus longue période que le serveur accepte. */
+const PREPARED_DAYS = 365;
 
 /** Une notification par article en rupture (5 au plus), une seule pour tous les autres articles sous le seuil. */
 export function stockNotifications(alerts: PageResponse<StockAlertView>): AppNotification[] {
@@ -138,9 +144,28 @@ export function withdrawalNotifications(
     kind: 'cash',
     messageKey: 'notifications.item.withdrawal',
     params: {
-      amount: formatAriary(item.amount),
+      amount: formatAriary(item.receivedAmount ?? item.amount),
       beneficiary: item.beneficiary,
       author: item.recordedByName,
+    },
+    route: '/withdrawals',
+    minutesAgo: minutesSince(item.createdAt, now),
+  }));
+}
+
+/** Argent préparé aux clôtures, à recevoir puis à confirmer (DEP-04). */
+export function preparedNotifications(
+  withdrawals: readonly WithdrawalView[],
+  now: Date,
+): AppNotification[] {
+  return withdrawals.map((item) => ({
+    id: `cash:prepared:${item.id}`,
+    kind: 'cash',
+    messageKey: 'notifications.item.withdrawalPrepared',
+    params: {
+      amount: formatAriary(item.amount),
+      author: item.recordedByName,
+      date: item.businessDate.split('-').reverse().join('/'),
     },
     route: '/withdrawals',
     minutesAgo: minutesSince(item.createdAt, now),
@@ -191,6 +216,23 @@ function businessDate(now: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TIME_ZONE }).format(now);
 }
 
+function withdrawals(
+  http: HttpClient,
+  status: WithdrawalView['status'],
+  from: Date,
+  to: Date,
+): Observable<PageResponse<WithdrawalView>> {
+  return http.get<PageResponse<WithdrawalView>>('/api/v1/withdrawals', {
+    params: {
+      page: 1,
+      size: PAGE_SIZE,
+      from: businessDate(from),
+      to: businessDate(to),
+      status,
+    },
+  });
+}
+
 /** Dans l'ordre d'affichage : la journée, les écarts de clôture, les décaissements, les livraisons, puis le stock. */
 export const NOTIFICATION_SOURCES: readonly NotificationSource[] = [
   {
@@ -215,17 +257,15 @@ export const NOTIFICATION_SOURCES: readonly NotificationSource[] = [
     key: 'cash',
     permissions: ['withdrawals.read'],
     load: (http, now) =>
-      http
-        .get<PageResponse<WithdrawalView>>('/api/v1/withdrawals', {
-          params: {
-            page: 1,
-            size: PAGE_SIZE,
-            from: businessDate(now),
-            to: businessDate(now),
-            status: 'VALIDATED',
-          },
-        })
-        .pipe(map((page) => withdrawalNotifications(page.items, now))),
+      forkJoin([
+        withdrawals(http, 'PREPARED', new Date(now.getTime() - PREPARED_DAYS * DAY_MS), now),
+        withdrawals(http, 'VALIDATED', now, now),
+      ]).pipe(
+        map(([prepared, done]) => [
+          ...preparedNotifications(prepared.items, now),
+          ...withdrawalNotifications(done.items, now),
+        ]),
+      ),
   },
   {
     key: 'delivery',

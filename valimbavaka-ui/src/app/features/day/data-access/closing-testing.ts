@@ -68,11 +68,14 @@ export const TILL: ClosingCashLineRDto = {
   otherMethods: 7000,
   cashExpenses: 0,
   withdrawals: 0,
+  returned: 0,
   openingFloat: 0,
   carriedOver: 0,
   cashReceived: 486500,
   counted: null,
   floatLeft: null,
+  prepared: 0,
+  preparation: null,
   toHandOver: null,
   gap: null,
   countedAt: null,
@@ -90,6 +93,27 @@ export const TILL_SAVED: ClosingCashLineRDto = {
   countedAt: '2026-11-11T15:00:00Z',
   status: 'EXPLAINED',
   note: 'Monnaie rendue en trop',
+};
+
+/** 436 500 Ar préparés par Hanta sur 486 500 comptés : 50 000 restent pour demain (DEP-04). */
+export const TILL_PREPARED: ClosingCashLineRDto = {
+  ...TILL,
+  counted: 486500,
+  floatLeft: 50000,
+  prepared: 436500,
+  preparation: {
+    id: 'dec-1',
+    number: 'DEC-0005',
+    stockLocationId: 'store-id',
+    amount: 436500,
+    status: 'PREPARED',
+    recordedByName: 'Hanta R.',
+    createdAt: '2026-11-11T15:00:00Z',
+  },
+  toHandOver: 0,
+  gap: 0,
+  countedAt: '2026-11-11T15:00:00Z',
+  status: 'MATCHED',
 };
 
 const NO_CASH = { ...TILL, expected: 0, otherMethods: 0, required: false };
@@ -121,6 +145,7 @@ export const SOAP_GAP: ClosingGapEntryRDto = {
   id: 'gap-1',
   businessDate: '2026-11-11',
   location: 'Boutique',
+  handOver: false,
   articleId: 'soap',
   reference: 'ART-0031',
   name: 'Savon noir',

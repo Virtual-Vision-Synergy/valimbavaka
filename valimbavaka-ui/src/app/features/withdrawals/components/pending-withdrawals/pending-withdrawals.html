@@ -1,0 +1,48 @@
+<section class="card pad" aria-labelledby="pending-title">
+  <div class="head">
+    <h2 id="pending-title">{{ 'withdrawals.pending.title' | translate }}</h2>
+    <strong class="num">{{ total() | ariary }}</strong>
+  </div>
+  <ul>
+    @for (withdrawal of withdrawals(); track withdrawal.id) {
+      <li>
+        <div class="what">
+          <strong class="num">{{ withdrawal.amount | ariary }}</strong>
+          <span class="detail">
+            {{ withdrawal.businessDate | shortDate }} · {{ withdrawal.stockLocationLabel ?? '—' }} ·
+            <span class="mono">{{ withdrawal.number }}</span>
+          </span>
+          <span class="detail">
+            {{ 'withdrawals.pending.by' | translate: { name: withdrawal.recordedByName } }}
+          </span>
+        </div>
+        <div class="actions">
+          @if (canCancel()) {
+            <button
+              class="btn btn-secondary"
+              type="button"
+              [attr.aria-label]="
+                'withdrawals.cancel.open' | translate: { number: withdrawal.number }
+              "
+              (click)="cancelRequested.emit(withdrawal)"
+            >
+              {{ 'withdrawals.cancel.action' | translate }}
+            </button>
+          }
+          @if (canConfirm()) {
+            <button
+              class="btn btn-primary"
+              type="button"
+              [attr.aria-label]="
+                'withdrawals.confirm.open' | translate: { number: withdrawal.number }
+              "
+              (click)="confirm.emit(withdrawal)"
+            >
+              {{ 'withdrawals.confirm.action' | translate }}
+            </button>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+</section>

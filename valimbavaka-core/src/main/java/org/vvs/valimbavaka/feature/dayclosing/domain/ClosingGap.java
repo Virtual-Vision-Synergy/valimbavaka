@@ -21,9 +21,10 @@ import lombok.NoArgsConstructor;
 import org.vvs.valimbavaka.shared.domain.BaseEntity;
 
 /**
- * Gap found by the lock of a day (JR-09), of an article or of the cash of a location ({@code articleId} null). What
- * was counted and said never changes; the administrator only adds the decision. A gap that a user saw and that a later
- * count removed is kept too, with {@code counted} equal to {@code expected}.
+ * Gap found by the lock of a day (JR-09), of an article or of the cash of a location ({@code articleId} null), or by
+ * the confirmation of a prepared withdrawal ({@code withdrawalId}, DEP-04): prepared, then received. What was counted
+ * and said never changes; the administrator only adds the decision. A gap that a user saw and that a later count
+ * removed is kept too, with {@code counted} equal to {@code expected}.
  */
 @Entity
 @Table(name = "closing_gaps")
@@ -42,6 +43,10 @@ public class ClosingGap extends BaseEntity {
 
     @Column(name = "article_id", updatable = false)
     private @Nullable UUID articleId;
+
+    /** Withdrawal prepared for one amount and received for another, referenced by id. */
+    @Column(name = "withdrawal_id", updatable = false)
+    private @Nullable UUID withdrawalId;
 
     @Column(name = "expected", nullable = false, updatable = false, precision = 19, scale = 3)
     private BigDecimal expected;
@@ -102,6 +107,16 @@ public class ClosingGap extends BaseEntity {
         gap.valueAmount = gap.units();
         gap.note = cash.getNote();
         gap.countedBy = cash.getCountedBy();
+        return gap;
+    }
+
+    /** The amounts must differ. */
+    public static ClosingGap ofHandOver(ClosedDay day, HandOver handOver) {
+        var gap = of(day, handOver.locationId(), handOver.prepared(), handOver.received());
+        gap.withdrawalId = handOver.withdrawalId();
+        gap.valueAmount = gap.units();
+        gap.note = "Décaissement " + handOver.number();
+        gap.countedBy = handOver.preparedBy();
         return gap;
     }
 

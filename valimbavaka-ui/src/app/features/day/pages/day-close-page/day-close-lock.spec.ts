@@ -3,7 +3,13 @@ import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ApiError } from '../../../../core/http/problem-detail';
 import { OutboxStore } from '../../../../core/offline/outbox-store';
-import { SAVED_LINES, TILL_SAVED, cashOf, closingOf } from '../../data-access/closing-testing';
+import {
+  SAVED_LINES,
+  TILL_PREPARED,
+  TILL_SAVED,
+  cashOf,
+  closingOf,
+} from '../../data-access/closing-testing';
 import {
   CASH_URL,
   CLOSING_URL,
@@ -78,6 +84,18 @@ describe('DayClosePage lock', () => {
     expect(page.text('.locked-banner')).toContain('Journée verrouillée à');
     expect(lockButton()).toBeNull();
     expect(page.host.querySelector('tbody input')).toBeNull();
+  });
+
+  it('should recall before the lock that nothing is prepared for the owner (DEP-04)', async () => {
+    await open();
+    expect(page.text('dialog .unprepared')).toContain('Boutique');
+    expect(page.text('dialog .unprepared')).toContain('485 000 Ar');
+  });
+
+  it('should not recall it once the cash is prepared (DEP-04)', async () => {
+    await open(SAVED, cashOf(TILL_PREPARED));
+
+    expect(page.host.querySelector('dialog .unprepared')).toBeNull();
   });
 
   it('should announce how many gaps the lock will correct', async () => {

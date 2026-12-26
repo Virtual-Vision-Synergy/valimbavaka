@@ -26,9 +26,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.vvs.valimbavaka.feature.withdrawal.domain.WithdrawalFilter;
 import org.vvs.valimbavaka.feature.withdrawal.domain.WithdrawalStatus;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalCancellationWDto;
+import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalConfirmationWDto;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalRDto;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalSummaryRDto;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalWDto;
+import org.vvs.valimbavaka.feature.withdrawal.service.WithdrawalPreparationService;
 import org.vvs.valimbavaka.feature.withdrawal.service.WithdrawalService;
 import org.vvs.valimbavaka.security.annotation.HasPermission;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
@@ -36,7 +38,8 @@ import org.vvs.valimbavaka.shared.dto.PageResponse;
 import org.vvs.valimbavaka.shared.excel.annotation.ExcelExport;
 
 /**
- * Withdrawals (DEP-02): only the administrator records, reads and cancels them (DEP-03).
+ * Withdrawals (DEP-02): only the administrator records, reads and cancels them (DEP-03), and confirms the prepared ones
+ * (DEP-04).
  * Never updated nor deleted (JNL-02).
  */
 @Tag(name = "Withdrawals")
@@ -52,9 +55,11 @@ import org.vvs.valimbavaka.shared.excel.annotation.ExcelExport;
 public class WithdrawalController {
 
     private final WithdrawalService withdrawalService;
+    private final WithdrawalPreparationService preparationService;
 
-    public WithdrawalController(WithdrawalService withdrawalService) {
+    public WithdrawalController(WithdrawalService withdrawalService, WithdrawalPreparationService preparationService) {
         this.withdrawalService = withdrawalService;
+        this.preparationService = preparationService;
     }
 
     @GetMapping
@@ -71,7 +76,7 @@ public class WithdrawalController {
     }
 
     @GetMapping("/summary")
-    @Operation(summary = "Count and total of the validated withdrawals of a period")
+    @Operation(summary = "Total of the withdrawals done in a period, and of the prepared ones to confirm")
     @ApiResponse(responseCode = "200", description = "Total, cancelled withdrawals left out")
     @HasPermission("withdrawals.read")
     public WithdrawalSummaryRDto getSummary(
@@ -91,8 +96,21 @@ public class WithdrawalController {
                 .body(created);
     }
 
+    @PostMapping("/{id}/confirmation")
+    @Operation(summary = "Confirms a prepared withdrawal with the amount received; a difference is a gap to review")
+    @ApiResponse(responseCode = "200", description = "Withdrawal VALIDATED")
+    @ApiResponse(responseCode = "404", description = "Unknown withdrawal (NOT_FOUND)")
+    @ApiResponse(responseCode = "409", description = "Already done or cancelled (CONFLICT)")
+    @HasPermission("withdrawals.confirm")
+    public WithdrawalRDto confirmWithdrawal(
+            @PathVariable UUID id, @Valid @RequestBody WithdrawalConfirmationWDto request) {
+        return preparationService.confirm(id, request);
+    }
+
     @PostMapping("/{id}/cancellation")
-    @Operation(summary = "Cancels a withdrawal while its day is still open, with a reason")
+    @Operation(
+            summary = "Cancels a withdrawal while its day is still open, with a reason",
+            description = "One still prepared is cancelled later too: its cash goes back to the till of today.")
     @ApiResponse(responseCode = "200", description = "Withdrawal CANCELLED")
     @ApiResponse(responseCode = "404", description = "Unknown withdrawal (NOT_FOUND)")
     @ApiResponse(responseCode = "409", description = "Already cancelled or day closed (CONFLICT)")

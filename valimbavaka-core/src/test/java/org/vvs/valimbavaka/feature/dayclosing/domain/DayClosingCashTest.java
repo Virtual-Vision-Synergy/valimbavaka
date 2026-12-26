@@ -74,31 +74,37 @@ class DayClosingCashTest {
     }
 
     @Test
-    void count_floatKept_leavesTheRestToHandOverAndEverythingToTheNextDay() {
-        // Act
-        keep("550", "50");
+    void count_cashPrepared_staysOutOfTheNextDay() {
+        // Arrange
+        var totals = prepared("500");
 
-        // Assert
+        // Act
+        sut.count(countOf("550", null), totals);
+
+        // Assert: the prepared cash is counted, the gap does not move
+        assertThat(sut.status(totals)).isEqualTo(ClosingCountStatus.MATCHED);
+        assertThat(sut.getCountedAmount()).isEqualByComparingTo("550");
         assertThat(sut.getFloatLeftAmount()).isEqualByComparingTo("50");
-        assertThat(sut.getToHandOverAmount()).isEqualByComparingTo("500");
-        assertThat(sut.leftForTheNextDay()).isEqualByComparingTo("550");
+        assertThat(sut.leftForTheNextDay()).isEqualByComparingTo("50");
     }
 
     @Test
-    void count_anotherFloatOnly_isAChange() {
+    void kept_cashPreparedThenPutBackAfterTheCount_followsThePreparation() {
         // Arrange
-        keep("550", "50");
+        count("550", null);
 
         // Act + Assert
-        assertThat(keep("550", "50")).isFalse();
-        assertThat(keep("550", "60")).isTrue();
-        assertThat(sut.getToHandOverAmount()).isEqualByComparingTo("490");
+        assertThat(sut.kept(prepared("500"))).isEqualByComparingTo("50");
+        sut.freeze(prepared("500"));
+        assertThat(sut.leftForTheNextDay()).isEqualByComparingTo("50");
+        assertThat(sut.totals().prepared()).isEqualByComparingTo("500");
+        assertThat(sut.kept(TOTALS)).isEqualByComparingTo("550");
     }
 
     @Test
     void settle_cashHandedOverAfterTheCount_leavesTheCountedCashWithoutGap() {
         // Arrange
-        keep("550", "50");
+        count("550", null);
         var totals = TOTALS.plus(CashTotals.ofWithdrawals(new BigDecimal("500")));
 
         // Act
@@ -108,21 +114,21 @@ class DayClosingCashTest {
         // Assert
         assertThat(sut.getCountedAmount()).isEqualByComparingTo("50");
         assertThat(sut.getFloatLeftAmount()).isEqualByComparingTo("50");
-        assertThat(sut.getToHandOverAmount()).isEqualByComparingTo("0");
         assertThat(sut.status(totals)).isEqualTo(ClosingCountStatus.MATCHED);
     }
 
     @Test
-    void settle_moreHandedOverThanPlanned_takesTheRestFromTheFloat() {
-        // Arrange
-        keep("550", "50");
+    void settle_preparedCashHandedOverAsAnotherWithdrawal_asksForANewCount() {
+        // Arrange: 500 prepared, then 500 recorded apart instead of confirmed
+        sut.count(countOf("550", null), prepared("500"));
+        var totals = prepared("500").plus(CashTotals.ofWithdrawals(new BigDecimal("500")));
 
         // Act
-        sut.settle(TOTALS.plus(CashTotals.ofWithdrawals(new BigDecimal("520"))));
+        sut.settle(totals);
 
         // Assert
-        assertThat(sut.getFloatLeftAmount()).isEqualByComparingTo("30");
-        assertThat(sut.getToHandOverAmount()).isEqualByComparingTo("0");
+        assertThat(sut.getCountedAmount()).isEqualByComparingTo("550");
+        assertThat(sut.status(totals)).isEqualTo(ClosingCountStatus.MOVED);
     }
 
     @Test
@@ -216,12 +222,15 @@ class DayClosingCashTest {
         assertThat(status).isEqualTo(ClosingCountStatus.MOVED);
     }
 
-    private boolean keep(String amount, String floatLeft) {
-        var author = new CountAuthor(HANTA, false);
-        return sut.count(new CashCount(new BigDecimal(amount), new BigDecimal(floatLeft), null, FIRST, author), TOTALS);
+    private static CashTotals prepared(String amount) {
+        return TOTALS.plus(CashTotals.ofPrepared(new BigDecimal(amount)));
+    }
+
+    private static CashCount countOf(String amount, String note) {
+        return new CashCount(new BigDecimal(amount), note, FIRST, new CountAuthor(HANTA, false));
     }
 
     private void count(String amount, String note) {
-        sut.count(new CashCount(new BigDecimal(amount), note, FIRST, new CountAuthor(HANTA, false)), TOTALS);
+        sut.count(countOf(amount, note), TOTALS);
     }
 }

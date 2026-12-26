@@ -4,6 +4,8 @@
 
 Dossier : [scénario de test](scenario-test.md) · [guide d'intégration](guide.md) · [index des tickets](../README.md)
 
+> Depuis [DEP-04](../DEP-04/description.md), le fond gardé ne se saisit plus : c'est le compté moins l'argent préparé.
+
 ## User story
 
 En tant que vendeuse, je veux écrire le soir combien reste dans la caisse pour demain, afin que le reste, à remettre au

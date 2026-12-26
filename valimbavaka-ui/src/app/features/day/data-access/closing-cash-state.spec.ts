@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ClosingCashLineRDto } from './closing-cash-models';
-import { ClosingCashState, toAmount } from './closing-cash-state';
-import { TILL, cashOf } from './closing-testing';
+import { ClosingCashState, expectedCashOf, preparedCashOf, toAmount } from './closing-cash-state';
+import { TILL, TILL_PREPARED, cashOf } from './closing-testing';
 
 describe('ClosingCashState', () => {
   let sut: ClosingCashState;
@@ -44,7 +44,7 @@ describe('ClosingCashState', () => {
     expect(sut.rows()[0].gap).toBe(0);
     expect(sut.ready()).toBe(false);
     expect(sut.toRequest()).toEqual({
-      counts: [{ locationId: 'store-id', counted: 1000.5, floatLeft: null, note: null }],
+      counts: [{ locationId: 'store-id', counted: 1000.5, note: null }],
     });
 
     load({ counted: 1000.5, floatLeft: 1000.5, status: 'MATCHED' });
@@ -80,50 +80,43 @@ describe('ClosingCashState', () => {
     expect(sut.toRequest()?.counts[0].note).toBe('Monnaie rendue en trop');
   });
 
-  it('should keep a float and hand over the rest (JR-12)', () => {
-    load({});
+  it('should leave for tomorrow what is not prepared (DEP-04)', () => {
+    load({ prepared: 950 });
     sut.setCounted('store-id', '1000,5');
-    expect(sut.rows()[0].toHandOver).toBe(0);
+    expect(sut.rows()[0]).toMatchObject({ kept: 50.5, belowPrepared: false });
 
-    sut.setFloat('store-id', '50');
+    sut.setCounted('store-id', '949');
 
-    expect(sut.rows()[0]).toMatchObject({ toHandOver: 950.5, floatInvalid: false });
-    expect(sut.toRequest()?.counts[0]).toMatchObject({ counted: 1000.5, floatLeft: 50 });
+    expect(sut.rows()[0].belowPrepared).toBe(true);
+    expect(sut.hasInvalid()).toBe(true);
   });
 
-  it('should refuse a float above the counted cash, or that is not an amount (JR-12)', () => {
-    load({});
-    sut.setCounted('store-id', '100');
-    for (const text of ['100,01', 'abc', '-1']) {
-      sut.setFloat('store-id', text);
-      expect(sut.rows()[0]).toMatchObject({ floatInvalid: true, toHandOver: null });
-      expect(sut.hasInvalid()).toBe(true);
-    }
-    sut.setFloat('store-id', '100');
-    expect(sut.hasInvalid()).toBe(false);
+  it('should recall a till that keeps more than its morning float without preparation (DEP-04)', () => {
+    load({ openingFloat: 50 });
+    sut.setCounted('store-id', '50');
+    expect(sut.unprepared()).toHaveLength(0);
+
+    sut.setCounted('store-id', '1000,5');
+    expect(sut.unprepared()[0].unprepared).toBe(950.5);
+
+    load({ ...TILL_PREPARED, openingFloat: 50 });
+    expect(sut.unprepared()).toHaveLength(0);
   });
 
-  it('should show the saved float again, and save it alone once changed (JR-12)', () => {
-    load({ counted: 1000.5, floatLeft: 50, toHandOver: 950.5, status: 'MATCHED' });
-    expect(sut.rows()[0]).toMatchObject({ floatText: '50', toHandOver: 950.5 });
-    expect(sut.ready()).toBe(true);
+  it('should know the cash left to take and the cash waiting for the owner (DEP-04)', () => {
+    const cash = cashOf(TILL_PREPARED);
 
-    sut.setFloat('store-id', '60');
-
-    expect(sut.ready()).toBe(false);
-    expect(sut.toRequest()?.counts[0]).toMatchObject({ counted: 1000.5, floatLeft: 60 });
+    expect(expectedCashOf(cash).get('store-id')).toBe(50000);
+    expect([...preparedCashOf(cash)]).toEqual([['store-id', 436500]]);
   });
 
   it('should take the cash handed over off the typed count (JR-12)', () => {
     load({});
     sut.setCounted('store-id', '1000,5');
-    sut.setFloat('store-id', '50');
 
     load({ expected: 700.5, withdrawals: 300 });
-    expect(sut.rows()[0]).toMatchObject({ text: '700.5', gap: 0, toHandOver: 650.5 });
 
-    load({ expected: 50, withdrawals: 950.5 });
-    expect(sut.rows()[0]).toMatchObject({ text: '50', gap: 0, toHandOver: 0, floatText: '' });
+    expect(sut.rows()[0]).toMatchObject({ text: '700.5', gap: 0 });
   });
 
   it('should keep a count made after the cash had left (JR-12)', () => {

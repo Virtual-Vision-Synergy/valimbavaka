@@ -14,6 +14,7 @@ import org.springframework.data.jpa.repository.Query;
 
 import org.vvs.valimbavaka.feature.withdrawal.domain.Withdrawal;
 import org.vvs.valimbavaka.feature.withdrawal.domain.WithdrawalFilter;
+import org.vvs.valimbavaka.feature.withdrawal.domain.WithdrawalStatus;
 import org.vvs.valimbavaka.shared.operation.OperationRepository;
 
 /** A withdrawal is never deleted (JNL-02): no delete method, no {@code JpaRepository}. */
@@ -39,14 +40,51 @@ public interface WithdrawalRepository extends OperationRepository<Withdrawal, UU
             """)
     Page<Withdrawal> search(WithdrawalFilter filter, String search, Pageable pageable);
 
-    /** Validated withdrawals of the period by location; a location without one is absent. */
+    /** Cash received by the withdrawals done in the period, by location; a location without one is absent. */
     @Query("""
             select new org.vvs.valimbavaka.feature.withdrawal.repository.WithdrawalTotal(
-                w.stockLocationId, count(w), sum(w.amount))
+                w.stockLocationId, count(w), sum(coalesce(w.receivedAmount, w.amount)))
             from Withdrawal w
             where w.businessDate between :from and :to
               and w.status = org.vvs.valimbavaka.feature.withdrawal.domain.WithdrawalStatus.VALIDATED
             group by w.stockLocationId
             """)
     List<WithdrawalTotal> totalsBetween(LocalDate from, LocalDate to);
+
+    /** Cash taken out during the day by the administrator, by location; the prepared withdrawals are left out. */
+    @Query("""
+            select new org.vvs.valimbavaka.feature.withdrawal.repository.WithdrawalTotal(
+                w.stockLocationId, count(w), sum(w.amount))
+            from Withdrawal w
+            where w.businessDate = :day
+              and w.preparedAt is null
+              and w.status = org.vvs.valimbavaka.feature.withdrawal.domain.WithdrawalStatus.VALIDATED
+            group by w.stockLocationId
+            """)
+    List<WithdrawalTotal> directTotals(LocalDate day);
+
+    /** Prepared cash put back in the till that day, its own day being closed (DEP-04), by location. */
+    @Query("""
+            select new org.vvs.valimbavaka.feature.withdrawal.repository.WithdrawalTotal(
+                w.stockLocationId, count(w), sum(w.amount))
+            from Withdrawal w
+            where w.returnedOn = :day
+            group by w.stockLocationId
+            """)
+    List<WithdrawalTotal> returnedTotals(LocalDate day);
+
+    /**
+     * Withdrawals prepared by the closing of the day (DEP-04), done since or not: one per location. One cancelled after
+     * the lock is kept, its cash had left the till of that day.
+     */
+    @Query("""
+            select w from Withdrawal w
+            where w.businessDate = :day
+              and w.preparedAt is not null
+              and (w.status <> org.vvs.valimbavaka.feature.withdrawal.domain.WithdrawalStatus.CANCELLED
+                or w.returnedOn is not null)
+            """)
+    List<Withdrawal> preparedOn(LocalDate day);
+
+    List<Withdrawal> findByStatus(WithdrawalStatus status);
 }

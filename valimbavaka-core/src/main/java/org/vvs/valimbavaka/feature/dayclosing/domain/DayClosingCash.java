@@ -56,11 +56,15 @@ public class DayClosingCash extends BaseEntity {
     @Column(name = "counted_amount", precision = 19, scale = 2)
     private @Nullable BigDecimal countedAmount;
 
-    /** Part of the counted cash kept in the till as float (JR-12): all of it unless the seller said otherwise. */
+    /** Counted cash that stays in the till: all of it but the prepared cash (DEP-04). */
     @Column(name = "float_left_amount", precision = 19, scale = 2)
     private @Nullable BigDecimal floatLeftAmount;
 
-    /** Rest of the counted cash, to hand over (JR-12). It belongs to the till until a withdrawal records it. */
+    /** Cash put aside for the owner by the closing (DEP-04): it does not start the next day. */
+    @Column(name = "prepared_amount", nullable = false, precision = 19, scale = 2)
+    private BigDecimal preparedAmount = BigDecimal.ZERO;
+
+    /** Rest to hand over of the counts made before DEP-04 (JR-12), still in the till; zero since. */
     @Column(name = "to_hand_over_amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal toHandOverAmount = BigDecimal.ZERO;
 
@@ -96,8 +100,9 @@ public class DayClosingCash extends BaseEntity {
             return false;
         }
         countedAmount = count.amount();
-        floatLeftAmount = count.kept();
-        toHandOverAmount = count.amount().subtract(count.kept());
+        toHandOverAmount = BigDecimal.ZERO;
+        preparedAmount = totals.prepared();
+        floatLeftAmount = countedAmount.subtract(preparedAmount);
         note = text;
         countedAt = count.at();
         countedBy = count.author().userId();
@@ -108,7 +113,7 @@ public class DayClosingCash extends BaseEntity {
     /**
      * Takes the cash handed over since the count off the counted amount, first from what was to hand over: the till is
      * not counted again. A count already short of that much was made after the cash had left: it is left as is, and
-     * reads as moved.
+     * reads as moved. So is one that would no longer hold the prepared cash (DEP-04).
      */
     public void settle(CashTotals totals) {
         var handedOver = totals.withdrawals().subtract(withdrawalsAmount);
@@ -118,17 +123,28 @@ public class DayClosingCash extends BaseEntity {
             return;
         }
         var left = countedAmount.subtract(handedOver);
-        if (left.signum() < 0
+        if (left.compareTo(totals.prepared()) < 0
                 || left.compareTo(expectedAmount.subtract(handedOver).subtract(handedOver)) <= 0) {
             return;
         }
         countedAmount = left;
         toHandOverAmount = toHandOverAmount.subtract(handedOver).max(BigDecimal.ZERO);
-        floatLeftAmount = left.subtract(toHandOverAmount);
+        floatLeftAmount = left.subtract(toHandOverAmount).subtract(preparedAmount);
         freeze(totals);
     }
 
-    /** Cash the next day starts with: the float, and what was not handed over yet. */
+    /**
+     * Cash that stays in the till, {@code null} without count.
+     *
+     * @param totals prepared cash of this moment, which may have changed since the count
+     */
+    public @Nullable BigDecimal kept(CashTotals totals) {
+        return floatLeftAmount == null
+                ? null
+                : floatLeftAmount.add(preparedAmount).subtract(totals.prepared());
+    }
+
+    /** Cash the next day starts with: the float, and what an older closing had not handed over yet. */
     public BigDecimal leftForTheNextDay() {
         return floatLeftAmount == null ? BigDecimal.ZERO : floatLeftAmount.add(toHandOverAmount);
     }
@@ -158,7 +174,7 @@ public class DayClosingCash extends BaseEntity {
 
     private boolean sameAs(CashCount count, @Nullable String text) {
         return sameAmount(countedAmount, count.amount())
-                && sameAmount(floatLeftAmount, count.kept())
+                && toHandOverAmount.signum() == 0
                 && Objects.equals(note, text);
     }
 
@@ -168,6 +184,8 @@ public class DayClosingCash extends BaseEntity {
 
     /** Amounts computed from the sales and the expenses at this moment; the lock of the day is the last call. */
     public void freeze(CashTotals totals) {
+        floatLeftAmount = kept(totals);
+        preparedAmount = totals.prepared();
         expectedAmount = totals.expected();
         otherMethodsAmount = totals.otherMethods();
         expensesAmount = totals.expenses();
@@ -178,6 +196,7 @@ public class DayClosingCash extends BaseEntity {
     /** The amounts as saved. */
     public CashTotals totals() {
         var received = expectedAmount.add(expensesAmount).add(withdrawalsAmount).subtract(openingFloatAmount);
-        return new CashTotals(openingFloatAmount, received, otherMethodsAmount, expensesAmount, withdrawalsAmount);
+        return new CashTotals(
+                openingFloatAmount, received, otherMethodsAmount, expensesAmount, withdrawalsAmount, preparedAmount);
     }
 }

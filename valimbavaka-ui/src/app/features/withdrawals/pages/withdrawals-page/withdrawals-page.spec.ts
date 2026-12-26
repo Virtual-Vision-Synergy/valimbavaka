@@ -11,7 +11,7 @@ import { businessToday } from '../../../../shared/models/iso-day';
 import { cashOf } from '../../../day/data-access/closing-testing';
 import { DayService } from '../../../day/data-access/day-service';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
-import { WithdrawalRDto } from '../../data-access/withdrawal-models';
+import { WithdrawalQuery, WithdrawalRDto } from '../../data-access/withdrawal-models';
 import { WithdrawalService } from '../../data-access/withdrawal-service';
 import { WithdrawalsPage } from './withdrawals-page';
 
@@ -22,11 +22,16 @@ const HANDED_OVER: WithdrawalRDto = {
   stockLocationId: 'store',
   stockLocationLabel: 'Boutique',
   amount: 300000,
+  receivedAmount: 300000,
   reason: null,
   beneficiary: 'Le chef',
   recordedByName: 'Hanta Rasolofoson',
+  confirmedByName: null,
   status: 'VALIDATED',
   cancelReason: null,
+  preparedAt: null,
+  confirmedAt: null,
+  returnedOn: null,
   createdAt: '2026-12-23T09:00:00Z',
 };
 const CANCELLED: WithdrawalRDto = {
@@ -37,10 +42,20 @@ const CANCELLED: WithdrawalRDto = {
   cancelReason: 'doublon',
 };
 
+const PREPARED: WithdrawalRDto = {
+  ...HANDED_OVER,
+  id: 'e-3',
+  number: 'DEC-0003',
+  receivedAmount: null,
+  status: 'PREPARED',
+  preparedAt: '2026-12-23T16:00:00Z',
+};
+
 /** Décaissements (DEP-02) : liste, total et annulation réservée à l'administrateur. */
 describe('WithdrawalsPage', () => {
   const list = vi.fn();
   const summary = vi.fn();
+  const confirm = vi.fn();
   const listStockLocations = vi.fn(() =>
     of([{ id: 'store-id', code: 'STORE', label: 'Boutique' }]),
   );
@@ -48,10 +63,10 @@ describe('WithdrawalsPage', () => {
   let fixture: ComponentFixture<WithdrawalsPage>;
   let element: HTMLElement;
 
-  const render = async (): Promise<void> => {
-    list.mockReset().mockReturnValue(
+  const render = async (prepared: readonly WithdrawalRDto[] = []): Promise<void> => {
+    list.mockReset().mockImplementation((query: WithdrawalQuery) =>
       of({
-        items: [HANDED_OVER, CANCELLED],
+        items: query.status === 'PREPARED' ? prepared : [HANDED_OVER, CANCELLED],
         page: 1,
         pageSize: 10,
         totalCount: 2,
@@ -64,6 +79,8 @@ describe('WithdrawalsPage', () => {
         to: '2026-12-23',
         count: 1,
         total: 300000,
+        pendingCount: 0,
+        pendingTotal: 0,
       }),
     );
     await TestBed.configureTestingModule({
@@ -71,7 +88,7 @@ describe('WithdrawalsPage', () => {
       providers: [
         provideRouter([]),
         provideTestTranslations(),
-        { provide: WithdrawalService, useValue: { list, summary } },
+        { provide: WithdrawalService, useValue: { list, summary, confirm } },
         { provide: ReferentialService, useValue: { listStockLocations } },
         { provide: DayService, useValue: { cash: () => of(cashOf({ expected: 530000 })) } },
         { provide: ConnectivityService, useValue: { isOnline } },
@@ -128,6 +145,43 @@ describe('WithdrawalsPage', () => {
     await fixture.whenStable();
 
     expect(listStockLocations).toHaveBeenCalledTimes(1);
-    expect(list).toHaveBeenCalledTimes(1);
+    // La liste de la période et celle des remises en attente.
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it('confirme une remise avec le montant reçu, tapé à la main, et dit ce qui manque (DEP-04)', async () => {
+    await render([PREPARED]);
+    confirm.mockReturnValue(of({ ...PREPARED, status: 'VALIDATED', receivedAmount: 290000 }));
+    const pending = element.querySelector('vvs-pending-withdrawals') as HTMLElement;
+    expect(pending.textContent).toContain('Préparé par Hanta Rasolofoson');
+
+    pending.querySelector<HTMLButtonElement>('.btn-primary')?.click();
+    await fixture.whenStable();
+    const received = element.querySelector<HTMLInputElement>(
+      '#received-amount',
+    ) as HTMLInputElement;
+    const submit = async (): Promise<void> => {
+      element.querySelector('dialog form')?.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+    };
+    expect(received.value).toBe('');
+    await submit();
+    expect(confirm).not.toHaveBeenCalled();
+
+    received.value = '290 000';
+    received.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(element.querySelector('.difference')?.textContent).toMatch(/Il manque 10\s000 Ar/);
+    await submit();
+
+    expect(confirm).toHaveBeenCalledWith('e-3', { received: 290000, beneficiary: 'Le chef' });
+    expect(element.querySelector('dialog')).toBeNull();
+  });
+
+  it('ne montre pas de remise en attente quand il n’y en a pas (DEP-04)', async () => {
+    await render();
+
+    expect(element.querySelector('vvs-pending-withdrawals')).toBeNull();
+    expect(element.querySelector('tbody vvs-status-badge')?.textContent).toContain('Effectué');
   });
 });

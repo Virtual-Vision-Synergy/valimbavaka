@@ -21,8 +21,9 @@ import org.vvs.valimbavaka.shared.domain.BaseEntity;
 
 /**
  * Cash taken out of a till and handed to someone, the owner most often (DEP-02). It pays for nothing: the cash expected
- * at the closing goes down (JR-06), the expenses and the net of the day do not move. A validated operation (JNL-02):
- * never updated nor deleted, only cancelled.
+ * at the closing goes down (JR-06), the expenses and the net of the day do not move. Recorded by the administrator, it
+ * is done at once; prepared by a closing (DEP-04), it waits for the amount received. Never deleted (JNL-02), only
+ * cancelled.
  */
 @Entity
 @Table(name = "withdrawals")
@@ -44,8 +45,8 @@ public class Withdrawal extends BaseEntity {
     @Column(name = "amount", nullable = false, updatable = false, precision = 19, scale = 2)
     private BigDecimal amount;
 
-    /** Who took the cash. */
-    @Column(name = "beneficiary", nullable = false, updatable = false, length = 100)
+    /** Who took the cash; for a prepared one, who it is for. */
+    @Column(name = "beneficiary", nullable = false, length = 100)
     private String beneficiary;
 
     @Column(name = "reason", updatable = false, length = 200)
@@ -64,7 +65,41 @@ public class Withdrawal extends BaseEntity {
     @Column(name = "cancelled_at")
     private @Nullable Instant cancelledAt;
 
+    /** When a closing prepared it; {@code null} for one recorded by the administrator. */
+    @Column(name = "prepared_at", updatable = false)
+    private @Nullable Instant preparedAt;
+
+    /** What was really received; {@code null} as long as it is only prepared. */
+    @Column(name = "received_amount", precision = 19, scale = 2)
+    private @Nullable BigDecimal receivedAmount;
+
+    @Column(name = "confirmed_by_name", length = 201)
+    private @Nullable String confirmedByName;
+
+    @Column(name = "confirmed_at")
+    private @Nullable Instant confirmedAt;
+
+    /** Day whose till took the cash back, when it was cancelled after the lock of its own day. */
+    @Column(name = "returned_on")
+    private @Nullable LocalDate returnedOn;
+
+    /** Cash already handed over. */
     public static Withdrawal record(String number, WithdrawalDraft draft) {
+        var withdrawal = of(number, draft);
+        withdrawal.receivedAmount = withdrawal.amount;
+        withdrawal.status = WithdrawalStatus.VALIDATED;
+        return withdrawal;
+    }
+
+    /** Cash put aside by a closing, to hand over (DEP-04). */
+    public static Withdrawal prepare(String number, WithdrawalDraft draft, Instant at) {
+        var withdrawal = of(number, draft);
+        withdrawal.preparedAt = at;
+        withdrawal.status = WithdrawalStatus.PREPARED;
+        return withdrawal;
+    }
+
+    private static Withdrawal of(String number, WithdrawalDraft draft) {
         var content = draft.content();
         var withdrawal = new Withdrawal();
         withdrawal.number = number;
@@ -74,13 +109,27 @@ public class Withdrawal extends BaseEntity {
         withdrawal.reason = content.reason();
         withdrawal.beneficiary = content.beneficiary();
         withdrawal.recordedByName = draft.recordedByName();
-        withdrawal.status = WithdrawalStatus.VALIDATED;
         return withdrawal;
     }
 
-    /** 409 when it is already cancelled. */
-    public void cancel(String motive, Instant at) {
+    /** 409 unless it is prepared. */
+    public void confirm(WithdrawalReceipt receipt) {
+        status.ensureCanConfirm();
+        status = WithdrawalStatus.VALIDATED;
+        receivedAmount = receipt.received();
+        beneficiary = receipt.beneficiary();
+        confirmedByName = receipt.confirmedByName();
+        confirmedAt = receipt.at();
+    }
+
+    /**
+     * 409 when it is already cancelled.
+     *
+     * @param returnDay day whose till takes the cash back; {@code null} when its own day is still open
+     */
+    public void cancel(String motive, Instant at, @Nullable LocalDate returnDay) {
         status.ensureCanCancel();
+        returnedOn = returnDay;
         status = WithdrawalStatus.CANCELLED;
         cancelReason = motive;
         cancelledAt = at;

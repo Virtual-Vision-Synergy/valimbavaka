@@ -17,12 +17,12 @@ export interface ClosingCashRow {
   /** Compté − attendu ; `null` tant que l'un des deux manque. */
   readonly gap: number | null;
   readonly invalid: boolean;
-  /** Texte du fond de caisse gardé (JR-12) ; vide, tout reste dans la caisse. */
-  readonly floatText: string;
-  /** Fond illisible, ou plus grand que le compté. */
-  readonly floatInvalid: boolean;
-  /** Compté − fond gardé : à remettre au chef ; `null` tant qu'il n'est pas connu. */
-  readonly toHandOver: number | null;
+  /** Montant plus petit que l'argent déjà préparé (DEP-04) : il n'a pas été compté avec le reste. */
+  readonly belowPrepared: boolean;
+  /** Compté − préparé : ce qui reste dans la caisse pour demain ; `null` tant que rien n'est compté. */
+  readonly kept: number | null;
+  /** Ce qui reste en plus du fond du matin sans rien de préparé pour le chef ; 0 sinon. */
+  readonly unprepared: number;
   readonly note: string;
   /** Montant obligatoire absent : espèces attendues, comptage effacé ou périmé. */
   readonly missing: boolean;
@@ -51,11 +51,10 @@ export function formatSignedAmount(value: number | null): string {
 
 interface CashTexts {
   readonly counted: string;
-  readonly float: string;
   readonly note: string;
 }
 
-const NO_TEXT: CashTexts = { counted: '', float: '', note: '' };
+const NO_TEXT: CashTexts = { counted: '', note: '' };
 
 /**
  * Saisie des espèces comptées par emplacement (JR-06). Le champ ne part jamais de l'attendu, et se vide quand
@@ -92,7 +91,9 @@ export class ClosingCashState {
     }),
   );
   readonly missing = computed(() => this.rows().filter((row) => row.missing));
-  readonly hasInvalid = computed(() => this.rows().some((row) => row.invalid || row.floatInvalid));
+  readonly hasInvalid = computed(() => this.rows().some((row) => row.invalid || row.belowPrepared));
+  /** Caisses où il reste plus que le fond du matin, sans rien de préparé : rappelées avant le verrouillage (DEP-04). */
+  readonly unprepared = computed(() => this.rows().filter((row) => row.unprepared > 0));
   /** Caisse prête pour le verrouillage : lue, complète et enregistrée. */
   readonly ready = computed(
     () =>
@@ -104,10 +105,6 @@ export class ClosingCashState {
 
   setCounted(locationId: string, text: string): void {
     this.setText(locationId, { counted: text });
-  }
-
-  setFloat(locationId: string, text: string): void {
-    this.setText(locationId, { float: text });
   }
 
   setNote(locationId: string, text: string): void {
@@ -130,7 +127,6 @@ export class ClosingCashState {
             {
               locationId: row.line.locationId,
               counted: row.counted,
-              floatLeft: toAmount(row.floatText),
               note: row.gap ? row.note.trim() || null : null,
             },
           ],
@@ -142,7 +138,6 @@ export class ClosingCashState {
 function savedTexts(line: ClosingCashLineRDto): CashTexts {
   return {
     counted: line.counted === null || needsCount(line.status) ? '' : String(line.counted),
-    float: line.toHandOver && !needsCount(line.status) ? String(line.floatLeft) : '',
     note: line.note ?? '',
   };
 }
@@ -159,43 +154,24 @@ function settled(typed: CashTexts, old: ClosingCashLineRDto, line: ClosingCashLi
   if (
     handedOver <= 0 ||
     left === null ||
-    left < 0 ||
+    left < (line.prepared ?? 0) ||
     gap === null ||
     gap + handedOver <= 0 ||
     minus(old.expected, handedOver) !== line.expected
   ) {
     return typed;
   }
-  const kept = toAmount(typed.float);
-  return {
-    ...typed,
-    counted: String(left),
-    float: kept !== null && kept < left ? typed.float : '',
-  };
+  return { ...typed, counted: String(left) };
 }
 
 function sameCount(old: ClosingCashLineRDto, line: ClosingCashLineRDto): boolean {
   return (
-    old.locationId === line.locationId &&
-    old.status === line.status &&
-    old.counted === line.counted &&
-    old.floatLeft === line.floatLeft
+    old.locationId === line.locationId && old.status === line.status && old.counted === line.counted
   );
 }
 
 function minus(from: number | null, value: number | null): number | null {
   return from === null || value === null ? null : Math.round((from - value) * 100) / 100;
-}
-
-/** Fond gardé, tout le compté sans rien d'écrit, et reste à remettre au chef. */
-function floatOf(
-  text: string,
-  counted: number | null,
-): Pick<ClosingCashRow, 'floatInvalid' | 'toHandOver'> {
-  const kept = text.trim() === '' ? counted : toAmount(text);
-  const toHandOver = minus(counted, kept);
-  const floatInvalid = (text.trim() !== '' && kept === null) || (toHandOver ?? 0) < 0;
-  return { floatInvalid, toHandOver: floatInvalid ? null : toHandOver };
 }
 
 function toRow(
@@ -206,6 +182,7 @@ function toRow(
   const empty = texts.counted.trim() === '';
   const counted = toAmount(texts.counted);
   const gap = minus(counted, line.expected);
+  const kept = minus(counted, line.prepared ?? 0);
   return {
     location,
     line,
@@ -213,8 +190,9 @@ function toRow(
     counted,
     gap,
     invalid: !empty && counted === null,
-    floatText: texts.float,
-    ...floatOf(texts.float, counted),
+    belowPrepared: (kept ?? 0) < 0,
+    kept,
+    unprepared: line.preparation ? 0 : Math.max(0, minus(kept, openingFloatOf(line)) ?? 0),
     note: texts.note,
     missing: empty && (line.required || line.counted !== null),
     unsaved:
@@ -233,12 +211,30 @@ function isNewCount(
   return (
     needsCount(line.status) ||
     counted !== line.counted ||
-    (toAmount(texts.float) ?? counted) !== line.floatLeft ||
     (!!gap && texts.note.trim() !== (line.note ?? ''))
   );
 }
 
-/** Espèces attendues par caisse, une fois lues. */
+/** Fond du matin, sans ce qu'une clôture d'avant DEP-04 devait encore remettre. */
+export function openingFloatOf(line: ClosingCashLineRDto): number {
+  return minus(line.openingFloat ?? 0, line.carriedOver ?? 0) ?? 0;
+}
+
+/** Espèces encore à prendre par caisse, une fois lues : l'argent préparé n'y est plus. */
 export function expectedCashOf(data: ClosingCashRDto | undefined): ReadonlyMap<string, number> {
-  return new Map(data?.locations.map((line) => [line.locationId, line.expected ?? 0]));
+  return new Map(
+    data?.locations.map((line) => [
+      line.locationId,
+      minus(line.expected ?? 0, line.prepared ?? 0) ?? 0,
+    ]),
+  );
+}
+
+/** Argent préparé par caisse qui attend encore sa confirmation (DEP-04). */
+export function preparedCashOf(data: ClosingCashRDto | undefined): ReadonlyMap<string, number> {
+  return new Map(
+    data?.locations.flatMap(({ locationId, preparation }) =>
+      preparation?.status === 'PREPARED' ? [[locationId, preparation.amount] as const] : [],
+    ),
+  );
 }

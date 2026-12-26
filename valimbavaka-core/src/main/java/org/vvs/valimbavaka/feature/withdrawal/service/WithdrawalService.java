@@ -32,10 +32,14 @@ public interface WithdrawalService {
 
     /**
      * Cancels a withdrawal, traced in the journal. 404 if it is unknown; 409 if it is already cancelled or if its day
-     * is closed: the cash of a closed day is frozen.
+     * is closed: the cash of a closed day is frozen. One still prepared (DEP-04) is cancelled after the lock too: its
+     * cash goes back to the till of today, 409 if today is not open.
      */
     WithdrawalRDto cancelWithdrawal(UUID withdrawalId, String reason);
 
-    /** Cash taken out of each till by the validated withdrawals of the day; a location without one is absent. */
+    /**
+     * Cash taken out of each till during the day; a location without one is absent. The cash prepared by the closing
+     * (DEP-04) is not in it: {@link WithdrawalPreparationService#getPreparations}.
+     */
     Map<UUID, BigDecimal> getCashTotals(LocalDate day);
 }

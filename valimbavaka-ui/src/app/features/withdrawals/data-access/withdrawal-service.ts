@@ -8,6 +8,7 @@ import { toHttpParams } from '../../../shared/models/http-params';
 import { PageResponse } from '../../../shared/models/page-response';
 import {
   WithdrawalCancellationWDto,
+  WithdrawalConfirmationWDto,
   WithdrawalFilter,
   WithdrawalPeriod,
   WithdrawalQuery,
@@ -18,7 +19,8 @@ import {
 
 /**
  * Décaissements (DEP-02) : `/api/v1/withdrawals`. Réservés à l'administrateur (DEP-03), qui lit, saisit
- * et annule (`withdrawals.read`, `withdrawals.create`, `withdrawals.cancel`). Le serveur décide.
+ * et annule (`withdrawals.read`, `withdrawals.create`, `withdrawals.cancel`), et confirme ceux préparés à la
+ * clôture (`withdrawals.confirm`, DEP-04). Le serveur décide.
  */
 @Injectable({ providedIn: 'root' })
 export class WithdrawalService {
@@ -44,12 +46,20 @@ export class WithdrawalService {
     return this.outbox.submit<WithdrawalRDto>('POST', this.baseUrl, body);
   }
 
-  /** Annule un décaissement tant que sa journée est ouverte ; en ligne seulement, la réponse est attendue à l'écran. */
+  /** Confirme un décaissement préparé avec le montant reçu ; en ligne seulement. */
+  confirm(id: string, body: WithdrawalConfirmationWDto): Observable<WithdrawalRDto> {
+    return this.http.post<WithdrawalRDto>(`${this.baseUrl}/${id}/confirmation`, body);
+  }
+
+  /**
+   * Annule un décaissement tant que sa journée est ouverte, ou plus tard s'il est encore préparé ; en ligne seulement,
+   * la réponse est attendue à l'écran.
+   */
   cancel(id: string, body: WithdrawalCancellationWDto): Observable<WithdrawalRDto> {
     return this.http.post<WithdrawalRDto>(`${this.baseUrl}/${id}/cancellation`, body);
   }
 
-  /** Fichier de la période sans les décaissements annulés : la somme de la colonne « Montant » est le total affiché. */
+  /** Fichier des décaissements effectués de la période : la somme de la colonne « Reçu » est le total affiché. */
   export(format: ExportFormat, filter: WithdrawalFilter): Observable<string> {
     const params = withFilter(new HttpParams().set('sortDirection', 'ASC'), {
       ...filter,

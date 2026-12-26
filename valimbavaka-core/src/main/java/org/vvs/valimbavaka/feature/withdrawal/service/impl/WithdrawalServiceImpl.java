@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
@@ -16,11 +17,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import org.vvs.valimbavaka.core.exception.NotFoundException;
+import org.vvs.valimbavaka.feature.day.domain.DayStatus;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.withdrawal.domain.Withdrawal;
 import org.vvs.valimbavaka.feature.withdrawal.domain.WithdrawalFilter;
+import org.vvs.valimbavaka.feature.withdrawal.domain.WithdrawalStatus;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalRDto;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalSummaryRDto;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalWDto;
@@ -82,11 +85,14 @@ public class WithdrawalServiceImpl implements WithdrawalService {
     public WithdrawalSummaryRDto getSummary(LocalDate from, LocalDate to) {
         policy.checkPeriod(from, to);
         var totals = withdrawalRepository.totalsBetween(from, to);
+        var pending = withdrawalRepository.findByStatus(WithdrawalStatus.PREPARED);
         return new WithdrawalSummaryRDto(
                 from,
                 to,
                 totals.stream().mapToLong(WithdrawalTotal::count).sum(),
-                totals.stream().map(WithdrawalTotal::amount).reduce(BigDecimal.ZERO, BigDecimal::add));
+                totals.stream().map(WithdrawalTotal::amount).reduce(BigDecimal.ZERO, BigDecimal::add),
+                pending.size(),
+                pending.stream().map(Withdrawal::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add));
     }
 
     @Override
@@ -112,22 +118,37 @@ public class WithdrawalServiceImpl implements WithdrawalService {
         var withdrawal = withdrawalRepository
                 .findByIdForUpdate(withdrawalId)
                 .orElseThrow(() -> new NotFoundException("Décaissement introuvable : " + withdrawalId));
-        // 409 once the day is closed: the expected cash of that day is frozen
-        businessDayService.lockOpenDay(withdrawal.getBusinessDate());
+        var returnedOn = returnDay(withdrawal);
         var motive = reason.strip();
-        withdrawal.cancel(motive, clock.instant());
+        var cash = withdrawal.getStatus() == WithdrawalStatus.PREPARED
+                ? FrenchNumbers.ariary(withdrawal.getAmount()) + " de retour en caisse"
+                : description(withdrawal);
+        withdrawal.cancel(motive, clock.instant(), returnedOn);
         journalService.record(
                 JournalAction.CANCEL,
                 RESOURCE_TYPE,
                 withdrawal.getId(),
-                "Décaissement %s annulé (%s) : %s".formatted(withdrawal.getNumber(), motive, description(withdrawal)));
+                "Décaissement %s annulé (%s) : %s".formatted(withdrawal.getNumber(), motive, cash));
         log.info("Décaissement {} annulé", withdrawal.getId());
         return toRDto(withdrawal, policy.tills());
     }
 
+    /**
+     * 409 once the day is closed: the expected cash of that day is frozen. Except for cash still prepared (DEP-04): it
+     * goes back to the till of today, which must be open.
+     */
+    private @Nullable LocalDate returnDay(Withdrawal withdrawal) {
+        var day = businessDayService.findDay(withdrawal.getBusinessDate());
+        if (withdrawal.getStatus() == WithdrawalStatus.PREPARED && day != null && day.status() == DayStatus.CLOSED) {
+            return businessDayService.requireOpenDay().businessDate();
+        }
+        businessDayService.lockOpenDay(withdrawal.getBusinessDate());
+        return null;
+    }
+
     @Override
     public Map<UUID, BigDecimal> getCashTotals(LocalDate day) {
-        return withdrawalRepository.totalsBetween(day, day).stream()
+        return withdrawalRepository.directTotals(day).stream()
                 .collect(Collectors.toMap(WithdrawalTotal::stockLocationId, WithdrawalTotal::amount));
     }
 

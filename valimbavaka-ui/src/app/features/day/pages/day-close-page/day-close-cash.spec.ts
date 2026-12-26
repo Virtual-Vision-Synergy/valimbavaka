@@ -75,7 +75,6 @@ describe('DayClosePage cash', () => {
         {
           locationId: 'store-id',
           counted: 485000,
-          floatLeft: null,
           note: 'Monnaie rendue en trop',
         },
       ],
@@ -89,30 +88,6 @@ describe('DayClosePage cash', () => {
     expect(page.text('.day-sales dd')).toBe('640 000 Ar');
     expect(page.text('.day-expenses dd')).toBe('−25 000 Ar');
     expect(page.text('.day-net dd')).toBe('615 000 Ar');
-  });
-
-  it('should keep the counted cash in the till for the next day', async () => {
-    await page.open('SELLER');
-    await page.answer();
-    expect(page.text('.cash-hand-over dd')).toBe('—');
-
-    page.type('#cash-counted', '486500');
-
-    expect(page.find<HTMLInputElement>('#cash-float').placeholder).toBe('486500');
-    expect(page.text('.cash-hand-over dd')).toBe('0 Ar');
-  });
-
-  it('should say what is to hand over once a float is kept (JR-12)', async () => {
-    await page.open('SELLER');
-    await page.answer();
-
-    page.type('#cash-counted', '486500');
-    page.type('#cash-float', '50000');
-    expect(page.text('.cash-hand-over')).toContain('À remettre au chef');
-    expect(page.text('.cash-hand-over dd')).toBe('436 500 Ar');
-
-    page.type('#cash-float', '500000');
-    expect(page.text('#float-error')).toContain('au plus égal aux espèces comptées');
   });
 
   it('should show how the expected cash is made (JR-12)', async () => {
@@ -131,24 +106,6 @@ describe('DayClosePage cash', () => {
     expect(page.text('.cash-received dd')).toBe('486 500 Ar');
     expect(page.text('.cash-withdrawals dd')).toBe('−300 000 Ar');
     expect(page.text('.cash-expected')).toBe('536 500 Ar');
-  });
-
-  it('should offer to record what is to hand over, then settle every amount (JR-12)', async () => {
-    await page.open('ADMIN');
-    await page.answer();
-    page.submit.mockReturnValue(saved({}));
-    page.type('#cash-counted', '486500');
-    page.type('#cash-float', '50000');
-
-    page.find('.cash-withdraw').click();
-    await page.settle();
-    expect(page.find<HTMLInputElement>('#withdrawal-amount').value).toBe('436500');
-    page.find('vvs-withdrawal-form form').dispatchEvent(new Event('submit'));
-    await page.reread(CASH_URL, cashOf({ expected: 50000, withdrawals: 436500 }));
-
-    expect(counted()).toBe('50000');
-    expect(page.text('.cash-gap')).toBe('0 Ar');
-    expect(page.text('.cash-hand-over dd')).toBe('0 Ar');
   });
 
   it('should record an expense from the closing and keep the typed cash', async () => {
@@ -201,7 +158,6 @@ describe('DayClosePage cash', () => {
 
     expect(page.text('.cash-withdrawals dd')).toBe('−300 000 Ar');
     expect(page.host.querySelector('.cash-withdraw')).toBeNull();
-    expect(page.text('.cash-hint')).toContain('un administrateur');
     expect(page.host.querySelector('.cash-expenses')).toBeNull();
   });
 
@@ -227,7 +183,7 @@ describe('DayClosePage cash', () => {
 
     expect(page.submit).toHaveBeenCalledTimes(2);
     expect(page.submit).toHaveBeenLastCalledWith('PUT', SAVE_CASH_URL, {
-      counts: [{ locationId: 'store-id', counted: 485000, floatLeft: null, note: null }],
+      counts: [{ locationId: 'store-id', counted: 485000, note: null }],
     });
     expect(counted()).toBe('485000');
     expect(page.host.querySelector('.count [role="alert"]')).toBeNull();

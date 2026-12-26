@@ -94,19 +94,22 @@ class ClosingCashFreezer {
         if (totals.expenses().signum() != 0) {
             details.add("dépenses %s Ar déduites".formatted(FrenchNumbers.amount(totals.expenses())));
         }
-        if (totals.withdrawals().signum() != 0) {
+        if (totals.withdrawals().signum() > 0) {
             details.add("décaissements %s Ar déduits".formatted(FrenchNumbers.amount(totals.withdrawals())));
+        } else if (totals.withdrawals().signum() < 0) {
+            var returned = totals.withdrawals().negate();
+            details.add("%s Ar de décaissement annulé compris".formatted(FrenchNumbers.amount(returned)));
         }
-        var toHandOver = line.getToHandOverAmount();
+        var prepared = line.getPreparedAmount();
         return "%s attendu %s Ar%s, compté %s Ar%s, écart %s Ar%s"
                 .formatted(
                         label,
                         FrenchNumbers.amount(totals.expected()),
                         details.isEmpty() ? "" : " (" + String.join(", ", details) + ")",
                         FrenchNumbers.amount(counted),
-                        toHandOver.signum() == 0
+                        prepared.signum() == 0
                                 ? ""
-                                : " dont %s Ar à remettre".formatted(FrenchNumbers.amount(toHandOver)),
+                                : " dont %s Ar à remettre".formatted(FrenchNumbers.amount(prepared)),
                         (gap.signum() > 0 ? "+" : "") + FrenchNumbers.amount(gap),
                         line.getNote() == null ? "" : ", explication : %s".formatted(line.getNote()));
     }

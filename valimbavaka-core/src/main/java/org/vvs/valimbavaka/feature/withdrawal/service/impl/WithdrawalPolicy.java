@@ -69,7 +69,7 @@ class WithdrawalPolicy {
         }
     }
 
-    private String authorName() {
+    String authorName() {
         return auditorAware
                 .getCurrentAuditor()
                 .flatMap(authenticatedUserLoader::findById)
