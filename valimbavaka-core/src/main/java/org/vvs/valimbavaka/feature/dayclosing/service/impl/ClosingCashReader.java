@@ -21,6 +21,7 @@ import org.vvs.valimbavaka.feature.sale.service.SalePaymentService;
 import org.vvs.valimbavaka.feature.salonservice.domain.ServicePayment;
 import org.vvs.valimbavaka.feature.salonservice.dto.ServicePaymentTotalRDto;
 import org.vvs.valimbavaka.feature.salonservice.service.ServicePaymentService;
+import org.vvs.valimbavaka.feature.withdrawal.service.WithdrawalPreparationService;
 import org.vvs.valimbavaka.feature.withdrawal.service.WithdrawalService;
 
 /** Reads the cash of a day by location: what the sales and services brought in, what was taken out, what was saved. */
@@ -32,6 +33,7 @@ class ClosingCashReader {
     private final ServicePaymentService servicePaymentService;
     private final ExpenseService expenseService;
     private final WithdrawalService withdrawalService;
+    private final WithdrawalPreparationService preparationService;
     private final DayClosingCashRepository cashRepository;
 
     ClosingCashReader(
@@ -40,12 +42,14 @@ class ClosingCashReader {
             ServicePaymentService servicePaymentService,
             ExpenseService expenseService,
             WithdrawalService withdrawalService,
+            WithdrawalPreparationService preparationService,
             DayClosingCashRepository cashRepository) {
         this.businessDayService = businessDayService;
         this.salePaymentService = salePaymentService;
         this.servicePaymentService = servicePaymentService;
         this.expenseService = expenseService;
         this.withdrawalService = withdrawalService;
+        this.preparationService = preparationService;
         this.cashRepository = cashRepository;
     }
 
@@ -66,6 +70,14 @@ class ClosingCashReader {
                 .getCashTotals(day)
                 .forEach((locationId, amount) ->
                         totals.merge(locationId, CashTotals.ofWithdrawals(amount), CashTotals::plus));
+        preparationService
+                .getReturnedTotals(day)
+                .forEach((locationId, amount) ->
+                        totals.merge(locationId, CashTotals.ofWithdrawals(amount.negate()), CashTotals::plus));
+        preparationService
+                .getPreparations(day)
+                .forEach((locationId, preparation) ->
+                        totals.merge(locationId, CashTotals.ofPrepared(preparation.amount()), CashTotals::plus));
         openingFloats(day)
                 .forEach((locationId, amount) ->
                         totals.merge(locationId, CashTotals.ofOpeningFloat(amount), CashTotals::plus));
@@ -85,9 +97,11 @@ class ClosingCashReader {
         return lastClosing(day, DayClosingCash::leftForTheNextDay);
     }
 
-    /** Part of the opening float that the last closing still had to hand over (JR-12). */
-    Map<UUID, BigDecimal> carriedOver(LocalDate day) {
-        return lastClosing(day, DayClosingCash::getToHandOverAmount);
+    CashMovements movements(LocalDate day) {
+        return new CashMovements(
+                lastClosing(day, DayClosingCash::getToHandOverAmount),
+                preparationService.getReturnedTotals(day),
+                preparationService.getPreparations(day));
     }
 
     private Map<UUID, BigDecimal> lastClosing(LocalDate day, Function<DayClosingCash, BigDecimal> amount) {

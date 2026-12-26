@@ -109,10 +109,6 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
                     .findFirst()
                     .orElseThrow(() -> new NotFoundException(
                             "L'emplacement %s n'a pas de caisse dans la clôture.".formatted(count.locationId())));
-            if (count.floatLeft() != null && count.floatLeft().compareTo(count.counted()) > 0) {
-                var message = "Le fond de caisse ne peut pas dépasser les espèces comptées : %s.";
-                throw new BusinessException(message.formatted(location.label()));
-            }
             if (amounts.put(location, count) != null) {
                 var message = "La caisse d'un emplacement ne peut être comptée qu'une fois : %s.";
                 throw new BusinessException(message.formatted(location.label()));
@@ -134,29 +130,30 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
             var expected = totals.getOrDefault(location.id(), CashTotals.NONE);
             var line = saved.getOrDefault(location.id(), DayClosingCash.create(day.id(), location.id(), expected));
             var count = entry.getValue();
-            var counted = new CashCount(count.counted(), count.floatLeft(), count.cleanNote(), now, author);
+            checkHoldsPreparedCash(count, expected);
+            var counted = new CashCount(count.counted(), count.cleanNote(), now, author);
             if (line.count(counted, expected)) {
                 lines.add(line);
-                changed.add(description(location.label(), line, count.counted()));
+                changed.add("%s %s Ar".formatted(location.label(), FrenchNumbers.amount(count.counted())));
             }
         }
         cashRepository.saveAll(lines);
         return changed;
     }
 
-    /** E.g. {@code Boutique 350000 Ar, dont 300000 Ar à remettre}. */
-    private static String description(String label, DayClosingCash line, BigDecimal counted) {
-        var toHandOver = line.getToHandOverAmount();
-        var rest =
-                toHandOver.signum() == 0 ? "" : ", dont %s Ar à remettre".formatted(FrenchNumbers.amount(toHandOver));
-        return "%s %s Ar%s".formatted(label, FrenchNumbers.amount(counted), rest);
+    /** The prepared cash (DEP-04) is counted with the rest: a smaller count forgot it. */
+    private static void checkHoldsPreparedCash(ClosingCashCountWDto count, CashTotals totals) {
+        if (count.counted().compareTo(totals.prepared()) < 0) {
+            throw new BusinessException("Comptez aussi l'argent préparé (%s Ar), ou annulez sa préparation."
+                    .formatted(FrenchNumbers.amount(totals.prepared())));
+        }
     }
 
     /** An open day is computed from the sales and expenses, a closed one reads what the lock froze. */
     private ClosingCashRDto read(BusinessDayRDto day) {
         var saved = reader.saved(day.id());
         var totals = day.status() == DayStatus.CLOSED ? null : reader.totals(day.businessDate());
-        var carriedOver = reader.carriedOver(day.businessDate());
+        var movements = reader.movements(day.businessDate());
         var lines = new ArrayList<ClosingCashLineRDto>();
         for (var location : ClosingLocations.active(referentialService)) {
             var line = saved.get(location.id());
@@ -164,7 +161,7 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
             if (line != null) {
                 line.settle(amounts);
             }
-            lines.add(toRDto(location, line, amounts, carriedOver.getOrDefault(location.id(), BigDecimal.ZERO)));
+            lines.add(toRDto(location, line, amounts, movements));
         }
         var services = servicesOf(day.businessDate());
         var servicesTotal = services.stream().map(ServiceRecordRDto::price).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -189,7 +186,7 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
             StockLocationRDto location,
             @Nullable DayClosingCash saved,
             @Nullable CashTotals totals,
-            BigDecimal carriedOver) {
+            CashMovements movements) {
         var expected = totals == null ? null : totals.expected();
         var counted = saved == null ? null : saved.getCountedAmount();
         return new ClosingCashLineRDto(
@@ -200,11 +197,14 @@ public class DayClosingCashServiceImpl implements DayClosingCashService {
                 totals == null ? null : totals.otherMethods(),
                 totals == null ? null : totals.expenses(),
                 totals == null ? null : totals.withdrawals(),
+                totals == null ? null : movements.returned(location.id()),
                 totals == null ? null : totals.openingFloat(),
-                totals == null ? null : carriedOver,
+                totals == null ? null : movements.carriedOver(location.id()),
                 totals == null ? null : totals.received(),
                 counted,
-                saved == null ? null : saved.getFloatLeftAmount(),
+                saved == null || totals == null ? null : saved.kept(totals),
+                totals == null ? null : totals.prepared(),
+                movements.preparations().get(location.id()),
                 saved == null ? null : saved.getToHandOverAmount(),
                 counted == null || expected == null ? null : counted.subtract(expected),
                 saved == null ? null : saved.getCountedAt(),

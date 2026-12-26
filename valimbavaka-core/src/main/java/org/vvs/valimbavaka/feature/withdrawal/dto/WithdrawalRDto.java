@@ -12,7 +12,8 @@ import org.vvs.valimbavaka.shared.excel.annotation.ExcelColumn;
 
 /**
  * Cash handed to someone (DEP-02). The annotated components are the columns of the xlsx and PDF exports, with French
- * labels; {@code stockLocationLabel} is empty when the location is no longer active.
+ * labels; {@code stockLocationLabel} is empty when the location is no longer active. {@code receivedAmount} is {@code
+ * null} as long as the withdrawal is only prepared (DEP-04), {@code returnedOn} the day whose till took the cash back.
  */
 public record WithdrawalRDto(
         UUID id,
@@ -33,23 +34,33 @@ public record WithdrawalRDto(
         @ExcelColumn(header = "Caisse", order = 5, width = 14) @Nullable
         String stockLocationLabel,
 
-        @ExcelColumn(
-                header = "Montant (Ar)",
-                order = 6,
-                format = "#,##0.00",
-                width = 16,
-                total = "status.name() == 'VALIDATED' ? amount : null")
+        @ExcelColumn(header = "Montant (Ar)", order = 6, format = "#,##0.00", width = 16)
         BigDecimal amount,
 
-        @ExcelColumn(header = "Saisi par", order = 7, width = 22)
+        @ExcelColumn(
+                header = "Reçu (Ar)",
+                order = 7,
+                format = "#,##0.00",
+                width = 16,
+                total = "status.name() == 'VALIDATED' ? receivedAmount : null")
+        @Nullable
+        BigDecimal receivedAmount,
+
+        @ExcelColumn(header = "Saisi par", order = 8, width = 22)
         String recordedByName,
+
+        @ExcelColumn(header = "Confirmé par", order = 9, width = 22) @Nullable
+        String confirmedByName,
 
         WithdrawalStatus status,
 
-        @ExcelColumn(header = "Statut", order = 8, width = 12)
+        @ExcelColumn(header = "Statut", order = 10, width = 12)
         String statusLabel,
 
-        @ExcelColumn(header = "Motif d'annulation", order = 9, width = 30) @Nullable
+        @ExcelColumn(header = "Motif d'annulation", order = 11, width = 30) @Nullable
         String cancelReason,
 
+        @Nullable Instant preparedAt,
+        @Nullable Instant confirmedAt,
+        @Nullable LocalDate returnedOn,
         Instant createdAt) {}

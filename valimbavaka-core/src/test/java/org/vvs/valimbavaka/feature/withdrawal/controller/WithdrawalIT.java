@@ -77,6 +77,8 @@ class WithdrawalIT extends StockApiTestSupport {
         }
         var cancellation = WITHDRAWALS + "/" + create("15000", "STORE") + "/cancellation";
         send(cancellation, token, "{\"reason\":\"doublon\"}").andExpect(status().isForbidden());
+        send(cancellation.replace("cancellation", "confirmation"), token, "{\"received\":1,\"beneficiary\":\"x\"}")
+                .andExpect(status().isForbidden());
         send(WITHDRAWALS, token, body("1", "STORE"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));

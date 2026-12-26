@@ -8,6 +8,7 @@ import org.mapstruct.MappingConstants;
 import org.mapstruct.ReportingPolicy;
 
 import org.vvs.valimbavaka.feature.withdrawal.domain.Withdrawal;
+import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalPreparationRDto;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalRDto;
 
 /** Read-only: a withdrawal is created through {@link Withdrawal#record}. */
@@ -19,4 +20,6 @@ public interface WithdrawalMapper {
 
     @Mapping(target = "statusLabel", expression = "java(withdrawal.getStatus().label())")
     WithdrawalRDto toRDto(Withdrawal withdrawal, @Nullable String stockLocationLabel);
+
+    WithdrawalPreparationRDto toPreparation(Withdrawal withdrawal);
 }

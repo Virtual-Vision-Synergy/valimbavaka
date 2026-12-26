@@ -292,8 +292,6 @@ class DayClosingCashIT extends StockApiTestSupport {
                 body(count("STORE", "-1")),
                 body(count("STORE", "10.005")),
                 body(count("STORE", "null")),
-                body(count("STORE", "100", "100.01")),
-                body(count("STORE", "100", "-1")),
                 body(count("STORE", "1"), count("STORE", "2")),
                 body());
         for (var content : invalid) {
@@ -333,23 +331,6 @@ class DayClosingCashIT extends StockApiTestSupport {
             jdbcTemplate.update("delete from day_closing_cash where business_day_id = ?", dayId);
             jdbcTemplate.update("delete from business_days where id = ?", dayId);
         }
-    }
-
-    @Test
-    void lock_floatKept_leavesTheRestToHandOver() throws Exception {
-        // Arrange
-        countEveryStockLine();
-        save(body(count("STORE", "9000", "2000"), count("DELIVERY", "0"), count("TRADE_SHOW", "0")))
-                .andExpect(status().isOk());
-
-        // Act
-        lock().andExpect(status().isOk());
-
-        // Assert
-        var store = cashOf("STORE");
-        assertThat(amount(store, "counted")).isEqualByComparingTo("9000");
-        assertThat(amount(store, "floatLeft")).isEqualByComparingTo("2000");
-        assertThat(amount(store, "toHandOver")).isEqualByComparingTo("7000");
     }
 
     @Test
@@ -545,10 +526,6 @@ class DayClosingCashIT extends StockApiTestSupport {
 
     private String count(String code, String amount) {
         return "{\"locationId\":\"%s\",\"counted\":%s}".formatted(location(code), amount);
-    }
-
-    private String count(String code, String amount, String floatLeft) {
-        return "{\"locationId\":\"%s\",\"counted\":%s,\"floatLeft\":%s}".formatted(location(code), amount, floatLeft);
     }
 
     private static String body(String... counts) {

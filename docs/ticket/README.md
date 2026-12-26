@@ -218,6 +218,7 @@ docs/ticket/<ID>/
 | [DEP-01](DEP-01/description.md) | Dépenses internes | 3 | And-Matia | [#265](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/265) 🟡 | [JR-06](JR-06/description.md), [JNL-01](JNL-01/description.md) | [☐](DEP-01/scenario-test.md) | [☐](DEP-01/guide.md) |
 | [DEP-02](DEP-02/description.md) | Décaissement : l'argent remis au chef | 3 | And-Matia | [#325](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/325) 🟡 | [DEP-01](DEP-01/description.md), [JR-06](JR-06/description.md) | [☐](DEP-02/scenario-test.md) | [☐](DEP-02/guide.md) |
 | [DEP-03](DEP-03/description.md) | Décaissement réservé à l'administrateur | 1 | And-Matia | [#328](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/328) 🟡 | [DEP-02](DEP-02/description.md) | [✅](DEP-03/scenario-test.md) | [✅](DEP-03/guide.md) |
+| [DEP-04](DEP-04/description.md) | Préparer un décaissement à la clôture | 5 | And-Matia | [#335](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/335) 🟡 | [DEP-03](DEP-03/description.md), [JR-12](JR-12/description.md), [JR-09](JR-09/description.md) | [✅](DEP-04/scenario-test.md) | [✅](DEP-04/guide.md) |
 
 ### 16 · Rapports & tableau de bord
 

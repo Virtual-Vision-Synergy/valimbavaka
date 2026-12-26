@@ -26,6 +26,8 @@ import org.springframework.data.domain.AuditorAware;
 import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.ConflictException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
+import org.vvs.valimbavaka.feature.day.domain.DayStatus;
+import org.vvs.valimbavaka.feature.day.dto.BusinessDayRDto;
 import org.vvs.valimbavaka.feature.day.service.BusinessDayService;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 import org.vvs.valimbavaka.feature.referential.dto.StockLocationRDto;
@@ -130,6 +132,7 @@ class WithdrawalServiceImplTest {
                 .thenReturn(List.of(
                         new WithdrawalTotal(UUID.randomUUID(), 2, new BigDecimal("300000")),
                         new WithdrawalTotal(UUID.randomUUID(), 1, new BigDecimal("50000"))));
+        when(withdrawalRepository.findByStatus(WithdrawalStatus.PREPARED)).thenReturn(List.of(prepared()));
 
         // Act
         var summary = sut.getSummary(TODAY, TODAY);
@@ -137,12 +140,33 @@ class WithdrawalServiceImplTest {
         // Assert
         assertThat(summary.count()).isEqualTo(3);
         assertThat(summary.total()).isEqualByComparingTo("350000");
+        assertThat(summary.pendingCount()).isEqualTo(1);
+        assertThat(summary.pendingTotal()).isEqualByComparingTo("300000");
+    }
+
+    @Test
+    void cancelWithdrawal_preparedOnAClosedDay_putsTheCashBackInTheTillOfToday() {
+        // Arrange
+        var tomorrow = TODAY.plusDays(1);
+        var withdrawal = prepared();
+        when(withdrawalRepository.findByIdForUpdate(WITHDRAWAL_ID)).thenReturn(Optional.of(withdrawal));
+        when(businessDayService.findDay(TODAY)).thenReturn(day(TODAY, DayStatus.CLOSED));
+        when(businessDayService.requireOpenDay()).thenReturn(day(tomorrow, DayStatus.OPEN));
+        when(referentialService.getStockLocations(any()))
+                .thenReturn(new PageResponse<>(List.of(WAREHOUSE), 1, 100, 1, 1));
+
+        // Act
+        sut.cancelWithdrawal(WITHDRAWAL_ID, "le chef ne passe pas");
+
+        // Assert
+        assertThat(withdrawal.getStatus()).isEqualTo(WithdrawalStatus.CANCELLED);
+        assertThat(withdrawal.getReturnedOn()).isEqualTo(tomorrow);
     }
 
     @Test
     void getCashTotals_withdrawalInOneTill_returnsItsAmountOnly() {
         // Arrange
-        when(withdrawalRepository.totalsBetween(TODAY, TODAY))
+        when(withdrawalRepository.directTotals(TODAY))
                 .thenReturn(List.of(new WithdrawalTotal(WITHDRAWAL_ID, 2, new BigDecimal("300000"))));
 
         // Act + Assert
@@ -165,7 +189,19 @@ class WithdrawalServiceImplTest {
     }
 
     private static Withdrawal withdrawal() {
+        return Withdrawal.record("DEC-0001", draft());
+    }
+
+    private static Withdrawal prepared() {
+        return Withdrawal.prepare("DEC-0002", draft(), Instant.EPOCH);
+    }
+
+    private static WithdrawalDraft draft() {
         var content = new WithdrawalDraft.Content(new BigDecimal("300000"), "Le chef", null);
-        return Withdrawal.record("DEC-0001", new WithdrawalDraft(TODAY, UUID.randomUUID(), "Hanta R.", content));
+        return new WithdrawalDraft(TODAY, UUID.randomUUID(), "Hanta R.", content);
+    }
+
+    private static BusinessDayRDto day(LocalDate date, DayStatus status) {
+        return new BusinessDayRDto(UUID.randomUUID(), date, status, List.of(), Instant.EPOCH, null);
     }
 }

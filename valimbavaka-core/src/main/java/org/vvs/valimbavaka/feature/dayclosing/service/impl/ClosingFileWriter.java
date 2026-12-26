@@ -14,8 +14,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
+import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingCashLineRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingCashRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingCashRowRDto;
 import org.vvs.valimbavaka.feature.dayclosing.dto.ClosingInfoRowRDto;
@@ -118,8 +120,15 @@ class ClosingFileWriter {
                         line.counted(),
                         line.gap(),
                         line.floatLeft(),
-                        line.toHandOver(),
+                        toHandOver(line),
                         line.otherMethods()));
+    }
+
+    /** Prepared by the closing (DEP-04), or left to hand over by an older one (JR-12). */
+    private static @Nullable BigDecimal toHandOver(ClosingCashLineRDto line) {
+        var prepared = line.prepared();
+        var left = line.toHandOver();
+        return prepared == null || left == null ? null : prepared.add(left);
     }
 
     /** What was sold that day and, when a credit note gave back a sale of an earlier day, what came back (VTE-12). */
