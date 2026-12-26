@@ -25,6 +25,7 @@
   @if (context.error()) {
     <div class="card"><vvs-list-state kind="error" (retry)="context.reload()" /></div>
   } @else if (loaded(); as ctx) {
+    <vvs-pos-recovered (recorded)="refreshCatalog()" />
     <div class="pos">
       <div class="main">
         <vvs-pos-catalog

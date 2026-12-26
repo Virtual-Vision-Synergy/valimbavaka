@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { afterSale, finishSale } from './finished-sale';
+import { afterSale, finishSale, saleSummary } from './finished-sale';
 import { PosCart } from './pos-cart';
 import { POS_FIXTURE } from './pos-fixtures';
 import { SaleRDto } from './pos-models';
@@ -52,6 +52,15 @@ describe('finishSale', () => {
       total: 8500,
       displayedTotal: 8500,
       change: 1500,
+    });
+  });
+
+  it('décrit la vente en clair pour le temps où elle n’a pas de numéro (VTE-16)', () => {
+    cart.setQuantity(ARTICLE.id, 2);
+
+    expect(saleSummary(cart)).toEqual({
+      lines: [{ name: ARTICLE.name, quantity: 2 }],
+      amount: 17000,
     });
   });
 

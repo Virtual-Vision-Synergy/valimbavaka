@@ -35,8 +35,19 @@ export interface OutboxEntry {
   readonly summary?: EntrySummary;
   /** Saisie d'un autre jour que la personne accepte de compter sur la journée d'aujourd'hui (SYS-17). */
   readonly lateAccepted?: boolean;
+  /**
+   * Partie en direct, réponse pas encore reçue (VTE-16). Encore vrai après un rechargement de la page : l'envoi a été
+   * interrompu, la même saisie repart avec la même clé et le serveur ne l'enregistre qu'une fois.
+   */
+  readonly sending?: boolean;
   /** Ancien format (avant SYS-17) : saisie FAILED après une coupure, remise en attente au chargement. */
   readonly networkFailure?: boolean;
+}
+
+/** Saisie interrompue par un rechargement, que le serveur a bien enregistrée (VTE-16) ; `body` : sa réponse. */
+export interface RecoveredEntry {
+  readonly url: string;
+  readonly body: unknown;
 }
 
 /**

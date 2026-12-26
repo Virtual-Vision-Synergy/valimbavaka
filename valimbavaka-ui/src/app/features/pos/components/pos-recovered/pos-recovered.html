@@ -1,0 +1,23 @@
+<div role="status">
+  @if (sending()) {
+    <div class="notice waiting">
+      <svg [vvsIcon]="icons.Clock" [size]="20"></svg>
+      <p>{{ 'pos.recovered.sending' | translate: { amount: amount() } }}</p>
+    </div>
+  } @else if (sale(); as found) {
+    <div class="notice done">
+      <svg [vvsIcon]="icons.CircleCheck" [size]="20"></svg>
+      <p>
+        {{ 'pos.recovered.recorded' | translate: { number: found.number, amount: amount() } }}
+      </p>
+      <button
+        class="close"
+        type="button"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="close()"
+      >
+        <svg [vvsIcon]="icons.X" [size]="20"></svg>
+      </button>
+    </div>
+  }
+</div>

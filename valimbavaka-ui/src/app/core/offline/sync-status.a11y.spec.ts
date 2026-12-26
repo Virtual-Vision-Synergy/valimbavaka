@@ -26,6 +26,7 @@ describe('SyncStatus accessibility', () => {
             pendingCount: signal(2).asReadonly(),
             failedCount: signal(1).asReadonly(),
             lastRefusal: signal(null).asReadonly(),
+            recovered: signal(null).asReadonly(),
             fromOthers: signal([]).asReadonly(),
           },
         },

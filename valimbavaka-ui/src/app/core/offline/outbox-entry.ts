@@ -1,0 +1,53 @@
+import { CurrentUserRDto } from '../auth/auth-models';
+import { newUuid } from '../../shared/utils/uuid';
+import { EntrySummary, OutboxEntry, OutboxMethod } from './outbox-models';
+
+/** Heure de la saisie, envoyée au rejeu seulement : le serveur signale une saisie d'une autre journée (SYS-17). */
+const ENTERED_AT_HEADER = 'X-Entered-At';
+const LATE_ENTRY_HEADER = 'X-Late-Entry';
+/** Longueur acceptée par le serveur pour décrire une saisie abandonnée. */
+const SUMMARY_MAX_LENGTH = 250;
+
+/** Écriture à envoyer, telle que l'écran la demande. */
+export interface EntryRequest {
+  readonly method: OutboxMethod;
+  readonly url: string;
+  readonly body?: unknown;
+  readonly summary?: EntrySummary;
+}
+
+/** Saisie neuve du compte connecté ; `createdAt` fixe sa place dans la file. */
+export function createEntry(
+  request: EntryRequest,
+  owner: CurrentUserRDto | null,
+  createdAt: number,
+): OutboxEntry {
+  return {
+    id: newUuid(),
+    ownerId: owner?.id,
+    ownerName: owner ? `${owner.firstName} ${owner.lastName}` : undefined,
+    method: request.method,
+    url: request.url,
+    body: request.body,
+    createdAt,
+    attempts: 0,
+    status: 'PENDING',
+    summary: request.summary,
+  };
+}
+
+/** En-têtes d'une saisie partie après coup ; un envoi direct n'en a pas (l'horloge du poste peut être fausse). */
+export function replayHeaders(entry: OutboxEntry): Record<string, string> {
+  const enteredAt = { [ENTERED_AT_HEADER]: new Date(entry.createdAt).toISOString() };
+  return entry.lateAccepted ? { ...enteredAt, [LATE_ENTRY_HEADER]: 'accepted' } : enteredAt;
+}
+
+/** Trace d'une saisie abandonnée, pour le journal du serveur (SYS-17). */
+export function discardTrace(entry: OutboxEntry, label: string): Record<string, string | null> {
+  return {
+    entryKey: entry.id,
+    enteredAt: new Date(entry.createdAt).toISOString(),
+    summary: label.slice(0, SUMMARY_MAX_LENGTH),
+    enteredBy: entry.ownerName ?? null,
+  };
+}

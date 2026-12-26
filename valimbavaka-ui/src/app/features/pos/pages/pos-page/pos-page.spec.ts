@@ -24,6 +24,8 @@ const SAVON: PosArticleRDto = {
   stock: 10,
 };
 
+const SUMMARY: unknown = expect.anything();
+const paidIn = (paymentMethod: string): unknown => expect.objectContaining({ paymentMethod });
 const CONTEXT: PosContextRDto = {
   location: 'Boutique',
   cashierName: 'Miora Rakoto',
@@ -228,7 +230,7 @@ describe('PosPage', () => {
       await click('button.pay');
       await click('vvs-pos-check .confirm');
 
-      expect(record).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: method }));
+      expect(record).toHaveBeenCalledWith(paidIn(method), SUMMARY);
     },
   );
 
@@ -241,7 +243,7 @@ describe('PosPage', () => {
     await click('button.pay');
     await click('vvs-pos-check .confirm');
 
-    expect(record).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: 'CASH' }));
+    expect(record).toHaveBeenCalledWith(paidIn('CASH'), SUMMARY);
   });
 
   describe('raccourcis clavier (VTE-03)', () => {

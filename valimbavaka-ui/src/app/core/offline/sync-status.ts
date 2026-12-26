@@ -6,13 +6,16 @@ import {
   inject,
   untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Check, WifiOff } from 'lucide';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ConnectivityService } from './connectivity-service';
 import { OutboxService } from './outbox-service';
 import { Icon } from '../../shared/components/icon/icon';
 import { ToastService } from '../../shared/components/toast/toast-service';
+
+const SALES_URL = '/api/v1/sales';
+const TILL_PAGE = '/pos';
 
 /** Indicateur discret de l'état du réseau et des saisies en attente de synchronisation (SYS-02). */
 @Component({
@@ -34,9 +37,18 @@ export class SyncStatus {
   /** La saisie part en arrière-plan : son refus est annoncé, où que soit la personne (SYS-17). */
   constructor() {
     const toast = inject(ToastService);
+    const router = inject(Router);
     effect(() => {
       if (this.outbox.lastRefusal()) {
         untracked(() => toast.show('sync.refusedToast', {}, 'warning'));
+      }
+    });
+    // Page rechargée pendant un envoi (VTE-16) : sans ce mot, la personne referait sa saisie. La caisse le dit
+    // elle-même pour ses ventes, avec le numéro.
+    effect(() => {
+      const recovered = this.outbox.recovered();
+      if (recovered && !(recovered.url === SALES_URL && router.url.startsWith(TILL_PAGE))) {
+        untracked(() => toast.show('sync.recoveredToast', {}, 'success'));
       }
     });
   }

@@ -1,22 +1,32 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Observable, catchError, firstValueFrom, from, map, throwError } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  defer,
+  finalize,
+  firstValueFrom,
+  from,
+  map,
+  throwError,
+} from 'rxjs';
 import { AuthStore } from '../auth/auth-store';
 import { ApiError } from '../http/problem-detail';
 import { ConnectivityService } from './connectivity-service';
+import { EntryRequest, createEntry, discardTrace, replayHeaders } from './outbox-entry';
 import { afterFailure, asPending, failureKind } from './outbox-failure';
-import { EntrySummary, OutboxEntry, OutboxMethod, SubmitResult } from './outbox-models';
+import {
+  EntrySummary,
+  OutboxEntry,
+  OutboxMethod,
+  RecoveredEntry,
+  SubmitResult,
+} from './outbox-models';
 import { DISCARD_TRACE_URL, OutboxStore } from './outbox-store';
 import { RetrySchedule } from './retry-schedule';
 import { nextSendableEntry } from './sync-order';
-import { newUuid } from '../../shared/utils/uuid';
 
 const IDEMPOTENCY_HEADER = 'Idempotency-Key';
-/** Heure de la saisie, envoyée au rejeu seulement : le serveur signale une saisie d'une autre journée (SYS-17). */
-const ENTERED_AT_HEADER = 'X-Entered-At';
-const LATE_ENTRY_HEADER = 'X-Late-Entry';
-/** Longueur acceptée par le serveur pour décrire une saisie abandonnée. */
-const SUMMARY_MAX_LENGTH = 250;
 /** Un administrateur peut abandonner les saisies d'un autre compte (compte parti, poste partagé). */
 const MANAGE_ACCOUNTS = 'users.update';
 
@@ -25,7 +35,8 @@ const MANAGE_ACCOUNTS = 'users.update';
  * persistée puis rejouée dans l'ordre, toutes les 30 s au plus tard, jusqu'à ce que le serveur réponde (SYS-17).
  * L'ordre en cas de blocage suit la règle de SYS-10 (`sync-order.ts`) : les opérations attendent derrière une
  * saisie bloquée par le réseau, les fiches indépendantes passent devant. Une saisie refusée par le serveur reste
- * visible (FAILED), à traiter, sans bloquer les suivantes.
+ * visible (FAILED), à traiter, sans bloquer les suivantes. Un envoi direct est gardé sur le poste jusqu'à la réponse
+ * (VTE-16) : recharger la page pendant l'envoi le renvoie avec la même clé, sans l'enregistrer deux fois.
  */
 @Injectable({ providedIn: 'root' })
 export class OutboxService {
@@ -36,6 +47,7 @@ export class OutboxService {
 
   private readonly entries = this.store.entries;
   private readonly refusal = signal<OutboxEntry | null>(null);
+  private readonly recovery = signal<RecoveredEntry | null>(null);
   private readonly syncing = signal(false);
   private readonly accountEntries = computed(() => {
     const userId = this.authStore.currentUser()?.id;
@@ -63,6 +75,8 @@ export class OutboxService {
   });
   /** Dernière saisie que le serveur n'a pas enregistrée pendant un rejeu, à annoncer à la personne. */
   readonly lastRefusal = this.refusal.asReadonly();
+  /** Dernière saisie interrompue puis bien enregistrée (VTE-16) : à dire, pour qu'elle ne soit pas refaite. */
+  readonly recovered = this.recovery.asReadonly();
   readonly pendingCount = computed(() => this.pending().length);
   readonly failedCount = computed(() => this.failed().length);
 
@@ -72,6 +86,7 @@ export class OutboxService {
       const userId = this.authStore.currentUser()?.id ?? null;
       if (userId !== this.activeUserId) {
         this.activeUserId = userId;
+        this.recovery.set(null);
         untracked(() => this.cancelSync());
       }
       if (this.authStore.isAuthenticated() && this.connectivity.isOnline()) {
@@ -96,19 +111,17 @@ export class OutboxService {
         () => new ApiError(401, 'UNAUTHENTICATED', 'Une session active est requise.'),
       );
     }
-    const clearGeneration = this.clearGeneration;
-    const entry = this.newEntry(method, url, body, summary);
+    this.recovery.set(null);
+    const entry = this.newEntry({ method, url, body, summary });
     if (!this.connectivity.isOnline() || this.pendingCount() > 0) {
       return this.enqueue<T>(entry, true);
     }
-    return this.send(entry, {}).pipe(
-      map((response) => ({ queued: false, body: response as T })),
-      catchError((error: unknown) =>
-        failureKind(error) !== 'REFUSED' && clearGeneration === this.clearGeneration
-          ? this.enqueue<T>(afterFailure(entry, error), true)
-          : throwError(() => error),
-      ),
-    );
+    return this.sendDirect<T>(entry);
+  }
+
+  /** L'annonce d'une saisie retrouvée a été lue. */
+  forgetRecovered(): void {
+    this.recovery.set(null);
   }
 
   /** Rejoue les saisies dans l'ordre ; une saisie en attente de relance ne retient que son couloir (SYS-10). */
@@ -158,13 +171,8 @@ export class OutboxService {
       return;
     }
     if (entry.url !== DISCARD_TRACE_URL) {
-      const trace = {
-        entryKey: entry.id,
-        enteredAt: new Date(entry.createdAt).toISOString(),
-        summary: label.slice(0, SUMMARY_MAX_LENGTH),
-        enteredBy: entry.ownerName ?? null,
-      };
-      await this.store.put(this.newEntry('POST', DISCARD_TRACE_URL, trace));
+      const body = discardTrace(entry, label);
+      await this.store.put(this.newEntry({ method: 'POST', url: DISCARD_TRACE_URL, body }));
     }
     this.retries.forget(id);
     await this.store.remove(id);
@@ -187,6 +195,35 @@ export class OutboxService {
     this.retries.clear();
   }
 
+  /** Envoi direct, gardé sur le poste jusqu'à la réponse (VTE-16) ; sans réseau, la saisie rejoint la file. */
+  private sendDirect<T>(entry: OutboxEntry): Observable<SubmitResult<T>> {
+    return defer(() => {
+      const clearGeneration = this.clearGeneration;
+      let answered = false;
+      void this.store.hold(entry);
+      return this.send(entry, {}).pipe(
+        map((response) => {
+          answered = true;
+          void this.store.release(entry.id);
+          return { queued: false, body: response as T };
+        }),
+        catchError((error: unknown) => {
+          answered = true;
+          if (failureKind(error) !== 'REFUSED' && clearGeneration === this.clearGeneration) {
+            return this.enqueue<T>(afterFailure(entry, error), true);
+          }
+          void this.store.release(entry.id);
+          return throwError(() => error);
+        }),
+        finalize(() => {
+          if (!answered) {
+            void this.store.handOver(entry.id).then(() => this.flush());
+          }
+        }),
+      );
+    });
+  }
+
   private enqueue<T>(entry: OutboxEntry, flushAfter: boolean): Observable<SubmitResult<T>> {
     const stored = this.store.put(entry).then(() => {
       this.endPause?.(true);
@@ -200,11 +237,12 @@ export class OutboxService {
 
   /** Un seul essai ; en erreur transitoire, la relance est planifiée et les autres couloirs continuent. */
   private async syncOnce(entry: OutboxEntry, generation: number): Promise<boolean> {
+    let response: unknown;
     try {
       if (!this.isActive(entry, generation)) {
         return false;
       }
-      await firstValueFrom(this.send(entry, replayHeaders(entry)));
+      response = await firstValueFrom(this.send(entry, replayHeaders(entry)));
     } catch (error: unknown) {
       if (!this.isActive(entry, generation)) {
         return false;
@@ -217,6 +255,9 @@ export class OutboxService {
     }
     this.retries.forget(entry.id);
     await this.store.remove(entry.id);
+    if (entry.sending) {
+      this.recovery.set({ url: entry.url, body: response });
+    }
     return true;
   }
 
@@ -256,26 +297,9 @@ export class OutboxService {
     });
   }
 
-  private newEntry(
-    method: OutboxMethod,
-    url: string,
-    body: unknown,
-    summary?: EntrySummary,
-  ): OutboxEntry {
-    const owner = this.authStore.currentUser();
+  private newEntry(request: EntryRequest): OutboxEntry {
     this.lastStamp = Math.max(Date.now(), this.lastStamp + 1);
-    return {
-      id: newUuid(),
-      ownerId: owner?.id,
-      ownerName: owner ? `${owner.firstName} ${owner.lastName}` : undefined,
-      method,
-      url,
-      body,
-      createdAt: this.lastStamp,
-      attempts: 0,
-      status: 'PENDING',
-      summary,
-    };
+    return createEntry(request, this.authStore.currentUser(), this.lastStamp);
   }
 
   private async flushAccount(ownerId: string, generation: number): Promise<void> {
@@ -306,16 +330,7 @@ export class OutboxService {
   }
 
   private canSend(entry: OutboxEntry): boolean {
-    return Boolean(
-      this.authStore.isAuthenticated() &&
-      entry.ownerId &&
-      this.isCurrentAccount(entry.ownerId) &&
-      this.connectivity.isOnline(),
-    );
-  }
-
-  private isCurrentAccount(userId: string): boolean {
-    return this.authStore.currentUser()?.id === userId;
+    return entry.ownerId !== undefined && this.canSyncAccount(entry.ownerId);
   }
 
   private cancelSync(): void {
@@ -338,14 +353,8 @@ export class OutboxService {
   private canSyncAccount(userId: string): boolean {
     return Boolean(
       this.authStore.isAuthenticated() &&
-      this.isCurrentAccount(userId) &&
+      this.authStore.currentUser()?.id === userId &&
       this.connectivity.isOnline(),
     );
   }
-}
-
-/** En-têtes d'une saisie partie après coup ; un envoi direct n'en a pas (l'horloge du poste peut être fausse). */
-function replayHeaders(entry: OutboxEntry): Record<string, string> {
-  const enteredAt = { [ENTERED_AT_HEADER]: new Date(entry.createdAt).toISOString() };
-  return entry.lateAccepted ? { ...enteredAt, [LATE_ENTRY_HEADER]: 'accepted' } : enteredAt;
 }
