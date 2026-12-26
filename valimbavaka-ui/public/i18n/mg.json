@@ -85,6 +85,7 @@
     },
     "synced": "Mifanaraka",
     "refusedToast": "Nisy fampidirana niandry tsy voarakitra. Sokafy ny Fampifanarahana hanapahana hevitra.",
+    "recoveredToast": "Voarakitra ilay fampidirana tapaka. Aza averina intsony.",
     "kind": {
       "sale": "Varotra",
       "expense": "Fandaniana",
@@ -544,6 +545,10 @@
     "next": "Pejy manaraka"
   },
   "pos": {
+    "recovered": {
+      "sending": "Mbola alefa ny varotrao {{amount}}. Aza averina ampidirina.",
+      "recorded": "Voarakitra ny varotrao {{amount}} : {{number}}. Aza averina ampidirina."
+    },
     "special": {
       "title": "Fihenam-bidy manokana",
       "kind": "Karazana fihenam-bidy",

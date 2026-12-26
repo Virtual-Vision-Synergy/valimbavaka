@@ -1,4 +1,4 @@
-import { SubmitResult } from '../../../core/offline/outbox-models';
+import { EntrySummary, SubmitResult } from '../../../core/offline/outbox-models';
 import { PosCart, PricedLine } from './pos-cart';
 import { toSaleWDto, withOtherPayments, withPromoCode, withSpecialDiscount } from './pos-mapping';
 import { PosContextRDto, SaleRDto, SaleWDto } from './pos-models';
@@ -23,6 +23,12 @@ export function saleToRecord(cart: PosCart, channelId: string, sellerId: string)
   const sold = toSaleWDto(channelId, sellerId, cart.payment(), cart.priced());
   const priced = withPromoCode(withOtherPayments(sold, cart.otherPayments()), cart.appliedCode());
   return withSpecialDiscount(priced, cart.specialAmount());
+}
+
+/** Ce que la vente contient, en clair : elle peut attendre sur ce poste avant d'avoir un numéro. */
+export function saleSummary(cart: PosCart): EntrySummary {
+  const lines = cart.priced().map((line) => ({ name: line.article.name, quantity: line.quantity }));
+  return { lines, amount: cart.total() };
 }
 
 /**

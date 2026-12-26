@@ -2,11 +2,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { provideTestTranslations } from '../i18n/i18n-testing';
 import { ConnectivityService } from './connectivity-service';
 import { ToastService } from '../../shared/components/toast/toast-service';
-import { OutboxEntry } from './outbox-models';
+import { OutboxEntry, RecoveredEntry } from './outbox-models';
 import { OutboxService } from './outbox-service';
 import { SyncStatus } from './sync-status';
 
@@ -15,6 +15,7 @@ describe('SyncStatus', () => {
   const pending = signal(0);
   const failed = signal(0);
   const refusal = signal<OutboxEntry | null>(null);
+  const recovered = signal<RecoveredEntry | null>(null);
   const others = signal<unknown[]>([]);
 
   async function render(): Promise<HTMLElement> {
@@ -32,6 +33,7 @@ describe('SyncStatus', () => {
             pendingCount: pending.asReadonly(),
             failedCount: failed.asReadonly(),
             lastRefusal: refusal.asReadonly(),
+            recovered: recovered.asReadonly(),
             fromOthers: others.asReadonly(),
           },
         },
@@ -47,6 +49,7 @@ describe('SyncStatus', () => {
     pending.set(0);
     failed.set(0);
     refusal.set(null);
+    recovered.set(null);
     others.set([]);
   });
 
@@ -101,5 +104,20 @@ describe('SyncStatus', () => {
     TestBed.tick();
 
     expect(show).toHaveBeenCalledWith('sync.refusedToast', {}, 'warning');
+  });
+
+  it.each([
+    ['an expense from any page', '/api/v1/expenses', '/pos', true],
+    ['a sale once the person left the till', '/api/v1/sales', '/sales', true],
+    ['a sale on the till, which says it itself', '/api/v1/sales', '/pos', false],
+  ])('should tell or not about %s recorded after a reload', async (_, url, page, told) => {
+    await render();
+    vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue(page);
+    const show = vi.spyOn(TestBed.inject(ToastService), 'show');
+
+    recovered.set({ url, body: {} });
+    TestBed.tick();
+
+    expect(show).toHaveBeenCalledTimes(told ? 1 : 0);
   });
 });

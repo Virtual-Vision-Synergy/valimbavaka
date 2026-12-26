@@ -48,6 +48,7 @@ export function asPending(entry: OutboxEntry): OutboxEntry {
     attempts: 0,
     serverErrors: 0,
     status: 'PENDING',
+    sending: undefined,
     errorMessage: undefined,
     errorCode: undefined,
     networkFailure: undefined,

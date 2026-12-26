@@ -55,9 +55,11 @@ describe('PosService', () => {
       lines: [{ articleId: 'soap', quantity: 2 }],
     };
 
-    TestBed.inject(PosService).record(body).subscribe();
+    const summary = { lines: [{ name: 'Savon noir', quantity: 2 }], amount: 17000 };
 
-    expect(submit).toHaveBeenCalledWith('POST', '/api/v1/sales', body);
+    TestBed.inject(PosService).record(body, summary).subscribe();
+
+    expect(submit).toHaveBeenCalledWith('POST', '/api/v1/sales', body, summary);
   });
 
   it('fait vérifier le code promo par le serveur pour le canal du ticket (VTE-04)', () => {

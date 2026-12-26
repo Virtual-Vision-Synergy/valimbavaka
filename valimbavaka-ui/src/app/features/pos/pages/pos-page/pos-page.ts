@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, catchError, of, tap } from 'rxjs';
+import { EMPTY, Observable, catchError, of, tap } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
@@ -25,8 +25,9 @@ import { PosCatalog } from '../../components/pos-catalog/pos-catalog';
 import { PosCheck } from '../../components/pos-check/pos-check';
 import { PosHeldDialog } from '../../components/pos-held-dialog/pos-held-dialog';
 import { PosPayment } from '../../components/pos-payment/pos-payment';
+import { PosRecovered } from '../../components/pos-recovered/pos-recovered';
 import { PosTicket } from '../../components/pos-ticket/pos-ticket';
-import { afterSale, finishSale, saleToRecord } from '../../data-access/finished-sale';
+import { afterSale, finishSale, saleSummary, saleToRecord } from '../../data-access/finished-sale';
 import { resumableLines, toHeldTicket } from '../../data-access/held-ticket';
 import { PosCart } from '../../data-access/pos-cart';
 import { PosFlow } from '../../data-access/pos-flow';
@@ -50,6 +51,7 @@ import { ShortcutAction, shortcutAction } from '../../data-access/pos-shortcuts'
     PosCheck,
     PosHeldDialog,
     PosPayment,
+    PosRecovered,
     PosTicket,
   ],
   providers: [PosCart, PosFlow],
@@ -158,7 +160,8 @@ export class PosPage {
     }
     this.flow.refuse(null);
     this.submitting.set(true);
-    this.posService.record(saleToRecord(this.cart, channelId, sellerId)).subscribe({
+    const sale = saleToRecord(this.cart, channelId, sellerId);
+    this.posService.record(sale, saleSummary(this.cart)).subscribe({
       next: (result) => this.recorded(result),
       error: (error: unknown) => {
         this.submitting.set(false);
@@ -169,18 +172,20 @@ export class PosPage {
     });
   }
 
-  /** Après un refus, relit prix et stock : la vendeuse voit tout de suite quel article manque. */
-  private refreshCatalog(): void {
-    this.posService
-      .context()
-      .pipe(
-        catchError(() => EMPTY),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((ctx) => {
-        this.context.set(ctx);
-        this.cart.refresh(ctx.articles);
-      });
+  /** Après un refus ou une vente retrouvée (VTE-16), relit prix et stock : la vendeuse voit ce qui manque. */
+  protected refreshCatalog(): void {
+    this.readContext(EMPTY).subscribe((ctx) => {
+      this.context.set(ctx);
+      this.cart.refresh(ctx.articles);
+    });
+  }
+
+  /** Catalogue relu au serveur, ou `fallback` si la lecture échoue. */
+  private readContext(fallback: Observable<PosContextRDto>): Observable<PosContextRDto> {
+    return this.posService.context().pipe(
+      catchError(() => fallback),
+      takeUntilDestroyed(this.destroyRef),
+    );
   }
 
   /**
@@ -213,17 +218,11 @@ export class PosPage {
       return;
     }
     this.resuming.set(true);
-    this.posService
-      .context()
-      .pipe(
-        catchError(() => of(current)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((ctx) => {
-        this.resuming.set(false);
-        this.context.set(ctx);
-        this.restore(ticket, ctx);
-      });
+    this.readContext(of(current)).subscribe((ctx) => {
+      this.resuming.set(false);
+      this.context.set(ctx);
+      this.restore(ticket, ctx);
+    });
   }
 
   /** Ouvre la saisie du code promo (F6) ; un code déjà retenu est d'abord retiré par la vendeuse. */

@@ -1,0 +1,32 @@
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-lg);
+}
+.notice p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: inherit;
+  font-weight: 600;
+}
+.waiting {
+  background: var(--warning-light);
+  color: var(--warning-dark);
+}
+.done {
+  background: var(--succes-light);
+  color: var(--succes-dark);
+}
+.close {
+  display: grid;
+  place-items: center;
+  min-width: var(--target-touch);
+  min-height: var(--target-touch);
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}

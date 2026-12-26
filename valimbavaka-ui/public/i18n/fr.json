@@ -85,6 +85,7 @@
     },
     "synced": "Synchronisé",
     "refusedToast": "Une saisie en attente n'a pas été enregistrée. Ouvrez Synchronisation pour décider.",
+    "recoveredToast": "Votre saisie interrompue est bien enregistrée. Ne la refaites pas.",
     "kind": {
       "sale": "Vente",
       "expense": "Dépense",
@@ -544,6 +545,10 @@
     "next": "Page suivante"
   },
   "pos": {
+    "recovered": {
+      "sending": "Votre vente de {{amount}} est en cours d'envoi. Ne la ressaisissez pas.",
+      "recorded": "Votre vente de {{amount}} est bien enregistrée : {{number}}. Ne la ressaisissez pas."
+    },
     "special": {
       "title": "Remise spéciale",
       "kind": "Type de remise",
