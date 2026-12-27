@@ -1,10 +1,25 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, finalize, map, of, shareReplay, switchMap, tap } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  defer,
+  finalize,
+  map,
+  of,
+  shareReplay,
+  switchMap,
+  tap,
+  throwError,
+  timeout,
+} from 'rxjs';
 import { AuthRDto, LoginWDto, PasswordChangeWDto } from './auth-models';
 import { AuthStore } from './auth-store';
+import { PendingLogout } from './pending-logout';
 
 export const AUTH_URL_PREFIX = '/api/v1/auth';
+/** Au-delà, l'écran se ferme sans attendre le serveur ; la déconnexion est refaite plus tard (AUTH-06). */
+const LOGOUT_TIMEOUT_MS = 5_000;
 
 /** Routes qui lisent le cookie de session ou les identifiants, jamais le jeton d'accès. */
 const SESSION_URLS: readonly string[] = ['login', 'refresh', 'logout'].map(
@@ -19,24 +34,39 @@ export function isSessionUrl(url: string): boolean {
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly authStore = inject(AuthStore);
+  private readonly pendingLogout = inject(PendingLogout);
   private inflightRefresh: Observable<AuthRDto> | null = null;
 
+  /** Attend la déconnexion encore en cours : sa réponse effacerait le cookie de la nouvelle session (AUTH-06). */
   login(credentials: LoginWDto): Observable<AuthRDto> {
-    return this.http
-      .post<AuthRDto>(`${AUTH_URL_PREFIX}/login`, credentials)
-      .pipe(tap((response) => this.authStore.signIn(response.accessToken, response.user)));
+    return defer(() => this.inflightRefresh ?? of(null)).pipe(
+      catchError(() => of(null)),
+      switchMap(() => this.loginRequest(credentials)),
+    );
   }
 
-  /** Un seul refresh à la fois : les appels simultanés partagent la même requête (rotation du cookie). */
+  /**
+   * Un seul refresh à la fois : les appels simultanés partagent la même requête (rotation du cookie). Une
+   * déconnexion restée sans réponse passe d'abord : la session se ferme au lieu de se rouvrir (AUTH-06).
+   */
   refresh(expectedUserId?: string): Observable<AuthRDto> {
-    this.inflightRefresh ??= this.refreshRequest(expectedUserId);
+    this.inflightRefresh ??= (
+      this.pendingLogout.isSet() ? this.finishLogout() : this.refreshRequest(expectedUserId)
+    ).pipe(
+      finalize(() => (this.inflightRefresh = null)),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
     return this.inflightRefresh;
   }
 
-  /** Restaure la session depuis le cookie de refresh (rechargement de page) ; false si absente ou expirée. */
+  /** Restaure la session depuis le cookie de refresh (rechargement de page) ; false si absente, expirée ou quittée. */
   restoreSession(): Observable<boolean> {
     if (this.authStore.isAuthenticated()) {
       return of(true);
+    }
+    if (this.pendingLogout.isSet()) {
+      this.refresh().subscribe({ error: () => undefined });
+      return of(false);
     }
     return this.refresh().pipe(
       map(() => true),
@@ -55,15 +85,41 @@ export class AuthService {
       .pipe(switchMap(() => this.refresh(userId)));
   }
 
+  /** Ferme toujours la session sur l'appareil ; sans réponse du serveur, l'appel est refait plus tard (AUTH-06). */
   logout(): Observable<void> {
     const userId = this.authStore.currentUser()?.id ?? null;
-    return this.http.post<void>(`${AUTH_URL_PREFIX}/logout`, null).pipe(
+    return this.closeServerSession().pipe(
       catchError(() => of(undefined)),
       finalize(() => {
         if ((this.authStore.currentUser()?.id ?? null) === userId) {
           this.authStore.signOut();
         }
       }),
+    );
+  }
+
+  private loginRequest(credentials: LoginWDto): Observable<AuthRDto> {
+    return this.http.post<AuthRDto>(`${AUTH_URL_PREFIX}/login`, credentials).pipe(
+      tap((response) => {
+        this.pendingLogout.forget();
+        this.authStore.signIn(response.accessToken, response.user);
+      }),
+    );
+  }
+
+  private closeServerSession(): Observable<void> {
+    return defer(() => {
+      this.pendingLogout.remember();
+      return this.http.post<void>(`${AUTH_URL_PREFIX}/logout`, null).pipe(
+        timeout(LOGOUT_TIMEOUT_MS),
+        tap(() => this.pendingLogout.forget()),
+      );
+    });
+  }
+
+  private finishLogout(): Observable<never> {
+    return this.closeServerSession().pipe(
+      switchMap(() => throwError(() => new Error('La session a été fermée.'))),
     );
   }
 
@@ -81,8 +137,6 @@ export class AuthService {
         }
         this.authStore.signIn(response.accessToken, response.user);
       }),
-      finalize(() => (this.inflightRefresh = null)),
-      shareReplay({ bufferSize: 1, refCount: false }),
     );
   }
 }
