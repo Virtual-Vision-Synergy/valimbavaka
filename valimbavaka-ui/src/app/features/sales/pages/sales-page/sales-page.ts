@@ -28,7 +28,11 @@ import { Pagination } from '../../../../shared/components/pagination/pagination'
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { Tone } from '../../../../shared/models/tone';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
-import { DayPayments, PaymentChoice } from '../../components/day-payments/day-payments';
+import {
+  DayPayments,
+  ExpensesUnread,
+  PaymentChoice,
+} from '../../components/day-payments/day-payments';
 import { InvoicePanel } from '../../components/invoice-panel/invoice-panel';
 import { SaleDetailPanel } from '../../components/sale-detail-panel/sale-detail-panel';
 import { SoldArticles } from '../../components/sold-articles/sold-articles';
@@ -130,7 +134,7 @@ export class SalesPage {
   ]);
 
   private readonly filters = computed<SaleDayQuery>(() => ({
-    date: this.date() || undefined,
+    date: this.date(),
     salesChannelId: this.channel() === ALL_CHANNELS ? undefined : this.channel(),
     sellerId: this.sellerId(),
   }));
@@ -166,15 +170,23 @@ export class SalesPage {
     computation: (current, previous) => current ?? previous?.value,
   });
   /** Dépenses internes du jour (DEP-01) : lues seulement quand toutes les ventes du jour sont affichées. */
-  private readonly expenses = rxResource({
+  protected readonly expenses = rxResource({
     params: () => {
-      const { date, salesChannelId, sellerId } = this.filters();
+      const date = this.date();
+      const { salesChannelId, sellerId } = this.filters();
       const comparable = this.canReadExpenses && !salesChannelId && !sellerId;
-      return comparable && date ? { from: date, to: date } : undefined;
+      return comparable ? { from: date, to: date } : undefined;
     },
     stream: ({ params }) => this.expenseService.summary(params),
   });
   protected readonly dayExpenses = computed(() => loadedValue(this.expenses));
+  /** Dépenses attendues mais pas encore là, ou pas lues : le net du jour ne s'affiche pas sans elles (VTE-17). */
+  protected readonly expensesUnread = computed<ExpensesUnread | undefined>(() => {
+    if (this.expenses.error()) {
+      return 'FAILED';
+    }
+    return this.expenses.isLoading() ? 'LOADING' : undefined;
+  });
   protected readonly isSeller = this.auth.currentUser()?.role === 'SELLER';
   /** Les autres vendeuses ayant vendu ce jour-là ; « Moi » a son propre choix. */
   protected readonly otherSellers = computed(() =>

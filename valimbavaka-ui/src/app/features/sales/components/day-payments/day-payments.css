@@ -66,6 +66,15 @@ strong {
   color: var(--gris-ardoise);
   font-size: var(--text-sm);
 }
+.unread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--danger-dark);
+  font-size: var(--text-sm);
+}
 @media (max-width: 640px) {
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));

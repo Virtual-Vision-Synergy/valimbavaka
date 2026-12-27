@@ -75,6 +75,30 @@ describe('DateInput', () => {
     expect(chosen).toEqual(['']);
   });
 
+  it('reprend la date affichée quand on la vide sur une page qui montre toujours un jour (VTE-17)', async () => {
+    fixture.componentRef.setInput('keepDate', true);
+    await type('');
+    await leave();
+    expect(field().value).toBe('23/12/2026');
+
+    // Vidé puis quitté d'un seul coup, avant tout nouvel affichage.
+    field().value = '';
+    field().dispatchEvent(new Event('input'));
+    await leave();
+    expect(field().value).toBe('23/12/2026');
+
+    const calendar = host().querySelector<HTMLInputElement>(
+      'input[type="date"]',
+    ) as HTMLInputElement;
+    calendar.value = '';
+    calendar.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expect(field().value).toBe('23/12/2026');
+    expect(calendar.value).toBe('2026-12-23');
+    expect(chosen).toEqual([]);
+  });
+
   it('reprend la date choisie dans le calendrier du navigateur', async () => {
     const calendar = host().querySelector<HTMLInputElement>('input[type="date"]');
     if (calendar) {

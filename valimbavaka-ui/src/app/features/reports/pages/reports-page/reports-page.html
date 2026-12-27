@@ -36,7 +36,12 @@
     />
     <label class="field">
       <span>{{ 'reports.date' | translate }}</span>
-      <vvs-date-input [value]="filter().date" [max]="today" (valueChange)="setDate($event)" />
+      <vvs-date-input
+        keepDate
+        [value]="filter().date"
+        [max]="today"
+        (valueChange)="setDate($event)"
+      />
     </label>
     <label class="field">
       <span>{{ 'reports.channel' | translate }}</span>

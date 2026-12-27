@@ -131,4 +131,34 @@ describe('DayPayments', () => {
 
     expect(net()).toBe('30 000 Ar');
   });
+
+  const netName = (): string | undefined =>
+    element.querySelector('.net .name')?.textContent?.trim();
+
+  it('ne dit pas « du jour » pour les ventes d’un canal ou d’une vendeuse (VTE-17)', async () => {
+    await render(TOTALS);
+    fixture.componentRef.setInput('summary', SUMMARY);
+    await fixture.whenStable();
+
+    expect(netName()).toBe('Net des ventes');
+    expect(net()).toBe('42 500 Ar');
+  });
+
+  it('ne donne pas de net tant que les dépenses manquent, et propose de les relire (VTE-17)', async () => {
+    let retries = 0;
+    await render(TOTALS);
+    fixture.componentInstance.expensesRetry.subscribe(() => retries++);
+    fixture.componentRef.setInput('summary', SUMMARY);
+    fixture.componentRef.setInput('expensesUnread', 'LOADING');
+    await fixture.whenStable();
+    expect(netName()).toBe('Net du jour');
+    expect(net()).toBe('—');
+    expect(element.querySelector('.unread')).toBeNull();
+
+    fixture.componentRef.setInput('expensesUnread', 'FAILED');
+    await fixture.whenStable();
+    expect(net()).toBe('—');
+    element.querySelector<HTMLButtonElement>('.unread button')?.click();
+    expect(retries).toBe(1);
+  });
 });

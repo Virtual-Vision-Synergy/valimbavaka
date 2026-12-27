@@ -3,6 +3,7 @@
   <vvs-date-input
     inputId="closing-day"
     [value]="day() ?? today"
+    keepDate
     [max]="today"
     [disabled]="disabled()"
     (valueChange)="choose($event)"

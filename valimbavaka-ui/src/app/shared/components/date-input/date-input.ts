@@ -41,6 +41,8 @@ export class DateInput implements ControlValueAccessor {
   readonly invalid = input(false);
   readonly withTime = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
+  /** La page montre toujours un jour : vidé, le champ reprend la date affichée et ne transmet rien (VTE-17). */
+  readonly keepDate = input(false, { transform: booleanAttribute });
 
   protected readonly calendarIcon = Calendar;
   protected readonly current = linkedSignal(() => this.value());
@@ -110,7 +112,8 @@ export class DateInput implements ControlValueAccessor {
     this.onTouched();
   }
 
-  protected choose(value: string): void {
+  protected choose(chosen: string): void {
+    const value = chosen || (this.keepDate() ? this.current() : '');
     this.text.set(toTypedDate(value));
     this.unreadable.set(false);
     const changed = value !== this.current();

@@ -13,8 +13,8 @@
     [attr.aria-invalid]="invalid() || unreadable()"
     [attr.aria-describedby]="describedBy()"
     (input)="onType(field)"
-    (keydown.enter)="commit()"
-    (blur)="leave()"
+    (keydown.enter)="commit(); field.value = text()"
+    (blur)="leave(); field.value = text()"
   />
   <span class="calendar">
     <svg [vvsIcon]="calendarIcon" [size]="16"></svg>
@@ -28,7 +28,7 @@
       [attr.max]="max()"
       [value]="current()"
       [disabled]="isDisabled()"
-      (change)="choose(native.value)"
+      (change)="choose(native.value); native.value = current()"
     />
   </span>
 </span>

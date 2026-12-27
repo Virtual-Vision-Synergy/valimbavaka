@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PaymentMethod } from '../../../../shared/models/commerce';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
@@ -10,6 +10,9 @@ import {
 
 /** Choix de la liste des ventes : un moyen de paiement, ou tous. */
 export type PaymentChoice = PaymentMethod | 'ALL';
+
+/** Dépenses en cours de lecture, ou dont la lecture a échoué. */
+export type ExpensesUnread = 'LOADING' | 'FAILED';
 
 /** Les deux moyens de tous les jours : toujours affichés, même à zéro. */
 const EVERYDAY: readonly PaymentMethod[] = ['CASH', 'MVOLA'];
@@ -35,6 +38,17 @@ export class DayPayments {
   readonly expenses = input<number>();
   /** Part de ces dépenses payée en espèces : la seule qui sort de la caisse. */
   readonly cashExpenses = input<number>();
+
+  /** Dépenses qui devraient être retirées mais manquent : un net sans elles serait trop haut (VTE-17). */
+  readonly expensesUnread = input<ExpensesUnread>();
+  readonly expensesRetry = output();
+
+  /** Sans les dépenses du jour (canal ou vendeuse choisis), ce n'est que le net des ventes affichées. */
+  protected readonly netKey = computed(() =>
+    this.expenses() === undefined && !this.expensesUnread()
+      ? 'sales.dayPayments.salesNet'
+      : 'sales.dayPayments.net',
+  );
 
   /** Espèces et MVola d'abord ; le moyen choisi reste affiché, à zéro, quand un autre filtre ne lui laisse rien. */
   protected readonly payments = computed<readonly DayPaymentRDto[]>(() => {
