@@ -6,8 +6,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +25,7 @@ import org.vvs.valimbavaka.feature.sale.dto.SaleDaySummaryRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SoldArticleRDto;
 import org.vvs.valimbavaka.shared.excel.ExcelExporter;
 import org.vvs.valimbavaka.shared.excel.PdfExporter;
+import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 
 /** Writes the closing of a day (JR-06) as an xlsx workbook with one sheet per part or as one PDF, built in memory. */
 @Component
@@ -93,7 +92,7 @@ class ClosingFileWriter {
     private static List<ClosingInfoRowRDto> info(ClosingExportData data) {
         var closedAt = DATE_TIME.format(data.closedAt().atZone(DayClosingServiceImpl.BUSINESS_ZONE));
         var gaps = data.stock().stream().filter(row -> row.gap().signum() != 0).count();
-        return List.of(
+        var rows = new ArrayList<ClosingInfoRowRDto>(List.of(
                 new ClosingInfoRowRDto("Journée", DATE.format(data.businessDate())),
                 new ClosingInfoRowRDto("Clôturée le", closedAt),
                 new ClosingInfoRowRDto("Clôturée par", data.closedBy()),
@@ -105,7 +104,31 @@ class ClosingFileWriter {
                 new ClosingInfoRowRDto("Prestations du salon", services(data.cash())),
                 new ClosingInfoRowRDto(
                         "Lignes de stock avec écart",
-                        "%d sur %d".formatted(gaps, data.stock().size())));
+                        "%d sur %d".formatted(gaps, data.stock().size()))));
+        data.cash().locations().forEach(line -> rows.addAll(remarks(line)));
+        return rows;
+    }
+
+    /** What the table of the cash cannot say of a till: why it differs, and where the money put aside went. */
+    private static List<ClosingInfoRowRDto> remarks(ClosingCashLineRDto line) {
+        var remarks = new ArrayList<ClosingInfoRowRDto>();
+        var carriedOver = line.carriedOver();
+        if (carriedOver != null && carriedOver.signum() > 0) {
+            var text = amount(carriedOver) + ", compris dans le fond du matin";
+            remarks.add(new ClosingInfoRowRDto("Pas encore remis la veille, " + line.label(), text));
+        }
+        var gap = line.gap();
+        if (gap != null && gap.signum() != 0) {
+            var text = line.note() == null ? amount(gap) : amount(gap) + " · " + line.note();
+            remarks.add(new ClosingInfoRowRDto("Écart de caisse, " + line.label(), text));
+        }
+        var preparation = line.preparation();
+        if (preparation != null) {
+            var status = preparation.status().label().toLowerCase(Locale.FRENCH);
+            var text = "%s · %s · %s".formatted(preparation.number(), amount(preparation.amount()), status);
+            remarks.add(new ClosingInfoRowRDto("Décaissement préparé, " + line.label(), text));
+        }
+        return remarks;
     }
 
     private static Stream<ClosingCashRowRDto> cash(ClosingExportData data) {
@@ -115,17 +138,25 @@ class ClosingFileWriter {
                         line.openingFloat(),
                         line.cashReceived(),
                         line.cashExpenses(),
-                        line.withdrawals(),
+                        handedOver(line),
+                        line.returned(),
                         line.expected(),
                         line.counted(),
                         line.gap(),
                         line.floatLeft(),
-                        toHandOver(line),
+                        forTheOwner(line),
                         line.otherMethods()));
     }
 
+    /** Cash taken out during the day, without the prepared cash put back, shown apart as on the screen. */
+    private static @Nullable BigDecimal handedOver(ClosingCashLineRDto line) {
+        var withdrawals = line.withdrawals();
+        var returned = line.returned();
+        return withdrawals == null || returned == null ? withdrawals : withdrawals.add(returned);
+    }
+
     /** Prepared by the closing (DEP-04), or left to hand over by an older one (JR-12). */
-    private static @Nullable BigDecimal toHandOver(ClosingCashLineRDto line) {
+    private static @Nullable BigDecimal forTheOwner(ClosingCashLineRDto line) {
         var prepared = line.prepared();
         var left = line.toHandOver();
         return prepared == null || left == null ? null : prepared.add(left);
@@ -154,25 +185,19 @@ class ClosingFileWriter {
                         article.articleName(), article.articleCode(), article.quantity(), article.amount()));
     }
 
+    /** Apart from the sales, but paid at the shop (SRV-05): their money is in the table of the cash. */
     private static String services(ClosingCashRDto cash) {
         return cash.servicesCount() == 0
                 ? "aucune"
-                : "%d · %s (hors caisse)".formatted(cash.servicesCount(), amount(cash.servicesTotal()));
+                : "%d · %s (en plus des ventes, comprises dans les encaissements)"
+                        .formatted(cash.servicesCount(), amount(cash.servicesTotal()));
     }
 
     private static String total(BigDecimal quantity, BigDecimal amount) {
-        return "Total : %s article(s) · %s".formatted(number(quantity, "#,##0.###"), amount(amount));
+        return "Total : %s article(s) · %s".formatted(FrenchNumbers.number(quantity), amount(amount));
     }
 
     private static String amount(BigDecimal value) {
-        return number(value, "#,##0.##") + " Ar";
-    }
-
-    // One instance per call: DecimalFormat is not thread-safe
-    private static String number(BigDecimal value, String pattern) {
-        var symbols = new DecimalFormatSymbols(Locale.ROOT);
-        symbols.setGroupingSeparator(' ');
-        symbols.setDecimalSeparator(',');
-        return new DecimalFormat(pattern, symbols).format(value);
+        return FrenchNumbers.ariary(value);
     }
 }

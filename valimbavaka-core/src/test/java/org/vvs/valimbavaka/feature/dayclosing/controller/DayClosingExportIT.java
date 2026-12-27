@@ -97,7 +97,7 @@ class DayClosingExportIT extends StockApiTestSupport {
                     .filter(cells -> cells.contains(soapName))
                     .findFirst()
                     .orElseThrow();
-            assertThat(line.subList(3, 7)).containsExactly("10", "9", "-1", "Casse");
+            assertThat(line.subList(3, 7)).containsExactly("10", "9", "-1", "Casse · flacon tombé");
         }
     }
 
@@ -193,7 +193,7 @@ class DayClosingExportIT extends StockApiTestSupport {
         var reason = "\"OTHER\"";
         if (soap.toString().equals(line.get("articleId"))) {
             counted = expected.subtract(BigDecimal.ONE);
-            reason = "\"BREAKAGE\"";
+            reason = "\"BREAKAGE\",\"note\":\"flacon tombé\"";
         }
         return "{\"locationId\":\"%s\",\"articleId\":\"%s\",\"counted\":%s,\"reason\":%s}"
                 .formatted(
