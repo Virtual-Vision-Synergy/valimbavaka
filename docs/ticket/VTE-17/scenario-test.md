@@ -15,8 +15,9 @@
 | 7 | Une vendeuse choisie | Hanta, 55 000 Ar | « Net des ventes », sans dépenses | `day-payments.spec.ts` « ne dit pas « du jour » » | ☐ | ✅ main |
 | 8 | Total des ventes non lu | réseau coupé | pas de chiffre d'avant, « Réessayer » | `sales-page-net.spec.ts` « ne garde pas les ventes d’avant » | ☐ | — |
 | 9 | Vue de la vendeuse | dépenses 12 500 Ar | retirées aussi pour elle | `sales-page-net.spec.ts` « y compris pour une vendeuse » | ☐ | — |
-| 10 | Autres pages | rapports, livraisons, prestations, clôture | la date revient | `date-input.spec.ts` (même option) | ☐ | ✅ main |
-| 11 | Téléphone | 390 px | rien ne dépasse | — | — | ✅ main |
+| 10 | Livraisons | date vidée | la date revient | `date-input.spec.ts` (même option) | ☐ | ✅ main |
+| 11 | Clôture | date vidée sur un jour passé | revient à aujourd'hui, comme avant | `closing-day-tools.spec.ts` « revient à aujourd'hui » | ☐ | — |
+| 12 | Téléphone | 390 px | rien ne dépasse | — | — | ✅ main |
 
 ## Résultat de l'exécution
 

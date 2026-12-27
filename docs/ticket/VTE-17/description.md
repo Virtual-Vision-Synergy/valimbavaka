@@ -16,8 +16,7 @@ les ventes du jour mais oublie leurs dépenses. Elle les oublie aussi, sans le d
 
 ## Critères d'acceptation
 
-1. Un champ date vidé reprend la date affichée sur les pages qui montrent toujours un jour : ventes, rapports,
-   livraisons, prestations et clôture.
+1. Sur les ventes et les livraisons, un champ date vidé reprend la date affichée.
 2. Tant que les dépenses ne sont pas lues, le net affiche « — ». Si la lecture échoue, la page le dit et propose
    « Réessayer ».
 3. Pour les ventes d'un canal ou d'une vendeuse, le chiffre s'appelle « Net des ventes » : les dépenses n'y sont pas.
@@ -26,4 +25,5 @@ les ventes du jour mais oublie leurs dépenses. Elle les oublie aussi, sans le d
 ## Hors périmètre
 
 - La définition du net : ventes moins dépenses, prestations du salon à part (SRV-05).
+- Clôture, rapports et prestations : vider la date y revient exprès à aujourd'hui.
 - Les champs de période « Du » et « Au » : les vider a un sens ou affiche déjà un message.

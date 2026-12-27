@@ -5,8 +5,9 @@ Statut : écrit le 27/12/2026 · [description](description.md) · [scénario](sc
 ## Ce qui change
 
 - Serveur : rien.
-- `vvs-date-input` a une option `keepDate` : vidé, le champ reprend sa date et ne transmet rien. À mettre sur toute
-  page qui montre toujours un jour ; ne pas la mettre sur un filtre facultatif.
+- `vvs-date-input` a une option `keepDate` : vidé, le champ reprend sa date et ne transmet rien. Posée sur
+  les ventes et les livraisons ; pas sur un filtre facultatif, ni là où vider la date revient à aujourd'hui (clôture,
+  rapports, prestations).
 - `DayPayments` reçoit `expensesUnread` (`LOADING` ou `FAILED`) et émet `expensesRetry`.
 
 ## Où regarder
