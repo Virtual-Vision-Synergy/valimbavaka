@@ -912,6 +912,8 @@
       "title": "Vola androany",
       "filter": "Varotra aseho araka ny fandoavana",
       "net": "Sisa androany",
+      "salesNet": "Sisa amin'ny varotra",
+      "expensesFailed": "Tsy voavaky ny fandaniana.",
       "all": "Vola voaray rehetra",
       "allNote": "Varotra rehetra",
       "count": "Varotra {{count}}",

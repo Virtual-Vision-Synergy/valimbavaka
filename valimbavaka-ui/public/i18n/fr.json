@@ -912,6 +912,8 @@
       "title": "Argent du jour",
       "filter": "Ventes à afficher selon le paiement",
       "net": "Net du jour",
+      "salesNet": "Net des ventes",
+      "expensesFailed": "Les dépenses n'ont pas pu être lues.",
       "all": "Total encaissé",
       "allNote": "Toutes les ventes",
       "count": "{{count}} vente(s)",

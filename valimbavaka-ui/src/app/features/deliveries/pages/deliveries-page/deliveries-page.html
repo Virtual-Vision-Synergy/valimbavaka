@@ -13,7 +13,7 @@
   <div class="filters">
     <label class="day-field">
       <span>{{ 'deliveries.dayLabel' | translate }}</span>
-      <vvs-date-input [value]="day()" (valueChange)="pickDay($event)" />
+      <vvs-date-input keepDate [value]="day()" (valueChange)="pickDay($event)" />
     </label>
     <vvs-filter-chips
       [label]="'deliveries.roundFilter' | translate"

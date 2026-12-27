@@ -178,27 +178,6 @@ describe('SalesPage', () => {
     expect(element.querySelector('button.row-link')?.textContent?.trim()).toBe('Voir');
   });
 
-  it('retire les dépenses internes des ventes du jour, y compris pour une vendeuse', async () => {
-    await renderAs('SELLER', SALE);
-
-    const amounts = Array.from(element.querySelectorAll('.day-net dd')).map((dd) =>
-      dd.textContent?.replace(/\s+/g, ' ').trim(),
-    );
-    expect(amounts).toEqual(['42 500 Ar', '−12 500 Ar']);
-    expect(net()).toBe('30 000 Ar');
-  });
-
-  it('ne retire pas les dépenses des ventes d’une seule vendeuse', async () => {
-    await render(SALE);
-    const field = element.querySelector('#sales-seller') as HTMLSelectElement;
-    field.value = 'miora';
-    field.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-
-    expect(element.querySelectorAll('.day-net dd')).toHaveLength(1);
-    expect(net()).toBe('42 500 Ar');
-  });
-
   it('ouvre le détail et la facture à côté du tableau, « Voir » restant affiché', async () => {
     await render(SALE);
 

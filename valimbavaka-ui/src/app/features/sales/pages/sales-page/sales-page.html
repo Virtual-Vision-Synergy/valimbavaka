@@ -39,7 +39,7 @@
   <div class="filters">
     <label class="date-field">
       <span>{{ 'sales.filters.date' | translate }}</span>
-      <vvs-date-input [value]="date()" (valueChange)="onDateChange($event)" />
+      <vvs-date-input keepDate [value]="date()" (valueChange)="onDateChange($event)" />
     </label>
     <vvs-filter-chips
       [label]="'sales.channel.filterLabel' | translate"
@@ -69,14 +69,18 @@
   } @else if (loadedPayments(); as totals) {
     <vvs-day-payments
       [totals]="totals"
-      [summary]="loadedSummary()"
+      [summary]="summary.error() ? undefined : loadedSummary()"
       [expenses]="dayExpenses()?.total"
       [cashExpenses]="dayExpenses()?.cashTotal"
+      [expensesUnread]="expensesUnread()"
+      (expensesRetry)="expenses.reload()"
       [(value)]="payment"
     />
   }
 
-  @if (loadedSummary(); as day) {
+  @if (summary.error()) {
+    <div class="card"><vvs-list-state kind="error" (retry)="summary.reload()" /></div>
+  } @else if (loadedSummary(); as day) {
     <vvs-sold-articles [summary]="day" />
   }
 
