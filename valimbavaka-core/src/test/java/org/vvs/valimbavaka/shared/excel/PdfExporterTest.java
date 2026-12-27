@@ -106,6 +106,20 @@ class PdfExporterTest {
     }
 
     @Test
+    void export_detailLongerThanThePage_isWrittenWholeOnSeveralLines() throws IOException {
+        // Arrange: 300 characters, the longest explanation of a gap
+        var detail = "Monnaie rendue en trop. ".repeat(12) + "Fin du texte";
+        var report =
+                PdfExporter.report("Clôture", SaleRow.class, Stream.of(sale(1))).withDetails(List.of(detail));
+
+        // Act
+        String page = export(report).getFirst();
+
+        // Assert
+        assertThat(page).contains("Fin du texte").doesNotContain("…");
+    }
+
+    @Test
     void export_twoReports_writesTheSecondTableUnderTheFirst() throws IOException {
         // Arrange
         var out = new ByteArrayOutputStream();

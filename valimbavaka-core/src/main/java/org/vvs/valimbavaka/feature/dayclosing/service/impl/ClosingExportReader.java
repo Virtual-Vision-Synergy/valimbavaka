@@ -93,7 +93,6 @@ class ClosingExportReader {
 
     private static ClosingStockRowRDto row(
             ClosingCashLineRDto location, DayClosingCount count, @Nullable ArticleRDto article) {
-        var reason = count.getReason();
         return new ClosingStockRowRDto(
                 location.label(),
                 article == null ? UNKNOWN : article.name(),
@@ -101,7 +100,16 @@ class ClosingExportReader {
                 count.getTheoreticalQuantity(),
                 count.getCountedQuantity(),
                 count.getCountedQuantity().subtract(count.getTheoreticalQuantity()),
-                reason == null ? null : reason.label());
+                reasonOf(count));
+    }
+
+    /** The reason and what was written with it, as on the screen: « Autre » alone explains nothing. */
+    private static @Nullable String reasonOf(DayClosingCount count) {
+        var reason = count.getReason();
+        if (reason == null) {
+            return null;
+        }
+        return count.getNote() == null ? reason.label() : reason.label() + " · " + count.getNote();
     }
 
     private String nameOf(@Nullable UUID userId) {

@@ -27,6 +27,7 @@ final class PdfTableWriter implements Closeable {
     private static final float FOOTER_BASELINE = 20;
     private static final float LINE_HEIGHT = 11;
     private static final float DETAIL_HEIGHT = 14;
+    private static final int MAX_DETAIL_LINES = 3;
     private static final float ROW_PADDING = 6;
     private static final float ROW_HEIGHT = LINE_HEIGHT + ROW_PADDING;
     private static final float TITLE_HEIGHT = 26;
@@ -123,7 +124,9 @@ final class PdfTableWriter implements Closeable {
 
     private void writeDetails(List<String> details) throws IOException {
         for (String detail : details) {
-            writeLine(detail, text.regular(), ExportPalette.MUTED, DETAIL_HEIGHT);
+            for (String line : text.wrap(text.regular(), text.sanitize(detail), WIDTH, MAX_DETAIL_LINES)) {
+                writeLine(line, text.regular(), ExportPalette.MUTED, DETAIL_HEIGHT);
+            }
         }
     }
 
