@@ -1089,7 +1089,7 @@
         "CONFLICT": "Mifanditra",
         "INVALID": "Tsy mety"
       },
-      "overwriteHint": "Tsy nanova na inona na inona ireo andalana mifanditra. Azonao soloina ireo entana efa misy.",
+      "overwriteHint": "Tsy nanova na inona na inona ireo andalana mifanditra. Azonao soloina ireo entana efa misy. Ny efitra foana dia mamafa ny sanda ; ny tsanganana tsy ao anatin'ny rakitra dia mitazona azy.",
       "overwrite": "Soloina ny entana {{count}} mifanditra",
       "failed": "Tsy afaka ny hampiditra: {{reason}}"
     },

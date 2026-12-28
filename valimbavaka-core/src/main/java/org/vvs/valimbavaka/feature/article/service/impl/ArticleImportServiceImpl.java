@@ -48,8 +48,9 @@ public class ArticleImportServiceImpl implements ArticleImportService {
         Map<String, Integer> seen = new HashMap<>();
         List<ArticleImportRowRDto> rows = new ArrayList<>();
         for (var record : records) {
+            var repeated = findRepeat(record, seen); // even for a row left out: the first one of the file wins
             if (onlyRows.isEmpty() || onlyRows.contains(record.row())) {
-                rows.add(processRow(record, mode, seen));
+                rows.add(repeated == null ? processRow(record, mode) : repeatedRow(record, repeated));
             }
         }
         var report = ArticleImportRDto.of(rows);
@@ -62,12 +63,12 @@ public class ArticleImportServiceImpl implements ArticleImportService {
         return report;
     }
 
-    private ArticleImportRowRDto processRow(
-            ArticleCsvRecord record, ImportConflictMode mode, Map<String, Integer> seen) {
-        var repeated = findRepeat(record, seen);
-        if (repeated != null) {
-            return new ArticleImportRowRDto(record.row(), ImportRowStatus.CONFLICT, record.get("code"), repeated);
-        }
+    /** To correct in the file, so never offered for overwriting (ART-10). */
+    private static ArticleImportRowRDto repeatedRow(ArticleCsvRecord record, String message) {
+        return new ArticleImportRowRDto(record.row(), ImportRowStatus.INVALID, record.get("code"), message);
+    }
+
+    private ArticleImportRowRDto processRow(ArticleCsvRecord record, ImportConflictMode mode) {
         try {
             return rowProcessor.process(record, mode);
         } catch (DataAccessException e) {

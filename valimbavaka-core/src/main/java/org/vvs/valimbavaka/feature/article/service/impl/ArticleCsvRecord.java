@@ -11,6 +11,11 @@ import org.jspecify.annotations.Nullable;
 record ArticleCsvRecord(
         int row, Map<String, String> values, @Nullable String error) {
 
+    /** False when the file has no such column: an empty cell erases a value, a missing column says nothing (ART-10). */
+    boolean has(String column) {
+        return values.containsKey(column);
+    }
+
     /** The trimmed cell, or null when the column is absent or blank. */
     @Nullable
     String get(String column) {

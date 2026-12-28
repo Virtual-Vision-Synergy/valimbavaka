@@ -59,7 +59,8 @@ class ArticleProductionServiceTest {
 
     @BeforeEach
     void setUp() {
-        sut = new ArticleServiceImpl(articleRepository, articleMapper, journalService, referenceChecker, stockCheck);
+        sut = new ArticleServiceImpl(
+                articleRepository, articleMapper, journalService, referenceChecker, new ArticleUnitRule(stockCheck));
     }
 
     @Test

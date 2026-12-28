@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import jakarta.validation.Validation;
 
@@ -32,6 +33,7 @@ import org.vvs.valimbavaka.feature.article.domain.ArticleUnit;
 import org.vvs.valimbavaka.feature.article.domain.ImportConflictMode;
 import org.vvs.valimbavaka.feature.article.domain.ImportRowStatus;
 import org.vvs.valimbavaka.feature.article.repository.ArticleRepository;
+import org.vvs.valimbavaka.feature.article.service.ArticleStockCheck;
 import org.vvs.valimbavaka.feature.journal.domain.JournalAction;
 import org.vvs.valimbavaka.feature.journal.service.JournalService;
 
@@ -39,6 +41,8 @@ import org.vvs.valimbavaka.feature.journal.service.JournalService;
 class ArticleImportRowProcessorTest {
 
     private static final String BARCODE = "3760001230014";
+    private static final UUID RANGE = UUID.randomUUID();
+    private static final UUID SUPPLIER = UUID.randomUUID();
 
     @Mock
     private ArticleRepository articleRepository;
@@ -49,12 +53,16 @@ class ArticleImportRowProcessorTest {
     @Mock
     private ArticleReferenceChecker referenceChecker;
 
+    @Mock
+    private ArticleStockCheck stockCheck;
+
     private ArticleImportRowProcessor sut;
 
     @BeforeEach
     void setUp() {
         var validator = Validation.buildDefaultValidatorFactory().getValidator();
-        sut = new ArticleImportRowProcessor(articleRepository, journalService, referenceChecker, validator);
+        sut = new ArticleImportRowProcessor(
+                articleRepository, journalService, referenceChecker, new ArticleUnitRule(stockCheck), validator);
     }
 
     @Test
@@ -157,6 +165,56 @@ class ArticleImportRowProcessorTest {
 
         // Assert
         assertThat(result.status()).isEqualTo(ImportRowStatus.UNCHANGED);
+        verifyNoInteractions(journalService);
+    }
+
+    @Test
+    void process_columnsMissingFromTheFile_keepTheValuesOfTheArticle() {
+        // Arrange : file with code, name, type, unit and threshold only
+        var article = complete(ArticleUnit.PIECE);
+        when(articleRepository.findByCode("ART-0007")).thenReturn(Optional.of(article));
+
+        // Act
+        var result = sut.process(row("code", "ART-0007", "threshold", "12"), ImportConflictMode.OVERWRITE);
+
+        // Assert
+        assertThat(result.status()).isEqualTo(ImportRowStatus.UPDATED);
+        assertThat(article.getThreshold()).isEqualByComparingTo("12");
+        assertThat(article.getBarcode()).isEqualTo(BARCODE);
+        assertThat(article.getCost()).isEqualByComparingTo("3000");
+        assertThat(article.getPrice()).isEqualByComparingTo("8500");
+        assertThat(article.getRangeId()).isEqualTo(RANGE);
+        assertThat(article.getSupplierId()).isEqualTo(SUPPLIER);
+    }
+
+    @Test
+    void process_emptyCellOfAColumnInTheFile_erasesTheValue() {
+        // Arrange
+        var article = complete(ArticleUnit.PIECE);
+        when(articleRepository.findByCode("ART-0007")).thenReturn(Optional.of(article));
+
+        // Act
+        sut.process(row("code", "ART-0007", "cost", " "), ImportConflictMode.OVERWRITE);
+
+        // Assert
+        assertThat(article.getCost()).isNull();
+        assertThat(article.getPrice()).isEqualByComparingTo("8500");
+    }
+
+    @Test
+    void process_toPieceWithAFractionInStock_returnsInvalidAndKeepsTheUnit() {
+        // Arrange
+        var article = complete(ArticleUnit.KILOGRAM);
+        when(articleRepository.findByCode("ART-0007")).thenReturn(Optional.of(article));
+        when(stockCheck.hasFractionalStock(any())).thenReturn(true);
+
+        // Act
+        var result = sut.process(row("code", "ART-0007"), ImportConflictMode.OVERWRITE);
+
+        // Assert
+        assertThat(result.status()).isEqualTo(ImportRowStatus.INVALID);
+        assertThat(result.message()).contains("pas entier");
+        assertThat(article.getUnit()).isEqualTo(ArticleUnit.KILOGRAM);
         verifyNoInteractions(journalService);
     }
 
@@ -287,6 +345,21 @@ class ArticleImportRowProcessorTest {
             values.put(overrides[i], overrides[i + 1]);
         }
         return new ArticleCsvRecord(1, values, null);
+    }
+
+    private static Article complete(ArticleUnit unit) {
+        return Article.create(
+                "ART-0007",
+                new ArticleDetails(
+                        "Savon noir 100 g",
+                        BARCODE,
+                        ArticleType.RAW_MATERIAL,
+                        RANGE,
+                        unit,
+                        new BigDecimal("3000"),
+                        new BigDecimal("8500"),
+                        new BigDecimal("10"),
+                        SUPPLIER));
     }
 
     private static Article existing(String code, String barcode) {

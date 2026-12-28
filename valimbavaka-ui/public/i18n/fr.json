@@ -1089,7 +1089,7 @@
         "CONFLICT": "Conflit",
         "INVALID": "Invalide"
       },
-      "overwriteHint": "Les lignes en conflit n'ont rien modifié. Vous pouvez remplacer les articles existants par ces lignes.",
+      "overwriteHint": "Les lignes en conflit n'ont rien modifié. Vous pouvez remplacer les articles existants par ces lignes. Une case vide efface la valeur ; une colonne absente du fichier la garde.",
       "overwrite": "Écraser {{count}} article(s) en conflit",
       "failed": "Import impossible : {{reason}}"
     },

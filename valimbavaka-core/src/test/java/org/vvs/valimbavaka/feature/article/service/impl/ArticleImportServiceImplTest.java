@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
@@ -71,7 +72,7 @@ class ArticleImportServiceImplTest {
         var report = sut.importArticles(file, ImportConflictMode.OVERWRITE, Set.of());
 
         // Assert
-        assertThat(report.rows().get(1).status()).isEqualTo(ImportRowStatus.CONFLICT);
+        assertThat(report.rows().get(1).status()).isEqualTo(ImportRowStatus.INVALID);
         assertThat(report.rows().get(1).message())
                 .isEqualTo("Doublon dans le fichier : barcode « 3760001230014 » déjà présent à la ligne 1.");
         verify(rowProcessor).process(any(), any());
@@ -87,8 +88,23 @@ class ArticleImportServiceImplTest {
         var report = sut.importArticles(file, ImportConflictMode.SKIP, Set.of());
 
         // Assert
-        assertThat(report.rows().get(1).status()).isEqualTo(ImportRowStatus.CONFLICT);
+        assertThat(report.rows().get(1).status()).isEqualTo(ImportRowStatus.INVALID);
         assertThat(report.rows().get(1).message()).startsWith("Doublon dans le fichier : code « ART-0500 »");
+    }
+
+    @Test
+    void importArticles_repeatedRowReplayedInOverwriteMode_isStillRejected() {
+        // Arrange : row 2 repeats the code of row 1, which is not replayed
+        var file = csv("ART-0500;A;;RAW_MATERIAL;PIECE;1\nART-0500;B;;RAW_MATERIAL;PIECE;1\n");
+
+        // Act
+        var report = sut.importArticles(file, ImportConflictMode.OVERWRITE, Set.of(2));
+
+        // Assert
+        assertThat(report.rows()).hasSize(1);
+        assertThat(report.invalid()).isEqualTo(1);
+        assertThat(report.rows().getFirst().message()).contains("déjà présent à la ligne 1");
+        verifyNoInteractions(rowProcessor);
     }
 
     @Test
