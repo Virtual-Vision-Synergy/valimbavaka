@@ -72,7 +72,7 @@ docs/ticket/<ID>/
 | [ART-07](ART-07/description.md) | Import d'articles en masse | 1 | ManaJudy | [#27](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/27) 🟡 | [ART-01](ART-01/description.md), [JNL-01](JNL-01/description.md) | [✅](ART-07/scenario-test.md) | [✅](ART-07/guide.md) |
 | [ART-08](ART-08/description.md) | Export de la liste des articles | 1 | And-Matia | [#28](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/28) 🟡 | [ART-01](ART-01/description.md), [SYS-01](SYS-01/description.md) | [☐](ART-08/scenario-test.md) | [✅](ART-08/guide.md) |
 | [ART-09](ART-09/description.md) | Archiver un article qu'on ne vend plus | 2 | And-Matia | [#358](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/358) 🟡 | [ART-01](ART-01/description.md), [ART-06](ART-06/description.md) | [✅](ART-09/scenario-test.md) | [✅](ART-09/guide.md) |
-| [ART-10](ART-10/description.md) | Import d'articles sans perte de données | 2 | And-Matia | [#366](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/366) 🟡 | [ART-07](ART-07/description.md), [STK-07](STK-07/description.md) | [☐](ART-10/scenario-test.md) | [✅](ART-10/guide.md) |
+| [ART-10](ART-10/description.md) | Import d'articles sans perte de données | 2 | And-Matia | [#366](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/366) 🟡 | [ART-07](ART-07/description.md), [STK-07](STK-07/description.md) | [✅](ART-10/scenario-test.md) | [✅](ART-10/guide.md) |
 | [SYS-01](SYS-01/description.md) | Export PDF/Excel généralisé | 2 | ManaJudy | [#105](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/105) 🟡 | [AUTH-01](AUTH-01/description.md) | [☐](SYS-01/scenario-test.md) | [✅](SYS-01/guide.md) |
 
 ### 04 · Stock & transferts
