@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AuthStore } from '../../../../core/auth/auth-store';
+import { buildUser } from '../../../../core/auth/auth-testing';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { ApiError } from '../../../../core/http/problem-detail';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
@@ -25,6 +27,7 @@ describe('ArticleArchive', () => {
       providers: [provideHttpClient(), provideHttpClientTesting(), provideTestTranslations()],
     });
     httpMock = TestBed.inject(HttpTestingController);
+    TestBed.inject(AuthStore).signIn('jeton', buildUser('ADMIN'));
     fixture = TestBed.createComponent(ArticleArchive);
     fixture.componentRef.setInput('article', { ...sheet, ...overrides });
     changed = 0;
