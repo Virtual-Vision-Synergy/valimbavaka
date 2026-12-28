@@ -124,6 +124,34 @@ class ArticleImportIT extends ArticleApiTestSupport {
     }
 
     @Test
+    void importArticles_missingColumnsAndRepeatedRow_keepTheCostAndTheFirstRow() throws Exception {
+        // Arrange
+        var token = adminToken();
+        var barcode = uniqueBarcode();
+        importFile(
+                        token,
+                        "name;barcode;type;unit;threshold;cost\n%s;%s;RAW_MATERIAL;KILOGRAM;5;3000\n"
+                                .formatted(uniqueName(), barcode),
+                        "SKIP")
+                .andExpect(jsonPath("$.created").value(1));
+        var csv = HEADER
+                + ";Premier;%1$s;RAW_MATERIAL;KILOGRAM;7\n;Second;%1$s;RAW_MATERIAL;KILOGRAM;8\n".formatted(barcode);
+
+        // Act + Assert
+        importFile(token, csv, "SKIP")
+                .andExpect(jsonPath("$.conflicts").value(1))
+                .andExpect(jsonPath("$.invalid").value(1));
+        importFile(token, csv, "OVERWRITE", "1", "2")
+                .andExpect(jsonPath("$.updated").value(1))
+                .andExpect(jsonPath("$.rows[1].status").value("INVALID"));
+        importFile(token, csv, "OVERWRITE", "2").andExpect(jsonPath("$.invalid").value(1));
+        mockMvc.perform(get(ARTICLES).param("search", barcode).header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(jsonPath("$.items[0].name").value("Premier"))
+                .andExpect(jsonPath("$.items[0].threshold").value(7))
+                .andExpect(jsonPath("$.items[0].cost").value(3000));
+    }
+
+    @Test
     void importArticles_onlyRows_leavesTheOtherRowsUntouched() throws Exception {
         // Arrange
         var token = adminToken();

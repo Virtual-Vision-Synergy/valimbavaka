@@ -2,8 +2,8 @@ package org.vvs.valimbavaka.feature.article.service.impl;
 
 import java.math.BigDecimal;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -41,16 +41,19 @@ public class ArticleImportRowProcessor {
     private final ArticleRepository articleRepository;
     private final JournalService journalService;
     private final ArticleReferenceChecker referenceChecker;
+    private final ArticleUnitRule unitRule;
     private final Validator validator;
 
     ArticleImportRowProcessor(
             ArticleRepository articleRepository,
             JournalService journalService,
             ArticleReferenceChecker referenceChecker,
+            ArticleUnitRule unitRule,
             Validator validator) {
         this.articleRepository = articleRepository;
         this.journalService = journalService;
         this.referenceChecker = referenceChecker;
+        this.unitRule = unitRule;
         this.validator = validator;
     }
 
@@ -61,9 +64,10 @@ public class ArticleImportRowProcessor {
         }
         var code = record.get("code");
         try {
-            var dto = toDto(record);
+            var target = findTarget(record);
+            var dto = toDto(record, target);
             checkFormat(code, dto);
-            return write(record.row(), code, dto, mode);
+            return write(record, target, dto, mode);
         } catch (BusinessException e) {
             return rejected(record.row(), ImportRowStatus.INVALID, code, e.getMessage());
         }
@@ -82,21 +86,32 @@ public class ArticleImportRowProcessor {
         }
     }
 
-    private ArticleImportRowRDto write(int row, @Nullable String code, ArticleWDto dto, ImportConflictMode mode) {
-        var barcode = dto.barcode();
-        Optional<Article> byCode = code == null ? Optional.empty() : articleRepository.findByCode(code);
-        Optional<Article> byBarcode = barcode == null ? Optional.empty() : articleRepository.findByBarcode(barcode);
-        return byBarcode
-                .filter(owner -> code != null && isOtherArticle(byCode.orElse(null), owner))
-                .map(owner -> rejected(
-                        row,
-                        ImportRowStatus.CONFLICT,
-                        owner.getCode(),
-                        "Le code-barres %s appartient déjà à %s, qui n'est pas l'article du code %s."
-                                .formatted(barcode, owner.getCode(), code)))
-                .orElseGet(() -> byCode.or(() -> byBarcode)
-                        .map(existing -> replace(row, existing, dto, mode))
-                        .orElseGet(() -> create(row, code, dto)));
+    /** The article the row is about: the one of its code, otherwise the one of its barcode. */
+    private @Nullable Article findTarget(ArticleCsvRecord record) {
+        var code = record.get("code");
+        if (code != null) {
+            return articleRepository.findByCode(code).orElse(null);
+        }
+        return findByBarcode(record.get("barcode"));
+    }
+
+    private @Nullable Article findByBarcode(@Nullable String barcode) {
+        return barcode == null ? null : articleRepository.findByBarcode(barcode).orElse(null);
+    }
+
+    private ArticleImportRowRDto write(
+            ArticleCsvRecord record, @Nullable Article target, ArticleWDto dto, ImportConflictMode mode) {
+        var code = record.get("code");
+        var owner = findByBarcode(dto.barcode());
+        if (owner != null && code != null && isOtherArticle(target, owner)) {
+            return rejected(
+                    record.row(),
+                    ImportRowStatus.CONFLICT,
+                    owner.getCode(),
+                    "Le code-barres %s appartient déjà à %s, qui n'est pas l'article du code %s."
+                            .formatted(dto.barcode(), owner.getCode(), code));
+        }
+        return target == null ? create(record.row(), code, dto) : replace(record.row(), target, dto, mode);
     }
 
     /** True when the file names a code that is unknown or belongs to another article than the barcode owner. */
@@ -142,6 +157,7 @@ public class ArticleImportRowProcessor {
                             .formatted(existing.getCode(), existing.getName()));
         }
         referenceChecker.check(dto, existing.getSupplierId());
+        unitRule.check(existing, dto.unit());
         if (!existing.update(toDetails(dto))) {
             return new ArticleImportRowRDto(row, ImportRowStatus.UNCHANGED, existing.getCode(), null);
         }
@@ -162,19 +178,26 @@ public class ArticleImportRowProcessor {
         return article.getCode() + " · " + article.getName();
     }
 
-    /** Required columns are checked here, so that no null reaches the non-null components of {@link ArticleWDto}. */
-    private static ArticleWDto toDto(ArticleCsvRecord record) {
+    /**
+     * Required columns are checked here, so that no null reaches the non-null components of {@link ArticleWDto}. An
+     * optional column missing from the file keeps the value of the article it replaces (ART-10).
+     */
+    private static ArticleWDto toDto(ArticleCsvRecord record, @Nullable Article target) {
         return new ArticleWDto(
                 required(record.get("name"), "Le nom est obligatoire"),
-                record.get("barcode"),
+                record.has("barcode") ? record.get("barcode") : kept(target, Article::getBarcode),
                 required(enumValue(ArticleType.class, record, "type"), "Le type est obligatoire"),
-                uuid(record, "rangeId"),
+                record.has("rangeId") ? uuid(record, "rangeId") : kept(target, Article::getRangeId),
                 required(enumValue(ArticleUnit.class, record, "unit"), "L'unité est obligatoire"),
-                decimal(record, "cost"),
-                decimal(record, "price"),
+                record.has("cost") ? decimal(record, "cost") : kept(target, Article::getCost),
+                record.has("price") ? decimal(record, "price") : kept(target, Article::getPrice),
                 required(decimal(record, "threshold"), "Le seuil est obligatoire"),
-                uuid(record, "supplierId"),
+                record.has("supplierId") ? uuid(record, "supplierId") : kept(target, Article::getSupplierId),
                 null);
+    }
+
+    private static <T> @Nullable T kept(@Nullable Article target, Function<Article, @Nullable T> field) {
+        return target == null ? null : field.apply(target);
     }
 
     private static <T> T required(@Nullable T value, String message) {

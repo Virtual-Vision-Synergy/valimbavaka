@@ -42,7 +42,7 @@ Convention (VVS V2.1) : tests backend `methode_scenario_resultatAttendu`, SUT no
 |---|---|---|---|---|
 | 3 | Mode `SKIP`, code-barres `3760001230014` déjà pris par `ART-0007` | ligne `CONFLICT`, `code = ART-0007`, rien écrit, rien au journal | `ArticleImportRowProcessorTest.process_existingBarcodeInSkipMode_returnsConflictAndWritesNothing`, `ArticleImportIT.importArticles_existingBarcodeInSkipMode_keepsExistingArticle` | ✅ auto |
 | 3b | Mode `SKIP`, code `ART-0007` déjà pris | ligne `CONFLICT` | `ArticleImportRowProcessorTest.process_existingCodeInSkipMode_returnsConflict` | ✅ auto |
-| 3c | Même code-barres sur deux lignes du fichier | la 2e est `CONFLICT` « Doublon dans le fichier … ligne 1 » | `ArticleImportServiceImplTest.importArticles_barcodeRepeatedInFile_rejectsSecondRowWithoutProcessingIt` | ✅ auto |
+| 3c | Même code-barres sur deux lignes du fichier | la 2e est `INVALID` (ART-10) « Doublon dans le fichier … ligne 1 » | `ArticleImportServiceImplTest.importArticles_barcodeRepeatedInFile_rejectsSecondRowWithoutProcessingIt` | ✅ auto |
 | 3d | Même code sur deux lignes du fichier | la 2e est `CONFLICT` | `ArticleImportServiceImplTest.importArticles_codeRepeatedInFile_rejectsSecondRow` | ✅ auto |
 | 3e | Code `ART-0007` et code-barres de `ART-0008` sur la même ligne | `CONFLICT` même en mode `OVERWRITE` (ambigu) | `ArticleImportRowProcessorTest.process_codeAndBarcodeOfTwoArticles_returnsConflictEvenInOverwriteMode` | ✅ auto |
 | 3f | Code inconnu `ART-0900` mais code-barres d'un autre article | `CONFLICT`, même en `OVERWRITE` | `ArticleImportRowProcessorTest.process_unknownCodeWithBarcodeOfAnotherArticle_returnsConflict` | ✅ auto |
