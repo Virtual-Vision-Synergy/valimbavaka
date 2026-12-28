@@ -53,8 +53,8 @@ Les « 4 informations » du critère sont lues comme : **emplacement**, **périm
 |---|---|---|---|---|
 | Date = aujourd'hui (borne) | 2026-11-08 à 01:30 heure de Tananarive (22:30 UTC la veille) | acceptée : « aujourd'hui » est calculé dans le fuseau `Indian/Antananarivo` | `InventoryOpeningPolicyTest.check_allScopeToday_returnsOpeningWithResponsibleName` | ✅ auto |
 | Date = hier (borne − 1) | 2026-11-07 | 422 « … dans le passé » | `InventoryOpeningPolicyTest.check_countDateYesterday_throwsBusinessException` | ✅ auto |
-| Date future | aujourd'hui + 1 jour | refusée depuis [INV-06](../INV-06/scenario-test.md) | `InventoryOpeningPolicyTest.check_countDateTomorrow_throwsBusinessExceptionWithBothDates` | ☐ auto |
-| Date passée dans le formulaire | — | plus de date à saisir depuis [INV-06](../INV-06/scenario-test.md) | `inventory-open-page.spec.ts` « should count today, and say that the articles stop being sold » | ☐ auto |
+| Date future | aujourd'hui + 1 jour | refusée depuis [INV-06](../INV-06/scenario-test.md) | `InventoryOpeningPolicyTest.check_countDateTomorrow_throwsBusinessExceptionWithBothDates` | ✅ auto |
+| Date passée dans le formulaire | — | plus de date à saisir depuis [INV-06](../INV-06/scenario-test.md) | `inventory-open-page.spec.ts` « should count today, and say that the articles stop being sold » | ✅ auto |
 | Périmètre vide | gamme sans aucun article | 422 « Aucun article à compter dans ce périmètre. », rien n'est enregistré ni journalisé | `InventoryServiceImplTest.openSession_emptyScope_throwsBusinessExceptionAndSavesNothing` | ✅ auto |
 | Article désactivé encore en stock | ART-0087 désactivé, 2 pièces en boutique | compté ; un article désactivé à 0 est exclu | `InventoryScopeResolverTest.articlesToCount_inactiveArticles_keepsOnlyThoseStillInStock` | ✅ auto |
 | Plus de 100 articles | 101 articles | les 2 pages d'articles sont lues | `InventoryScopeResolverTest.articlesToCount_twoPages_readsEveryPage` | ✅ auto |

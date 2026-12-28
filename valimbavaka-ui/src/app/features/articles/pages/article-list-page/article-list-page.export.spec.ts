@@ -82,6 +82,7 @@ describe('ArticleListPage export', () => {
     expect(request.request.method).toBe('GET');
     expect(request.request.params.has('page')).toBe(false);
     expect(request.request.params.has('size')).toBe(false);
+    expect(request.request.params.get('active')).toBe('true');
     expect(anchorClick).toHaveBeenCalledTimes(1);
     expect(exportButton()?.disabled).toBe(false);
   });

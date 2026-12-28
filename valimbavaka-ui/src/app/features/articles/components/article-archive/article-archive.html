@@ -1,0 +1,14 @@
+<button class="btn btn-secondary" type="button" [disabled]="saving()" (click)="asking.set(true)">
+  <svg [vvsIcon]="article().active ? icons.Archive : icons.ArchiveRestore" [size]="18"></svg>
+  {{ 'articles.archive.' + action() | translate }}
+</button>
+
+@if (asking()) {
+  <vvs-confirm-dialog
+    [heading]="'articles.archive.' + action() + 'Title' | translate"
+    [message]="message()"
+    [confirmLabel]="'articles.archive.' + action() | translate"
+    (confirmed)="confirm()"
+    (cancelled)="asking.set(false)"
+  />
+}

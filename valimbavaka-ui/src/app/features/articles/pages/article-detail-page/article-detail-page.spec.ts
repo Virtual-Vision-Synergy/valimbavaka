@@ -124,6 +124,25 @@ describe('ArticleDetailPage', () => {
     expect(text).toContain('Aucun mouvement de stock pour cet article.');
   });
 
+  it('should let only the administrator archive the article', async () => {
+    const seller = await open('SELLER');
+    expect(seller.querySelector('vvs-article-archive')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const admin = await open('ADMIN');
+    expect(admin.querySelector('vvs-article-archive')?.textContent).toContain('Archiver');
+    expect(admin.querySelector('.archived')).toBeNull();
+  });
+
+  it('should say that an archived article is no longer sold, and offer no new batch', async () => {
+    const { article } = buildOverview();
+    const element = await open('ADMIN', buildOverview({ article: { ...article, active: false } }));
+
+    expect(element.querySelector('.archived')?.textContent).toContain('ne se vend plus');
+    expect(element.querySelector('vvs-article-archive')?.textContent).toContain('Réactiver');
+    expect(element.querySelector('.actions')?.textContent).not.toContain('Nouveau lot');
+  });
+
   it('should show the error state when the article is unknown', async () => {
     const element = await open('ADMIN', null);
 

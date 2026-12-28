@@ -249,7 +249,7 @@ class ArticleServiceImplTest {
                         JournalAction.UPDATE,
                         "ARTICLE",
                         ARTICLE_ID,
-                        "Désactivation de l'article ART-0031 · Savon noir 100 g");
+                        "Archivage de l'article ART-0031 · Savon noir 100 g");
     }
 
     @Test
