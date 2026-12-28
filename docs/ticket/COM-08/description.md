@@ -36,4 +36,4 @@ journal le disait.
 
 ## Dépend de
 
-- [COM-03](../COM-03/description.md), [VTE-05](../VTE-05/description.md)
+- [COM-03](../COM-03/description.md), [FAC-04](../FAC-04/description.md)
