@@ -168,6 +168,10 @@ export interface ProductionBatchCostRDto {
   readonly salePrice?: number | null;
   /** Marge arrondie sur le prix de vente ; null sans prix ou sans coût. */
   readonly marginPercent?: number | null;
+  /** Coût actuel sur la fiche du produit obtenu (PRD-06). */
+  readonly outputArticleCost?: number | null;
+  /** Dernier lot terminé de ce produit : le seul dont le coût peut aller sur la fiche. */
+  readonly latest: boolean;
 }
 
 /** Entrant affiché dans le détail d'un lot (PRD-05) ; `unit` en libellé court (kg, l, u.). */
@@ -185,6 +189,7 @@ export interface LotCostLineRDto {
 export interface LotCostRDto {
   readonly id: string;
   readonly number: string;
+  readonly articleId: string;
   readonly articleName: string;
   readonly quantity: number;
   readonly status: LotStatus;
@@ -197,6 +202,9 @@ export interface LotCostRDto {
   readonly uncosted: number;
   readonly salePrice: number | null;
   readonly margin: number | null;
+  /** Coût actuel sur la fiche article, null si elle n'en a pas. */
+  readonly articleCost: number | null;
+  readonly latest: boolean;
 }
 
 /** Contexte de l'écran de production (PRD-01 à PRD-05). */

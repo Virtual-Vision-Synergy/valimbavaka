@@ -94,6 +94,7 @@ class ProductionCostServiceImplTest {
         // Assert
         assertThat(result.estimated()).isTrue();
         assertThat(result.completedAt()).isNull();
+        assertThat(result.latest()).isFalse();
         assertThat(result.materialCost()).isEqualByComparingTo("1500");
         assertThat(result.unitCost()).isEqualByComparingTo("150.00");
     }
@@ -147,6 +148,42 @@ class ProductionCostServiceImplTest {
         assertThat(result.unitCost()).isEqualByComparingTo("120.00");
         assertThat(result.salePrice()).isNull();
         assertThat(result.marginPercent()).isNull();
+    }
+
+    @Test
+    void getBatchCost_lastCompletedBatch_isTheLatest() {
+        // Arrange
+        var batch = planned("30", input(OIL_ID, "2"));
+        batch.complete(FROZEN, NOW);
+        arrange(batch, "8500", "1200.00", null);
+
+        // Act + Assert
+        assertThat(sut.getBatchCost(BATCH_ID).latest()).isTrue();
+    }
+
+    @Test
+    void getBatchCost_newerBatchOfTheArticle_isNotTheLatest() {
+        // Arrange
+        var batch = planned("30", input(OIL_ID, "2"));
+        batch.complete(FROZEN, NOW);
+        arrange(batch, "8500", "1200.00", null);
+        when(productionBatchRepository.existsByOutputArticleIdAndCompletedAtAfter(OUTPUT_ID, NOW))
+                .thenReturn(true);
+
+        // Act + Assert
+        assertThat(sut.getBatchCost(BATCH_ID).latest()).isFalse();
+    }
+
+    @Test
+    void getBatchCost_cancelledBatch_isNotTheLatest() {
+        // Arrange
+        var batch = planned("30", input(OIL_ID, "2"));
+        batch.complete(FROZEN, NOW);
+        batch.cancel();
+        arrange(batch, "8500", "1200.00", null);
+
+        // Act + Assert
+        assertThat(sut.getBatchCost(BATCH_ID).latest()).isFalse();
     }
 
     @Test

@@ -1896,6 +1896,15 @@
       "title": "Hamarana ny andiany {{number}} ?",
       "message": "Miditra ao amin'ny tahiry ny {{article}} {{quantity}} ary mivoaka ny akora. Raikitra ny vidin'ny andiany ; ny mpitantana ihany no afaka manafoana azy avy eo.",
       "confirm": "Hamarana ny andiany"
+    },
+    "costOffer": {
+      "title": "« {{name}} » : tsy mitovy amin'ny ao amin'ny taratasy ny vidin'ity andiany ity",
+      "sheet": "Vidiny ao amin'ny taratasy",
+      "lot": "Vidin'ny andiany {{number}}, akora ihany",
+      "text": "Ny vidiny ao amin'ny taratasy no ampiasaina hikajiana ny tombom-barotra manaraka. Tsy miova ny varotra efa vita manana vidiny.",
+      "apply": "Havaozy ny taratasy",
+      "saved": "Nohavaozina ny vidin'ny « {{name}} ».",
+      "failed": "Tsy voahavao ny vidiny : {{reason}}"
     }
   },
   "transfers": {

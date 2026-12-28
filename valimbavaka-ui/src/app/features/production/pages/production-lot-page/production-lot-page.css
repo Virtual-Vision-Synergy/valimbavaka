@@ -56,6 +56,13 @@
 .costs .margin.loss {
   color: var(--danger-dark);
 }
+.offer {
+  display: block;
+  margin: 0 var(--space-6) var(--space-6);
+}
+.offer:empty {
+  display: none;
+}
 .cancel {
   margin: 0 var(--space-6) var(--space-6);
 }

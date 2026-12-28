@@ -15,7 +15,9 @@ import org.vvs.valimbavaka.security.json.PurchaseCost;
  * current purchase costs; once completed, they are those frozen at completion (PRD-02). {@code materialCost} = sum of
  * the line costs and {@code unitCost} = material cost per unit produced (2 decimals): both null as soon as one input
  * has no cost ({@code uncostedInputs} &gt; 0), never counted for 0. {@code marginPercent}: margin on the current sale
- * price of the output, rounded, null without sale price or without cost.
+ * price of the output, rounded, null without sale price or without cost. {@code outputArticleCost}: cost on the sheet
+ * of the output today; {@code latest}: completed batch, and no other batch of this article was completed after it
+ * (PRD-06), so its cost can be offered for the sheet.
  */
 public record ProductionBatchCostRDto(
         UUID id,
@@ -31,4 +33,6 @@ public record ProductionBatchCostRDto(
         @PurchaseCost @Nullable BigDecimal unitCost,
         int uncostedInputs,
         @Nullable BigDecimal salePrice,
-        @PurchaseCost @Nullable Integer marginPercent) {}
+        @PurchaseCost @Nullable Integer marginPercent,
+        @PurchaseCost @Nullable BigDecimal outputArticleCost,
+        boolean latest) {}

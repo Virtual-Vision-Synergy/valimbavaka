@@ -1896,6 +1896,15 @@
       "title": "Terminer le lot {{number}} ?",
       "message": "{{quantity}} u. de {{article}} entrent en stock et les matières en sortent. Le coût du lot est figé ; ensuite, seul l'administrateur peut annuler le lot.",
       "confirm": "Terminer le lot"
+    },
+    "costOffer": {
+      "title": "« {{name}} » : ce lot n'a pas le coût de la fiche",
+      "sheet": "Coût sur la fiche",
+      "lot": "Coût du lot {{number}}, matières seules",
+      "text": "La marge des prochaines ventes utilise le coût de la fiche. Les ventes déjà enregistrées avec un coût ne changent pas.",
+      "apply": "Mettre à jour la fiche",
+      "saved": "Coût de « {{name}} » mis à jour.",
+      "failed": "Coût non mis à jour : {{reason}}"
     }
   },
   "transfers": {

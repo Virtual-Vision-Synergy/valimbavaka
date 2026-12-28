@@ -14,6 +14,7 @@ import { StatusBadge } from '../../../../shared/components/status-badge/status-b
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
+import { LotCostOffer } from '../../components/lot-cost-offer/lot-cost-offer';
 import { LOT_STATUS_TONES } from '../../data-access/lot-tones';
 import { ProductionService } from '../../data-access/production-service';
 
@@ -35,6 +36,7 @@ const MAX_REASON_LENGTH = 500;
     Icon,
     ListState,
     StatusBadge,
+    LotCostOffer,
   ],
   templateUrl: './production-lot-page.html',
   styleUrl: './production-lot-page.css',
@@ -56,6 +58,8 @@ export class ProductionLotPage {
     stream: ({ params }) => this.productionService.cost(params),
   });
   protected readonly canSeeCost = this.authStore.hasPermission('stocks.value');
+  /** Reporter le coût du lot sur la fiche du produit (PRD-06). */
+  protected readonly canUpdateSheet = this.authStore.hasPermission('articles.update');
   protected readonly canCancel = this.authStore.hasPermission('production.cancel');
   protected readonly maxReason = MAX_REASON_LENGTH;
   protected readonly cancelling = signal(false);

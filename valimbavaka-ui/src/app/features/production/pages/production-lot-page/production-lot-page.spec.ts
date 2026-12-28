@@ -14,6 +14,7 @@ import { ProductionLotPage } from './production-lot-page';
 const LOT: LotCostRDto = {
   id: 'b1',
   number: 'LOT-00003',
+  articleId: 'pf-1',
   articleName: 'Savon noir 100 g',
   quantity: 30,
   status: 'VALIDATED',
@@ -44,6 +45,8 @@ const LOT: LotCostRDto = {
   uncosted: 0,
   salePrice: 8500,
   margin: 97,
+  articleCost: 280,
+  latest: true,
 };
 
 const lot = (overrides: Partial<LotCostRDto>): LotCostRDto => ({ ...LOT, ...overrides });
@@ -181,6 +184,15 @@ describe('ProductionLotPage', () => {
 
     expect(cancelLot).toHaveBeenCalledWith('b1', 'Mauvais produit');
     expect(cost).toHaveBeenCalledTimes(2);
+  });
+
+  it('propose à l’administrateur seul de reporter le coût du lot sur la fiche (PRD-06)', async () => {
+    const admin = await open(() => of(lot({ articleCost: 250 })));
+    expect(text(admin.querySelector('vvs-lot-cost-offer'))).toContain('Mettre à jour la fiche');
+
+    TestBed.resetTestingModule();
+    const seller = await open(() => of(lot({ articleCost: null })), 'SELLER');
+    expect(seller.querySelector('vvs-lot-cost-offer')).toBeNull();
   });
 
   it.each(['DRAFT', 'CURING', 'CANCELLED'] as const)(

@@ -23,9 +23,11 @@ import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
 import { rememberedPageSize } from '../../../../shared/utils/page-size';
+import { LotCostOffer, offeredCost } from '../lot-cost-offer/lot-cost-offer';
 import { LOT_STATUS_TONES } from '../../data-access/lot-tones';
 import { toLotStatus } from '../../data-access/production-mapping';
 import {
+  LotCostRDto,
   LotRDto,
   LotStatus,
   OperatorOption,
@@ -44,6 +46,7 @@ import { ProductionService } from '../../data-access/production-service';
     TranslatePipe,
     ShortDatePipe,
     ListState,
+    LotCostOffer,
     Pagination,
     StatusBadge,
   ],
@@ -83,6 +86,8 @@ export class LotList {
   protected readonly changing = signal<string | null>(null);
   /** Lot dont la fin attend une confirmation : le stock bouge et le coût se fige, sans retour possible. */
   protected readonly finishing = signal<LotRDto | null>(null);
+  /** Lot terminé dont le coût n'est pas celui de la fiche du produit. */
+  protected readonly offered = signal<LotCostRDto | null>(null);
   protected readonly rows = computed(() => {
     const statuses = this.statuses();
     return (this.loadedLots()?.items ?? []).map((lot) => {
@@ -104,6 +109,22 @@ export class LotList {
     } else {
       this.page.set(1);
     }
+  }
+
+  /** Lot terminé à l'instant : son coût est proposé pour la fiche s'il est différent (PRD-06). */
+  offerCost(lotId: string): void {
+    this.offered.set(null);
+    if (!this.authStore.hasPermission('articles.update')) {
+      return;
+    }
+    this.productionService
+      .cost(lotId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (lot) => this.offered.set(offeredCost(lot) === null ? null : lot),
+        // Le lot est bien terminé : la proposition reste visible sur sa page.
+        error: () => this.offered.set(null),
+      });
   }
 
   protected finish(lot: LotRDto): void {
@@ -147,5 +168,8 @@ export class LotList {
       { number: lot.number },
       'success',
     );
+    if (status === 'VALIDATED') {
+      this.offerCost(lot.id);
+    }
   }
 }
