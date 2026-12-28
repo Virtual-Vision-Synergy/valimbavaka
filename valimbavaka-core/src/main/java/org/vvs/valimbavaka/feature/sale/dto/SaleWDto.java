@@ -21,6 +21,8 @@ import org.vvs.valimbavaka.feature.sale.domain.PaymentMethod;
  * the server; {@code promoCode} (VTE-04) is only a request: the server checks it and computes the discount.
  * {@code specialDiscount} (VTE-14) is taken off by hand, in ariary: 403 without the {@code sales.offer} permission.
  * {@code otherPayments} (VTE-05) are the amounts paid with other methods: {@code paymentMethod} takes the rest.
+ * {@code displayedTotal} (VTE-18) is what the till displayed: never used to price the sale, only to trace a difference
+ * when the sale was made during a network cut.
  */
 public record SaleWDto(
         @NotNull(message = "Le canal de vente est obligatoire")
@@ -49,9 +51,14 @@ public record SaleWDto(
         BigDecimal specialDiscount,
 
         @Size(max = 3, message = "Une vente compte {max} autres modes de règlement au maximum") @Valid @Nullable
-        List<@NotNull(message = "Un règlement vide n'est pas accepté") SalePaymentWDto> otherPayments) {
+        List<@NotNull(message = "Un règlement vide n'est pas accepté") SalePaymentWDto> otherPayments,
 
-    /** Without special discount. */
+        @DecimalMin(value = "0", message = "Le total affiché ne peut pas être négatif")
+        @Digits(integer = 15, fraction = 2, message = "Le total affiché accepte 15 chiffres et 2 décimales au maximum")
+        @Nullable
+        BigDecimal displayedTotal) {
+
+    /** Without special discount nor displayed total. */
     public SaleWDto(
             UUID salesChannelId,
             UUID sellerId,
@@ -59,6 +66,6 @@ public record SaleWDto(
             List<SaleLineWDto> lines,
             @Nullable String promoCode,
             @Nullable List<SalePaymentWDto> otherPayments) {
-        this(salesChannelId, sellerId, paymentMethod, lines, promoCode, null, otherPayments);
+        this(salesChannelId, sellerId, paymentMethod, lines, promoCode, null, otherPayments, null);
     }
 }

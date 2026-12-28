@@ -36,6 +36,7 @@ import org.vvs.valimbavaka.feature.sale.domain.PricedSaleLine;
 import org.vvs.valimbavaka.feature.sale.domain.SaleCommand;
 import org.vvs.valimbavaka.feature.sale.domain.SaleDiscount;
 import org.vvs.valimbavaka.feature.sale.domain.SaleLineCommand;
+import org.vvs.valimbavaka.feature.sale.domain.SaleReplay;
 
 /** PRO-02, VTE-04: the server decides the discount of a sale from the automatic promotions and the promo code. */
 @ExtendWith(MockitoExtension.class)
@@ -128,6 +129,34 @@ class SaleDiscountsTest {
         assertThatThrownBy(() -> sut.of(command, lines)).isInstanceOf(BusinessException.class);
     }
 
+    @Test
+    void of_saleMadeOffline_keepsThePromotionsOfTheMomentItWasEntered() {
+        // Arrange
+        var promotionId = UUID.randomUUID();
+        var enteredAt = Instant.parse("2026-12-27T14:00:00Z");
+        when(articleService.getArticlesByIds(List.of(SOAP))).thenReturn(List.of(article(SOAP, RANGE)));
+        var basket = List.of(new PromotionBasketLine(SOAP, RANGE, new BigDecimal("8500"), new BigDecimal("2")));
+        when(promotionService.priceBasketAt(enteredAt, CHANNEL, "OCTO20", basket))
+                .thenReturn(new PromotionDiscount(promotionId, "Code Octobre", new BigDecimal("3400")));
+        var command = new SaleCommand(
+                CHANNEL,
+                UUID.randomUUID(),
+                PaymentMethod.CASH,
+                List.of(new SaleLineCommand(SOAP, new BigDecimal("2"), null)),
+                "OCTO20",
+                null,
+                null,
+                List.of(),
+                new SaleReplay(enteredAt, null));
+
+        // Act
+        var discount = sut.of(command, List.of(priced(SOAP, "2", "8500")));
+
+        // Assert
+        assertThat(discount.promotionId()).isEqualTo(promotionId);
+        assertThat(discount.amount()).isEqualByComparingTo("3400");
+    }
+
     private static SaleCommand special(String amount) {
         var line = new SaleLineCommand(SOAP, new BigDecimal("2"), BigDecimal.ZERO, null);
         return new SaleCommand(
@@ -138,7 +167,8 @@ class SaleDiscountsTest {
                 null,
                 null,
                 new BigDecimal(amount),
-                List.of());
+                List.of(),
+                null);
     }
 
     @Test

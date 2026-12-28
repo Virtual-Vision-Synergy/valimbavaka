@@ -133,6 +133,8 @@ export interface SaleWDto {
   readonly specialDiscount?: number;
   /** Parts payées avec d'autres modes (VTE-05) : `paymentMethod` prend le reste. Absent avec un seul mode. */
   readonly otherPayments?: readonly SalePaymentRDto[];
+  /** Net affiché à la caisse (VTE-18) : le serveur ne s'en sert jamais de prix, il signale l'écart au journal. */
+  readonly displayedTotal?: number;
 }
 
 export type SaleStatus = 'VALIDATED' | 'CANCELLED' | 'REVERSED';

@@ -22,6 +22,7 @@ import org.jspecify.annotations.Nullable;
  *     what is offered; {@code null} if none
  * @param otherPayments amounts paid with other methods (VTE-05), empty if {@code paymentMethod} pays everything;
  *     otherwise it takes the rest of the total
+ * @param replay how the sale was concluded during a network cut (VTE-18), {@code null} for a sale made now
  */
 public record SaleCommand(
         UUID salesChannelId,
@@ -31,7 +32,8 @@ public record SaleCommand(
         @Nullable String promoCode,
         @Nullable SaleDiscount agreedDiscount,
         @Nullable BigDecimal specialDiscount,
-        List<SalePayment> otherPayments) {
+        List<SalePayment> otherPayments,
+        @Nullable SaleReplay replay) {
 
     /** A sale without special discount. */
     public SaleCommand(
@@ -42,7 +44,7 @@ public record SaleCommand(
             @Nullable String promoCode,
             @Nullable SaleDiscount agreedDiscount,
             List<SalePayment> otherPayments) {
-        this(salesChannelId, sellerId, paymentMethod, lines, promoCode, agreedDiscount, null, otherPayments);
+        this(salesChannelId, sellerId, paymentMethod, lines, promoCode, agreedDiscount, null, otherPayments, null);
     }
 
     /** A sale without promo code (another feature, or a customer who gave none). */

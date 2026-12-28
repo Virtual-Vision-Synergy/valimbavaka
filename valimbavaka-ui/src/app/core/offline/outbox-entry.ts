@@ -1,6 +1,6 @@
 import { CurrentUserRDto } from '../auth/auth-models';
 import { newUuid } from '../../shared/utils/uuid';
-import { EntrySummary, OutboxEntry, OutboxMethod } from './outbox-models';
+import { AmountGap, EntrySummary, OutboxEntry, OutboxMethod } from './outbox-models';
 
 /** Heure de la saisie, envoyée au rejeu seulement : le serveur signale une saisie d'une autre journée (SYS-17). */
 const ENTERED_AT_HEADER = 'X-Entered-At';
@@ -40,6 +40,19 @@ export function createEntry(
 export function replayHeaders(entry: OutboxEntry): Record<string, string> {
   const enteredAt = { [ENTERED_AT_HEADER]: new Date(entry.createdAt).toISOString() };
   return entry.lateAccepted ? { ...enteredAt, [LATE_ENTRY_HEADER]: 'accepted' } : enteredAt;
+}
+
+/**
+ * Écart entre le montant montré à la personne et le `total` enregistré par le serveur au rejeu (VTE-18) ; `null` si
+ * la saisie n'a pas de montant ou si les deux sont égaux, à l'arrondi près (moins de 1 Ar).
+ */
+export function amountGap(entry: OutboxEntry, response: unknown): AmountGap | null {
+  const displayed = entry.summary?.amount;
+  const recorded = (response as { readonly total?: unknown } | null)?.total;
+  if (displayed === undefined || typeof recorded !== 'number') {
+    return null;
+  }
+  return Math.abs(recorded - displayed) < 1 ? null : { displayed, recorded };
 }
 
 /** Trace d'une saisie abandonnée, pour le journal du serveur (SYS-17). */

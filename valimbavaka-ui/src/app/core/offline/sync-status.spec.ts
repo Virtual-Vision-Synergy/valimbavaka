@@ -6,8 +6,9 @@ import { Router, provideRouter } from '@angular/router';
 import { provideTestTranslations } from '../i18n/i18n-testing';
 import { ConnectivityService } from './connectivity-service';
 import { ToastService } from '../../shared/components/toast/toast-service';
-import { OutboxEntry, RecoveredEntry } from './outbox-models';
+import { AmountGap, OutboxEntry, RecoveredEntry } from './outbox-models';
 import { OutboxService } from './outbox-service';
+import { formatAriary } from '../../shared/pipes/ariary-pipe';
 import { SyncStatus } from './sync-status';
 
 describe('SyncStatus', () => {
@@ -15,6 +16,7 @@ describe('SyncStatus', () => {
   const pending = signal(0);
   const failed = signal(0);
   const refusal = signal<OutboxEntry | null>(null);
+  const gap = signal<AmountGap | null>(null);
   const recovered = signal<RecoveredEntry | null>(null);
   const others = signal<unknown[]>([]);
 
@@ -33,6 +35,7 @@ describe('SyncStatus', () => {
             pendingCount: pending.asReadonly(),
             failedCount: failed.asReadonly(),
             lastRefusal: refusal.asReadonly(),
+            lastGap: gap.asReadonly(),
             recovered: recovered.asReadonly(),
             fromOthers: others.asReadonly(),
           },
@@ -49,6 +52,7 @@ describe('SyncStatus', () => {
     pending.set(0);
     failed.set(0);
     refusal.set(null);
+    gap.set(null);
     recovered.set(null);
     others.set([]);
   });
@@ -104,6 +108,20 @@ describe('SyncStatus', () => {
     TestBed.tick();
 
     expect(show).toHaveBeenCalledWith('sync.refusedToast', {}, 'warning');
+  });
+
+  it('should tell when a sale made offline is recorded at another amount than the one paid', async () => {
+    await render();
+    const show = vi.spyOn(TestBed.inject(ToastService), 'show');
+
+    gap.set({ displayed: 8000, recorded: 10000 });
+    TestBed.tick();
+
+    expect(show).toHaveBeenCalledWith(
+      'sync.amountGapToast',
+      { displayed: formatAriary(8000), recorded: formatAriary(10000) },
+      'warning',
+    );
   });
 
   it.each([

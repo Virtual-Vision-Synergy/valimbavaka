@@ -95,6 +95,23 @@ describe('OutboxService when the page is reloaded while sending', () => {
     expect(sut.recovered()).toBeNull();
   });
 
+  it.each([
+    ['another amount', { total: 10000 }, { displayed: 8000, recorded: 10000 }],
+    ['the amount paid', { total: 8000.4 }, null],
+    ['no amount', { number: 'VTE-0039' }, null],
+  ])('should tell or not when the sale comes back with %s (VTE-18)', async (_, answer, gap) => {
+    sut.submit('POST', SALES, {}, { amount: 8000 }).subscribe();
+    httpMock.expectOne(SALES).error(new ProgressEvent('error'), { status: 0 });
+    await vi.waitFor(() => expect(sut.pendingCount()).toBe(1));
+
+    const flushing = sut.sendNow();
+    (await vi.waitFor(() => httpMock.expectOne(SALES))).flush(answer);
+    await flushing;
+
+    await vi.waitFor(() => expect(sut.pendingCount()).toBe(0));
+    expect(sut.lastGap()).toEqual(gap);
+  });
+
   it('should leave the entry to the person when the server refuses it after a reload', async () => {
     await reloadWhileSending();
 

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { afterSale, finishSale, saleSummary } from './finished-sale';
+import { afterSale, finishSale, saleSummary, saleToRecord } from './finished-sale';
 import { PosCart } from './pos-cart';
 import { POS_FIXTURE } from './pos-fixtures';
 import { SaleRDto } from './pos-models';
@@ -62,6 +62,12 @@ describe('finishSale', () => {
       lines: [{ name: ARTICLE.name, quantity: 2 }],
       amount: 17000,
     });
+  });
+
+  it('envoie le net affiché, pour que le serveur signale un écart après une coupure (VTE-18)', () => {
+    cart.setQuantity(ARTICLE.id, 2);
+
+    expect(saleToRecord(cart, 'canal', 'vendeuse').displayedTotal).toBe(17000);
   });
 
   it('retire du catalogue ce qui vient d’être vendu et avance le numéro prévu', () => {

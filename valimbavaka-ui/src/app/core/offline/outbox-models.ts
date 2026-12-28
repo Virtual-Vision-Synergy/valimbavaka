@@ -50,6 +50,12 @@ export interface RecoveredEntry {
   readonly body: unknown;
 }
 
+/** Vente partie après une coupure et enregistrée à un autre montant que celui payé (VTE-18), en ariary. */
+export interface AmountGap {
+  readonly displayed: number;
+  readonly recorded: number;
+}
+
 /**
  * Résultat d'une saisie : `queued` si elle est en file (réseau coupé ou saisies plus anciennes en attente),
  * sinon elle est partie et `body` porte la réponse du serveur (l'entité créée ou modifiée).

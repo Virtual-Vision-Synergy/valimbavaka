@@ -100,7 +100,8 @@ class SalePolicyTest {
                 null,
                 null,
                 BigDecimal.TEN,
-                List.of());
+                List.of(),
+                null);
 
         // Act + Assert
         assertThatThrownBy(() -> sut.check(command)).isInstanceOf(AccessDeniedException.class);

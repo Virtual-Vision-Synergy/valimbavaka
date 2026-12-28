@@ -1,6 +1,8 @@
 package org.vvs.valimbavaka.feature.sale.service.impl;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -16,6 +18,7 @@ import org.vvs.valimbavaka.feature.sale.domain.SaleCancelledEvent;
 import org.vvs.valimbavaka.feature.sale.domain.SaleLine;
 import org.vvs.valimbavaka.feature.sale.domain.SalePayments;
 import org.vvs.valimbavaka.feature.sale.domain.SaleRecordedEvent;
+import org.vvs.valimbavaka.feature.sale.domain.SaleReplay;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
@@ -32,6 +35,9 @@ import org.vvs.valimbavaka.shared.text.FrenchNumbers;
 class SaleLedger {
 
     static final String RESOURCE_TYPE = "SALE";
+
+    private static final DateTimeFormatter ENTRY_TIME =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm").withZone(ZoneId.of("Indian/Antananarivo"));
 
     private final InventoryHoldService inventoryHoldService;
     private final StockMovementService stockMovementService;
@@ -57,8 +63,8 @@ class SaleLedger {
     }
 
     /**
-     * {@link #post} of a sale whose discount was agreed beforehand (an order delivered, LIV-03): the use is counted
-     * even if the promotion has reached its limit in the meantime, so the driver is never blocked at the door.
+     * {@link #post} of a sale whose discount was agreed beforehand (an order delivered, LIV-03; a sale made during a
+     * network cut, VTE-18): the use is counted even if the promotion has reached its limit in the meantime.
      */
     void postAgreed(Sale sale, String channelLabel) {
         post(sale, channelLabel, promotionService::recordAgreedUsage);
@@ -81,6 +87,29 @@ class SaleLedger {
         }
         journalService.record(JournalAction.CREATE, RESOURCE_TYPE, sale.getId(), description(sale, channelLabel));
         events.publishEvent(new SaleRecordedEvent(sale.getId(), sale.getNumber()));
+    }
+
+    /**
+     * Journals the difference between what the till displayed during the network cut and what the sale is recorded at
+     * (VTE-18): the administrator knows where the gap of the closing comes from. Less than 1 Ar is rounding.
+     */
+    void traceDifference(Sale sale, SaleReplay replay) {
+        var displayed = replay.displayedTotal();
+        if (displayed == null) {
+            return;
+        }
+        var difference = sale.getTotal().subtract(displayed).abs();
+        if (difference.compareTo(BigDecimal.ONE) < 0) {
+            return;
+        }
+        var description = "Vente %s faite sans réseau le %s : %s affichés à la caisse, %s enregistrés, %s d'écart"
+                .formatted(
+                        sale.getNumber(),
+                        ENTRY_TIME.format(replay.enteredAt()),
+                        FrenchNumbers.ariary(displayed),
+                        FrenchNumbers.ariary(sale.getTotal()),
+                        FrenchNumbers.ariary(difference));
+        journalService.record(JournalAction.UPDATE, RESOURCE_TYPE, sale.getId(), description);
     }
 
     /**

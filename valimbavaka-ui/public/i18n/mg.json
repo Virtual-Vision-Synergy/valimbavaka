@@ -85,6 +85,7 @@
     },
     "synced": "Mifanaraka",
     "refusedToast": "Nisy fampidirana niandry tsy voarakitra. Sokafy ny Fampifanarahana hanapahana hevitra.",
+    "amountGapToast": "Varotra natao tsy nisy tambajotra : {{displayed}} no naseho teo amin'ny kesy, {{recorded}} no voarakitra. Ampahafantaro ny mpitantana.",
     "recoveredToast": "Voarakitra ilay fampidirana tapaka. Aza averina intsony.",
     "kind": {
       "sale": "Varotra",

@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.promotion.service;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -58,6 +59,14 @@ public interface PromotionService {
      * used); on a tie the code wins. The server decides the discount of a sale with this method.
      */
     PromotionDiscount priceBasket(UUID salesChannelId, String code, List<PromotionBasketLine> lines);
+
+    /**
+     * Discount of a basket sold during a network cut and received later (VTE-18): same rules as {@code priceBasket},
+     * with the promotions as they were at {@code soldAt}, even if they have ended or been stopped since. The customer
+     * has already paid: the usage limit of the code is not checked. A moment in the future (till set wrong) is now.
+     */
+    PromotionDiscount priceBasketAt(
+            Instant soldAt, UUID salesChannelId, @Nullable String code, List<PromotionBasketLine> lines);
 
     /**
      * Creates a promotion after checking its period, value, targets and channels (422) and the uniqueness of its

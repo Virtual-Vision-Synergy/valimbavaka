@@ -39,6 +39,7 @@ import org.vvs.valimbavaka.feature.sale.domain.Sale;
 import org.vvs.valimbavaka.feature.sale.domain.SaleCommand;
 import org.vvs.valimbavaka.feature.sale.domain.SaleDiscount;
 import org.vvs.valimbavaka.feature.sale.domain.SaleHeader;
+import org.vvs.valimbavaka.feature.sale.domain.SaleReplay;
 import org.vvs.valimbavaka.feature.sale.dto.SaleChannelOptionRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleLineWDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleWDto;
@@ -108,7 +109,7 @@ class SaleServiceImplTest {
         var request = new SaleWDto(CHANNEL, SELLER, PaymentMethod.CARD, lines, null, null);
 
         // Act
-        sut.createSale(request, null);
+        sut.createSale(request, null, null);
 
         // Assert
         var commands = ArgumentCaptor.forClass(SaleCommand.class);
@@ -140,7 +141,7 @@ class SaleServiceImplTest {
         var lines = List.of(new SaleLineWDto(SOAP, BigDecimal.ONE, null));
 
         // Act
-        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null), key);
+        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null), key, null);
 
         // Assert
         var sales = ArgumentCaptor.forClass(Sale.class);
@@ -157,7 +158,7 @@ class SaleServiceImplTest {
         var lines = List.of(new SaleLineWDto(SOAP, BigDecimal.ONE, null));
 
         // Act
-        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null), key);
+        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null), key, null);
 
         // Assert
         verify(saleMapper).toRDto(first);
@@ -174,7 +175,7 @@ class SaleServiceImplTest {
         var request = new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null);
 
         // Act
-        assertThatThrownBy(() -> sut.createSale(request, null)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> sut.createSale(request, null, null)).isInstanceOf(BusinessException.class);
 
         // Assert
         var commands = ArgumentCaptor.forClass(SaleCommand.class);
@@ -197,12 +198,36 @@ class SaleServiceImplTest {
         var lines = List.of(new SaleLineWDto(SOAP, BigDecimal.ONE, null));
 
         // Act
-        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null), null);
+        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null), null, null);
 
         // Assert
         var sales = ArgumentCaptor.forClass(Sale.class);
         verify(ledger).post(sales.capture(), eq("Boutique"));
         assertThat(sales.getValue().getLines().getFirst().getUnitCost()).isEqualByComparingTo("14000");
+    }
+
+    @Test
+    void createSale_madeOffline_isCountedPastTheLimitAndItsDifferenceIsTraced() {
+        // Arrange : 8 000 Ar affichés sans réseau, 8 500 Ar au serveur
+        var enteredAt = Instant.parse("2026-12-28T07:15:00Z");
+        when(businessDayService.requireOpenDay()).thenReturn(openDay());
+        var line = new PricedSaleLine(SOAP, BigDecimal.ONE, new BigDecimal("8500"), null);
+        var channel = new SaleChannelOptionRDto(CHANNEL, "STORE", "Boutique", STORE);
+        when(policy.check(any())).thenReturn(new CheckedSale(channel, List.of(line)));
+        when(discounts.of(any(), any())).thenReturn(SaleDiscount.NONE);
+        when(saleRepository.nextNumber()).thenReturn(46L);
+        when(saleRepository.save(any(Sale.class))).then(returnsFirstArg());
+        var lines = List.of(new SaleLineWDto(SOAP, BigDecimal.ONE, null));
+        var displayed = new BigDecimal("8000");
+        var request = new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null, null, displayed);
+
+        // Act
+        sut.createSale(request, null, enteredAt);
+
+        // Assert
+        verify(ledger).postAgreed(any(Sale.class), eq("Boutique"));
+        verify(ledger).traceDifference(any(Sale.class), eq(new SaleReplay(enteredAt, displayed)));
+        verify(ledger, never()).post(any(), any());
     }
 
     @Test
@@ -218,8 +243,8 @@ class SaleServiceImplTest {
         var lines = List.of(new SaleLineWDto(SOAP, new BigDecimal("2"), null));
 
         // Act
-        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, " octo20 ", null), null);
-        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, "   ", null), null);
+        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, " octo20 ", null), null, null);
+        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, "   ", null), null, null);
 
         // Assert
         var commands = ArgumentCaptor.forClass(SaleCommand.class);
@@ -241,7 +266,7 @@ class SaleServiceImplTest {
         var lines = List.of(new SaleLineWDto(SOAP, new BigDecimal("2"), null));
 
         // Act
-        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null), null);
+        sut.createSale(new SaleWDto(CHANNEL, SELLER, PaymentMethod.CASH, lines, null, null), null, null);
 
         // Assert
         var sales = ArgumentCaptor.forClass(Sale.class);

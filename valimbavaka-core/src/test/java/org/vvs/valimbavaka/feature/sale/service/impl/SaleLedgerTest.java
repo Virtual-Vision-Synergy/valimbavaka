@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -18,6 +19,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
@@ -36,6 +40,7 @@ import org.vvs.valimbavaka.feature.sale.domain.SaleCancelledEvent;
 import org.vvs.valimbavaka.feature.sale.domain.SaleDiscount;
 import org.vvs.valimbavaka.feature.sale.domain.SaleHeader;
 import org.vvs.valimbavaka.feature.sale.domain.SaleRecordedEvent;
+import org.vvs.valimbavaka.feature.sale.domain.SaleReplay;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
 import org.vvs.valimbavaka.feature.stock.service.StockMovementService;
@@ -301,6 +306,38 @@ class SaleLedgerTest {
         // Act + Assert
         assertThatThrownBy(() -> sut.unpost(sale, "retour client")).isInstanceOf(ConflictException.class);
         verifyNoInteractions(stockMovementService, journalService, events);
+    }
+
+    @Test
+    void traceDifference_displayedLessThanRecorded_saysWhatIsMissingAndWhen() {
+        // Arrange : 3 savons à 8 500 Ar ; la caisse en affichait 21 675, le 27/12 à 17:00 à la boutique
+        var sale = saleWithPromotion(null);
+
+        // Act
+        sut.traceDifference(sale, replay("21675"));
+
+        // Assert
+        var text = ArgumentCaptor.forClass(String.class);
+        verify(journalService).record(eq(JournalAction.UPDATE), eq("SALE"), eq(sale.getId()), text.capture());
+        assertThat(text.getValue().replaceAll("[\\u00A0\\u202F]", " "))
+                .isEqualTo("Vente VTE-0042 faite sans réseau le 27/12/2026 à 17:00 : 21 675 Ar affichés à la caisse, "
+                        + "25 500 Ar enregistrés, 3 825 Ar d'écart");
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"25500", "25500.40"})
+    void traceDifference_sameAmountRoundingOrUnknown_tracesNothing(String displayed) {
+        // Act
+        sut.traceDifference(saleWithPromotion(null), replay(displayed));
+
+        // Assert
+        verifyNoInteractions(journalService);
+    }
+
+    private static SaleReplay replay(String displayed) {
+        var total = displayed == null ? null : new BigDecimal(displayed);
+        return new SaleReplay(Instant.parse("2026-12-27T14:00:00Z"), total);
     }
 
     private static Sale saleWithPromotion(UUID promotionId) {
