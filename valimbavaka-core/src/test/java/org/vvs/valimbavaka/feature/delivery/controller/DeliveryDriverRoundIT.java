@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.delivery.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -11,6 +12,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.ResultActions;
+
+import com.jayway.jsonpath.JsonPath;
 
 /** LIV-02: the driver reads his round of the day, stop by stop, with what he needs at the door. */
 class DeliveryDriverRoundIT extends DeliveryApiTestSupport {
@@ -77,6 +80,29 @@ class DeliveryDriverRoundIT extends DeliveryApiTestSupport {
     }
 
     @Test
+    void getChecklist_ordersOfYesterday_countsTheUnfinishedAndThoseFinishedToday() throws Exception {
+        // Arrange
+        var driverId = createDriver();
+        var articleId = createArticle(uniqueName());
+        var today = LocalDate.now(BUSINESS_ZONE);
+        var token = adminToken();
+        var before = checklist(token, today);
+        var late = createdOrderId(token, body(driverId, today, line(articleId, "1")));
+        var finishedToday = createdOrderId(token, body(driverId, today, line(articleId, "1")));
+        var finishedBefore = createdOrderId(token, body(driverId, today, line(articleId, "1")));
+        moveToYesterday(late, "TO_PREPARE", "now()");
+        moveToYesterday(finishedToday, "FAILED", "now()");
+        moveToYesterday(finishedBefore, "FAILED", "now() - interval '2 days'");
+
+        // Act
+        var after = checklist(token, today);
+
+        // Assert
+        assertThat(after.total() - before.total()).isEqualTo(2);
+        assertThat(after.done() - before.done()).isEqualTo(1);
+    }
+
+    @Test
     void getRound_driverAskingForAnotherDriver_onlySeesHisOwn() throws Exception {
         // Arrange
         var otherDriverId = createDriver();
@@ -138,6 +164,21 @@ class DeliveryDriverRoundIT extends DeliveryApiTestSupport {
     }
 
     /** {@code updatedAt} is a constant SQL expression of the test, never a value received. */
+    private Deliveries checklist(String token, LocalDate day) throws Exception {
+        var json = mockMvc.perform(get("/api/v1/days/closing/checklist")
+                        .param("date", day.toString())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return new Deliveries(
+                JsonPath.<Number>read(json, "$.deliveriesDone").longValue(),
+                JsonPath.<Number>read(json, "$.deliveriesTotal").longValue());
+    }
+
+    private record Deliveries(long done, long total) {}
+
     private void moveToYesterday(UUID orderId, String status, String updatedAt) {
         jdbcTemplate.update(
                 "update delivery_orders set scheduled_date = scheduled_date - 1, status = ?, "

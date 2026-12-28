@@ -34,7 +34,8 @@ public class DeliveryDayServiceImpl implements DeliveryDayService {
         for (var status : DeliveryStatus.values()) {
             counts.put(status, 0L);
         }
-        for (DeliveryStatusCount count : orderRepository.countByStatus(date)) {
+        var dayStart = date.atStartOfDay(DeliveryOrderPolicy.BUSINESS_ZONE).toInstant();
+        for (DeliveryStatusCount count : orderRepository.countByStatus(date, dayStart)) {
             counts.put(count.status(), count.total());
         }
         return counts;

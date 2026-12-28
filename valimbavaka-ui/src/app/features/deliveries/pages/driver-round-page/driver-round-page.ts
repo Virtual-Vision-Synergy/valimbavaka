@@ -30,7 +30,7 @@ import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
 import { DeliveryPaymentSheet } from '../../components/delivery-payment-sheet/delivery-payment-sheet';
 import { DeliveryArticles } from '../../components/delivery-articles/delivery-articles';
 import { mapsHref, telHref } from '../../data-access/delivery-links';
-import { isPendingStop, timeOf } from '../../data-access/delivery-mapping';
+import { isCollected, isPendingStop, timeOf } from '../../data-access/delivery-mapping';
 import {
   DeliveryPayment,
   DeliveryRDto,
@@ -60,7 +60,8 @@ interface PendingChange {
 
 /**
  * Tournée du jour du livreur (LIV-02, LIV-08), pensée pour une main, dehors et parfois hors ligne :
- * un seul arrêt mis en avant, deux grosses actions, annulation possible pendant 5 s.
+ * un seul arrêt mis en avant (le premier, ou celui que le livreur choisit, LIV-10), deux grosses actions,
+ * annulation possible pendant 5 s.
  * Les arrêts viennent de l'API (LIV-02), ceux des jours précédents en tête, marqués en retard (LIV-09) ;
  * « Livré et encaissé » demande seulement comment le client a payé (LIV-03, LIV-09) ;
  * « Échec » part vers l'API avec son motif (LIV-04).
@@ -90,6 +91,7 @@ export class DriverRoundPage {
   private readonly connectivity = inject(ConnectivityService);
   private readonly toast = inject(ToastService);
   private readonly failureDialog = viewChild<ElementRef<HTMLDialogElement>>('failureDialog');
+  private readonly nextTitle = viewChild<ElementRef<HTMLHeadingElement>>('nextTitle');
 
   protected readonly icons = {
     CircleCheck,
@@ -130,17 +132,25 @@ export class DriverRoundPage {
   protected readonly upcoming = computed(() =>
     this.stops().filter((stop) => isPendingStop(stop.status)),
   );
-  protected readonly next = computed(() => this.upcoming()[0]);
+  /** Arrêt que le livreur fait avant les autres (LIV-10) ; terminé, on revient à l'ordre de la tournée. */
+  private readonly chosenId = signal<string | null>(null);
+  protected readonly next = computed(
+    () => this.upcoming().find((stop) => stop.id === this.chosenId()) ?? this.upcoming()[0],
+  );
+  protected readonly later = computed(() =>
+    this.upcoming().filter((stop) => stop.id !== this.next().id),
+  );
   protected readonly doneCount = computed(() => this.stops().length - this.upcoming().length);
   protected readonly collected = computed(() =>
-    this.sumToCollect(this.stops().filter((stop) => stop.status === 'DELIVERED')),
+    this.sumToCollect(this.stops().filter(isCollected)),
   );
   /** Encaissé par MVola ou Orange Money : le reste est l'argent que le livreur rapporte à la boutique. */
   protected readonly mobileMoney = computed(() =>
     this.sumToCollect(
       this.stops().filter(
-        ({ status, paymentMethod }) =>
-          status === 'DELIVERED' && (paymentMethod === 'MVOLA' || paymentMethod === 'ORANGE_MONEY'),
+        (stop) =>
+          isCollected(stop) &&
+          (stop.paymentMethod === 'MVOLA' || stop.paymentMethod === 'ORANGE_MONEY'),
       ),
     ),
   );
@@ -166,6 +176,12 @@ export class DriverRoundPage {
     if (!this.pendingSync() && !this.pending()) {
       this.round.reload();
     }
+  }
+
+  /** Met cet arrêt en avant et y ramène l'écran : la cliente suivante n'est pas toujours la première de la liste. */
+  protected choose(delivery: DeliveryRDto): void {
+    this.chosenId.set(delivery.id);
+    this.nextTitle()?.nativeElement.focus();
   }
 
   /** Payée d'avance, la commande est livrée d'un geste ; sinon le livreur dit comment le client a payé. */

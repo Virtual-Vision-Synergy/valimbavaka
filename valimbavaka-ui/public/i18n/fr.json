@@ -1382,6 +1382,8 @@
       "noStops": "Aucun arrêt aujourd'hui",
       "noStopsHint": "Aucune commande ne vous est confiée pour ce jour. Les nouvelles commandes apparaîtront ici.",
       "later": "Ensuite",
+      "choose": "Faire maintenant",
+      "chooseLabel": "Faire maintenant : {{name}}",
       "paid": "Payée",
       "doneToast": "{{name}} : livrée",
       "failedToast": "{{name}} : échec enregistré",

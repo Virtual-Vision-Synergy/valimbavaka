@@ -60,12 +60,17 @@ public interface DeliveryOrderRepository extends OperationRepository<DeliveryOrd
             """)
     Page<DeliveryOrder> findRound(@Nullable UUID driverId, LocalDate day, Instant dayStart, Pageable pageable);
 
-    /** Number of orders of the day per status; a status without order is absent (JR-03). */
+    /**
+     * Number of orders per status in the round of the day (JR-03), late orders included as in {@link #findRound}
+     * (LIV-10); a status without order is absent.
+     */
     @Query("""
             select new org.vvs.valimbavaka.feature.delivery.repository.DeliveryStatusCount(d.status, count(d))
             from DeliveryOrder d
-            where d.scheduledDate = :scheduledDate
+            where d.scheduledDate = :day
+               or (d.scheduledDate < :day and (d.status in (DeliveryStatus.TO_PREPARE, DeliveryStatus.ON_ROUND)
+                 or (d.status in (DeliveryStatus.DELIVERED, DeliveryStatus.FAILED) and d.updatedAt >= :dayStart)))
             group by d.status
             """)
-    List<DeliveryStatusCount> countByStatus(LocalDate scheduledDate);
+    List<DeliveryStatusCount> countByStatus(LocalDate day, Instant dayStart);
 }

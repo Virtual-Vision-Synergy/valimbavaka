@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -30,6 +31,9 @@ class DeliveryDayServiceImplTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 11);
 
+    /** Midnight in Antananarivo (UTC+3). */
+    private static final Instant MIDNIGHT = Instant.parse("2026-11-10T21:00:00Z");
+
     @Mock
     private DeliveryOrderRepository orderRepository;
 
@@ -46,7 +50,7 @@ class DeliveryDayServiceImplTest {
     @Test
     void countByStatus_someStatusesPresent_fillsTheOthersWithZero() {
         // Arrange
-        when(orderRepository.countByStatus(TODAY))
+        when(orderRepository.countByStatus(TODAY, MIDNIGHT))
                 .thenReturn(List.of(
                         new DeliveryStatusCount(DeliveryStatus.ON_ROUND, 2),
                         new DeliveryStatusCount(DeliveryStatus.DELIVERED, 5)));
@@ -66,7 +70,7 @@ class DeliveryDayServiceImplTest {
     @Test
     void countByStatus_noOrderToday_returnsZeroForEveryStatus() {
         // Arrange
-        when(orderRepository.countByStatus(TODAY)).thenReturn(List.of());
+        when(orderRepository.countByStatus(TODAY, MIDNIGHT)).thenReturn(List.of());
 
         // Act
         var counts = sut.countByStatus(TODAY);
