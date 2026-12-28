@@ -115,6 +115,10 @@
         </dl>
       }
 
+      @if (canUpdateSheet) {
+        <vvs-lot-cost-offer class="offer" [lot]="l" (done)="lot.reload()" />
+      }
+
       @if (canCancel && l.status === 'VALIDATED') {
         <div class="cancel">
           @if (cancelling()) {

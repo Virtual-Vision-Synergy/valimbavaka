@@ -181,5 +181,8 @@ export class ProductionPage {
       { number: lot.number },
       queued ? 'info' : 'success',
     );
+    if (lot.status === 'VALIDATED' && !queued) {
+      this.lotList()?.offerCost(lot.id);
+    }
   }
 }

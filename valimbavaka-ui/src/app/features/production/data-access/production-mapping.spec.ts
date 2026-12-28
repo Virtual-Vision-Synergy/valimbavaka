@@ -197,6 +197,8 @@ describe('toLotCost (PRD-05)', () => {
     uncostedInputs: 0,
     salePrice: 8500,
     marginPercent: 99,
+    outputArticleCost: 90,
+    latest: true,
     ...overrides,
   });
 
@@ -211,6 +213,9 @@ describe('toLotCost (PRD-05)', () => {
       materialCost: 2400,
       unitCost: 80,
       margin: 99,
+      articleId: 'pf-1',
+      articleCost: 90,
+      latest: true,
     });
     expect(lot.lines[0]).toEqual({
       articleId: 'mp-1',

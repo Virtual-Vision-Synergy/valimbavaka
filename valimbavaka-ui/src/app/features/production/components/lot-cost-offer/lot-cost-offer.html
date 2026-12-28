@@ -1,0 +1,23 @@
+@if (cost(); as value) {
+  <div class="alert alert-warning offer" role="status">
+    <div>
+      <strong>{{ 'production.costOffer.title' | translate: { name: lot().articleName } }}</strong>
+      <dl>
+        <div>
+          <dt>{{ 'production.costOffer.sheet' | translate }}</dt>
+          <dd class="num">
+            {{ lot().articleCost === null ? '—' : (lot().articleCost! | ariary) }}
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'production.costOffer.lot' | translate: { number: lot().number } }}</dt>
+          <dd class="num">{{ value | ariary }}</dd>
+        </div>
+      </dl>
+      <p>{{ 'production.costOffer.text' | translate }}</p>
+    </div>
+    <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="apply(value)">
+      {{ 'production.costOffer.apply' | translate }}
+    </button>
+  </div>
+}

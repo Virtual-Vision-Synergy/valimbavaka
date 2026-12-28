@@ -49,6 +49,9 @@ public interface ProductionBatchRepository extends OperationRepository<Productio
     @Query("select b from ProductionBatch b where b.completedAt >= :from and b.completedAt < :to")
     List<ProductionBatch> findCompletedBetween(Instant from, Instant to);
 
+    /** True if another batch of the article was completed after this instant (PRD-06). */
+    boolean existsByOutputArticleIdAndCompletedAtAfter(UUID outputArticleId, Instant completedAt);
+
     /** Units produced by the batches completed in [from, to) (PRD-04); zero when there is none. */
     @Query("""
             select coalesce(sum(b.quantity), 0) from ProductionBatch b

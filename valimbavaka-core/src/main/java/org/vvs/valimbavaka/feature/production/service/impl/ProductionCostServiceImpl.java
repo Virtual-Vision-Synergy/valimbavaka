@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import org.vvs.valimbavaka.core.exception.NotFoundException;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
+import org.vvs.valimbavaka.feature.production.domain.ProductionBatch;
 import org.vvs.valimbavaka.feature.production.domain.ProductionBatchStatus;
 import org.vvs.valimbavaka.feature.production.domain.ProductionInput;
 import org.vvs.valimbavaka.feature.production.dto.ProductionBatchCostRDto;
@@ -66,7 +67,17 @@ public class ProductionCostServiceImpl implements ProductionCostService {
                 unitCost,
                 (int) lines.stream().filter(line -> line.lineCost() == null).count(),
                 output.price(),
-                marginPercent(unitCost, output.price()));
+                marginPercent(unitCost, output.price()),
+                output.cost(),
+                isLatest(batch));
+    }
+
+    /** A cancelled batch has no completion date any more: it never counts. */
+    private boolean isLatest(ProductionBatch batch) {
+        var completedAt = batch.getCompletedAt();
+        return completedAt != null
+                && !productionBatchRepository.existsByOutputArticleIdAndCompletedAtAfter(
+                        batch.getOutputArticleId(), completedAt);
     }
 
     /** Frozen cost once completed; current purchase cost of the article before. */

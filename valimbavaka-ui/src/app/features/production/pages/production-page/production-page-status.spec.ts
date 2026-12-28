@@ -9,7 +9,7 @@ import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { PageQuery } from '../../../../shared/models/page-response';
 import { PRODUCTION_FIXTURE } from '../../data-access/production-fixtures';
-import { LotRDto, ProductionBatchRDto } from '../../data-access/production-models';
+import { LotCostRDto, LotRDto, ProductionBatchRDto } from '../../data-access/production-models';
 import { ProductionService } from '../../data-access/production-service';
 import { ProductionPage } from './production-page';
 
@@ -39,6 +39,7 @@ describe('ProductionPage — statut des lots', () => {
   let fixture: ComponentFixture<ProductionPage>;
   const startLot = vi.fn<(id: string) => Answer>();
   const completeLot = vi.fn<(id: string) => Answer>();
+  const cost = vi.fn<(id: string) => Observable<LotCostRDto>>();
   const lots = vi.fn((query: PageQuery) =>
     of({ items: LOTS, page: query.page, pageSize: query.size, totalCount: 25, totalPages: 3 }),
   );
@@ -56,6 +57,7 @@ describe('ProductionPage — statut des lots', () => {
             lots,
             startLot,
             completeLot,
+            cost,
           },
         },
       ],
@@ -83,6 +85,7 @@ describe('ProductionPage — statut des lots', () => {
     lots.mockClear();
     startLot.mockReset();
     completeLot.mockReset();
+    cost.mockReset();
   });
 
   it('affiche le statut de chaque lot : Planifié, En cours, Terminé', async () => {
@@ -132,6 +135,30 @@ describe('ProductionPage — statut des lots', () => {
     expect(completeLot).toHaveBeenCalledWith('lot-00002');
     expect(row(element, 'LOT-00002').textContent).toContain('Terminé');
     expect(row(element, 'LOT-00002').querySelector('button')).toBeNull();
+    expect(cost).not.toHaveBeenCalled();
+  });
+
+  it('après un lot terminé, propose à l’administrateur le coût du lot pour la fiche (PRD-06)', async () => {
+    completeLot.mockReturnValue(answer('COMPLETED'));
+    cost.mockReturnValue(
+      of({
+        number: 'LOT-00002',
+        articleName: 'Savon noir',
+        status: 'VALIDATED',
+        unitCost: 5000,
+        articleCost: 4000,
+        latest: true,
+      } as LotCostRDto),
+    );
+    const element = await open('ADMIN');
+
+    button(row(element, 'LOT-00002'), 'Terminer')?.click();
+    await fixture.whenStable();
+    confirm(element);
+    await fixture.whenStable();
+
+    expect(cost).toHaveBeenCalledWith('lot-00002');
+    expect(element.querySelector('vvs-lot-cost-offer')?.textContent).toContain('Savon noir');
   });
 
   it('ouvre les lots plus anciens, page par page (SYS-15)', async () => {

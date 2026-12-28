@@ -1,3 +1,6 @@
+@if (offered(); as lot) {
+  <vvs-lot-cost-offer [lot]="lot" (done)="offered.set(null)" />
+}
 @if (loadedLots(); as result) {
   <ul class="lots">
     @for (lot of rows(); track lot.id) {

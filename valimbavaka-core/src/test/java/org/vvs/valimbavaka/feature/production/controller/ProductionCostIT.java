@@ -67,6 +67,7 @@ class ProductionCostIT extends ProductionApiTestSupport {
                 .andExpect(jsonPath("$.inputs[0].lineCost").value(nullValue()))
                 .andExpect(jsonPath("$.materialCost").value(nullValue()))
                 .andExpect(jsonPath("$.unitCost").value(nullValue()))
+                .andExpect(jsonPath("$.outputArticleCost").value(nullValue()))
                 .andExpect(jsonPath("$.marginPercent").value(nullValue()));
         mockMvc.perform(get(BATCHES + "/" + id).header(HttpHeaders.AUTHORIZATION, seller))
                 .andExpect(jsonPath("$.inputs[0].unitCost").value(nullValue()));
@@ -104,6 +105,24 @@ class ProductionCostIT extends ProductionApiTestSupport {
                 .andExpect(jsonPath("$.materialCost").doesNotExist())
                 .andExpect(jsonPath("$.unitCost").doesNotExist())
                 .andExpect(jsonPath("$.marginPercent").doesNotExist());
+    }
+
+    @Test
+    void getBatchCost_twoBatchesOfTheArticle_onlyTheLastOneIsTheLatest() throws Exception {
+        // Arrange: the sheet of the soap says 4 000 Ar
+        var oil = createArticle("RAW_MATERIAL");
+        receive(oil, "4");
+        var soap = createArticle("FINISHED");
+        jdbcTemplate.update("update articles set cost = 4000 where id = ?", soap);
+        var first = create("/api/v1/production/completed-batches", soap, input(oil, "2"));
+        var second = create("/api/v1/production/completed-batches", soap, input(oil, "2"));
+
+        // Act + Assert
+        mockMvc.perform(get(BATCHES + "/" + first + "/cost").header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
+                .andExpect(jsonPath("$.latest").value(false));
+        mockMvc.perform(get(BATCHES + "/" + second + "/cost").header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
+                .andExpect(jsonPath("$.latest").value(true))
+                .andExpect(jsonPath("$.outputArticleCost").value(4000.0));
     }
 
     @Test

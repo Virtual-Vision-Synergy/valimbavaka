@@ -1,3 +1,7 @@
+vvs-lot-cost-offer {
+  display: block;
+  margin: var(--space-4) var(--space-4) 0;
+}
 .lots {
   margin: 0;
   padding: 0;

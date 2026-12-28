@@ -71,7 +71,7 @@ docs/ticket/<ID>/
 | [ART-05](ART-05/description.md) | Recherche et filtrage des articles | 1 | Njara-Niaina | [#25](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/25) 🟡 | [ART-01](ART-01/description.md), [SYS-05](SYS-05/description.md) | [⚠](ART-05/scenario-test.md) | [✅](ART-05/guide.md) |
 | [ART-07](ART-07/description.md) | Import d'articles en masse | 1 | ManaJudy | [#27](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/27) 🟡 | [ART-01](ART-01/description.md), [JNL-01](JNL-01/description.md) | [✅](ART-07/scenario-test.md) | [✅](ART-07/guide.md) |
 | [ART-08](ART-08/description.md) | Export de la liste des articles | 1 | And-Matia | [#28](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/28) 🟡 | [ART-01](ART-01/description.md), [SYS-01](SYS-01/description.md) | [☐](ART-08/scenario-test.md) | [✅](ART-08/guide.md) |
-| [ART-09](ART-09/description.md) | Archiver un article qu'on ne vend plus | 2 | And-Matia | [#358](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/358) 🟡 | [ART-01](ART-01/description.md), [ART-06](ART-06/description.md) | [☐](ART-09/scenario-test.md) | [✅](ART-09/guide.md) |
+| [ART-09](ART-09/description.md) | Archiver un article qu'on ne vend plus | 2 | And-Matia | [#358](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/358) 🟡 | [ART-01](ART-01/description.md), [ART-06](ART-06/description.md) | [✅](ART-09/scenario-test.md) | [✅](ART-09/guide.md) |
 | [SYS-01](SYS-01/description.md) | Export PDF/Excel généralisé | 2 | ManaJudy | [#105](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/105) 🟡 | [AUTH-01](AUTH-01/description.md) | [☐](SYS-01/scenario-test.md) | [✅](SYS-01/guide.md) |
 
 ### 04 · Stock & transferts
@@ -99,6 +99,7 @@ docs/ticket/<ID>/
 | [PRD-03](PRD-03/description.md) | Statut d'un lot de production | 1 | ManaJudy | [#40](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/40) 🟡 | [PRD-01](PRD-01/description.md) | [☐](PRD-03/scenario-test.md) | [☐](PRD-03/guide.md) |
 | [PRD-04](PRD-04/description.md) | Indicateurs de production | 1 | Njara-Niaina | [#41](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/41) 🟡 | [PRD-02](PRD-02/description.md) | [☐](PRD-04/scenario-test.md) | [☐](PRD-04/guide.md) |
 | [PRD-05](PRD-05/description.md) | Détail et coût de revient d'un lot | 1 | And-Matia | [#42](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/42) 🟡 | [PRD-02](PRD-02/description.md) | [☐](PRD-05/scenario-test.md) | [☐](PRD-05/guide.md) |
+| [PRD-06](PRD-06/description.md) | Reporter le coût d'un lot sur la fiche du produit | 2 | And-Matia | [#360](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/360) 🟡 | [PRD-05](PRD-05/description.md), [STK-07](STK-07/description.md) | [☐](PRD-06/scenario-test.md) | [✅](PRD-06/guide.md) |
 
 ### 06 · Inventaire
 

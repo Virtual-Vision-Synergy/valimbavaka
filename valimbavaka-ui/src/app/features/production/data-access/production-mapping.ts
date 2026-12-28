@@ -126,6 +126,7 @@ export function toLotCost(cost: ProductionBatchCostRDto): LotCostRDto {
   return {
     id: cost.id,
     number: cost.number,
+    articleId: cost.outputArticleId,
     articleName: cost.outputArticleName,
     quantity: cost.quantity,
     status: toLotStatus(cost.status),
@@ -145,5 +146,7 @@ export function toLotCost(cost: ProductionBatchCostRDto): LotCostRDto {
     uncosted: cost.uncostedInputs,
     salePrice: cost.salePrice ?? null,
     margin: cost.marginPercent ?? null,
+    articleCost: cost.outputArticleCost ?? null,
+    latest: cost.latest,
   };
 }
