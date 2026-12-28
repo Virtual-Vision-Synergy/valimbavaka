@@ -175,7 +175,8 @@ class ArticleImportRowProcessorTest {
         when(articleRepository.findByCode("ART-0007")).thenReturn(Optional.of(article));
 
         // Act
-        var result = sut.process(row("code", "ART-0007", "threshold", "12"), ImportConflictMode.OVERWRITE);
+        var result = sut.process(
+                row("code", "ART-0007", "type", "FINISHED", "threshold", "12"), ImportConflictMode.OVERWRITE);
 
         // Assert
         assertThat(result.status()).isEqualTo(ImportRowStatus.UPDATED);
@@ -194,7 +195,7 @@ class ArticleImportRowProcessorTest {
         when(articleRepository.findByCode("ART-0007")).thenReturn(Optional.of(article));
 
         // Act
-        sut.process(row("code", "ART-0007", "cost", " "), ImportConflictMode.OVERWRITE);
+        sut.process(row("code", "ART-0007", "type", "FINISHED", "cost", " "), ImportConflictMode.OVERWRITE);
 
         // Assert
         assertThat(article.getCost()).isNull();
@@ -209,7 +210,7 @@ class ArticleImportRowProcessorTest {
         when(stockCheck.hasFractionalStock(any())).thenReturn(true);
 
         // Act
-        var result = sut.process(row("code", "ART-0007"), ImportConflictMode.OVERWRITE);
+        var result = sut.process(row("code", "ART-0007", "type", "FINISHED"), ImportConflictMode.OVERWRITE);
 
         // Assert
         assertThat(result.status()).isEqualTo(ImportRowStatus.INVALID);
@@ -347,13 +348,14 @@ class ArticleImportRowProcessorTest {
         return new ArticleCsvRecord(1, values, null);
     }
 
+    /** Finished product with every value: a raw material has neither range nor price. */
     private static Article complete(ArticleUnit unit) {
         return Article.create(
                 "ART-0007",
                 new ArticleDetails(
                         "Savon noir 100 g",
                         BARCODE,
-                        ArticleType.RAW_MATERIAL,
+                        ArticleType.FINISHED,
                         RANGE,
                         unit,
                         new BigDecimal("3000"),
