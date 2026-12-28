@@ -108,6 +108,7 @@ docs/ticket/<ID>/
 | [INV-03](INV-03/description.md) | Motif d'écart par ligne | 1 | And-Matia | [#79](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/79) 🟡 | [INV-02](INV-02/description.md) | [☐](INV-03/scenario-test.md) | [☐](INV-03/guide.md) |
 | [INV-04](INV-04/description.md) | Clôture d'une session d'inventaire | 2 | And-Matia | [#80](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/80) 🟡 | [INV-02](INV-02/description.md), [JNL-02](JNL-02/description.md), [JNL-01](JNL-01/description.md) | [☐](INV-04/scenario-test.md) | [☐](INV-04/guide.md) |
 | [INV-05](INV-05/description.md) | Historique des sessions d'inventaire | 1 | Njara-Niaina | [#81](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/81) 🟡 | [INV-04](INV-04/description.md) | [☐](INV-05/scenario-test.md) | [☐](INV-05/guide.md) |
+| [INV-06](INV-06/description.md) | Un inventaire s'ouvre le jour du comptage | 2 | And-Matia | [#356](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/356) 🟡 | [INV-01](INV-01/description.md) | [☐](INV-06/scenario-test.md) | [✅](INV-06/guide.md) |
 
 ### 07 · Services salon (catalogue + prestations)
 

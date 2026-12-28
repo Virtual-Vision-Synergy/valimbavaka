@@ -3,6 +3,7 @@ package org.vvs.valimbavaka.feature.inventory.service.impl;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 
 import org.springframework.stereotype.Component;
@@ -26,6 +27,8 @@ class InventoryOpeningPolicy {
 
     static final ZoneId BUSINESS_ZONE = ZoneId.of("Indian/Antananarivo");
 
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
     private final ReferentialService referentialService;
     private final UserService userService;
     private final InventorySessionRepository sessionRepository;
@@ -48,9 +51,7 @@ class InventoryOpeningPolicy {
             throw new BusinessException("Emplacement introuvable ou inactif : " + request.locationId());
         }
         checkScope(request);
-        if (request.countDate().isBefore(LocalDate.now(clock.withZone(BUSINESS_ZONE)))) {
-            throw new BusinessException("La date de comptage ne peut pas être dans le passé.");
-        }
+        checkCountDate(request.countDate());
         var responsible = activeResponsible(request.responsibleId());
         if (sessionRepository.existsByLocationIdAndStatus(request.locationId(), InventoryStatus.IN_PROGRESS)) {
             throw new ConflictException("Une session d'inventaire est déjà en cours dans cet emplacement.");
@@ -62,6 +63,15 @@ class InventoryOpeningPolicy {
                 responsible.id(),
                 responsible.firstName() + " " + responsible.lastName(),
                 request.countDate());
+    }
+
+    /** An open session holds the sales of its articles (INV-06): it is opened the day it is counted. */
+    private void checkCountDate(LocalDate countDate) {
+        var today = LocalDate.now(clock.withZone(BUSINESS_ZONE));
+        if (!countDate.equals(today)) {
+            throw new BusinessException("Un inventaire s'ouvre le jour du comptage, le %s, pas le %s."
+                    .formatted(DATE_FORMAT.format(today), DATE_FORMAT.format(countDate)));
+        }
     }
 
     private void checkScope(InventorySessionWDto request) {

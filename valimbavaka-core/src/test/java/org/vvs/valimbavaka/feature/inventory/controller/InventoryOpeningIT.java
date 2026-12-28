@@ -91,7 +91,7 @@ class InventoryOpeningIT {
                 .andExpect(jsonPath("$.status").value("IN_PROGRESS"))
                 .andExpect(jsonPath("$.locationCode").value("STORE"))
                 .andExpect(jsonPath("$.scope").value("ALL"))
-                .andExpect(jsonPath("$.countDate").value(tomorrow().toString()))
+                .andExpect(jsonPath("$.countDate").value(today().toString()))
                 .andExpect(jsonPath("$.responsibleId").value(adminId().toString()))
                 .andReturn();
 
@@ -142,7 +142,17 @@ class InventoryOpeningIT {
     void openSession_countDateYesterday_returns422() throws Exception {
         // Arrange
         var body = body("STORE", "ALL", null)
-                .replace(tomorrow().toString(), tomorrow().minusDays(2).toString());
+                .replace(today().toString(), today().minusDays(1).toString());
+
+        // Act + Assert
+        mockMvc.perform(asAdmin(post(INVENTORIES)).content(body)).andExpect(status().isUnprocessableContent());
+    }
+
+    @Test
+    void openSession_countDateTomorrow_returns422() throws Exception {
+        // Arrange
+        var body = body("STORE", "ALL", null)
+                .replace(today().toString(), today().plusDays(1).toString());
 
         // Act + Assert
         mockMvc.perform(asAdmin(post(INVENTORIES)).content(body)).andExpect(status().isUnprocessableContent());
@@ -259,13 +269,13 @@ class InventoryOpeningIT {
         var range = rangeId == null ? "null" : "\"" + rangeId + "\"";
         return """
                 {"locationId":"%s","scope":"%s","rangeId":%s,"responsibleId":"%s","countDate":"%s"}
-                """.formatted(location(locationCode), scope, range, adminId(), tomorrow())
+                """.formatted(location(locationCode), scope, range, adminId(), today())
                 .strip();
     }
 
     /** Tomorrow in Antananarivo: never in the past, even around midnight. */
-    private static LocalDate tomorrow() {
-        return LocalDate.now(ZoneId.of("Indian/Antananarivo")).plusDays(1);
+    private static LocalDate today() {
+        return LocalDate.now(ZoneId.of("Indian/Antananarivo"));
     }
 
     private UUID location(String code) {

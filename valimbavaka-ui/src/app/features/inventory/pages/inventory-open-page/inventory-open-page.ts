@@ -12,9 +12,9 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { catchError, finalize, map, of } from 'rxjs';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { errorMessage } from '../../../../core/http/problem-detail';
-import { DateInput } from '../../../../shared/components/date-input/date-input';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { businessToday } from '../../../../shared/models/iso-day';
+import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
 import { UserService } from '../../../user/data-access/user-service';
 import { InventoryScope, InventorySessionWDto } from '../../data-access/inventory-models';
@@ -27,12 +27,13 @@ function rangeRequiredForRangeScope(group: AbstractControl): ValidationErrors | 
 }
 
 /**
- * Ouverture d'une session d'inventaire (INV-01) : emplacement, périmètre, responsable et date de comptage sont
- * obligatoires. Le serveur crée les lignes à compter et refuse (409) une 2e session en cours sur l'emplacement.
+ * Ouverture d'une session d'inventaire (INV-01) : emplacement, périmètre et responsable sont obligatoires. Elle
+ * s'ouvre le jour du comptage (INV-06) : dès l'ouverture, ses articles ne se vendent plus. Le serveur crée les
+ * lignes à compter et refuse (409) une 2e session en cours sur l'emplacement.
  */
 @Component({
   selector: 'vvs-inventory-open-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DateInput],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, ShortDatePipe],
   templateUrl: './inventory-open-page.html',
   styleUrl: './inventory-open-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,7 +78,6 @@ export class InventoryOpenPage {
       rangeId: [''],
       // L'administrateur connecté est proposé par défaut ; il peut en désigner un autre.
       responsibleId: [inject(AuthStore).currentUser()?.id ?? '', Validators.required],
-      countDate: [this.today, Validators.required],
     },
     { validators: rangeRequiredForRangeScope },
   );
@@ -90,7 +90,7 @@ export class InventoryOpenPage {
     });
   }
 
-  /** Erreur d'un champ touché, ou null ; la date passée est refusée comme par le serveur. */
+  /** Erreur d'un champ touché, ou null. */
   protected fieldError(field: keyof typeof this.form.controls): string | null {
     const control = this.form.controls[field];
     if (field === 'rangeId') {
@@ -98,13 +98,7 @@ export class InventoryOpenPage {
         ? 'inventory.open.rangeRequired'
         : null;
     }
-    if (!control.touched) {
-      return null;
-    }
-    if (control.invalid) {
-      return 'inventory.open.required';
-    }
-    return field === 'countDate' && control.value < this.today ? 'inventory.open.pastDate' : null;
+    return control.touched && control.invalid ? 'inventory.open.required' : null;
   }
 
   protected save(): void {
@@ -112,7 +106,7 @@ export class InventoryOpenPage {
       return;
     }
     this.form.markAllAsTouched();
-    if (this.form.invalid || this.form.controls.countDate.value < this.today) {
+    if (this.form.invalid) {
       return;
     }
     this.isSaving.set(true);
@@ -143,7 +137,7 @@ export class InventoryOpenPage {
       scope: value.scope,
       rangeId: value.scope === 'RANGE' ? value.rangeId : null,
       responsibleId: value.responsibleId,
-      countDate: value.countDate,
+      countDate: businessToday(),
     };
   }
 }

@@ -20,7 +20,7 @@ L'administrateur ouvre une **session d'inventaire** sur un emplacement en donnan
 - `InventorySessionWDto` : `locationId`, `scope` (`ALL` \| `RANGE`), `rangeId` (obligatoire avec `RANGE`, interdit avec `ALL`), `responsibleId`, `countDate` (`AAAA-MM-JJ`). Les 4 premiers champs requis sont `@NotNull` (422 si absents) ; `id`, `status`, `number` envoyés sont ignorés.
 - `InventorySessionRDto` : `id`, `number`, `locationId`, `locationCode`, `locationLabel`, `scope`, `rangeId`, `responsibleId`, `responsibleName`, `countDate`, `status`, `openedAt`, `openedBy`, `closedAt`, `lineCount`, `version`.
 - `InventoryLineRDto` : `id`, `articleId`, `articleCode`, `articleName`, `barcode`, `unitCost` (coût actuel de l'article, peut être nul), `theoreticalQuantity`, `countedQuantity`, `gap` (= compté − théorique, nul si non compté), `reason`.
-- 422 à l'ouverture : emplacement inconnu ou inactif, gamme absente / en trop / inactive, responsable inconnu ou désactivé, date avant aujourd'hui (fuseau `Indian/Antananarivo`), périmètre sans article. 409 : session déjà `IN_PROGRESS` sur l'emplacement.
+- 422 à l'ouverture : emplacement inconnu ou inactif, gamme absente / en trop / inactive, responsable inconnu ou désactivé, date autre qu'aujourd'hui (fuseau `Indian/Antananarivo`, [INV-06](../INV-06/description.md)), périmètre sans article. 409 : session déjà `IN_PROGRESS` sur l'emplacement.
 
 ### Services et ports Java réutilisables
 
@@ -33,7 +33,7 @@ Classes internes (`service/impl`) : `InventoryOpeningPolicy.check` (`InventoryOp
 
 ### Frontend (`features/inventory`)
 
-- Route `/inventory/new` (guard `inventory.create`) : page `pages/inventory-open-page` (formulaire réactif, 4 champs, gamme affichée seulement en `RANGE`, responsable = administrateur connecté par défaut parmi les comptes actifs, date = aujourd'hui). Lien « Ouvrir une session » ajouté dans l'en-tête de `pages/inventory-page`.
+- Route `/inventory/new` (guard `inventory.create`) : page `pages/inventory-open-page` (formulaire réactif, gamme affichée seulement en `RANGE`, responsable = administrateur connecté par défaut parmi les comptes actifs ; date du jour, non modifiable depuis INV-06). Lien « Ouvrir une session » ajouté dans l'en-tête de `pages/inventory-page`.
 - `data-access/inventory-service.ts` : `list(query)`, `getById(id)`, `lines(id, query)` en `HttpClient` ; `open(body)` via `OutboxService` (file hors ligne, `Idempotency-Key`). `current()` et `close()` restent en démonstration (fixtures).
 - `data-access/inventory-models.ts` : types serveur `InventorySessionWDto`, `InventorySessionRDto`, `InventoryLineRDto`, `InventoryScope`, `InventoryStatus` (+ `CANCELLED`), `InventorySessionQuery`. Les types de la maquette ont été **renommés** `InventorySheet` / `InventorySheetLine` (ils ne correspondent à aucun DTO serveur).
 - Traductions `inventory.open.*`, `inventory.scope.*`, `inventory.status.CANCELLED` (fr et mg).
@@ -104,7 +104,7 @@ if (session.status() != InventoryStatus.IN_PROGRESS) {
 
 ## Points d'attention
 
-- **Hypothèse sur les « 4 informations »** : le critère n'en nomme que trois (emplacement, périmètre, responsable) ; la 4e retenue est la **date du comptage** (aujourd'hui ou plus tard). À confirmer par le PO.
+- **Hypothèse sur les « 4 informations »** : le critère n'en nomme que trois (emplacement, périmètre, responsable) ; la 4e retenue est la **date du comptage** (aujourd'hui seulement depuis INV-06). À confirmer par le PO.
 - **Périmètre** : « tout l'emplacement » ou « une gamme » (référentiel SYS-05). Avec une gamme, seuls les articles rattachés à cette gamme (produits finis) sont comptés ; matières premières et emballages n'ont pas de gamme. Un périmètre par type d'article ou par liste libre n'est pas prévu.
 - **Page de comptage encore en démonstration** : `pages/inventory-page` lit toujours `INVENTORY_FIXTURE` (`current()`), avec le bandeau « en construction ». Après une ouverture, l'utilisateur revient sur cette page de démonstration ; **INV-02** doit la brancher sur `GET /api/v1/inventories?status=IN_PROGRESS` puis `/{id}/lines` et remplacer `InventorySheet` / `InventorySheetLine` par les DTO serveur.
 - **Ventes bloquées** : la maquette affiche « Ventes bloquées sur cet emplacement pendant le comptage ». Appliqué par le serveur depuis la v1.3.0, voir [INV-04](../INV-04/guide.md). Le théorique d'une ligne non comptée peut encore bouger avec un transfert ou une réception, d'où le gel de `expected_quantity` au moment du comptage.

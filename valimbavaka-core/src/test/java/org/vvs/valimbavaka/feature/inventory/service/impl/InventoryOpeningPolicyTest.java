@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
@@ -41,6 +42,7 @@ class InventoryOpeningPolicyTest {
     // 2026-11-07 22:30 UTC = 2026-11-08 01:30 in Antananarivo: the business day is already the 8th.
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-07T22:30:00Z"), ZoneOffset.UTC);
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 8);
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     @Mock
     private ReferentialService referentialService;
@@ -77,7 +79,7 @@ class InventoryOpeningPolicyTest {
     @Test
     void check_rangeScopeWithActiveRange_keepsTheRange() {
         // Act
-        var opening = sut.check(request(InventoryScope.RANGE, RANGE_ID, TODAY.plusDays(3)));
+        var opening = sut.check(request(InventoryScope.RANGE, RANGE_ID, TODAY));
 
         // Assert
         assertThat(opening.rangeId()).isEqualTo(RANGE_ID);
@@ -123,7 +125,15 @@ class InventoryOpeningPolicyTest {
     void check_countDateYesterday_throwsBusinessException() {
         assertThatThrownBy(() -> sut.check(request(InventoryScope.ALL, null, TODAY.minusDays(1))))
                 .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("passé");
+                .hasMessageContaining("s'ouvre le jour du comptage");
+    }
+
+    @Test
+    void check_countDateTomorrow_throwsBusinessExceptionWithBothDates() {
+        assertThatThrownBy(() -> sut.check(request(InventoryScope.ALL, null, TODAY.plusDays(1))))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining(DAY.format(TODAY))
+                .hasMessageContaining(DAY.format(TODAY.plusDays(1)));
     }
 
     @Test
