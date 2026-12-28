@@ -85,6 +85,7 @@
     },
     "synced": "Synchronisé",
     "refusedToast": "Une saisie en attente n'a pas été enregistrée. Ouvrez Synchronisation pour décider.",
+    "amountGapToast": "Vente faite sans réseau : {{displayed}} affichés à la caisse, {{recorded}} enregistrés. Prévenez l'administrateur.",
     "recoveredToast": "Votre saisie interrompue est bien enregistrée. Ne la refaites pas.",
     "kind": {
       "sale": "Vente",

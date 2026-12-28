@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.sale.service.impl;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,6 +20,7 @@ import org.vvs.valimbavaka.feature.sale.domain.SaleHeader;
 import org.vvs.valimbavaka.feature.sale.domain.SaleLineCommand;
 import org.vvs.valimbavaka.feature.sale.domain.SalePayment;
 import org.vvs.valimbavaka.feature.sale.domain.SalePurchaseCost;
+import org.vvs.valimbavaka.feature.sale.domain.SaleReplay;
 import org.vvs.valimbavaka.feature.sale.dto.SaleFormRDto;
 import org.vvs.valimbavaka.feature.sale.dto.SaleLineWDto;
 import org.vvs.valimbavaka.feature.sale.dto.SalePromotionRDto;
@@ -84,11 +86,7 @@ public class SaleServiceImpl implements SaleService {
         var discount = discounts.of(command, lines);
         var number = "VTE-%04d".formatted(saleRepository.nextNumber());
         var sale = saleRepository.save(Sale.record(number, header, lines, discount));
-        if (command.agreedDiscount() == null) {
-            ledger.post(sale, checked.channel().label());
-        } else {
-            ledger.postAgreed(sale, checked.channel().label());
-        }
+        post(sale, command, checked.channel().label());
         log.info(
                 "Vente {} enregistrée ({} ligne(s))",
                 sale.getNumber(),
@@ -96,9 +94,22 @@ public class SaleServiceImpl implements SaleService {
         return saleMapper.toRDto(sale);
     }
 
+    /** The customer of an agreed discount or of a sale made offline has the price already: no usage limit stops it. */
+    private void post(Sale sale, SaleCommand command, String channelLabel) {
+        var replay = command.replay();
+        if (command.agreedDiscount() == null && replay == null) {
+            ledger.post(sale, channelLabel);
+            return;
+        }
+        ledger.postAgreed(sale, channelLabel);
+        if (replay != null) {
+            ledger.traceDifference(sale, replay);
+        }
+    }
+
     @Override
     @Transactional
-    public SaleRDto createSale(SaleWDto request, @Nullable UUID requestKey) {
+    public SaleRDto createSale(SaleWDto request, @Nullable UUID requestKey, @Nullable Instant enteredAt) {
         var recorded = requestKey == null
                 ? null
                 : saleRepository.findByRequestKey(requestKey).orElse(null);
@@ -106,10 +117,10 @@ public class SaleServiceImpl implements SaleService {
             log.info("Vente {} déjà enregistrée par cette requête : renvoyée telle quelle", recorded.getNumber());
             return saleMapper.toRDto(recorded);
         }
-        return register(toCommand(request), requestKey);
+        return register(toCommand(request, enteredAt), requestKey);
     }
 
-    private static SaleCommand toCommand(SaleWDto request) {
+    private static SaleCommand toCommand(SaleWDto request, @Nullable Instant enteredAt) {
         var lines = request.lines().stream().map(SaleServiceImpl::toCommand).toList();
         var promoCode = request.promoCode() == null || request.promoCode().isBlank() ? null : request.promoCode();
         return new SaleCommand(
@@ -120,7 +131,8 @@ public class SaleServiceImpl implements SaleService {
                 promoCode,
                 null,
                 request.specialDiscount(),
-                otherPayments(request));
+                otherPayments(request),
+                enteredAt == null ? null : new SaleReplay(enteredAt, request.displayedTotal()));
     }
 
     private static SaleLineCommand toCommand(SaleLineWDto line) {

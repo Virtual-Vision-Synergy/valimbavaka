@@ -139,6 +139,11 @@ public class Promotion extends BaseEntity {
         return stoppedAt == null ? getPeriod().statusOn(day) : PromotionStatus.ENDED;
     }
 
+    /** {@link #statusOn} as it was at a past moment: a promotion stopped since then was still running (VTE-18). */
+    public PromotionStatus statusAt(Instant moment, LocalDate day) {
+        return stoppedAt != null && stoppedAt.isAfter(moment) ? getPeriod().statusOn(day) : statusOn(day);
+    }
+
     /** Ends the promotion at once; the caller checks it has not ended yet. */
     public void stop(Instant at) {
         stoppedAt = at;

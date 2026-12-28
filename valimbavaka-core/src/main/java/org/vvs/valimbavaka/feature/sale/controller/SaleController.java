@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.sale.controller;
 
 import java.net.URI;
+import java.time.Instant;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
@@ -42,6 +43,9 @@ import org.vvs.valimbavaka.security.idempotency.IdempotencyFilter;
 @Validated
 public class SaleController {
 
+    /** Sent by the till for a sale that waited for the network only; checked before by the day (SYS-17). */
+    private static final String ENTERED_AT_HEADER = "X-Entered-At";
+
     private final SaleService saleService;
 
     public SaleController(SaleService saleService) {
@@ -75,8 +79,9 @@ public class SaleController {
     @HasPermission("sales.create")
     public ResponseEntity<SaleRDto> createSale(
             @Valid @RequestBody SaleWDto request,
-            @RequestHeader(name = IdempotencyFilter.KEY_HEADER, required = false) @Nullable UUID requestKey) {
-        var created = saleService.createSale(request, requestKey);
+            @RequestHeader(name = IdempotencyFilter.KEY_HEADER, required = false) @Nullable UUID requestKey,
+            @RequestHeader(name = ENTERED_AT_HEADER, required = false) @Nullable Instant enteredAt) {
+        var created = saleService.createSale(request, requestKey, enteredAt);
         return ResponseEntity.created(URI.create("/api/v1/sales/" + created.id()))
                 .body(created);
     }

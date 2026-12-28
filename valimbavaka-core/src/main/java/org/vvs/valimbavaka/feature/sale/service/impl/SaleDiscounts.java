@@ -13,6 +13,7 @@ import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.promotion.domain.PromotionBasketLine;
+import org.vvs.valimbavaka.feature.promotion.domain.PromotionDiscount;
 import org.vvs.valimbavaka.feature.promotion.service.PromotionService;
 import org.vvs.valimbavaka.feature.sale.domain.PricedSaleLine;
 import org.vvs.valimbavaka.feature.sale.domain.SaleCommand;
@@ -78,10 +79,21 @@ class SaleDiscounts {
                 .map(line -> new PromotionBasketLine(
                         line.articleId(), ranges.get(line.articleId()), line.unitPrice(), line.paidQuantity()))
                 .toList();
-        var discount = promoCode == null
-                ? promotionService.priceBasket(command.salesChannelId(), basket)
-                : promotionService.priceBasket(command.salesChannelId(), promoCode, basket);
+        var discount = price(command, basket);
         return new SaleDiscount(discount.promotionId(), discount.amount(), discount.shares());
+    }
+
+    /** A sale made during a network cut keeps the promotions of the moment the customer paid (VTE-18). */
+    private PromotionDiscount price(SaleCommand command, List<PromotionBasketLine> basket) {
+        var channelId = command.salesChannelId();
+        var promoCode = command.promoCode();
+        var replay = command.replay();
+        if (replay != null) {
+            return promotionService.priceBasketAt(replay.enteredAt(), channelId, promoCode, basket);
+        }
+        return promoCode == null
+                ? promotionService.priceBasket(channelId, basket)
+                : promotionService.priceBasket(channelId, promoCode, basket);
     }
 
     /** Article id → range id; an article without a range is absent. */

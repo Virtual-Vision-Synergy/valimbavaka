@@ -22,7 +22,8 @@ export interface FinishedSale {
 export function saleToRecord(cart: PosCart, channelId: string, sellerId: string): SaleWDto {
   const sold = toSaleWDto(channelId, sellerId, cart.payment(), cart.priced());
   const priced = withPromoCode(withOtherPayments(sold, cart.otherPayments()), cart.appliedCode());
-  return withSpecialDiscount(priced, cart.specialAmount());
+  const sale = withSpecialDiscount(priced, cart.specialAmount());
+  return { ...sale, displayedTotal: Math.round(cart.total() * 100) / 100 };
 }
 
 /** Ce que la vente contient, en clair : elle peut attendre sur ce poste avant d'avoir un numéro. */

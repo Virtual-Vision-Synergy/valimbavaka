@@ -155,8 +155,16 @@ describe('PosPage - code promo', () => {
     expect(record).toHaveBeenCalledTimes(1);
     const body = record.mock.calls[0][0];
     expect(body.promoCode).toBe('OCTO20');
+    // `displayedTotal` (VTE-18) : le net affiché, que le serveur compare sans jamais s'en servir de prix.
     expect(Object.keys(body).sort()).toEqual(
-      ['lines', 'paymentMethod', 'promoCode', 'salesChannelId', 'sellerId'].sort(),
+      [
+        'displayedTotal',
+        'lines',
+        'paymentMethod',
+        'promoCode',
+        'salesChannelId',
+        'sellerId',
+      ].sort(),
     );
     expect(cart.promoCode()).toBeNull();
   });

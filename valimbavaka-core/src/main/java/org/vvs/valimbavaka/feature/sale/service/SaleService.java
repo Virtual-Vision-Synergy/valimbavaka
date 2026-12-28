@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.sale.service;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
@@ -53,8 +54,10 @@ public interface SaleService {
      * lost the answer can send it again without selling twice.
      *
      * @param requestKey {@code Idempotency-Key} of the request, {@code null} without one
+     * @param enteredAt when the sale was entered if it waited for the network (VTE-18): it gets the promotions of that
+     *     moment and a difference with the displayed total is journaled; {@code null} for a sale made now
      */
-    SaleRDto createSale(SaleWDto request, @Nullable UUID requestKey);
+    SaleRDto createSale(SaleWDto request, @Nullable UUID requestKey, @Nullable Instant enteredAt);
 
     /** 404 if the sale is unknown. */
     SaleRDto getSaleById(UUID saleId);

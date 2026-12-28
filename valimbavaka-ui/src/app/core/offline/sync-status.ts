@@ -13,6 +13,7 @@ import { ConnectivityService } from './connectivity-service';
 import { OutboxService } from './outbox-service';
 import { Icon } from '../../shared/components/icon/icon';
 import { ToastService } from '../../shared/components/toast/toast-service';
+import { formatAriary } from '../../shared/pipes/ariary-pipe';
 
 const SALES_URL = '/api/v1/sales';
 const TILL_PAGE = '/pos';
@@ -41,6 +42,16 @@ export class SyncStatus {
     effect(() => {
       if (this.outbox.lastRefusal()) {
         untracked(() => toast.show('sync.refusedToast', {}, 'warning'));
+      }
+    });
+    effect(() => {
+      const gap = this.outbox.lastGap();
+      if (gap) {
+        const amounts = {
+          displayed: formatAriary(gap.displayed),
+          recorded: formatAriary(gap.recorded),
+        };
+        untracked(() => toast.show('sync.amountGapToast', amounts, 'warning'));
       }
     });
     // Page rechargée pendant un envoi (VTE-16) : sans ce mot, la personne referait sa saisie. La caisse le dit

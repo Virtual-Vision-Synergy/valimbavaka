@@ -13,9 +13,10 @@ import {
 import { AuthStore } from '../auth/auth-store';
 import { ApiError } from '../http/problem-detail';
 import { ConnectivityService } from './connectivity-service';
-import { EntryRequest, createEntry, discardTrace, replayHeaders } from './outbox-entry';
+import { EntryRequest, amountGap, createEntry, discardTrace, replayHeaders } from './outbox-entry';
 import { afterFailure, asPending, failureKind } from './outbox-failure';
 import {
+  AmountGap,
   EntrySummary,
   OutboxEntry,
   OutboxMethod,
@@ -48,6 +49,7 @@ export class OutboxService {
   private readonly entries = this.store.entries;
   private readonly refusal = signal<OutboxEntry | null>(null);
   private readonly recovery = signal<RecoveredEntry | null>(null);
+  private readonly gap = signal<AmountGap | null>(null);
   private readonly syncing = signal(false);
   private readonly accountEntries = computed(() => {
     const userId = this.authStore.currentUser()?.id;
@@ -77,6 +79,8 @@ export class OutboxService {
   readonly lastRefusal = this.refusal.asReadonly();
   /** Dernière saisie interrompue puis bien enregistrée (VTE-16) : à dire, pour qu'elle ne soit pas refaite. */
   readonly recovered = this.recovery.asReadonly();
+  /** Dernière vente rejouée à un autre montant que celui payé (VTE-18), à annoncer à la personne. */
+  readonly lastGap = this.gap.asReadonly();
   readonly pendingCount = computed(() => this.pending().length);
   readonly failedCount = computed(() => this.failed().length);
 
@@ -239,9 +243,6 @@ export class OutboxService {
   private async syncOnce(entry: OutboxEntry, generation: number): Promise<boolean> {
     let response: unknown;
     try {
-      if (!this.isActive(entry, generation)) {
-        return false;
-      }
       response = await firstValueFrom(this.send(entry, replayHeaders(entry)));
     } catch (error: unknown) {
       if (!this.isActive(entry, generation)) {
@@ -255,6 +256,7 @@ export class OutboxService {
     }
     this.retries.forget(entry.id);
     await this.store.remove(entry.id);
+    this.gap.set(amountGap(entry, response));
     if (entry.sending) {
       this.recovery.set({ url: entry.url, body: response });
     }
@@ -344,8 +346,7 @@ export class OutboxService {
       generation !== this.syncGeneration ||
       this.nextSendable() !== undefined ||
       this.retries.nextDelay(this.pending(), Date.now()) !== null;
-    const userId = this.authStore.currentUser()?.id;
-    if (userId && this.canSyncAccount(userId) && pendingWork) {
+    if (pendingWork) {
       void this.flush();
     }
   }

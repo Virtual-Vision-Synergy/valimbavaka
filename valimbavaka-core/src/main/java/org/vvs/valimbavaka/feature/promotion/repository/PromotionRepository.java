@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.promotion.repository;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -83,6 +84,17 @@ public interface PromotionRepository extends Repository<Promotion, UUID> {
             order by p.endsOn, p.name
             """)
     List<Promotion> findAutomaticActive(LocalDate today);
+
+    /** {@link #findAutomaticActive} as it was at a past moment: those stopped since then are still there (VTE-18). */
+    @Query("""
+            select p from Promotion p
+            where p.code is null
+              and (p.stoppedAt is null or p.stoppedAt > :moment)
+              and p.startsOn <= :day and p.endsOn >= :day
+              and (p.usageLimit is null or p.usageCount < p.usageLimit)
+            order by p.endsOn, p.name
+            """)
+    List<Promotion> findAutomaticActiveAt(Instant moment, LocalDate day);
 
     /**
      * Counts one use of the promotion if its usage limit, if any, is not reached (PRO-03). One atomic UPDATE: the

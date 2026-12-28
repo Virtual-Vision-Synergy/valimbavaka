@@ -1,6 +1,7 @@
 package org.vvs.valimbavaka.feature.promotion.service.impl;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
@@ -108,7 +109,13 @@ public class PromotionServiceImpl implements PromotionService {
         if (lines.isEmpty()) {
             return PromotionDiscount.NONE;
         }
-        return promotionRepository.findAutomaticActive(today()).stream()
+        return best(promotionRepository.findAutomaticActive(today()), salesChannelId, lines);
+    }
+
+    /** The first one wins on a tie. */
+    private static PromotionDiscount best(
+            List<Promotion> promotions, UUID salesChannelId, List<PromotionBasketLine> lines) {
+        return promotions.stream()
                 .filter(promotion -> promotion.isOpenTo(salesChannelId))
                 .map(promotion -> discountOf(promotion, lines))
                 .filter(discount -> discount.amount().signum() > 0)
@@ -123,12 +130,36 @@ public class PromotionServiceImpl implements PromotionService {
 
     @Override
     public PromotionDiscount priceBasket(UUID salesChannelId, String code, List<PromotionBasketLine> lines) {
-        var promotion = requireUsable(code, salesChannelId);
+        var coded = effectOf(requireUsable(code, salesChannelId), lines);
+        return codeUnlessBeaten(coded, priceBasket(salesChannelId, lines));
+    }
+
+    @Override
+    public PromotionDiscount priceBasketAt(
+            Instant soldAt, UUID salesChannelId, @Nullable String code, List<PromotionBasketLine> lines) {
+        var now = clock.instant();
+        var moment = soldAt.isAfter(now) ? now : soldAt;
+        var day = LocalDate.ofInstant(moment, PromotionRules.BUSINESS_ZONE);
+        var automatic = lines.isEmpty()
+                ? PromotionDiscount.NONE
+                : best(promotionRepository.findAutomaticActiveAt(moment, day), salesChannelId, lines);
+        if (code == null) {
+            return automatic;
+        }
+        var promotion = findByCode(code);
+        requireOpen(promotion, promotion.statusAt(moment, day), salesChannelId);
+        return codeUnlessBeaten(effectOf(promotion, lines), automatic);
+    }
+
+    private static PromotionDiscount effectOf(Promotion promotion, List<PromotionBasketLine> lines) {
         var coded = discountOf(promotion, lines);
         if (coded.amount().signum() <= 0) {
             throw new BusinessException(CODE_WITHOUT_EFFECT);
         }
-        var automatic = priceBasket(salesChannelId, lines);
+        return coded;
+    }
+
+    private static PromotionDiscount codeUnlessBeaten(PromotionDiscount coded, PromotionDiscount automatic) {
         return automatic.amount().compareTo(coded.amount()) > 0 ? automatic : coded;
     }
 
@@ -196,10 +227,22 @@ public class PromotionServiceImpl implements PromotionService {
 
     /** The promotion of a typed code if it can be used today on the channel (404 or 422 otherwise). */
     private Promotion requireUsable(String code, UUID salesChannelId) {
-        var promotion = promotionRepository
+        var promotion = findByCode(code);
+        requireOpen(promotion, promotion.statusOn(today()), salesChannelId);
+        var limit = promotion.getUsageLimit();
+        if (limit != null && promotion.getUsageCount() >= limit) {
+            throw new BusinessException(CODE_LIMIT_REACHED);
+        }
+        return promotion;
+    }
+
+    private Promotion findByCode(String code) {
+        return promotionRepository
                 .findByCode(code.strip().toUpperCase(Locale.ROOT))
                 .orElseThrow(() -> new NotFoundException(CODE_UNKNOWN));
-        var status = promotion.statusOn(today());
+    }
+
+    private static void requireOpen(Promotion promotion, PromotionStatus status, UUID salesChannelId) {
         if (status == PromotionStatus.SCHEDULED) {
             throw new BusinessException(CODE_NOT_STARTED);
         }
@@ -209,11 +252,6 @@ public class PromotionServiceImpl implements PromotionService {
         if (!promotion.isOpenTo(salesChannelId)) {
             throw new BusinessException(CODE_OTHER_CHANNEL);
         }
-        var limit = promotion.getUsageLimit();
-        if (limit != null && promotion.getUsageCount() >= limit) {
-            throw new BusinessException(CODE_LIMIT_REACHED);
-        }
-        return promotion;
     }
 
     private Promotion findPromotion(UUID promotionId) {
