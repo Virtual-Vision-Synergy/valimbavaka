@@ -14,6 +14,7 @@ import { StatusBadge } from '../../../../shared/components/status-badge/status-b
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { ArticleService } from '../../data-access/article-service';
 import { BATCH_STATUS_TONES, STOCK_STATUS_TONES } from '../../data-access/article-tones';
+import { ArticleArchive } from '../../components/article-archive/article-archive';
 import { ArticleMovements } from '../../components/article-movements/article-movements';
 import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 
@@ -35,6 +36,7 @@ import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
     RangeTag,
     StatusBadge,
     ArticleThumb,
+    ArticleArchive,
     ArticleMovements,
   ],
   templateUrl: './article-detail-page.html',

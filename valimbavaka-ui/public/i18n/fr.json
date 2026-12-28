@@ -1071,7 +1071,7 @@
     "title": "Articles",
     "subtitle": "{{total}} article(s).",
     "active": "Actif",
-    "inactive": "Inactif",
+    "inactive": "Archivé",
     "import": "Importer",
     "importReport": {
       "title": "Compte rendu de l'import",
@@ -1104,7 +1104,13 @@
       "searchPlaceholder": "Nom, référence, code-barres…",
       "rangeLabel": "Gamme",
       "allRanges": "Toutes gammes",
-      "typeLabel": "Type d'article"
+      "typeLabel": "Type d'article",
+      "statusLabel": "Statut de l'article",
+      "status": {
+        "ACTIVE": "Actifs",
+        "ARCHIVED": "Archivés",
+        "ALL": "Tous statuts"
+      }
     },
     "range": {
       "BOTANIKA": "Botanika",
@@ -1243,7 +1249,7 @@
       "active": "Active",
       "journal": "Journal de l'article",
       "allStocks": "Tous les stocks",
-      "inactive": "Désactivé",
+      "inactive": "Archivé",
       "role": {
         "OUTPUT": "Produit : {{quantity}} {{unit}}",
         "INPUT": "Consommé : {{quantity}} {{unit}}"
@@ -1273,6 +1279,19 @@
         "KILOGRAM": "kg",
         "LITER": "L"
       }
+    },
+    "archive": {
+      "archive": "Archiver",
+      "archiveTitle": "Archiver cet article ?",
+      "archiveMessage": "« {{name}} » ne se vendra plus et n'apparaîtra plus dans la caisse ni dans le stock. Ses ventes et ses mouvements sont gardés. Vous pourrez le réactiver.",
+      "archiveWithStockMessage": "Il reste {{quantity}} {{unit}} de « {{name}} ». L'article ne se vendra plus et disparaîtra de la page Stocks, mais ce reste sera toujours à compter à la clôture. Mieux vaut d'abord sortir ce stock.",
+      "restore": "Réactiver",
+      "restoreTitle": "Réactiver cet article ?",
+      "restoreMessage": "« {{name}} » revient dans le stock et, s'il a un prix, dans la caisse.",
+      "archived": "« {{name}} » est archivé.",
+      "restored": "« {{name}} » est réactivé.",
+      "failed": "Article non modifié : {{reason}}",
+      "notice": "Article archivé : il ne se vend plus et n'apparaît plus dans le stock. Son historique est gardé."
     }
   },
   "deliveries": {

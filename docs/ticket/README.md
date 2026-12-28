@@ -71,6 +71,7 @@ docs/ticket/<ID>/
 | [ART-05](ART-05/description.md) | Recherche et filtrage des articles | 1 | Njara-Niaina | [#25](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/25) 🟡 | [ART-01](ART-01/description.md), [SYS-05](SYS-05/description.md) | [⚠](ART-05/scenario-test.md) | [✅](ART-05/guide.md) |
 | [ART-07](ART-07/description.md) | Import d'articles en masse | 1 | ManaJudy | [#27](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/27) 🟡 | [ART-01](ART-01/description.md), [JNL-01](JNL-01/description.md) | [✅](ART-07/scenario-test.md) | [✅](ART-07/guide.md) |
 | [ART-08](ART-08/description.md) | Export de la liste des articles | 1 | And-Matia | [#28](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/28) 🟡 | [ART-01](ART-01/description.md), [SYS-01](SYS-01/description.md) | [☐](ART-08/scenario-test.md) | [✅](ART-08/guide.md) |
+| [ART-09](ART-09/description.md) | Archiver un article qu'on ne vend plus | 2 | And-Matia | [#358](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/358) 🟡 | [ART-01](ART-01/description.md), [ART-06](ART-06/description.md) | [☐](ART-09/scenario-test.md) | [✅](ART-09/guide.md) |
 | [SYS-01](SYS-01/description.md) | Export PDF/Excel généralisé | 2 | ManaJudy | [#105](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/105) 🟡 | [AUTH-01](AUTH-01/description.md) | [☐](SYS-01/scenario-test.md) | [✅](SYS-01/guide.md) |
 
 ### 04 · Stock & transferts
@@ -108,7 +109,7 @@ docs/ticket/<ID>/
 | [INV-03](INV-03/description.md) | Motif d'écart par ligne | 1 | And-Matia | [#79](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/79) 🟡 | [INV-02](INV-02/description.md) | [☐](INV-03/scenario-test.md) | [☐](INV-03/guide.md) |
 | [INV-04](INV-04/description.md) | Clôture d'une session d'inventaire | 2 | And-Matia | [#80](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/80) 🟡 | [INV-02](INV-02/description.md), [JNL-02](JNL-02/description.md), [JNL-01](JNL-01/description.md) | [☐](INV-04/scenario-test.md) | [☐](INV-04/guide.md) |
 | [INV-05](INV-05/description.md) | Historique des sessions d'inventaire | 1 | Njara-Niaina | [#81](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/81) 🟡 | [INV-04](INV-04/description.md) | [☐](INV-05/scenario-test.md) | [☐](INV-05/guide.md) |
-| [INV-06](INV-06/description.md) | Un inventaire s'ouvre le jour du comptage | 2 | And-Matia | [#356](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/356) 🟡 | [INV-01](INV-01/description.md) | [☐](INV-06/scenario-test.md) | [✅](INV-06/guide.md) |
+| [INV-06](INV-06/description.md) | Un inventaire s'ouvre le jour du comptage | 2 | And-Matia | [#356](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/356) 🟡 | [INV-01](INV-01/description.md) | [✅](INV-06/scenario-test.md) | [✅](INV-06/guide.md) |
 
 ### 07 · Services salon (catalogue + prestations)
 

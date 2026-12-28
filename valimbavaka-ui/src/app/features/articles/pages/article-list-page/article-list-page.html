@@ -69,6 +69,16 @@
           }
         </select>
       </label>
+      <label class="type">
+        <span class="sr-only">{{ 'articles.filter.statusLabel' | translate }}</span>
+        <select #statusSelect class="input" (change)="selectStatus(statusSelect.value)">
+          @for (option of statuses; track option) {
+            <option [value]="option" [selected]="option === status()">
+              {{ 'articles.filter.status.' + option | translate }}
+            </option>
+          }
+        </select>
+      </label>
     </div>
 
     @if (selection().size) {

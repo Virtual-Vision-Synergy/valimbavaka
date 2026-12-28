@@ -1071,7 +1071,7 @@
     "title": "Entana",
     "subtitle": "Entana {{total}}.",
     "active": "Miasa",
-    "inactive": "Tsy miasa",
+    "inactive": "Arsiva",
     "import": "Hampiditra",
     "importReport": {
       "title": "Tatitra momba ny fampidirana",
@@ -1104,7 +1104,13 @@
       "searchPlaceholder": "Anarana, kaody, kaody bara…",
       "rangeLabel": "Karazany",
       "allRanges": "Karazany rehetra",
-      "typeLabel": "Sokajin'entana"
+      "typeLabel": "Sokajin'entana",
+      "statusLabel": "Satan'ny entana",
+      "status": {
+        "ACTIVE": "Miasa",
+        "ARCHIVED": "Arsiva",
+        "ALL": "Rehetra"
+      }
     },
     "range": {
       "BOTANIKA": "Botanika",
@@ -1243,7 +1249,7 @@
       "active": "Mandeha",
       "journal": "Diarin'ny entana",
       "allStocks": "Tahiry rehetra",
-      "inactive": "Tsy mandeha intsony",
+      "inactive": "Arsiva",
       "role": {
         "OUTPUT": "Vokatra : {{quantity}} {{unit}}",
         "INPUT": "Lany : {{quantity}} {{unit}}"
@@ -1273,6 +1279,19 @@
         "KILOGRAM": "kg",
         "LITER": "L"
       }
+    },
+    "archive": {
+      "archive": "Hampiditra ao amin'ny arsiva",
+      "archiveTitle": "Hampiditra ity entana ity ao amin'ny arsiva ve ?",
+      "archiveMessage": "Tsy ho azo amidy intsony ny « {{name}} » ary tsy hiseho ao amin'ny kesy sy ny tahiry. Voatazona ny varotra sy ny hetsika rehetra. Azo averina izy.",
+      "archiveWithStockMessage": "Mbola misy {{quantity}} {{unit}} ny « {{name}} ». Tsy ho azo amidy intsony izy ary tsy hiseho ao amin'ny pejy Tahiry, fa mbola hisaina amin'ny fanakatonana io ambiny io. Aleo avoaka aloha io tahiry io.",
+      "restore": "Hamerina",
+      "restoreTitle": "Hamerina ity entana ity ve ?",
+      "restoreMessage": "Hiverina ao amin'ny tahiry ny « {{name}} », ary ao amin'ny kesy raha manana vidiny.",
+      "archived": "Tafiditra ao amin'ny arsiva ny « {{name}} ».",
+      "restored": "Tafaverina ny « {{name}} ».",
+      "failed": "Tsy niova ny entana : {{reason}}",
+      "notice": "Entana ao amin'ny arsiva : tsy amidy intsony ary tsy miseho ao amin'ny tahiry. Voatazona ny tantarany."
     }
   },
   "deliveries": {

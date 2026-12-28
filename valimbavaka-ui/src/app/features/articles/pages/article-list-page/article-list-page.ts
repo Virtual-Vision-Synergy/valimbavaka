@@ -40,10 +40,12 @@ import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
 type RangeFilter = string;
 type TypeFilter = 'ALL' | ArticleType;
+type StatusFilter = 'ACTIVE' | 'ARCHIVED' | 'ALL';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const EXPORT_FILENAME = 'articles.xlsx';
 const ALL_RANGES: ChipOption<RangeFilter> = { value: 'ALL', labelKey: 'articles.filter.allRanges' };
+const STATUSES: readonly StatusFilter[] = ['ACTIVE', 'ARCHIVED', 'ALL'];
 const TYPES: readonly TypeFilter[] = ['ALL', 'FINISHED', 'SEMI_FINISHED', 'RAW_MATERIAL'];
 const RANGE_CODES: readonly string[] = ['BOTANIKA', 'ZEZIKA', 'SOLIKA'];
 
@@ -78,6 +80,7 @@ export class ArticleListPage {
 
   protected readonly icons = { Download, Plus, Upload };
   protected readonly types = TYPES;
+  protected readonly statuses = STATUSES;
   protected readonly pageSize = rememberedPageSize('articles', 10);
 
   /** Gammes du référentiel (SYS-05) : un échec laisse la liste utilisable, sans le filtre de gamme. */
@@ -99,6 +102,11 @@ export class ArticleListPage {
   protected readonly query = signal('');
   protected readonly range = signal<RangeFilter>('ALL');
   protected readonly type = signal<TypeFilter>('ALL');
+  /** Articles archivés (ART-09) : masqués par défaut, retrouvés par ce filtre. */
+  protected readonly status = signal<StatusFilter>('ACTIVE');
+  private readonly active = computed(() =>
+    this.status() === 'ALL' ? undefined : this.status() === 'ACTIVE',
+  );
   /** Recherche envoyée au serveur : rognée et temporisée pour ne pas interroger à chaque frappe. */
   private readonly search = toSignal(
     toObservable(this.query).pipe(
@@ -108,7 +116,12 @@ export class ArticleListPage {
     { initialValue: '' },
   );
   protected readonly page = linkedSignal({
-    source: () => ({ range: this.range(), type: this.type(), search: this.search().trim() }),
+    source: () => ({
+      range: this.range(),
+      type: this.type(),
+      active: this.active(),
+      search: this.search().trim(),
+    }),
     computation: () => 1,
   });
 
@@ -119,6 +132,7 @@ export class ArticleListPage {
       size: this.pageSize(),
       range: this.range(),
       type: this.type(),
+      active: this.active(),
       search: this.search().trim(),
     }),
     stream: ({ params }) =>
@@ -130,6 +144,7 @@ export class ArticleListPage {
         search: params.search,
         type: params.type === 'ALL' ? undefined : params.type,
         rangeId: params.range === 'ALL' ? undefined : params.range,
+        active: params.active,
       }),
   });
   /** `value()` lève une exception tant que la ressource est en erreur : toujours passer par `hasValue()`. */
@@ -180,6 +195,10 @@ export class ArticleListPage {
 
   protected selectType(value: string): void {
     this.type.set(TYPES.find((type) => type === value) ?? 'ALL');
+  }
+
+  protected selectStatus(value: string): void {
+    this.status.set(STATUSES.find((status) => status === value) ?? 'ACTIVE');
   }
 
   /** Dernier fichier envoyé et son compte rendu (ART-07) : gardés pour rejouer les conflits en mode écrasement. */
@@ -249,6 +268,7 @@ export class ArticleListPage {
         search: this.search().trim(),
         type: type === 'ALL' ? undefined : type,
         rangeId: range === 'ALL' ? undefined : range,
+        active: this.active(),
       })
       .pipe(finalize(() => this.exporting.set(false)))
       .subscribe({

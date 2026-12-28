@@ -11,11 +11,11 @@
   padding: var(--space-4) var(--space-6);
 }
 .search {
-  flex: 1 1 280px;
+  flex: 1 1 240px;
   max-width: 420px;
 }
 .type select {
-  min-width: 180px;
+  min-width: 120px;
   min-height: 40px;
 }
 .check {

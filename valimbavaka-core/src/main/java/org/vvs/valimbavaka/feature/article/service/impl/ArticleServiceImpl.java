@@ -204,9 +204,9 @@ public class ArticleServiceImpl implements ArticleService {
         } else {
             article.deactivate();
         }
-        String action = active ? "Activation de l'article " : "Désactivation de l'article ";
+        String action = active ? "Réactivation de l'article " : "Archivage de l'article ";
         journalService.record(JournalAction.UPDATE, RESOURCE_TYPE, articleId, action + article.label());
-        log.info("Article {} {}", articleId, active ? "activé" : "désactivé");
+        log.info("Article {} {}", articleId, active ? "réactivé" : "archivé");
         return articleMapper.toRDto(article);
     }
 

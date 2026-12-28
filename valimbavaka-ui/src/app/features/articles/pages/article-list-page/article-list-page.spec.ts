@@ -120,6 +120,7 @@ describe('ArticleListPage', () => {
     for (const key of ['search', 'type', 'rangeId']) {
       expect(request.request.params.has(key)).toBe(false);
     }
+    expect(request.request.params.get('active')).toBe('true');
     await respond(request, pageOf([savonNoir, huileRicin]));
     expect(rowNames()).toEqual(['Savon noir 100 g', 'Huile de ricin']);
   });
@@ -130,7 +131,7 @@ describe('ArticleListPage', () => {
     const text = element.querySelector('tbody')?.textContent ?? '';
     expect(text).toContain('ART-0031');
     expect(text).toContain('Actif');
-    expect(text).toContain('Inactif');
+    expect(text).toContain('Archivé');
   });
 
   it('should reload with the trimmed search once typing has paused', async () => {
@@ -177,6 +178,27 @@ describe('ArticleListPage', () => {
     expect(request.request.params.get('type')).toBe('RAW_MATERIAL');
     await respond(request, pageOf([huileRicin]));
     expect(rowNames()).toEqual(['Huile de ricin']);
+  });
+
+  it('should hide the archived articles until they are asked for', async () => {
+    await openLoaded();
+    const status = element.querySelectorAll<HTMLSelectElement>('.type select')[1];
+    expect(status.value).toBe('ACTIVE');
+
+    status.value = 'ARCHIVED';
+    status.dispatchEvent(new Event('change'));
+    await refresh();
+    const archived = nextRequest();
+    expect(archived.request.params.get('active')).toBe('false');
+    await respond(archived, pageOf([huileRicin]));
+    expect(element.querySelector('tbody')?.textContent).toContain('Archivé');
+
+    status.value = 'ALL';
+    status.dispatchEvent(new Event('change'));
+    await refresh();
+    const all = nextRequest();
+    expect(all.request.params.has('active')).toBe(false);
+    await respond(all, pageOf([savonNoir, huileRicin]));
   });
 
   it('should combine search, range and type in a single request', async () => {
