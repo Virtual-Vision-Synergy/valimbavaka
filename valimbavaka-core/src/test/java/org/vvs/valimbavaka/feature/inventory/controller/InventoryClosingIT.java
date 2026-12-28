@@ -425,10 +425,10 @@ class InventoryClosingIT {
     }
 
     private String openingBody(UUID rangeId) {
-        var tomorrow = LocalDate.now(ZoneId.of("Indian/Antananarivo")).plusDays(1);
+        var today = LocalDate.now(ZoneId.of("Indian/Antananarivo"));
         return """
                 {"locationId":"%s","scope":"RANGE","rangeId":"%s","responsibleId":"%s","countDate":"%s"}
-                """.formatted(storeId, rangeId, adminId(), tomorrow).strip();
+                """.formatted(storeId, rangeId, adminId(), today).strip();
     }
 
     private UUID adminId() {

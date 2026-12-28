@@ -18,7 +18,7 @@ Les « 4 informations » du critère sont lues comme : **emplacement**, **périm
 
 | # | Cas | Exemple | Résultat attendu | Test | Statut |
 |---|---|---|---|---|---|
-| 1 | Ouverture avec les 4 informations | `{"locationId":"<STORE>","scope":"ALL","rangeId":null,"responsibleId":"<admin>","countDate":"<demain>"}` | 201, `number` = `INV-0001`…, `status` `IN_PROGRESS`, `locationCode` `STORE`, `lineCount` > 0, en-tête `Location` | `InventoryOpeningIT.openSession_withTheFourFields_returns201WithLinesAndTracesInJournal` | ✅ auto |
+| 1 | Ouverture avec les 4 informations | `{"locationId":"<STORE>","scope":"ALL","rangeId":null,"responsibleId":"<admin>","countDate":"<aujourd'hui>"}` | 201, `number` = `INV-0001`…, `status` `IN_PROGRESS`, `locationCode` `STORE`, `lineCount` > 0, en-tête `Location` | `InventoryOpeningIT.openSession_withTheFourFields_returns201WithLinesAndTracesInJournal` | ✅ auto |
 | 1b | Emplacement, périmètre, responsable ou date absent (`null`) | `"locationId":null` (puis `scope`, `responsibleId`, `countDate`) | 422 `VALIDATION_FAILED` pour chacun des 4 champs | `InventoryOpeningIT.openSession_missingRequiredField_returns422` (paramétré, 4 cas) | ✅ auto |
 | 1c | Périmètre par gamme | `"scope":"RANGE","rangeId":"<Zezika>"` sur `WAREHOUSE` | 201, `scope` `RANGE`, `rangeId` renvoyé | `InventoryOpeningIT.openSession_rangeScope_returns201WithTheRange` | ✅ auto |
 | 1d | Gamme absente avec `RANGE` | `"scope":"RANGE","rangeId":null` | 422 | `InventoryOpeningIT.openSession_rangeScopeWithoutRange_returns422`, `InventoryOpeningPolicyTest.check_rangeScopeWithoutRange_throwsBusinessException` | ✅ auto |
@@ -53,8 +53,8 @@ Les « 4 informations » du critère sont lues comme : **emplacement**, **périm
 |---|---|---|---|---|
 | Date = aujourd'hui (borne) | 2026-11-08 à 01:30 heure de Tananarive (22:30 UTC la veille) | acceptée : « aujourd'hui » est calculé dans le fuseau `Indian/Antananarivo` | `InventoryOpeningPolicyTest.check_allScopeToday_returnsOpeningWithResponsibleName` | ✅ auto |
 | Date = hier (borne − 1) | 2026-11-07 | 422 « … dans le passé » | `InventoryOpeningPolicyTest.check_countDateYesterday_throwsBusinessException` | ✅ auto |
-| Date future | aujourd'hui + 3 jours | acceptée | `InventoryOpeningPolicyTest.check_rangeScopeWithActiveRange_keepsTheRange` | ✅ auto |
-| Date passée dans le formulaire | 2020-01-01 | rien n'est envoyé, « … ne peut pas être passée. » | `inventory-open-page.spec.ts` « should refuse a count date in the past » | ✅ auto |
+| Date future | aujourd'hui + 1 jour | refusée depuis [INV-06](../INV-06/scenario-test.md) | `InventoryOpeningPolicyTest.check_countDateTomorrow_throwsBusinessExceptionWithBothDates` | ☐ auto |
+| Date passée dans le formulaire | — | plus de date à saisir depuis [INV-06](../INV-06/scenario-test.md) | `inventory-open-page.spec.ts` « should count today, and say that the articles stop being sold » | ☐ auto |
 | Périmètre vide | gamme sans aucun article | 422 « Aucun article à compter dans ce périmètre. », rien n'est enregistré ni journalisé | `InventoryServiceImplTest.openSession_emptyScope_throwsBusinessExceptionAndSavesNothing` | ✅ auto |
 | Article désactivé encore en stock | ART-0087 désactivé, 2 pièces en boutique | compté ; un article désactivé à 0 est exclu | `InventoryScopeResolverTest.articlesToCount_inactiveArticles_keepsOnlyThoseStillInStock` | ✅ auto |
 | Plus de 100 articles | 101 articles | les 2 pages d'articles sont lues | `InventoryScopeResolverTest.articlesToCount_twoPages_readsEveryPage` | ✅ auto |

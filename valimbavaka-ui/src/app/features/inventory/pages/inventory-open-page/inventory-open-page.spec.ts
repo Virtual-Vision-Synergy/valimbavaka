@@ -103,18 +103,24 @@ describe('InventoryOpenPage', () => {
     }
   });
 
-  it('should propose the logged-in admin as responsible, today as date and only active admins', async () => {
+  it('should propose the logged-in admin as responsible, among the active admins only', async () => {
     await open();
 
     expect(element.querySelector<HTMLSelectElement>('#responsibleId')?.value).toBe(ADMIN_ID);
-    expect(element.querySelector<HTMLInputElement>('#countDate')?.value).toBe(
-      formatDay(businessToday()),
-    );
     const responsible = element.querySelector('#responsibleId')?.textContent;
     expect(responsible).not.toContain('Ancien');
     expect(responsible).not.toContain('Vendeuse');
     expect(element.querySelector('#responsibleId-hint')?.textContent).toContain('administrateurs');
     expect(element.querySelector('#rangeId')).toBeNull();
+  });
+
+  it('should count today, and say that the articles stop being sold', async () => {
+    await open();
+
+    const hold = element.querySelector('.opening-hold')?.textContent;
+    expect(hold).toContain(formatDay(businessToday()));
+    expect(hold).toContain('ne se vendent plus');
+    expect(element.querySelector('vvs-date-input')).toBeNull();
   });
 
   it('should send nothing and flag the missing location and responsible', async () => {
@@ -138,20 +144,6 @@ describe('InventoryOpenPage', () => {
 
     httpMock.expectNone(INVENTORIES_URL);
     expect(element.querySelector('#rangeId-error')?.textContent).toContain('gamme');
-  });
-
-  it('should refuse a count date in the past', async () => {
-    await open();
-    await select('locationId', STORE.id);
-    const date = element.querySelector<HTMLInputElement>('#countDate') as HTMLInputElement;
-    date.value = '01/01/2020';
-    date.dispatchEvent(new Event('input'));
-    await fixture.whenStable();
-
-    await submit();
-
-    httpMock.expectNone(INVENTORIES_URL);
-    expect(element.querySelector('#countDate-error')?.textContent).toContain('passée');
   });
 
   it('should open the session with the four fields and go back to the inventory', async () => {

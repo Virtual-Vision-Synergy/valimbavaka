@@ -32,21 +32,6 @@
       </div>
 
       <div class="field">
-        <label for="countDate">{{ 'inventory.open.countDate' | translate }} *</label>
-        <vvs-date-input
-          inputId="countDate"
-          [min]="today"
-          formControlName="countDate"
-          describedBy="countDate-error"
-        />
-        @if (fieldError('countDate'); as error) {
-          <span id="countDate-error" class="field-error" aria-live="polite">{{
-            error | translate
-          }}</span>
-        }
-      </div>
-
-      <div class="field">
         <label for="scope">{{ 'inventory.open.scope' | translate }} *</label>
         <select id="scope" class="input" formControlName="scope">
           @for (scope of scopes; track scope) {
@@ -100,6 +85,10 @@
         }
       </div>
     </div>
+
+    <p class="alert alert-info opening-hold">
+      {{ 'inventory.open.hold' | translate: { date: today | shortDate } }}
+    </p>
 
     <div class="form-actions">
       <a class="btn btn-ghost" routerLink="/inventory">{{ 'common.cancel' | translate }}</a>

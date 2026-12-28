@@ -226,10 +226,10 @@ class InventoryCountIT {
     }
 
     private String openingBody() {
-        var tomorrow = LocalDate.now(ZoneId.of("Indian/Antananarivo")).plusDays(1);
+        var today = LocalDate.now(ZoneId.of("Indian/Antananarivo"));
         return """
                 {"locationId":"%s","scope":"ALL","rangeId":null,"responsibleId":"%s","countDate":"%s"}
-                """.formatted(location("STORE"), adminId(), tomorrow).strip();
+                """.formatted(location("STORE"), adminId(), today).strip();
     }
 
     private UUID location(String code) {

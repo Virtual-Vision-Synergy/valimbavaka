@@ -155,10 +155,10 @@ class InventorySaleHoldIT extends StockApiTestSupport {
 
     private String openSession(String locationCode) throws Exception {
         var adminId = jdbcTemplate.queryForObject("select id from users where email = ?", UUID.class, ADMIN_EMAIL);
-        var tomorrow = LocalDate.now(ZoneId.of("Indian/Antananarivo")).plusDays(1);
+        var today = LocalDate.now(ZoneId.of("Indian/Antananarivo"));
         var opened = send(INVENTORIES, """
                 {"locationId":"%s","scope":"RANGE","rangeId":"%s","responsibleId":"%s","countDate":"%s"}
-                """.formatted(location(locationCode), rangeId, adminId, tomorrow))
+                """.formatted(location(locationCode), rangeId, adminId, today))
                 .andExpect(status().isCreated())
                 .andReturn();
         return JsonPath.read(opened.getResponse().getContentAsString(), "$.id");
