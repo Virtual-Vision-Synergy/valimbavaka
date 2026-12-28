@@ -99,6 +99,23 @@ public class Commission extends BaseEntity {
     @Column(name = "validated_at")
     private @Nullable Instant validatedAt;
 
+    /** Date the administrator declared settled a commission validated, then cancelled with its operation (COM-08). */
+    @Column(name = "settled_at")
+    private @Nullable Instant settledAt;
+
+    /** Validated, so maybe already paid, then cancelled with its operation, and not settled with the seller yet. */
+    public boolean isToRecover() {
+        return status == CommissionStatus.CANCELLED && validatedAt != null && settledAt == null;
+    }
+
+    /** The administrator settled it with the seller (kept from her next payout, or never paid). */
+    public void settle(Instant at) {
+        if (!isToRecover()) {
+            throw new IllegalStateException("Seule une commission à récupérer peut être réglée : " + status);
+        }
+        this.settledAt = at;
+    }
+
     /** The operation was cancelled: the commission is kept for the trace but no longer counts. */
     public void cancel() {
         this.status = CommissionStatus.CANCELLED;
