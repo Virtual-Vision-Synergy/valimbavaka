@@ -193,6 +193,24 @@ class StockMovementRepositoryIT {
         assertThat(balances).noneMatch(balance -> balance.articleId().equals(articleId));
     }
 
+    @Test
+    void existsByArticleIdAndLocationIdAndOccurredAtAfter_onlyLaterMovementsOfThePlace_count() {
+        // Arrange
+        var articleId = insertArticle();
+        var store = location("STORE");
+        var at = Instant.parse("2026-11-08T08:00:00Z");
+        saveAt(articleId, store, StockMovementType.TRANSFER, "5", at);
+
+        // Act + Assert
+        assertThat(sut.existsByArticleIdAndLocationIdAndOccurredAtAfter(articleId, store, at.minusSeconds(1)))
+                .isTrue();
+        assertThat(sut.existsByArticleIdAndLocationIdAndOccurredAtAfter(articleId, store, at))
+                .isFalse();
+        assertThat(sut.existsByArticleIdAndLocationIdAndOccurredAtAfter(
+                        articleId, location("WAREHOUSE"), at.minusSeconds(1)))
+                .isFalse();
+    }
+
     private BigDecimal quantityOf(List<StockBalance> balances, UUID articleId) {
         return balances.stream()
                 .filter(balance -> balance.articleId().equals(articleId))

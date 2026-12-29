@@ -181,7 +181,7 @@ class StockMovementPolicyTest {
     }
 
     @Test
-    void check_withdrawalAboveBalance_throwsConflict() {
+    void check_withdrawalAboveBalance_throwsConflictNamingTheArticle() {
         // Arrange
         arrangeKnownArticleAndLocation();
         arrangeBalance("3.000");
@@ -189,7 +189,7 @@ class StockMovementPolicyTest {
         // Act + Assert
         assertThatThrownBy(() -> check(command(StockMovementType.SALE, "-4")))
                 .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("3 disponible");
+                .hasMessage("Stock insuffisant à cet emplacement pour ART-0031 · Savon noir 100 g : 3 disponible.");
     }
 
     @Test

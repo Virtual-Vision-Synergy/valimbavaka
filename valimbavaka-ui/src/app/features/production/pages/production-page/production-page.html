@@ -166,7 +166,13 @@
                         {{ numberFormat().format(row.material.available) }} {{ row.material.unit }}
                       </td>
                       @if (canSeeCost) {
-                        <td class="cell-num num">{{ row.cost | ariary }}</td>
+                        <td class="cell-num num">
+                          {{
+                            row.cost === null
+                              ? ('production.cost.unknown' | translate)
+                              : (row.cost | ariary)
+                          }}
+                        </td>
                       }
                       <td class="cell-remove">
                         <button
@@ -215,14 +221,27 @@
         }
 
         @if (canSeeCost) {
+          @let cost = costs();
           <dl class="costs">
             <div>
               <dt>{{ 'production.cost.materials' | translate }}</dt>
-              <dd class="num">{{ costs().materials | ariary }}</dd>
+              <dd class="num">
+                {{
+                  cost.materials === null
+                    ? ('production.cost.unknown' | translate)
+                    : (cost.materials | ariary)
+                }}
+              </dd>
             </div>
             <div>
               <dt>{{ 'production.cost.perUnit' | translate }}</dt>
-              <dd class="num">{{ costs().perUnit | ariary }}</dd>
+              <dd class="num">
+                {{
+                  cost.perUnit === null
+                    ? ('production.cost.unknown' | translate)
+                    : (cost.perUnit | ariary)
+                }}
+              </dd>
             </div>
             <div>
               <dt>{{ 'production.cost.price' | translate }}</dt>
@@ -231,7 +250,11 @@
             <div>
               <dt>{{ 'production.cost.margin' | translate }}</dt>
               <dd class="num margin">
-                {{ costs().margin === null ? '—' : costs().margin + ' %' }}
+                @if (cost.perUnit === null) {
+                  {{ 'production.cost.unknown' | translate }}
+                } @else {
+                  {{ cost.margin === null ? '—' : cost.margin + ' %' }}
+                }
               </dd>
             </div>
           </dl>

@@ -1857,7 +1857,8 @@
       "materials": "Coût matières",
       "perUnit": "Coût de revient / u.",
       "price": "Prix de vente",
-      "margin": "Marge estimée"
+      "margin": "Marge estimée",
+      "unknown": "Inconnu"
     },
     "saveDraft": "Enregistrer en brouillon",
     "validate": "Valider le lot",

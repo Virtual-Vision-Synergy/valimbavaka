@@ -16,6 +16,7 @@ import org.vvs.valimbavaka.feature.stock.domain.StockMovement;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementType;
 import org.vvs.valimbavaka.feature.stock.domain.StockPlace;
+import org.vvs.valimbavaka.feature.stock.dto.StockBalanceRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockMovementRDto;
 import org.vvs.valimbavaka.feature.stock.mapper.StockMovementMapper;
 import org.vvs.valimbavaka.feature.stock.repository.StockMovementRepository;
@@ -75,6 +76,13 @@ public class StockMovementServiceImpl implements StockMovementService {
     @Transactional
     public void lock(Collection<StockPlace> places) {
         policy.lock(places);
+    }
+
+    @Override
+    public List<StockBalanceRDto> getBalancesOf(UUID referenceId) {
+        return stockMovementRepository.balancesByReference(referenceId).stream()
+                .map(balance -> new StockBalanceRDto(balance.articleId(), balance.locationId(), balance.quantity()))
+                .toList();
     }
 
     @Override

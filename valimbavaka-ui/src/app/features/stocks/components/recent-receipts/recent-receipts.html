@@ -12,7 +12,7 @@
           <div class="what">
             <strong class="mono">{{ receipt.number }}</strong>
             <span class="muted">
-              {{ receipt.createdAt.slice(0, 10) | shortDate }} · {{ receipt.supplierName }} ·
+              {{ receivedOn(receipt) | shortDate }} · {{ receipt.supplierName }} ·
               <span class="num">{{ receipt.totalCost | ariary }}</span>
             </span>
             <span>{{ summary(receipt) }}</span>

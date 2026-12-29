@@ -18,6 +18,9 @@ public interface ArticleService {
 
     PageResponse<ArticleRDto> getArticles(PageQuery query, ArticleFilter filter);
 
+    /** Active articles, plus those of {@code keptIds} even deactivated (stock report); same search and sort. */
+    PageResponse<ArticleRDto> getActiveArticlesAnd(Collection<UUID> keptIds, PageQuery query);
+
     /**
      * Rows of the article export (ART-08): same filters and search as the list, sorted by code by default, without
      * the purchase cost. With {@code filter.ids()}, only these articles (selection of the list screen); an unknown

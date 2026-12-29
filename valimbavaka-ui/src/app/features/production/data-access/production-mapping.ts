@@ -1,3 +1,4 @@
+import { businessToday } from '../../../shared/models/iso-day';
 import { ArticleRDto, ArticleUnit } from '../../article/data-access/article-models';
 import { StockRDto } from '../../stocks/data-access/stock-models';
 import {
@@ -58,7 +59,7 @@ export function toMaterial(article: ArticleRDto, stocks: readonly StockRDto[]): 
     name: article.name,
     unit: UNIT_LABELS[article.unit],
     available: warehouse?.quantity ?? 0,
-    unitCost: article.cost ?? 0,
+    unitCost: article.cost ?? null,
   };
 }
 
@@ -75,7 +76,7 @@ export function toLot(
   return {
     id: batch.id,
     number: batch.number,
-    date: batch.createdAt.slice(0, 10),
+    date: businessToday(new Date(batch.createdAt)),
     articleName: products.find((item) => item.articleId === batch.outputArticleId)?.name ?? '—',
     quantity: batch.quantity,
     operator: operators.find((item) => item.id === batch.operatorId)?.name ?? '—',
@@ -130,7 +131,7 @@ export function toLotCost(cost: ProductionBatchCostRDto): LotCostRDto {
     articleName: cost.outputArticleName,
     quantity: cost.quantity,
     status: toLotStatus(cost.status),
-    completedOn: cost.completedAt ? cost.completedAt.slice(0, 10) : null,
+    completedOn: cost.completedAt ? businessToday(new Date(cost.completedAt)) : null,
     estimated: cost.estimated,
     lines: cost.inputs.map((input) => ({
       articleId: input.articleId,

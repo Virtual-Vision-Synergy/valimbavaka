@@ -21,6 +21,7 @@ import org.vvs.valimbavaka.security.json.PurchaseCost;
 public class StockMapper {
 
     private static final int MONEY_SCALE = 2;
+    private static final String DEACTIVATED = " (Désactivé)";
 
     /** @param balances quantity per location id; a location absent from the map holds zero */
     public StockRDto toRDto(ArticleRDto article, List<StockLocationRDto> locations, Map<UUID, BigDecimal> balances) {
@@ -29,7 +30,8 @@ public class StockMapper {
                         location.id(),
                         location.code(),
                         location.label(),
-                        balances.getOrDefault(location.id(), BigDecimal.ZERO)))
+                        balances.getOrDefault(location.id(), BigDecimal.ZERO),
+                        balances.containsKey(location.id())))
                 .toList();
         var total =
                 quantities.stream().map(StockLocationQuantityRDto::quantity).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -45,12 +47,15 @@ public class StockMapper {
                 quantities);
     }
 
-    /** Line of the stock report; the value is rounded to the hundredth, {@code null} without purchase cost or for a seller. */
-    public StockExportRDto toExportRDto(StockRDto stock) {
+    /**
+     * Line of the stock report; the value is rounded to the hundredth, {@code null} without purchase cost or for a
+     * seller. The name of an article that is no longer {@code active} says so.
+     */
+    public StockExportRDto toExportRDto(StockRDto stock, boolean active) {
         var cost = CurrentPermissions.has(PurchaseCost.READ_COST) ? stock.cost() : null;
         return new StockExportRDto(
                 stock.code(),
-                stock.name(),
+                active ? stock.name() : stock.name() + DEACTIVATED,
                 stock.unit().label(),
                 quantityAt(stock, "WAREHOUSE"),
                 quantityAt(stock, "STORE"),

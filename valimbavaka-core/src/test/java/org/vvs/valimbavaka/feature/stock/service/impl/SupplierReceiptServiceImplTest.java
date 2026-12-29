@@ -39,6 +39,7 @@ import org.vvs.valimbavaka.feature.stock.domain.SupplierReceipt;
 import org.vvs.valimbavaka.feature.stock.domain.SupplierReceiptCommand;
 import org.vvs.valimbavaka.feature.stock.domain.SupplierReceiptLineCommand;
 import org.vvs.valimbavaka.feature.stock.dto.RestockOrderLineRDto;
+import org.vvs.valimbavaka.feature.stock.dto.StockBalanceRDto;
 import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptLineWDto;
 import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptWDto;
 import org.vvs.valimbavaka.feature.stock.mapper.SupplierReceiptMapper;
@@ -173,6 +174,10 @@ class SupplierReceiptServiceImplTest {
         // Arrange
         var receipt = givenStoredReceipt();
         when(supplierReceiptRepository.save(receipt)).thenReturn(receipt);
+        when(stockMovementService.getBalancesOf(RECEIPT_ID))
+                .thenReturn(List.of(
+                        new StockBalanceRDto(SOAP_ID, WAREHOUSE_ID, new BigDecimal("12")),
+                        new StockBalanceRDto(OIL_ID, WAREHOUSE_ID, new BigDecimal("2.5"))));
 
         // Act
         var result = sut.reverse(RECEIPT_ID, "  Livraison saisie deux fois ");
@@ -189,6 +194,30 @@ class SupplierReceiptServiceImplTest {
         var description =
                 "Contre-passation de la réception %s : Livraison saisie deux fois".formatted(receipt.getNumber());
         verify(journalService).record(JournalAction.REVERSE, "SUPPLIER_RECEIPT", RECEIPT_ID, description);
+    }
+
+    @Test
+    void reverse_correctionMadeInAnotherLocation_takesEachQuantityBackWhereItEntered() {
+        // Arrange: 12 soaps entered the warehouse, a correction added 3 in the store
+        var storeId = UUID.randomUUID();
+        var receipt = givenStoredReceipt();
+        when(supplierReceiptRepository.save(receipt)).thenReturn(receipt);
+        when(stockMovementService.getBalancesOf(RECEIPT_ID))
+                .thenReturn(List.of(
+                        new StockBalanceRDto(SOAP_ID, WAREHOUSE_ID, new BigDecimal("12")),
+                        new StockBalanceRDto(SOAP_ID, storeId, new BigDecimal("3"))));
+
+        // Act
+        sut.reverse(RECEIPT_ID, "Erreur");
+
+        // Assert
+        verify(countedStockGuard).requireStillOpen(List.of(WAREHOUSE_ID, storeId), "annulez cette réception demain");
+        verify(stockMovementService)
+                .recordAll(List.of(
+                        new StockMovementCommand(
+                                SOAP_ID, WAREHOUSE_ID, StockMovementType.RECEIPT, new BigDecimal("-12"), RECEIPT_ID),
+                        new StockMovementCommand(
+                                SOAP_ID, storeId, StockMovementType.RECEIPT, new BigDecimal("-3"), RECEIPT_ID)));
     }
 
     @Test

@@ -101,6 +101,12 @@ describe('RecentReceipts', () => {
     expect(receipts).toHaveBeenLastCalledWith({ page: 1, size: 20 });
   });
 
+  it('date une réception faite entre minuit et 3 h du jour de Madagascar', async () => {
+    await open({ ...RECEIPT, createdAt: '2026-12-23T21:30:00Z' });
+
+    expect(element.textContent).toContain('24/12/2026');
+  });
+
   it('exige un motif', async () => {
     await open();
 
