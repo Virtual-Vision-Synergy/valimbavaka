@@ -135,7 +135,14 @@ class SaleFormAssembler {
     private static SaleArticleRDto toRDto(ArticleRDto article, BigDecimal price, Map<UUID, BigDecimal> stock) {
         var quantities = Map.copyOf(stock);
         return new SaleArticleRDto(
-                article.id(), article.code(), article.barcode(), article.name(), article.rangeId(), price, quantities);
+                article.id(),
+                article.code(),
+                article.barcode(),
+                article.name(),
+                article.rangeId(),
+                price,
+                article.unit(),
+                quantities);
     }
 
     /** Article id → (location id → quantity), for the distinct locations of the channels. */

@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { formatAriary } from '../../../shared/pipes/ariary-pipe';
+import { formatDecimal } from '../../../shared/pipes/decimal-pipe';
 import {
   COUNTER_PAYMENTS,
   SalePaymentRDto,
@@ -51,6 +52,11 @@ interface TypedPromoCode {
 export interface CartAnnouncement {
   readonly key: string;
   readonly params: Readonly<Record<string, string | number>>;
+}
+
+/** Trois décimales au plus, comme le serveur : 1,1 − 1 ne laisse pas 0,10000000000000009. */
+function toQuantity(value: number): number {
+  return Math.round(value * 1000) / 1000;
 }
 
 /**
@@ -215,26 +221,29 @@ export class PosCart {
     this.typedCode.set(null);
   }
 
-  /** Ajoute une unité ; refuse au-delà du stock de l'emplacement. */
+  /** Ajoute une unité, ou ce qui reste d'un article au kilo ; refuse au-delà du stock de l'emplacement. */
   add(article: PosArticleRDto): boolean {
     if (this.refuseWhileLocked()) {
       return false;
     }
     const quantity = this.quantities().get(article.id) ?? 0;
-    if (quantity + 1 > article.stock) {
+    const step = article.isDivisible ? Math.min(1, toQuantity(article.stock - quantity)) : 1;
+    if (step <= 0 || quantity + step > article.stock) {
       this.announce('pos.toast.outOfStock', { name: article.name });
       return false;
     }
     this.lines.update((lines) =>
       quantity === 0
-        ? [...lines, { article, quantity: 1, offeredQuantity: 0 }]
+        ? [...lines, { article, quantity: step, offeredQuantity: 0 }]
         : lines.map((line) =>
-            line.article.id === article.id ? { ...line, quantity: line.quantity + 1 } : line,
+            line.article.id === article.id
+              ? { ...line, quantity: toQuantity(line.quantity + step) }
+              : line,
           ),
     );
     this.announce('pos.ticket.added', {
       name: article.name,
-      quantity: quantity + 1,
+      quantity: formatDecimal(quantity + step),
       total: formatAriary(this.total()),
     });
     return true;
@@ -253,39 +262,44 @@ export class PosCart {
             item.article.id === articleId
               ? {
                   ...item,
-                  quantity: item.quantity - 1,
-                  offeredQuantity: Math.min(item.offeredQuantity, item.quantity - 1),
+                  quantity: toQuantity(item.quantity - 1),
+                  offeredQuantity: Math.min(item.offeredQuantity, toQuantity(item.quantity - 1)),
                 }
               : item,
           ),
     );
     this.announce(line.quantity <= 1 ? 'pos.ticket.removed' : 'pos.ticket.decreased', {
       name: line.article.name,
-      quantity: line.quantity - 1,
+      quantity: formatDecimal(line.quantity - 1),
       total: formatAriary(this.total()),
     });
   }
 
   /**
    * Quantité tapée pour une ligne (VTE-11), ramenée au stock de l'emplacement. Une saisie vide, nulle ou illisible ne
-   * change rien : retirer une ligne reste un geste à part. Rend la quantité gardée.
+   * change rien : retirer une ligne reste un geste à part. Une fraction n'est gardée que pour un article au kilo ou au
+   * litre (VTE-19). Rend la quantité gardée.
    */
   setQuantity(articleId: string, typed: number): number {
     const line = this.lines().find((item) => item.article.id === articleId);
     if (!line) {
       return 0;
     }
-    if (!Number.isInteger(typed) || typed < 1 || this.refuseWhileLocked()) {
+    const { isDivisible, stock } = line.article;
+    const wanted = isDivisible ? toQuantity(typed) : typed;
+    const isUsable = wanted > 0 && (isDivisible || Number.isInteger(wanted));
+    if (!isUsable || this.refuseWhileLocked()) {
       return line.quantity;
     }
-    const quantity = Math.max(1, Math.min(typed, Math.floor(line.article.stock)));
+    const most = isDivisible ? stock : Math.floor(stock);
+    const quantity = most > 0 ? Math.min(wanted, most) : 1;
     const offeredQuantity = Math.min(line.offeredQuantity, quantity);
     this.lines.update((lines) =>
       lines.map((item) => (item === line ? { ...item, quantity, offeredQuantity } : item)),
     );
     this.announce('pos.ticket.quantitySet', {
       name: line.article.name,
-      quantity,
+      quantity: formatDecimal(quantity),
       total: formatAriary(this.total()),
     });
     return quantity;

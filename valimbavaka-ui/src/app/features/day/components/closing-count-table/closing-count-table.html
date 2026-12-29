@@ -61,7 +61,7 @@
           <td class="cell-num accent strong" [attr.data-label]="'day.col.theoretical' | translate">
             {{ l.theoretical | decimal }}
           </td>
-          <td class="cell-num" [attr.data-label]="'day.col.counted' | translate">
+          <td class="cell-num counted" [attr.data-label]="'day.col.counted' | translate">
             @if (locked()) {
               <span class="num strong">{{ row.text || '—' }}</span>
             } @else {

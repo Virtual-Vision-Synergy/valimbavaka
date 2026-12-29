@@ -33,7 +33,7 @@
 /* Trois colonnes : le paiement ne bouge pas quand le ticket s'allonge. */
 @container (min-width: 1000px) {
   .pos {
-    grid-template-columns: minmax(0, 1fr) 340px 320px;
+    grid-template-columns: minmax(0, 1fr) 316px 288px;
   }
   .main {
     grid-row: 1;

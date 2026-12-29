@@ -122,6 +122,15 @@ describe('WithdrawalsPage', () => {
     expect(element.querySelector('.till-cash')?.textContent).toMatch(/530\s000/);
   });
 
+  it("dit quand l'argent a été reçu, à l'heure de Madagascar, et par qui (DEP-06)", async () => {
+    const receipt = { confirmedAt: '2026-12-26T21:30:00Z', confirmedByName: 'Miora Randria' };
+    await render([], [{ ...HANDED_OVER, ...receipt }]);
+
+    expect(element.querySelector('tbody')?.textContent).toContain(
+      'Reçu le 27/12/2026 00:30 · confirmé par Miora Randria',
+    );
+  });
+
   it("propose d'annuler un décaissement encore valable seulement", async () => {
     await render();
 

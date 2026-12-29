@@ -36,6 +36,8 @@ export class ClosingPreparationForm {
   /** Journée de la clôture affichée. */
   readonly date = input.required<string>();
   readonly prepared = output<ClosingCashRDto>();
+  /** Le serveur a refusé, souvent parce que quelqu'un a déjà préparé : la caisse affichée est à relire (DEP-06). */
+  readonly refused = output();
 
   protected readonly amount = formatAmount;
   protected readonly saving = signal(false);
@@ -65,7 +67,10 @@ export class ClosingPreparationForm {
           this.toast.show('day.close.preparation.saved', { amount: formatAmount(amount) });
           this.prepared.emit(cash);
         },
-        error: (error: unknown) => this.failure.set(errorMessage(error)),
+        error: (error: unknown) => {
+          this.failure.set(errorMessage(error));
+          this.refused.emit();
+        },
       });
   }
 }

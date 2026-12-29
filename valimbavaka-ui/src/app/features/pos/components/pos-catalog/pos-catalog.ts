@@ -15,6 +15,7 @@ import { ListState } from '../../../../shared/components/list-state/list-state';
 import { RangeTag } from '../../../../shared/components/range-tag/range-tag';
 import { SearchField } from '../../../../shared/components/search-field/search-field';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
+import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 import { PosArticleRDto, PosCategory } from '../../data-access/pos-models';
 
 const CATEGORIES: readonly ChipOption<PosCategory>[] = [
@@ -31,10 +32,15 @@ function matchesCategory(article: PosArticleRDto, category: PosCategory): boolea
   return category === 'ALL' || article.range === category;
 }
 
+/** Une unité entière, ou tout reste d'un article au kilo ou au litre (VTE-19). */
+function canSell({ stock, isDivisible }: PosArticleRDto): boolean {
+  return isDivisible ? stock > 0 : stock >= 1;
+}
+
 /** Catalogue de caisse (VTE-02) : recherche/douchette, filtres de gamme, grille de cartes tactiles. */
 @Component({
   selector: 'vvs-pos-catalog',
-  imports: [TranslatePipe, AriaryPipe, SearchField, FilterChips, RangeTag, ListState],
+  imports: [TranslatePipe, AriaryPipe, DecimalPipe, SearchField, FilterChips, RangeTag, ListState],
   templateUrl: './pos-catalog.html',
   styleUrl: './pos-catalog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,7 +68,11 @@ export class PosCatalog {
           article.reference.toLowerCase().includes(query) ||
           article.barcode === query,
       )
-      .map((article) => ({ article, initials: articleInitials(article.name) }));
+      .map((article) => ({
+        article,
+        initials: articleInitials(article.name),
+        isOut: !canSell(article),
+      }));
   });
 
   focusSearch(): void {
@@ -78,7 +88,7 @@ export class PosCatalog {
     const exact = this.articles().find((article) => article.barcode === code);
     const cards = this.cards();
     const article = exact ?? (cards.length === 1 ? cards[0].article : undefined);
-    if (article && article.stock >= 1) {
+    if (article && canSell(article)) {
       this.picked.emit(article);
       this.query.set('');
     }

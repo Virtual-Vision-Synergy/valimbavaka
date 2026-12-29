@@ -17,6 +17,7 @@ import { PosCart } from '../../data-access/pos-cart';
 import { PaymentMethod } from '../../data-access/pos-models';
 import { KeypadKey, PosKeypad } from '../pos-keypad/pos-keypad';
 import { PosSplit } from '../pos-split/pos-split';
+import { countArticles } from '../../data-access/pos-pricing';
 
 const PAYMENTS: readonly { value: PaymentMethod; icon: typeof Banknote }[] = [
   { value: 'CASH', icon: Banknote },
@@ -59,9 +60,7 @@ export class PosPayment {
     () => this.cart.cashDue() > 0 || (this.cart.isEmpty() && this.cart.payment() === 'CASH'),
   );
   /** Unités au ticket, rappelées dans la barre du bas sur un téléphone. */
-  protected readonly articleCount = computed(() =>
-    this.cart.priced().reduce((sum, line) => sum + line.quantity, 0),
-  );
+  protected readonly articleCount = computed(() => countArticles(this.cart.priced()));
   protected readonly blocked = computed<BlockedReason | null>(() => {
     if (this.cart.isEmpty() || this.cart.canCheckout()) {
       return null;

@@ -20,6 +20,7 @@ import { formatDecimal } from '../../../../shared/pipes/decimal-pipe';
 import { heldTotal } from '../../data-access/held-ticket';
 import { PosContextRDto } from '../../data-access/pos-models';
 import { formatInstant } from '../../../../shared/utils/format-date';
+import { countArticles } from '../../data-access/pos-pricing';
 
 const TIME = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
@@ -61,7 +62,7 @@ export class PosHeldDialog {
     this.tickets().map((ticket) => ({
       ticket,
       time: timeOf(ticket.heldAt),
-      items: formatDecimal(ticket.lines.reduce((sum, line) => sum + line.quantity, 0)),
+      items: countArticles(ticket.lines),
       names: ticket.lines
         .map((line) => `${formatDecimal(line.quantity)} × ${line.name}`)
         .join(', '),

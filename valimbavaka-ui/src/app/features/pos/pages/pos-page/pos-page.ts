@@ -10,6 +10,7 @@ import {
   inject,
   signal,
   viewChild,
+  OnDestroy,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Observable, catchError, of, tap } from 'rxjs';
@@ -28,7 +29,7 @@ import { PosPayment } from '../../components/pos-payment/pos-payment';
 import { PosRecovered } from '../../components/pos-recovered/pos-recovered';
 import { PosTicket } from '../../components/pos-ticket/pos-ticket';
 import { afterSale, finishSale, saleSummary, saleToRecord } from '../../data-access/finished-sale';
-import { resumableLines, toHeldTicket } from '../../data-access/held-ticket';
+import { restoreChoices, resumableLines, toHeldTicket } from '../../data-access/held-ticket';
 import { PosCart } from '../../data-access/pos-cart';
 import { PosFlow } from '../../data-access/pos-flow';
 import { toPosPromotion } from '../../data-access/pos-mapping';
@@ -58,9 +59,9 @@ import { ShortcutAction, shortcutAction } from '../../data-access/pos-shortcuts'
   templateUrl: './pos-page.html',
   styleUrl: './pos-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown)': 'onKeydown($event)' },
+  host: { '(document:keydown)': 'onKeydown($event)', '(window:pagehide)': 'keepTicket()' },
 })
-export class PosPage {
+export class PosPage implements OnDestroy {
   private readonly posService = inject(PosService);
   private readonly toast = inject(ToastService);
   private readonly injector = inject(Injector);
@@ -203,6 +204,20 @@ export class PosPage {
     this.store();
   }
 
+  ngOnDestroy(): void {
+    this.keepTicket();
+  }
+
+  /**
+   * Quitter la caisse ou recharger la page garde le ticket commencé parmi les tickets en attente (VTE-19) ; pendant
+   * l'envoi d'une vente, rien n'est gardé, pour ne pas la vendre deux fois.
+   */
+  protected keepTicket(): void {
+    if (!this.cart.isEmpty() && !this.submitting()) {
+      this.store('pos.toast.heldOnLeave');
+    }
+  }
+
   protected closeHeld(): void {
     this.heldOpen.set(false);
     afterNextRender(() => this.heldButton()?.nativeElement.focus(), { injector: this.injector });
@@ -257,13 +272,9 @@ export class PosPage {
   }
 
   /** Range le panier en cours parmi les tickets en attente, puis le vide. */
-  private store(): void {
+  private store(message = 'pos.toast.held'): void {
     const saved = this.held.hold(toHeldTicket(this.cart, this.loaded()?.sellers ?? [], new Date()));
-    this.toast.show(
-      saved ? 'pos.toast.held' : 'pos.toast.heldMemoryOnly',
-      {},
-      saved ? 'info' : 'warning',
-    );
+    this.toast.show(saved ? message : 'pos.toast.heldMemoryOnly', {}, saved ? 'info' : 'warning');
     this.cart.clear();
   }
 
@@ -280,11 +291,7 @@ export class PosPage {
     }
     this.cart.clear();
     this.cart.start(ctx.articles, ctx.promotions, lines, 0);
-    this.cart.channel.set(ticket.channel);
-    this.cart.special.set(this.canOffer ? (ticket.special ?? null) : null);
-    this.cart.payment.set(ticket.payment);
-    const known = ctx.sellers.some((seller) => seller.id === ticket.sellerId);
-    this.cart.seller.set(known ? ticket.sellerId : null);
+    restoreChoices(this.cart, ticket, ctx.sellers, this.canOffer);
     this.held.remove(ticket.id);
     this.closeHeld();
     this.toast.show(

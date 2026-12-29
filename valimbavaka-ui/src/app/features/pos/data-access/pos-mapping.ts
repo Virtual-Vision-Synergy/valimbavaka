@@ -121,6 +121,7 @@ function toPosArticles(
         price: article.price,
         range: range as ProductRange,
         stock: locationId ? (article.stock[locationId] ?? 0) : 0,
+        isDivisible: article.unit === 'KILOGRAM' || article.unit === 'LITER',
       },
     ];
   });

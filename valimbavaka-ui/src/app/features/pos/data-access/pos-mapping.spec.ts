@@ -50,6 +50,7 @@ const FORM: SaleFormRDto = {
       name: 'Huile de coco',
       rangeId: 'range-botanika',
       price: 12000,
+      unit: 'LITER',
       stock: {},
     },
   ],
@@ -94,6 +95,7 @@ describe('toPosContext', () => {
       ['soap', 12, 'BOTANIKA'],
       ['oil', 0, 'BOTANIKA'],
     ]);
+    expect(context.articles.map((article) => article.isDivisible)).toEqual([false, true]);
   });
 
   it('traduit les canaux des promotions en canaux du poste et écarte ceux que le poste ne vend pas', () => {

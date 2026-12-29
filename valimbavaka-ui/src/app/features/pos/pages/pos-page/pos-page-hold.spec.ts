@@ -91,6 +91,41 @@ describe('PosPage - mise en attente', () => {
     });
   });
 
+  it('quitter la caisse garde le ticket commencé et son paiement partagé (VTE-19)', () => {
+    cart.add(SAVON);
+    cart.setPart('MVOLA', 3000);
+
+    fixture.destroy();
+
+    const [ticket] = TestBed.inject(HeldTicketStore).tickets();
+    expect(ticket).toMatchObject({ sellerName: 'Miora Rakoto', split: { MVOLA: 3000 } });
+    expect(show).toHaveBeenCalledWith('pos.toast.heldOnLeave', {}, 'info');
+  });
+
+  it('recharger la page garde le ticket une seule fois ; un ticket vide ne laisse rien', () => {
+    window.dispatchEvent(new Event('pagehide'));
+    expect(TestBed.inject(HeldTicketStore).count()).toBe(0);
+
+    cart.add(SAVON);
+    window.dispatchEvent(new Event('pagehide'));
+    fixture.destroy();
+
+    expect(TestBed.inject(HeldTicketStore).count()).toBe(1);
+  });
+
+  it('quitter pendant l’envoi ne garde rien : la vente partie ne sera pas refaite', async () => {
+    record.mockReturnValue(NEVER);
+    cart.add(SAVON);
+    cart.received.set(10000);
+    await settle();
+    await pay();
+
+    fixture.destroy();
+
+    expect(record).toHaveBeenCalledOnce();
+    expect(TestBed.inject(HeldTicketStore).count()).toBe(0);
+  });
+
   it('le bouton Mettre en attente donne le même résultat que F8 sans consommer de numéro de vente', async () => {
     cart.add(SAVON);
     await settle();

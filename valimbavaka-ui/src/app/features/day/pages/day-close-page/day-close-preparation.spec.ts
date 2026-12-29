@@ -86,7 +86,7 @@ describe('DayClosePage preparation', () => {
     expect(page.saveButton.disabled).toBe(true);
   });
 
-  it('should keep the form and say why the server refuses', async () => {
+  it('should say why the server refuses and show what a colleague prepared (DEP-06)', async () => {
     await page.open('SELLER');
     await page.answer();
     page.type('#cash-counted', '486500');
@@ -102,9 +102,10 @@ describe('DayClosePage preparation', () => {
       },
       { status: 409, statusText: 'Conflict' },
     );
-    await page.settle();
+    await page.reread(CASH_URL, cashOf(TILL_PREPARED));
 
     expect(page.text('vvs-closing-preparation-form .alert')).toContain('déjà préparé');
+    expect(page.text('.cash-prepared')).toContain('DEC-0005');
   });
 
   it('should ask to count the prepared cash with the rest', async () => {
