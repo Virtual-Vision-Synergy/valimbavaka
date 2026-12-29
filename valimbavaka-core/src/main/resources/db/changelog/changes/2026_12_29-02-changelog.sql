@@ -1,6 +1,6 @@
 -- liquibase formatted sql
 
--- changeset randy:2026_12_29-102-1
+-- changeset randy:2026_12_29-02-1
 -- comment: SYS-20 - permission de consultation de l'etat des sauvegardes, reservee a l'administrateur
 INSERT INTO permissions (id, code, description, created_at, updated_at)
 VALUES (gen_random_uuid(), 'backups.read', 'Consulter l''etat des sauvegardes', now(), now());

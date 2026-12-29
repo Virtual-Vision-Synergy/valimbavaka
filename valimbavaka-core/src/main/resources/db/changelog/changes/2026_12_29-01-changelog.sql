@@ -1,6 +1,6 @@
 -- liquibase formatted sql
 
--- changeset randy:2026_12_29-100-1
+-- changeset randy:2026_12_29-01-1
 -- comment: cle d'envoi gardee avec la depense, la reception, le decaissement et la prestation, comme pour la vente (VTE-12) : un renvoi, meme tres tardif, rend la premiere saisie
 ALTER TABLE expenses
     ADD COLUMN request_key UUID;
