@@ -43,6 +43,7 @@ import org.vvs.valimbavaka.feature.user.exception.AdminAccountConfigurationExcep
 import org.vvs.valimbavaka.feature.user.mapper.UserMapper;
 import org.vvs.valimbavaka.feature.user.repository.RoleRepository;
 import org.vvs.valimbavaka.feature.user.repository.UserRepository;
+import org.vvs.valimbavaka.security.RefreshTokenStore;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceImplTest {
@@ -89,6 +90,9 @@ class UserServiceImplTest {
     @Mock
     private ApplicationEventPublisher events;
 
+    @Mock
+    private RefreshTokenStore refreshTokenStore;
+
     private UserServiceImpl sut;
 
     @BeforeEach
@@ -101,7 +105,8 @@ class UserServiceImplTest {
                 referentialService,
                 journalService,
                 auditorAware,
-                new SellerTermsChanges(events));
+                new SellerTermsChanges(events),
+                refreshTokenStore);
     }
 
     @Test
@@ -364,6 +369,7 @@ class UserServiceImplTest {
         sut.setActive(userId, false);
         // then
         verify(targetUser).deactivate();
+        verify(refreshTokenStore).revokeOtherFamilies(userId, null);
         verify(journalService)
                 .record(JournalAction.UPDATE, "USER", userId, "Désactivation de l'utilisateur vendeuse@valimbavaka.mg");
     }
@@ -379,6 +385,7 @@ class UserServiceImplTest {
         sut.setActive(userId, true);
         // then
         verify(targetUser).activate();
+        verifyNoInteractions(refreshTokenStore);
         verify(journalService)
                 .record(JournalAction.UPDATE, "USER", userId, "Activation de l'utilisateur vendeuse@valimbavaka.mg");
     }
@@ -452,6 +459,18 @@ class UserServiceImplTest {
         assertThatThrownBy(() -> sut.updateUser(userId, updateRequest(" Autre@Valimbavaka.mg ", true)))
                 .isInstanceOf(ConflictException.class);
         verifyNoInteractions(journalService);
+    }
+
+    @Test
+    void updateUser_accountDeactivated_closesAllItsSessions() {
+        // given
+        var userId = givenUpdatableUser(sellerRole, RoleName.SELLER, SELLER_ROLE_ID, sellerRole);
+        when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(UUID.randomUUID()));
+        givenTargetUserNamed("vendeuse@valimbavaka.mg");
+        // when
+        sut.updateUser(userId, updateRequest("vendeuse@valimbavaka.mg", false));
+        // then
+        verify(refreshTokenStore).revokeOtherFamilies(userId, null);
     }
 
     @Test
