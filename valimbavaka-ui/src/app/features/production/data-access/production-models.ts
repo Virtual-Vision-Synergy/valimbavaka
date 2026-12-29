@@ -66,8 +66,8 @@ export interface MaterialRDto {
   /** Unité d'affichage et de saisie (kg, g, ml, u.). */
   readonly unit: string;
   readonly available: number;
-  /** Coût par unité d'affichage. */
-  readonly unitCost: number;
+  /** Coût par unité d'affichage ; `null` si la fiche n'a pas de coût d'achat. */
+  readonly unitCost: number | null;
 }
 
 /** Quantité de matière nécessaire pour une unité de produit fini. */

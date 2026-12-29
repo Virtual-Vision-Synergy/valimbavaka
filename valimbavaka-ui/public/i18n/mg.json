@@ -1852,7 +1852,8 @@
       "materials": "Vidin'ny akora",
       "perUnit": "Vidin'ny famokarana / iray",
       "price": "Vidin'ny varotra",
-      "margin": "Tombony kajiana"
+      "margin": "Tombony kajiana",
+      "unknown": "Tsy fantatra"
     },
     "saveDraft": "Tehirizo ho drafitra",
     "validate": "Hamarino ny andiany",

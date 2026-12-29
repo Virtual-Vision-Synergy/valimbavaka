@@ -9,12 +9,14 @@ export interface DraftRow {
   readonly line: DraftLine;
   readonly material: MaterialRDto;
   readonly short: boolean;
-  readonly cost: number;
+  /** `null` : la matière n'a pas de coût d'achat, jamais compté 0. */
+  readonly cost: number | null;
 }
 
+/** `materials` et `perUnit` sont inconnus (`null`) dès qu'une matière n'a pas de coût ; la marge l'est alors aussi. */
 export interface LotCosts {
-  readonly materials: number;
-  readonly perUnit: number;
+  readonly materials: number | null;
+  readonly perUnit: number | null;
   readonly margin: number | null;
 }
 
@@ -41,7 +43,7 @@ export function toRows(
             line,
             material,
             short: line.quantity > material.available,
-            cost: line.quantity * material.unitCost,
+            cost: material.unitCost === null ? null : line.quantity * material.unitCost,
           },
         ]
       : [];
@@ -65,7 +67,11 @@ export function costsOf(
   quantity: number,
   price: number | undefined,
 ): LotCosts {
-  const materials = Math.round(rows.reduce((sum, row) => sum + row.cost, 0));
+  const costs = rows.flatMap((row) => (row.cost === null ? [] : [row.cost]));
+  if (costs.length < rows.length) {
+    return { materials: null, perUnit: null, margin: null };
+  }
+  const materials = Math.round(costs.reduce((sum, cost) => sum + cost, 0));
   const perUnit = quantity > 0 ? Math.round(materials / quantity) : 0;
   return {
     materials,
