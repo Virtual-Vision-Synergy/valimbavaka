@@ -59,6 +59,8 @@ services:
       ADMIN_LAST_NAME: ${ADMIN_LAST_NAME:-}
       # NIF de l'emetteur imprime sur les factures (vide = pas de NIF)
       INVOICE_ISSUER_NIF: ${INVOICE_ISSUER_NIF:-}
+      # Deuxieme dossier des sauvegardes : renseigne, l'application previent si sa copie s'arrete.
+      BACKUP_SECOND_DIR: ${BACKUP_SECOND_DIR:-}
     # Pas de port publie : le backend n'est joignable que par nginx (service ui), sur /api/.
     logging: *logging
     mem_limit: ${CORE_MEM_LIMIT:-1g}

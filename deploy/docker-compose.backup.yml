@@ -6,6 +6,7 @@
 #   auto-AAAAMMJJ-HHMM.sql.gz  toutes les 30 min, les 48 dernieres
 #   jour-AAAAMMJJ.sql.gz       derniere copie de chaque jour, 30 jours
 #   mois-AAAAMM.sql.gz         derniere copie de chaque mois, 12 mois
+#   deuxieme-copie.txt         heure de la derniere copie reussie dans le deuxieme dossier
 services:
   backup:
     image: postgres:16-alpine
@@ -76,6 +77,8 @@ services:
           [ -n "$$BACKUP_SECOND_DIR" ] || return 0
           if remplacer "/backups/$$jour" "/copie/$$jour" && remplacer "/backups/$$mois" "/copie/$$mois"; then
             elaguer_jours_et_mois /copie
+            # Lu par l'application, qui previent l'administrateur si cette date vieillit.
+            echo "$$quand" > /backups/deuxieme-copie.txt
           else
             echo "ECHEC de la copie dans le deuxieme dossier ($$BACKUP_SECOND_DIR)" >&2
           fi
@@ -102,10 +105,21 @@ services:
           fi
         }
 
+        # Attend a l'heure de l'horloge : au retour de veille du poste, la sauvegarde en retard part aussitot.
+        # Le nombre de tours borne l'attente si l'horloge recule.
+        attendre() {
+          fin="$$(($$(date +%s) + PAUSE))"
+          tours="$$((PAUSE / 30 + 1))"
+          while [ "$$tours" -gt 0 ] && [ "$$(date +%s)" -lt "$$fin" ]; do
+            sleep 30
+            tours="$$((tours - 1))"
+          done
+        }
+
         while true; do
           # Restes d'une sauvegarde coupee par l'arret du poste.
           rm -f /backups/auto-[0-9]*.sql.gz.tmp
           sauvegarder
-          sleep "$$PAUSE"
+          attendre
         done
     mem_limit: 128m

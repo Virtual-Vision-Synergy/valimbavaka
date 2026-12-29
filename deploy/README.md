@@ -115,6 +115,12 @@ restent. Avec des changesets additifs (nouvelles tables ou colonnes), l'ancienne
 fonctionne quand même, car `ddl-auto=validate` accepte les tables et colonnes en plus. Si une
 release a supprimé ou renommé quelque chose, il faut aussi restaurer une sauvegarde.
 
+**Ne pas revenir sous la v1.9.0 tant qu'un décaissement est « Préparé ».** Les versions plus anciennes ne connaissent
+pas ce statut et la page Décaissements ne s'ouvre plus. Confirmer ou annuler d'abord les décaissements préparés.
+
+Si Docker refuse de démarrer la nouvelle version (port déjà pris, dossier introuvable), le script revient aussi à la
+version précédente.
+
 Le même workflow sert à la mise en prod (voir « Mettre en prod »).
 
 L'EliteBook garde en local les images de ses 10 dernières versions. Si la version visée y est
@@ -130,13 +136,16 @@ La boutique saisit ses vraies données en staging : il est sauvegardé comme la 
 | `auto-AAAAMMJJ-HHMM.sql.gz` | toutes les 30 minutes | les 48 dernières |
 | `jour-AAAAMMJJ.sql.gz` | dernière copie de chaque jour | 30 jours de sauvegarde |
 | `mois-AAAAMM.sql.gz` | dernière copie de chaque mois | 12 mois de sauvegarde |
-| `avant-vX.Y.Z-….sql.gz` | avant chaque déploiement, staging compris | jamais supprimées automatiquement |
+| `avant-vX.Y.Z-….sql.gz` | avant chaque déploiement, staging compris | les 15 dernières (`KEEP_BACKUPS`) |
 
 - Dates à l'heure de Madagascar. Dossier : `BACKUP_DIR` du fichier `.env.<env>` ; sans cette variable, le
   staging écrit dans `~/valimbavaka/backups/staging`. **Un dossier différent par environnement.**
 - Chaque copie est relue jusqu'au bout avant d'être gardée. Si elle a échoué, rien n'est supprimé et la
   ligne `ECHEC` apparaît dans `docker logs valimbavaka-staging-backup-1`.
-- Seuls les fichiers aux trois premiers noms sont supprimés un jour, jamais un autre fichier du dossier.
+- Seuls les fichiers à ces quatre noms sont supprimés un jour, jamais un autre fichier du dossier (les copies
+  `avant-restauration-…` restent).
+- **Alerte dans l'application** : la cloche de l'administrateur prévient chaque jour si la dernière sauvegarde, ou
+  la dernière copie dans le deuxième dossier, a plus de 24 heures. L'application lit seulement la date des fichiers.
 - **Santé** : `docker ps` affiche `(unhealthy)` pour `backup` si la dernière copie a plus de 2 heures.
   Normal pendant quelques minutes quand le poste sort de veille. Ne pas mettre
   `BACKUP_INTERVAL_SECONDS` au-dessus de 7200.
@@ -257,6 +266,9 @@ Session perdue à chaque rechargement de page, ou erreur 403 au rafraîchissemen
 
 - `CORS_ALLOWED_ORIGINS` doit être l'adresse exacte tapée dans le navigateur, schéma et port
   compris (`http://localhost:8081` n'est pas `http://192.168.1.20:8081`) ;
+- l'adresse du poste a changé (box redémarrée, autre Wi-Fi) : réserver une adresse fixe au poste dans la box
+  (« bail DHCP statique »), ou ajouter la nouvelle adresse à `CORS_ALLOWED_ORIGINS`, séparée par une virgule, puis
+  relancer le déploiement de la version en place ;
 - en HTTP (pas de HTTPS), `REFRESH_COOKIE_SECURE=false` est obligatoire, sinon le navigateur
   refuse le cookie de session.
 

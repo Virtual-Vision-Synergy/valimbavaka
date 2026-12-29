@@ -2,6 +2,7 @@ import {
   DayStatusRDto,
   StockAlertView,
   WithdrawalView,
+  backupNotifications,
   dayNotifications,
   gapNotifications,
   preparedNotifications,
@@ -49,6 +50,40 @@ describe('stockNotifications', () => {
       'stock:out:article-0',
       'stock:out:article-1',
     ]);
+  });
+});
+
+describe('backupNotifications (SYS-20)', () => {
+  const UP_TO_DATE = {
+    lastBackupAt: '2026-12-21T14:30:00Z',
+    backupLate: false,
+    lastCopyAt: null,
+    copyLate: false,
+  };
+
+  it('ne dit rien quand tout est à jour', () => {
+    expect(backupNotifications(UP_TO_DATE, SIX_PM)).toEqual([]);
+  });
+
+  it('dit la date de la dernière sauvegarde, à revoir chaque jour', () => {
+    const status = { ...UP_TO_DATE, lastBackupAt: '2026-12-19T14:30:00Z', backupLate: true };
+
+    expect(backupNotifications(status, SIX_PM)).toEqual([
+      expect.objectContaining({
+        id: 'backup:late:2026-12-21',
+        messageKey: 'notifications.item.backupLate',
+        params: { date: '19/12/2026 17:30' },
+      }),
+    ]);
+  });
+
+  it("signale à part la copie hors du poste, même si elle n'a jamais été faite", () => {
+    const status = { ...UP_TO_DATE, copyLate: true };
+
+    expect(backupNotifications(status, SIX_PM)[0]).toMatchObject({
+      id: 'backup:copy:2026-12-21',
+      params: { date: '—' },
+    });
   });
 });
 

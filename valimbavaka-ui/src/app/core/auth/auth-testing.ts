@@ -3,6 +3,7 @@ import { CurrentUserRDto } from './auth-models';
 /** Permissions de chaque rôle, miroir des seeds Liquibase (2026_10_19-01…) : à n'utiliser que dans les tests. */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
   ADMIN: [
+    'backups.read',
     'dashboard.read',
     'suppliers.read',
     'suppliers.create',

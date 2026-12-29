@@ -10,6 +10,7 @@ const ALERTS_URL = '/api/v1/stocks/alerts';
 const DELIVERIES_URL = '/api/v1/deliveries';
 const GAPS_URL = '/api/v1/days/closing/gaps';
 const WITHDRAWALS_URL = '/api/v1/withdrawals';
+const BACKUP_URL = '/api/v1/backups/status';
 const DAY_URL = '/api/v1/days/status';
 const FIVE_MINUTES = 5 * 60_000;
 
@@ -98,6 +99,7 @@ describe('NotificationService', () => {
   it("charge à l'ouverture de session la journée, les échecs du jour et les alertes de stock", () => {
     const service = start('ADMIN');
 
+    flush(BACKUP_URL, { lastBackupAt: null, backupLate: false, lastCopyAt: null, copyLate: false });
     flush(DAY_URL, PREVIOUS_DAY_OPEN);
     const gaps = httpMock.expectOne((request) => request.url === GAPS_URL);
     expect(gaps.request.params.get('status')).toBe('TO_REVIEW');
@@ -129,6 +131,7 @@ describe('NotificationService', () => {
   it("n'appelle pour un livreur que ce que ses permissions autorisent", () => {
     start('DELIVERY_DRIVER');
 
+    httpMock.expectNone(BACKUP_URL);
     httpMock.expectNone(DAY_URL);
     httpMock.expectNone((request) => request.url === GAPS_URL);
     httpMock.expectNone((request) => request.url === ALERTS_URL);

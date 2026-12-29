@@ -2,6 +2,13 @@
 # Sauvegarde automatique (docker-compose.backup.yml), en plus de celle faite par deploy.sh juste
 # avant chaque mise en prod.
 services:
+  # L'application regarde seulement la date des sauvegardes (lecture seule) pour prevenir l'administrateur.
+  core:
+    environment:
+      BACKUP_WATCH_DIR: /backups
+    volumes:
+      - ${BACKUP_DIR:?BACKUP_DIR manquant}:/backups:ro
+
   backup:
     extends:
       file: docker-compose.backup.yml
