@@ -13,5 +13,5 @@ Statut : écrit le 29/12/2026, tests automatiques à lancer en CI · [descriptio
 
 ## Points d'attention
 
-- La permission est ajoutée par la migration `2026_12_29-102` ; un administrateur déjà connecté la reçoit au renouvellement de sa session.
+- La permission est ajoutée par la migration `2026_12_29-02` ; un administrateur déjà connecté la reçoit au renouvellement de sa session.
 - En local, sans dossier configuré, aucune alerte.
