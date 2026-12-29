@@ -274,6 +274,7 @@ docs/ticket/<ID>/
 | [SYS-17](SYS-17/description.md) | Aucune vente perdue pendant une coupure, sessions qui tiennent | 5 | And-Matia | [#303](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/303) 🟡 | [SYS-10](SYS-10/description.md), [SYS-11](SYS-11/description.md), [SYS-12](SYS-12/description.md), [JR-06](JR-06/description.md) | [☐](SYS-17/scenario-test.md) | [☐](SYS-17/guide.md) |
 | [SYS-18](SYS-18/description.md) | Utiliser l'application au téléphone, net et moyens de paiement à part | 5 | And-Matia | [#313](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/313) 🟡 | [VTE-13](VTE-13/description.md), [VTE-11](VTE-11/description.md), [SYS-16](SYS-16/description.md) | [☐](SYS-18/scenario-test.md) | [✅](SYS-18/guide.md) |
 | [SYS-19](SYS-19/description.md) | Contrôle des PR rouge à tort | 1 | And-Matia | [#362](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/362) 🟡 | — | [✅](SYS-19/scenario-test.md) | [✅](SYS-19/guide.md) |
+| [SYS-20](SYS-20/description.md) | Sauvegarde surveillée et mise à jour plus sûre | 3 | And-Matia | [#383](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/383) 🟡 | [SYS-07](SYS-07/description.md), [SYS-11](SYS-11/description.md) | [☐](SYS-20/scenario-test.md) | [✅](SYS-20/guide.md) |
 
 ### —
 
