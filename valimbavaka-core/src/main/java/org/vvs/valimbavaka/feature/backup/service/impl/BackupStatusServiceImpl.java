@@ -11,12 +11,14 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import org.vvs.valimbavaka.feature.backup.config.BackupProperties;
 import org.vvs.valimbavaka.feature.backup.dto.BackupStatusRDto;
 import org.vvs.valimbavaka.feature.backup.service.BackupStatusService;
 
 @Service
+@Transactional(readOnly = true)
 public class BackupStatusServiceImpl implements BackupStatusService {
 
     /** Names written by {@code deploy/docker-compose.backup.yml}. */
