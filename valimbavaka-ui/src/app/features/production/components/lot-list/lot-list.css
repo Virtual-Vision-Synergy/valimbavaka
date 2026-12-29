@@ -44,3 +44,8 @@ vvs-lot-cost-offer {
   color: var(--gris-moyen);
   font-size: var(--text-sm);
 }
+.lot-info a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}

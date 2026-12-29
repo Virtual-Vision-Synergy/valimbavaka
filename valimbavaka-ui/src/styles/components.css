@@ -334,10 +334,6 @@
 /* Téléphone : `.table-cards` montre chaque ligne en fiche au lieu d'un tableau à faire défiler de côté.
    La première cellule est le titre, les suivantes portent leur nom de colonne (`data-label`). */
 @media (max-width: 640px) {
-  .table input[type='checkbox'] {
-    width: 24px;
-    height: 24px;
-  }
   .table th,
   .table td {
     padding-inline: var(--space-3);
