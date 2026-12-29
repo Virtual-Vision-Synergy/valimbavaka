@@ -37,6 +37,7 @@ import {
   quantityAt,
   segmentsOf,
   thresholdAt,
+  urgencyAt,
 } from '../../data-access/stock-levels';
 import { RestockOrderRDto } from '../../data-access/stock-models';
 import { StockService } from '../../data-access/stock-service';
@@ -119,6 +120,7 @@ export class StockPage {
       quantity: quantityAt(row, location),
       threshold: thresholdAt(row, location),
       level: levelAt(row, location),
+      urgency: urgencyAt(row, location),
       value: quantityAt(row, 'ALL') * row.unitCost,
       /** Répartition par emplacement, seulement sur la vue « Tous » (STK-02). */
       segments: location === 'ALL' ? segmentsOf(row) : [],
@@ -128,7 +130,7 @@ export class StockPage {
     const level = this.level();
     return this.rows()
       .filter((row) => level === 'ALL' || row.level === level)
-      .sort((a, b) => a.quantity / a.threshold - b.quantity / b.threshold);
+      .sort((a, b) => a.urgency - b.urgency);
   });
   /** Les compteurs restent sur tout le stock ; seul l'affichage est découpé (SYS-15). */
   protected readonly slice = pageSlice('stocks', 20, this.visibleRows, () =>

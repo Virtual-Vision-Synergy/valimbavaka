@@ -9,6 +9,8 @@ export interface StockLocationQuantityRDto {
   readonly code: string;
   readonly label: string;
   readonly quantity: number;
+  /** Faux si l'article n'a jamais eu de mouvement à cet emplacement ; absent d'une réponse gardée hors ligne. */
+  readonly moved?: boolean;
 }
 
 /** `GET /api/v1/stocks` : stock d'un article, somme des mouvements par emplacement actif et total (STK-01). */
@@ -192,6 +194,8 @@ export interface StockRowRDto {
   readonly name: string;
   readonly range: ProductRange | null;
   readonly quantities: Readonly<Record<StockLocation, number>>;
+  /** Emplacements où l'article n'a jamais été gardé : son zéro n'y est pas une rupture (jamais la boutique). */
+  readonly neverKeptAt: readonly StockLocation[];
   readonly threshold: number;
   readonly unitCost: number;
 }

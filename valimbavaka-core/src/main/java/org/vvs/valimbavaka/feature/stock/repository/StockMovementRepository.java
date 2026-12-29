@@ -57,6 +57,20 @@ public interface StockMovementRepository extends Repository<StockMovement, UUID>
             """)
     List<StockTypeTotal> totalsByReference(UUID referenceId, Instant from, Instant to);
 
+    /** Non-zero quantities left per article and location by the movements of one business operation (STK-07). */
+    @Query("""
+            select new org.vvs.valimbavaka.feature.stock.repository.StockBalance(
+                m.articleId, m.locationId, sum(m.quantity))
+            from StockMovement m
+            where m.referenceId = :referenceId
+            group by m.articleId, m.locationId
+            having sum(m.quantity) <> 0
+            """)
+    List<StockBalance> balancesByReference(UUID referenceId);
+
+    /** True when the article moved in the location strictly after {@code instant} (INV-02: count made offline). */
+    boolean existsByArticleIdAndLocationIdAndOccurredAtAfter(UUID articleId, UUID locationId, Instant instant);
+
     /** Non-zero balances in the given locations of the movements recorded strictly before {@code before} (JR-04). */
     @Query("""
             select new org.vvs.valimbavaka.feature.stock.repository.StockBalance(

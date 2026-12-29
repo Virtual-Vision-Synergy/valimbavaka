@@ -23,6 +23,15 @@ final class StockTestData {
     }
 
     static ArticleRDto article(UUID id, String code, String threshold, @Nullable UUID supplierId) {
+        return article(id, code, threshold, supplierId, true);
+    }
+
+    static ArticleRDto deactivated(UUID id, String code) {
+        return article(id, code, "40", null, false);
+    }
+
+    private static ArticleRDto article(
+            UUID id, String code, String threshold, @Nullable UUID supplierId, boolean active) {
         return new ArticleRDto(
                 id,
                 code,
@@ -35,7 +44,7 @@ final class StockTestData {
                 null,
                 new BigDecimal(threshold),
                 supplierId,
-                true,
+                active,
                 Instant.parse("2026-10-29T08:00:00Z"),
                 Instant.parse("2026-10-29T08:00:00Z"),
                 0);

@@ -20,7 +20,10 @@ public interface StockService {
     /** Active articles with their quantity per location and their total; sorting and search follow the articles. */
     PageResponse<StockRDto> getStocks(PageQuery query);
 
-    /** Stock report (xlsx and PDF): the stocks of {@link #getStocks} flattened per location, by article name. */
+    /**
+     * Stock report (xlsx and PDF): the stocks of {@link #getStocks} flattened per location, by article name, plus the
+     * deactivated articles still in stock, as in {@link #getValuation}.
+     */
     PageResponse<StockExportRDto> getExportableStocks(PageQuery query);
 
     /** 404 if the article is unknown. */
@@ -52,4 +55,7 @@ public interface StockService {
      * inventory (INV-04). An article never corrected there is absent.
      */
     Map<UUID, Instant> getLastCountCorrections(UUID locationId, Collection<UUID> articleIds);
+
+    /** True when the article moved in the location strictly after {@code instant} (INV-02: count made offline). */
+    boolean hasMovedSince(UUID locationId, UUID articleId, Instant instant);
 }
