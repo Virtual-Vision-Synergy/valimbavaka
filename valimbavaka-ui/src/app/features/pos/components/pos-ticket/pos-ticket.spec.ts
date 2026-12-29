@@ -108,9 +108,43 @@ describe('PosTicket', () => {
       expect(cart.quantities().get(SAVON.id)).toBe(10);
       expect(show).toHaveBeenCalledWith(
         'pos.toast.quantityLimited',
-        { name: SAVON.name, stock: 10 },
+        { name: SAVON.name, stock: '10' },
         'warning',
       );
+    });
+
+    it('à la pièce, « 1,5 » ne devient pas 15 : la quantité reste et l’écran dit pourquoi', async () => {
+      const show = vi.spyOn(TestBed.inject(ToastService), 'show');
+
+      const field = await typeQuantity('1,5');
+
+      expect(field.value).toBe('1');
+      expect(cart.quantities().get(SAVON.id)).toBe(1);
+      expect(show).toHaveBeenCalledWith('pos.toast.wholeOnly', { name: SAVON.name }, 'warning');
+    });
+
+    it.each([
+      ['1,5', 1.5, '1,5'],
+      ['0.25', 0.25, '0,25'],
+      ['12', 9.5, '9,5'],
+    ])('au kilo, « %s » donne %d', async (value, kept, shown) => {
+      cart.start([], [], [], 0);
+      cart.add({ ...SAVON, stock: 9.5, isDivisible: true });
+      await settle();
+
+      const field = await typeQuantity(value);
+
+      expect(field.value).toBe(shown);
+      expect(cart.quantities().get(SAVON.id)).toBe(kept);
+    });
+
+    it('au kilo, « + » et le catalogue prennent ce qui reste sous 1 kg', async () => {
+      const butter = { ...SAVON, stock: 0.75, isDivisible: true };
+      cart.start([], [], [], 0);
+
+      expect(cart.add(butter)).toBe(true);
+      expect(cart.add(butter)).toBe(false);
+      expect(cart.quantities().get(SAVON.id)).toBe(0.75);
     });
 
     it.each(['', '0', 'abc'])('garde la quantité quand la saisie est « %s »', async (value) => {

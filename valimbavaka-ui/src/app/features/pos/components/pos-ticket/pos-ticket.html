@@ -89,7 +89,7 @@
                 <button
                   class="step"
                   type="button"
-                  [disabled]="line.quantity === 1"
+                  [disabled]="line.quantity <= 1"
                   [attr.aria-label]="'pos.ticket.decrease' | translate: { name: line.article.name }"
                   (click)="cart.decrement(line.article.id)"
                 >
@@ -98,10 +98,10 @@
                 <input
                   #quantity
                   class="qty num"
-                  inputmode="numeric"
+                  [attr.inputmode]="line.article.isDivisible ? 'decimal' : 'numeric'"
                   autocomplete="off"
-                  maxlength="4"
-                  [value]="line.quantity"
+                  maxlength="7"
+                  [value]="line.quantity | decimal"
                   [attr.aria-label]="
                     'pos.ticket.quantityOf' | translate: { name: line.article.name }
                   "

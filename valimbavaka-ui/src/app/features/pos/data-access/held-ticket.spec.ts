@@ -49,6 +49,15 @@ describe('resumableLines', () => {
     });
   });
 
+  it('garde une quantité au kilo, dans la limite du stock (VTE-19)', () => {
+    const sugar = { ...article('savon', 8000, 1.25), isDivisible: true };
+    const held = { ...TICKET, lines: [{ articleId: 'savon', name: 'Beurre', quantity: 1.5 }] };
+
+    expect(resumableLines(held, { articles: [sugar], promotions: [] }).lines).toEqual([
+      { articleId: 'savon', quantity: 1.25 },
+    ]);
+  });
+
   it('ne nomme personne quand tout est disponible', () => {
     const articles = ['savon', 'gommage', 'baume'].map((id) => article(id, 1000, 10));
 

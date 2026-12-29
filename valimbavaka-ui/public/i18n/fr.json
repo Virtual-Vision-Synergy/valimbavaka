@@ -672,6 +672,7 @@
     },
     "toast": {
       "held": "Ticket mis en attente sur ce poste · aucune vente enregistrée",
+      "heldOnLeave": "Ticket gardé : reprenez-le à la caisse avec « En attente »",
       "heldMemoryOnly": "Ticket en attente, mais ce navigateur ne peut pas le garder : il sera perdu si vous fermez la page",
       "resumed": "Ticket repris · prix et stock du moment",
       "resumedPartly": "Ticket repris sans tout son contenu. Retirés de la vente ou stock insuffisant : {{names}}",
@@ -685,6 +686,7 @@
       "promoCodeNoGain": "Code {{code}} enregistré, mais il ne baisse pas le net de ce ticket",
       "promoCodeRefused": "Code promo refusé : {{message}}",
       "ticketEmpty": "Ajoutez d'abord un article au ticket",
+      "wholeOnly": "{{name}} se vend à la pièce : tapez un nombre entier",
       "quantityLimited": "{{name}} : il n'en reste que {{stock}}, le ticket est limité à ce nombre"
     },
     "heldTickets": {

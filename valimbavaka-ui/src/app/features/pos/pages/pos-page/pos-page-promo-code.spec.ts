@@ -80,6 +80,7 @@ describe('PosPage - code promo', () => {
   };
 
   beforeEach(async () => {
+    localStorage.clear();
     record.mockReset().mockReturnValue(of({ queued: false, body: sale(6800) }));
     checkPromoCode.mockReset().mockReturnValue(of(CODE_PROMOTION));
     show.mockReset();

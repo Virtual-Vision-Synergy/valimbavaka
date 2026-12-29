@@ -21,6 +21,7 @@ import {
 } from '../../../../shared/components/segmented-control/segmented-control';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
+import { DecimalPipe, formatDecimal } from '../../../../shared/pipes/decimal-pipe';
 import { PosCart, PricedLine } from '../../data-access/pos-cart';
 import { PosSeller, SaleChannel, SaleRDto } from '../../data-access/pos-models';
 import { PosLastSale } from '../pos-last-sale/pos-last-sale';
@@ -38,6 +39,7 @@ const CHANNELS: readonly SegmentOption<SaleChannel>[] = [
   imports: [
     TranslatePipe,
     AriaryPipe,
+    DecimalPipe,
     Icon,
     SegmentedControl,
     ConfirmDialog,
@@ -121,13 +123,18 @@ export class PosTicket {
     this.cart.seller.set(sellerId || null);
   }
 
-  /** Quantité tapée au clavier ; au-delà du stock, la ligne prend tout ce qui reste et le dit. */
+  /**
+   * Quantité tapée au clavier ; au-delà du stock, la ligne prend tout ce qui reste et le dit. « 1,5 » reste 1,5 pour un
+   * article au kilo ou au litre ; à la pièce, la quantité ne change pas et l'écran dit pourquoi (VTE-19).
+   */
   protected typeQuantity(line: PricedLine, field: HTMLInputElement): void {
-    const typed = Number(field.value.replace(/\D/g, '') || '0');
+    const typed = Number(field.value.replace(/\s/g, '').replace(',', '.')) || 0;
     const kept = this.cart.setQuantity(line.article.id, typed);
-    field.value = String(kept);
-    if (typed > kept) {
-      const params = { name: line.article.name, stock: kept };
+    field.value = formatDecimal(kept);
+    if (!line.article.isDivisible && !Number.isInteger(typed)) {
+      this.toast.show('pos.toast.wholeOnly', { name: line.article.name }, 'warning');
+    } else if (typed > kept) {
+      const params = { name: line.article.name, stock: formatDecimal(kept) };
       this.toast.show('pos.toast.quantityLimited', params, 'warning');
     }
   }
