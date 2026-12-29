@@ -70,17 +70,18 @@ public class InventoryLine extends BaseEntity {
     /**
      * Records the physical count (INV-02) and freezes the theoretical stock of the location at this instant, so
      * that later sales do not move the gap. A recount replaces both quantities; a recount without gap clears the
-     * reason (INV-03).
+     * reason (INV-03). The same count sent again only refreshes {@code countedAt}: the gap was seen again after any
+     * correction made in between (STK-07), so that one does not settle it.
      *
-     * @return false when the same count is sent again (offline replay): nothing changes
+     * @return false when the quantities stay the same
      */
     public boolean count(BigDecimal counted, BigDecimal expected, Instant at) {
+        countedAt = at;
         if (isCountedAs(counted, expected)) {
             return false;
         }
         countedQuantity = counted;
         expectedQuantity = expected;
-        countedAt = at;
         if (!hasGap()) {
             reason = null;
         }
