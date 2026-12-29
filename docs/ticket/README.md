@@ -236,6 +236,7 @@ docs/ticket/<ID>/
 | [DEP-03](DEP-03/description.md) | Décaissement réservé à l'administrateur | 1 | And-Matia | [#328](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/328) 🟡 | [DEP-02](DEP-02/description.md) | [✅](DEP-03/scenario-test.md) | [✅](DEP-03/guide.md) |
 | [DEP-04](DEP-04/description.md) | Préparer un décaissement à la clôture | 5 | And-Matia | [#335](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/335) 🟡 | [DEP-03](DEP-03/description.md), [JR-12](JR-12/description.md), [JR-09](JR-09/description.md) | [✅](DEP-04/scenario-test.md) | [✅](DEP-04/guide.md) |
 | [DEP-05](DEP-05/description.md) | Corriger un montant reçu mal tapé | 2 | And-Matia | [#346](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/346) 🟡 | [DEP-04](DEP-04/description.md), [JR-09](JR-09/description.md) | [✅](DEP-05/scenario-test.md) | [✅](DEP-05/guide.md) |
+| [DEP-06](DEP-06/description.md) | Décaissement et clôture : écran à jour, lisible au téléphone | 2 | And-Matia | [#379](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/379) 🟡 | [DEP-04](DEP-04/description.md), [JR-14](JR-14/description.md) | [☐](DEP-06/scenario-test.md) | [✅](DEP-06/guide.md) |
 
 ### 16 · Rapports & tableau de bord
 

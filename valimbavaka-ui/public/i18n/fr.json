@@ -2862,7 +2862,7 @@
       "VALIDATED": "Effectué",
       "CANCELLED": "Annulé"
     },
-    "confirmedBy": "Confirmé par {{name}}",
+    "confirmedBy": "Reçu le {{date}} · confirmé par {{name}}",
     "preparedAmount": "préparé : {{amount}}",
     "pending": {
       "title": "En attente de remise",

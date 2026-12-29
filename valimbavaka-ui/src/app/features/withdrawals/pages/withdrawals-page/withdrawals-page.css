@@ -107,13 +107,26 @@ dl {
     width: 100%;
     min-width: 0;
   }
-  /* Le bouton « Annuler » tient dans l'écran, sans défiler. */
-  .table th,
-  .table td {
-    padding-inline: var(--space-2);
+  /* Une fiche par décaissement (DEP-06) : numéro et montant en tête, les deux boutons côte à côte en bas. */
+  .table.table-cards > tbody > tr > .c-number {
+    grid-area: 1 / 1;
   }
-  .table .btn {
-    padding-inline: var(--space-2);
+  .table.table-cards > tbody > tr > .amount {
+    grid-area: 1 / 2;
+    text-align: right;
+  }
+  .table.table-cards > tbody > tr > .c-author {
+    display: none;
+  }
+  .table.table-cards > tbody > tr > .row-actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+  .table.table-cards > tbody > tr > .row-actions:empty {
+    display: none;
+  }
+  .row-actions .correct {
+    margin-bottom: 0;
   }
   .amount .detail {
     white-space: normal;
