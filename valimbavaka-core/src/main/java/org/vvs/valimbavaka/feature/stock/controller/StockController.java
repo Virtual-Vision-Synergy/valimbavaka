@@ -53,7 +53,8 @@ public class StockController {
 
     @GetMapping("/exportable")
     @Operation(
-            summary = "Rows of the stock report; /exportable/export downloads the xlsx, /exportable/export/pdf the PDF")
+            summary = "Rows of the stock report; /exportable/export downloads the xlsx, /exportable/export/pdf the PDF",
+            description = "Active articles, and the deactivated ones still in stock.")
     @ApiResponse(responseCode = "200", description = "Page of report rows")
     @ApiResponse(responseCode = "422", description = "Invalid paging or more than 10,000 rows (VALIDATION_FAILED)")
     @HasPermission("stocks.read")

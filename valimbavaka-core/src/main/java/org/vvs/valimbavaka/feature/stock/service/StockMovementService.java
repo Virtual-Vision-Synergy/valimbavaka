@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.vvs.valimbavaka.feature.stock.domain.StockMovementCommand;
 import org.vvs.valimbavaka.feature.stock.domain.StockPlace;
+import org.vvs.valimbavaka.feature.stock.dto.StockBalanceRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockMovementRDto;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
@@ -37,6 +38,12 @@ public interface StockMovementService {
      * reentrant: {@link #recordAll} takes them again at no risk. Must be called in a transaction.
      */
     void lock(Collection<StockPlace> places);
+
+    /**
+     * What the movements of one business operation, corrections included, left in each article and location: the
+     * quantities to take back to reverse it. Zero quantities are left out.
+     */
+    List<StockBalanceRDto> getBalancesOf(UUID referenceId);
 
     /** The {@code limit} most recent movements of one article, all locations (ART-06); empty if it never moved. */
     List<StockMovementRDto> getRecentMovements(UUID articleId, int limit);

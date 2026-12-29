@@ -28,6 +28,7 @@ export function toStockRow(stock: StockRDto, ranges: readonly ProductRangeRDto[]
     name: stock.name,
     range: rangeOf(stock.rangeId, ranges),
     quantities: quantitiesOf(stock),
+    neverKeptAt: neverKeptAt(stock),
     threshold: stock.threshold,
     unitCost: stock.cost ?? 0,
   };
@@ -61,6 +62,14 @@ export function toLocationTotals(valuation: StockValuationRDto): LocationTotals 
 function rangeOf(rangeId: string | null, ranges: readonly ProductRangeRDto[]): ProductRange | null {
   const code = ranges.find((range) => range.id === rangeId)?.code;
   return code === 'BOTANIKA' || code === 'ZEZIKA' || code === 'SOLIKA' ? code : null;
+}
+
+/** La boutique compte toujours : un article vendable qui n'y est jamais arrivé y manque. */
+function neverKeptAt(stock: StockRDto): readonly StockLocation[] {
+  return stock.locations.flatMap((item) => {
+    const location = LOCATION_BY_CODE[item.code];
+    return item.moved === false && location && location !== 'SHOP' ? [location] : [];
+  });
 }
 
 function quantitiesOf(stock: StockRDto): Record<StockLocation, number> {

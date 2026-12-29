@@ -48,6 +48,17 @@ describe('toStockRow', () => {
     expect(row.unitCost).toBe(0);
   });
 
+  it('retient les emplacements où l’article n’a jamais bougé, sauf la boutique', () => {
+    const locations = stock.locations.map((item) => ({ ...item, quantity: 0, moved: false }));
+
+    expect(toStockRow({ ...stock, locations }, RANGES).neverKeptAt).toEqual([
+      'WAREHOUSE',
+      'DELIVERY',
+      'SALON',
+    ]);
+    expect(toStockRow(stock, RANGES).neverKeptAt).toEqual([]);
+  });
+
   it('ignore un emplacement inconnu de l’interface', () => {
     const row = toStockRow(
       { ...stock, locations: [{ locationId: 'x', code: 'MOON', label: 'Lune', quantity: 9 }] },

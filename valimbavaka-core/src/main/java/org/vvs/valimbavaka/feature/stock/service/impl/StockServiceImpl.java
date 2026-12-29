@@ -88,13 +88,19 @@ public class StockServiceImpl implements StockService {
     public PageResponse<StockExportRDto> getExportableStocks(PageQuery query) {
         var sortBy = query.sortBy() == null ? "name" : query.sortBy();
         var direction = query.sortDirection() == null ? SortDirection.ASC : query.sortDirection();
-        var stocks = getStocks(new PageQuery(query.page(), query.size(), query.search(), sortBy, direction));
+        var stockedIds = stockMovementRepository.nonZeroBalances().stream()
+                .map(StockBalance::articleId)
+                .collect(Collectors.toSet());
+        var articles = articleService.getActiveArticlesAnd(
+                stockedIds, new PageQuery(query.page(), query.size(), query.search(), sortBy, direction));
+        var balances =
+                balancesByArticle(articles.items().stream().map(ArticleRDto::id).toList());
+        var locations = referentialService.getStockLocations(ALL_LOCATIONS).items();
+        var items = articles.items().stream()
+                .map(article -> stockMapper.toExportRDto(toStock(article, locations, balances), article.active()))
+                .toList();
         return new PageResponse<>(
-                stocks.items().stream().map(stockMapper::toExportRDto).toList(),
-                stocks.page(),
-                stocks.pageSize(),
-                stocks.totalCount(),
-                stocks.totalPages());
+                items, articles.page(), articles.pageSize(), articles.totalCount(), articles.totalPages());
     }
 
     @Override
@@ -165,6 +171,11 @@ public class StockServiceImpl implements StockService {
         return stockMovementRepository.balances(articleIds).stream()
                 .filter(balance -> balance.locationId().equals(locationId))
                 .collect(Collectors.toMap(StockBalance::articleId, StockBalance::quantity));
+    }
+
+    @Override
+    public boolean hasMovedSince(UUID locationId, UUID articleId, Instant instant) {
+        return stockMovementRepository.existsByArticleIdAndLocationIdAndOccurredAtAfter(articleId, locationId, instant);
     }
 
     /** Quantity times cost of each article, rounded once per location; an article without cost is not valued. */

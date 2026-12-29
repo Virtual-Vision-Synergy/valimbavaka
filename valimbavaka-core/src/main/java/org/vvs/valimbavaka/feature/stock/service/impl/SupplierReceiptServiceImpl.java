@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
@@ -85,7 +84,7 @@ public class SupplierReceiptServiceImpl implements SupplierReceiptService {
         var origin = orderId == null ? "saisie libre" : "bon " + restockOrderService.markReceived(orderId, number);
         var receipt = supplierReceiptRepository.save(
                 SupplierReceipt.create(number, command).enteredBy(requestKey));
-        stockMovementService.recordAll(movements(receipt, UnaryOperator.identity()));
+        stockMovementService.recordAll(movements(receipt));
         var view = receiptViews.of(receipt);
         var description = "Réception %s du fournisseur %s (%s) : %d article(s), %s unité(s)%s"
                 .formatted(
@@ -124,9 +123,14 @@ public class SupplierReceiptServiceImpl implements SupplierReceiptService {
     @Transactional
     public SupplierReceiptRDto reverse(UUID receiptId, String reason) {
         var receipt = findReceipt(receiptId);
-        countedStockGuard.requireStillOpen(List.of(receipt.getLocationId()), "annulez cette réception demain");
+        var inverse = inverseMovements(receiptId);
+        var locationIds = inverse.stream()
+                .map(StockMovementCommand::locationId)
+                .distinct()
+                .toList();
+        countedStockGuard.requireStillOpen(locationIds, "annulez cette réception demain");
         receipt.reverse();
-        stockMovementService.recordAll(movements(receipt, BigDecimal::negate));
+        stockMovementService.recordAll(inverse);
         var saved = supplierReceiptRepository.save(receipt);
         var orderId = saved.getRestockOrderId();
         if (orderId != null) {
@@ -146,16 +150,28 @@ public class SupplierReceiptServiceImpl implements SupplierReceiptService {
                 .orElseThrow(() -> new NotFoundException(NOT_FOUND + receiptId));
     }
 
-    /** One {@code RECEIPT} movement per line in the receipt location; {@code sign} negates them for the reversal. */
-    private static List<StockMovementCommand> movements(SupplierReceipt receipt, UnaryOperator<BigDecimal> sign) {
+    /** One {@code RECEIPT} movement per line in the receipt location. */
+    private static List<StockMovementCommand> movements(SupplierReceipt receipt) {
         return receipt.getLines().stream()
                 .filter(line -> line.getQuantity().signum() != 0)
                 .map(line -> new StockMovementCommand(
                         line.getArticleId(),
                         receipt.getLocationId(),
                         StockMovementType.RECEIPT,
-                        sign.apply(line.getQuantity()),
+                        line.getQuantity(),
                         receipt.getId()))
+                .toList();
+    }
+
+    /** Takes back what the receipt and its corrections (STK-07) really left, each quantity where it entered. */
+    private List<StockMovementCommand> inverseMovements(UUID receiptId) {
+        return stockMovementService.getBalancesOf(receiptId).stream()
+                .map(balance -> new StockMovementCommand(
+                        balance.articleId(),
+                        balance.locationId(),
+                        StockMovementType.RECEIPT,
+                        balance.quantity().negate(),
+                        receiptId))
                 .toList();
     }
 
