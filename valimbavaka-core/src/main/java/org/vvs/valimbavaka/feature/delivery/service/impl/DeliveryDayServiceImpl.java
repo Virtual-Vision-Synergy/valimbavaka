@@ -1,9 +1,11 @@
 package org.vvs.valimbavaka.feature.delivery.service.impl;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -20,6 +22,8 @@ import org.vvs.valimbavaka.feature.delivery.service.DeliveryDayService;
 @Transactional(readOnly = true)
 public class DeliveryDayServiceImpl implements DeliveryDayService {
 
+    private static final Set<DeliveryStatus> PENDING = Set.of(DeliveryStatus.TO_PREPARE, DeliveryStatus.ON_ROUND);
+
     private final DeliveryOrderRepository orderRepository;
     private final DeliveryOrderAssembler orderAssembler;
 
@@ -34,8 +38,7 @@ public class DeliveryDayServiceImpl implements DeliveryDayService {
         for (var status : DeliveryStatus.values()) {
             counts.put(status, 0L);
         }
-        var dayStart = date.atStartOfDay(DeliveryOrderPolicy.BUSINESS_ZONE).toInstant();
-        for (DeliveryStatusCount count : orderRepository.countByStatus(date, dayStart)) {
+        for (DeliveryStatusCount count : orderRepository.countByStatus(date, startOf(date))) {
             counts.put(count.status(), count.total());
         }
         return counts;
@@ -44,7 +47,18 @@ public class DeliveryDayServiceImpl implements DeliveryDayService {
     @Override
     public List<DeliveryOrderRDto> getRecentOrders(LocalDate date, int limit) {
         var pageable = PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "updatedAt"));
-        var orders = orderRepository.search(null, date, null, pageable);
+        var orders = orderRepository.findRound(null, date, startOf(date), pageable);
         return orderAssembler.toRDtos(orders).getContent();
+    }
+
+    @Override
+    public List<DeliveryOrderRDto> getLateOrders(LocalDate date, int limit) {
+        var pageable = PageRequest.of(0, limit, Sort.by("scheduledDate", "number"));
+        var orders = orderRepository.findByScheduledDateBeforeAndStatusIn(date, PENDING, pageable);
+        return orderAssembler.toRDtos(orders).getContent();
+    }
+
+    private static Instant startOf(LocalDate date) {
+        return date.atStartOfDay(DeliveryOrderPolicy.BUSINESS_ZONE).toInstant();
     }
 }

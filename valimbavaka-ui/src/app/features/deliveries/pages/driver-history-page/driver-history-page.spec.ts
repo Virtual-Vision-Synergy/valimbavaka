@@ -97,6 +97,18 @@ describe('DriverHistoryPage', () => {
     expect(labels).toHaveLength(2);
   });
 
+  it('montre l’heure de la livraison, pas celle de la saisie, et trie dessus', async () => {
+    // Saisies toutes les deux à 08:32 ; livrées à 14:05 puis 15:40 (heure d'Antananarivo)
+    await open([
+      { ...order(1, 'Rakoto Be', 'DELIVERED', 0), updatedAt: '2026-11-11T11:05:00Z' },
+      { ...order(2, 'Rasoa Vola', 'FAILED', 0), updatedAt: '2026-11-11T12:40:00Z' },
+    ]);
+
+    const times = Array.from(element.querySelectorAll('.time')).map((time) => time.textContent);
+
+    expect(times).toEqual(['15:40', '14:05']);
+  });
+
   it('dit « Vente annulée » quand un avoir est passé après la livraison (LIV-10)', async () => {
     await open([{ ...order(1, 'Rakoto Be', 'DELIVERED', 2), saleCancelled: true }]);
 

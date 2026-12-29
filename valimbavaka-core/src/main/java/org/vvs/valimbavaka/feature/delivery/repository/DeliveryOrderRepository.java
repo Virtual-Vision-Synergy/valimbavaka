@@ -2,6 +2,7 @@ package org.vvs.valimbavaka.feature.delivery.repository;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -59,6 +60,10 @@ public interface DeliveryOrderRepository extends OperationRepository<DeliveryOrd
                   or (d.status in (DeliveryStatus.DELIVERED, DeliveryStatus.FAILED) and d.updatedAt >= :dayStart))))
             """)
     Page<DeliveryOrder> findRound(@Nullable UUID driverId, LocalDate day, Instant dayStart, Pageable pageable);
+
+    /** Orders of an earlier day in one of these statuses: with the pending ones, what is late. */
+    Page<DeliveryOrder> findByScheduledDateBeforeAndStatusIn(
+            LocalDate day, Collection<DeliveryStatus> statuses, Pageable pageable);
 
     /**
      * Number of orders per status in the round of the day (JR-03), late orders included as in {@link #findRound}

@@ -1510,6 +1510,7 @@
       },
       "feed": {
         "title": "Dernières opérations",
+        "late": "En retard",
         "SALE": "Vente",
         "DELIVERY": "Livraison",
         "SERVICE": "Prestation",

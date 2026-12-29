@@ -32,6 +32,9 @@ public class DayLiveServiceImpl implements DayLiveService {
     /** Operations kept in the feed, and read from each activity before the merge. */
     static final int FEED_LIMIT = 30;
 
+    /** Places kept in the feed for the late orders, so that a busy day does not push them out. */
+    static final int LATE_LIMIT = 10;
+
     static final ZoneId BUSINESS_ZONE = ZoneId.of("Indian/Antananarivo");
 
     private static final PageQuery LATEST_SALES = new PageQuery(1, FEED_LIMIT, null, "createdAt", SortDirection.DESC);
@@ -76,7 +79,11 @@ public class DayLiveServiceImpl implements DayLiveService {
                 new DaySalesRDto(dashboard.totalRevenue(), dashboard.totalSalesCount(), dashboard.channels()),
                 deliveryIndicators(date),
                 serviceIndicators(records),
-                DayFeed.merge(salesPage.items(), deliveries, records, FEED_LIMIT));
+                DayFeed.withLateOrders(
+                        DayFeed.merge(salesPage.items(), deliveries, records, date),
+                        deliveryDayService.getLateOrders(date, LATE_LIMIT),
+                        date,
+                        FEED_LIMIT));
     }
 
     private DayDeliveriesRDto deliveryIndicators(LocalDate date) {

@@ -16,7 +16,7 @@ export interface DaySalesRDto {
   readonly channels: readonly DayChannelSalesRDto[];
 }
 
-/** Commandes à livrer prévues aujourd'hui, par statut. */
+/** Commandes à livrer aujourd'hui, retards compris (LIV-10), par statut. */
 export interface DayDeliveriesRDto {
   readonly total: number;
   readonly toPrepare: number;
@@ -36,7 +36,8 @@ export type DayFeedType = 'SALE' | 'DELIVERY' | 'SERVICE';
 
 /**
  * Opération du flux : `reference` = numéro de la vente, de la commande ou de la prestation ; `label` = canal, client
- * ou service ; `status` = statut d'une vente ou d'une livraison (`null` pour une prestation) ; `occurredAt` = heure.
+ * ou service ; `status` = statut d'une vente ou d'une livraison (`null` pour une prestation) ; `occurredAt` = heure ;
+ * `late` = commande d'un jour passé encore à livrer.
  */
 export interface DayFeedItemRDto {
   readonly type: DayFeedType;
@@ -47,6 +48,7 @@ export interface DayFeedItemRDto {
   readonly status: string | null;
   readonly actorName: string | null;
   readonly occurredAt: string;
+  readonly late: boolean;
 }
 
 /**

@@ -30,6 +30,7 @@ const LIVE: DayLiveRDto = {
       status: 'VALIDATED',
       actorName: 'Miora Andrianina',
       occurredAt: '2026-11-11T10:03:00Z',
+      late: false,
     },
     {
       type: 'DELIVERY',
@@ -40,6 +41,7 @@ const LIVE: DayLiveRDto = {
       status: 'FAILED',
       actorName: null,
       occurredAt: '2026-11-11T09:05:00Z',
+      late: false,
     },
   ],
 };

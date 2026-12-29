@@ -23,7 +23,8 @@ import { loadedValue } from '../../../../shared/utils/loaded-value';
 const CLOCK_REFRESH_MS = 30_000;
 
 /**
- * Historique des arrêts terminés de la journée, du plus récent au plus ancien (LIV-02). Une livraison ou un échec de
+ * Historique des arrêts terminés de la journée, à l'heure de la livraison ou de l'échec, du plus récent au plus
+ * ancien (LIV-02). Une livraison ou un échec de
  * moins de 5 minutes peut être annulé : la commande retrouve son statut d'avant (LIV-05).
  */
 @Component({
@@ -44,7 +45,7 @@ export class DriverHistoryPage {
   protected readonly done = computed(() =>
     (this.loadedRound()?.stops ?? [])
       .filter((stop) => stop.status === 'DELIVERED' || stop.status === 'FAILED')
-      .sort((a, b) => b.time.localeCompare(a.time)),
+      .sort((a, b) => Date.parse(b.changedAt) - Date.parse(a.changedAt)),
   );
 
   /** Arrêts dont la dernière action peut encore être annulée (le serveur reste juge du délai). */

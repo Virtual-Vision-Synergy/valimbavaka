@@ -173,6 +173,33 @@ class DayLiveServiceImplTest {
     }
 
     @Test
+    void getLive_busyDayWithALateOrder_keepsThePlaceOfTheLateOrder() {
+        // Arrange : 30 ventes aujourd'hui, une commande d'hier jamais livrée
+        stubDay(DayStatus.OPEN);
+        var sales = new ArrayList<SaleSummaryRDto>();
+        for (var minute = 0; minute < DayLiveServiceImpl.FEED_LIMIT; minute++) {
+            var time = Instant.parse("2026-11-11T06:00:00Z").plusSeconds(60L * minute);
+            sales.add(sale("VTE-%04d".formatted(minute), "1000", OperationStatus.VALIDATED, time.toString()));
+        }
+        stubSales(sales);
+        var late = delivery("LIV-0009", DeliveryStatus.TO_PREPARE, "2026-11-10T08:00:00Z", TODAY.minusDays(1));
+        stubDeliveries(Map.of(DeliveryStatus.TO_PREPARE, 1L), List.of(late));
+        when(deliveryDayService.getLateOrders(TODAY, DayLiveServiceImpl.LATE_LIMIT))
+                .thenReturn(List.of(late));
+        stubServices(List.of());
+
+        // Act
+        var feed = sut.getLive().feed();
+
+        // Assert : la plus ancienne vente cède sa place, la commande n'est montrée qu'une fois
+        assertThat(feed).hasSize(DayLiveServiceImpl.FEED_LIMIT);
+        assertThat(feed.getFirst().reference()).isEqualTo("VTE-0029");
+        assertThat(feed.getLast().reference()).isEqualTo("LIV-0009");
+        assertThat(feed).filteredOn(DayFeedItemRDto::late).hasSize(1);
+        assertThat(feed).extracting(DayFeedItemRDto::reference).doesNotContain("VTE-0000");
+    }
+
+    @Test
     void getLive_lateEveningUtc_isAlreadyTomorrowInAntananarivo() {
         // Arrange
         var lateEvening = Instant.parse("2026-11-11T21:30:00Z");
@@ -287,6 +314,10 @@ class DayLiveServiceImplTest {
     }
 
     private static DeliveryOrderRDto delivery(String number, DeliveryStatus status, String at) {
+        return delivery(number, status, at, TODAY);
+    }
+
+    private static DeliveryOrderRDto delivery(String number, DeliveryStatus status, String at, LocalDate scheduled) {
         return new DeliveryOrderRDto(
                 UUID.randomUUID(),
                 number,
@@ -296,7 +327,7 @@ class DayLiveServiceImplTest {
                 "Lot II J 45",
                 "Ivandry",
                 UUID.randomUUID(),
-                TODAY,
+                scheduled,
                 1,
                 new BigDecimal("8500"),
                 BigDecimal.ZERO,
