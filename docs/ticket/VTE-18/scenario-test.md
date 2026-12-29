@@ -20,6 +20,7 @@ Statut : tests automatiques passés en CI le 28/12/2026 · Vérifié à la main 
 | 12 | Horloge du poste en avance | 400 jours | promotions de maintenant | `PromotionReplayTest.priceBasketAt_tillClockInTheFuture_usesThePromotionsOfNow` | ✅ | — |
 | 13 | Total envoyé par la caisse | 2 × 8 500 Ar | 17 000 | `finished-sale.spec.ts` « envoie le net affiché, pour que le serveur signale un écart après une coupure (VTE-18) » | ✅ | ✅ main |
 | 14 | Téléphone | 390 px | message lisible, rien ne dépasse | — | — | ✅ main |
+| 15 | Ticket abandonné très long | 15 articles, 525 000 Ar | le journal garde le début et le montant | `outbox-entry.spec.ts` « coupe un ticket très long au milieu et garde le montant à la fin (VTE-18) » | ☐ | — |
 
 ## Résultat de l'exécution
 

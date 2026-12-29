@@ -7,6 +7,8 @@ const ENTERED_AT_HEADER = 'X-Entered-At';
 const LATE_ENTRY_HEADER = 'X-Late-Entry';
 /** Longueur acceptée par le serveur pour décrire une saisie abandonnée. */
 const SUMMARY_MAX_LENGTH = 250;
+/** Fin gardée d'une description trop longue : le montant y est (VTE-18). */
+const SUMMARY_TAIL_LENGTH = 30;
 
 /** Écriture à envoyer, telle que l'écran la demande. */
 export interface EntryRequest {
@@ -60,7 +62,15 @@ export function discardTrace(entry: OutboxEntry, label: string): Record<string, 
   return {
     entryKey: entry.id,
     enteredAt: new Date(entry.createdAt).toISOString(),
-    summary: label.slice(0, SUMMARY_MAX_LENGTH),
+    summary: shorten(label),
     enteredBy: entry.ownerName ?? null,
   };
+}
+
+function shorten(label: string): string {
+  if (label.length <= SUMMARY_MAX_LENGTH) {
+    return label;
+  }
+  const start = label.slice(0, SUMMARY_MAX_LENGTH - SUMMARY_TAIL_LENGTH - 1);
+  return `${start}…${label.slice(-SUMMARY_TAIL_LENGTH)}`;
 }
