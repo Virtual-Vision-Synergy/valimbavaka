@@ -272,6 +272,12 @@
 .table td > vvs-status-badge + .badge {
   margin-left: var(--space-2);
 }
+/* Un lien ou un bouton seul dans une case se touche au doigt : 24 px au moins (WCAG 2.5.8, SYS-21). */
+.table :is(td, th) :is(a, button):not(.btn) {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}
 .table tbody th {
   padding: var(--space-4) var(--space-5);
   border-top: 1px solid var(--border-subtle);
