@@ -6,7 +6,7 @@ Statut : écrit le 29/12/2026, tests automatiques à lancer en CI · [descriptio
 
 | Élément | Où | Remarque |
 |---|---|---|
-| `request_key` | migration `2026_12_29-100` | colonne facultative et index unique sur quatre tables |
+| `request_key` | migration `2026_12_29-01` | colonne facultative et index unique sur quatre tables |
 | `Idempotency-Key` | dépenses, réceptions, décaissements, prestations | en-tête existant, désormais gardé avec l'enregistrement |
 | `feed[].late` | `GET /api/v1/days/live` | commande d'un jour passé encore à livrer |
 | `exportFailure` | `shared/data-access/export-service.ts` | message d'un export refusé |
