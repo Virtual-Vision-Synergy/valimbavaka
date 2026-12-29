@@ -118,6 +118,15 @@ class CommissionCalculationIT extends StockApiTestSupport {
                 .andExpect(jsonPath("$.items[0].revenue").value(17000.0))
                 .andExpect(jsonPath("$.items[0].baseAmount").value(10759.0))
                 .andExpect(jsonPath("$.items[0].amount").value(1076.0));
+
+        // Assert : la vendeuse lit sa commission, jamais la marge ni le taux qui donneraient le coût d'achat
+        for (var path : List.of("/follow-up/lines", "/follow-up/statement")) {
+            mockMvc.perform(get(COMMISSIONS + path).header(HttpHeaders.AUTHORIZATION, bearer(login(seller.getEmail()))))
+                    .andExpect(jsonPath("$.items[0].amount").value(1076.0))
+                    .andExpect(jsonPath("$.items[0].baseAmount").isEmpty())
+                    .andExpect(jsonPath("$.items[0].rate").isEmpty())
+                    .andExpect(jsonPath("$.items[0].ruleId").isEmpty());
+        }
     }
 
     @Test

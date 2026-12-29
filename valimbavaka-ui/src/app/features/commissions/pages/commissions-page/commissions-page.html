@@ -195,13 +195,17 @@
                       class="cell-num num c-base"
                       [attr.data-label]="'commissions.col.base' | translate"
                     >
-                      {{ line.baseAmount | ariary: 'plain' }}
+                      @if (line.baseAmount !== null) {
+                        {{ line.baseAmount | ariary: 'plain' }}
+                      } @else {
+                        {{ 'commissionList.base.MARGIN' | translate }}
+                      }
                     </td>
                     <td
                       class="cell-num num c-rate muted"
                       [attr.data-label]="'commissions.col.rate' | translate"
                     >
-                      {{ line.rate | decimal }} %
+                      {{ line.rate !== null ? (line.rate | decimal) + ' %' : '—' }}
                     </td>
                     <td
                       class="cell-num num"

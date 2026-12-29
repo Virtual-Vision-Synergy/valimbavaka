@@ -49,7 +49,7 @@ export const OVERVIEW_TEST_VIEW: DashboardOverviewRDto = {
     openedByName: 'Hanta Rabe',
     closedAt: null,
   },
-  month: { revenue: 21_480_000, target: 32_000_000 },
+  month: { revenue: 21_480_000, target: 32_000_000, achieved: 21_480_000 },
   topArticles: [
     {
       articleId: 'a-0045',
@@ -73,8 +73,16 @@ export const OVERVIEW_TEST_VIEW: DashboardOverviewRDto = {
       revenue: 325_000,
       salesCount: 21,
       target: 650_000,
+      achieved: 390_000,
     },
-    { sellerId: 'u-2', name: 'Fara Rakoto', revenue: 102_000, salesCount: 15, target: null },
+    {
+      sellerId: 'u-2',
+      name: 'Fara Rakoto',
+      revenue: 102_000,
+      salesCount: 15,
+      target: null,
+      achieved: null,
+    },
   ],
 };
 

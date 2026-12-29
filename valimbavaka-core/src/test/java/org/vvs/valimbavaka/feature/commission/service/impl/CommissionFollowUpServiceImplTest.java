@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -165,6 +166,20 @@ class CommissionFollowUpServiceImplTest {
         assertThatThrownBy(() -> sut.getFollowUp(OTHER_SELLER_ID, NOVEMBER)).isInstanceOf(NotFoundException.class);
     }
 
+    @Test
+    void getRevenueBySeller_severalStatuses_addsThem() {
+        // Arrange
+        when(commissionRepository.totalsBySellerAndStatus(List.of(SELLER_ID), FIRST, LAST))
+                .thenReturn(List.of(
+                        total(CommissionStatus.CALCULATED, 1, "425.00"),
+                        total(CommissionStatus.VALIDATED, 1, "425.00")));
+
+        // Act + Assert
+        assertThat(sut.getRevenueBySeller(List.of(SELLER_ID), FIRST, LAST))
+                .containsExactly(Map.entry(SELLER_ID, new BigDecimal("17000.00")));
+        assertThat(sut.getRevenueBySeller(List.of(), FIRST, LAST)).isEmpty();
+    }
+
     private static SellerStatusTotal total(CommissionStatus status, long count, String amount) {
         return new SellerStatusTotal() {
             @Override
@@ -189,7 +204,7 @@ class CommissionFollowUpServiceImplTest {
 
             @Override
             public BigDecimal getTotalRevenue() {
-                return BigDecimal.ZERO;
+                return new BigDecimal(amount).multiply(BigDecimal.valueOf(20));
             }
         };
     }

@@ -115,7 +115,7 @@ describe('DashboardPage — journée et mois', () => {
       [OVERVIEW_URL]: {
         ...OVERVIEW_TEST_VIEW,
         day: { status: null, openedAt: null, openedByName: null, closedAt: null },
-        month: { revenue: -4_000, target: null },
+        month: { revenue: -4_000, target: null, achieved: null },
       },
     });
     await render();

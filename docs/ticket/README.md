@@ -142,7 +142,7 @@ docs/ticket/<ID>/
 | [LIV-07](LIV-07/description.md) | Historique de statut d'une livraison | 1 | And-Matia | [#52](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/52) 🟡 | [LIV-03](LIV-03/description.md), [SYS-06](SYS-06/description.md) | [☐](LIV-07/scenario-test.md) | [☐](LIV-07/guide.md) |
 | [LIV-08](LIV-08/description.md) | Fonctionnement hors ligne de la tournée | 1 | Kei-Shiro | [#53](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/53) 🟡 | [LIV-03](LIV-03/description.md), [SYS-02](SYS-02/description.md) | [☐](LIV-08/scenario-test.md) | [☐](LIV-08/guide.md) |
 | [LIV-09](LIV-09/description.md) | Livraison : paiement réel, modification et annulation | 3 | And-Matia | [#294](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/294) 🟡 | [LIV-03](LIV-03/description.md), [LIV-04](LIV-04/description.md), [LIV-08](LIV-08/description.md) | [☐](LIV-09/scenario-test.md) | [☐](LIV-09/guide.md) |
-| [LIV-10](LIV-10/description.md) | Tournée : arrêt au choix et compteurs justes | 2 | And-Matia | [#369](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/369) 🟡 | [LIV-02](LIV-02/description.md), [LIV-09](LIV-09/description.md), [JR-06](JR-06/description.md) | [☐](LIV-10/scenario-test.md) | [✅](LIV-10/guide.md) |
+| [LIV-10](LIV-10/description.md) | Tournée : arrêt au choix et compteurs justes | 2 | And-Matia | [#369](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/369) 🟡 | [LIV-02](LIV-02/description.md), [LIV-09](LIV-09/description.md), [JR-06](JR-06/description.md) | [✅](LIV-10/scenario-test.md) | [✅](LIV-10/guide.md) |
 
 ### 10 · Ouverture de journée
 
@@ -206,7 +206,8 @@ docs/ticket/<ID>/
 | [COM-05](COM-05/description.md) | Recalcul et export des commissions | 1 | Kei-Shiro | [#89](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/89) 🟡 | [COM-02](COM-02/description.md), [SYS-01](SYS-01/description.md), [JNL-01](JNL-01/description.md) | [☐](COM-05/scenario-test.md) | [☐](COM-05/guide.md) |
 | [COM-06](COM-06/description.md) | Ajout d'une règle de commission | 1 | And-Matia | [#90](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/90) 🟡 | [COM-01](COM-01/description.md), [JNL-01](JNL-01/description.md) | [☐](COM-06/scenario-test.md) | [☐](COM-06/guide.md) |
 | [COM-07](COM-07/description.md) | Total des ventes à côté des commissions | 1 | And-Matia | [#319](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/319) 🟡 | [COM-03](COM-03/description.md), [COM-04](COM-04/description.md) | [☐](COM-07/scenario-test.md) | [☐](COM-07/guide.md) |
-| [COM-08](COM-08/description.md) | Commissions à récupérer après une annulation | 1 | And-Matia | [#371](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/371) 🟡 | [COM-03](COM-03/description.md), [FAC-04](FAC-04/description.md) | [☐](COM-08/scenario-test.md) | [✅](COM-08/guide.md) |
+| [COM-08](COM-08/description.md) | Commissions à récupérer après une annulation | 1 | And-Matia | [#371](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/371) 🟡 | [COM-03](COM-03/description.md), [FAC-04](FAC-04/description.md) | [✅](COM-08/scenario-test.md) | [✅](COM-08/guide.md) |
+| [COM-09](COM-09/description.md) | Objectif unique et marge masquée aux vendeuses | 1 | And-Matia | [#373](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/373) 🟡 | [COM-04](COM-04/description.md), [COM-07](COM-07/description.md), [DSH-05](DSH-05/description.md) | [☐](COM-09/scenario-test.md) | [✅](COM-09/guide.md) |
 
 ### 15 · Clôture de journée
 

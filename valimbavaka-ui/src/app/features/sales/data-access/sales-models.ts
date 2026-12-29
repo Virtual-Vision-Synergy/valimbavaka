@@ -222,9 +222,10 @@ export interface SaleDetailInvoiceRDto {
 export interface SaleDetailCommissionRDto {
   readonly id: string;
   readonly revenue: number;
-  readonly baseAmount: number;
+  /** Comme `rate` : nul pour une vendeuse quand la commission porte sur la marge (COM-09). */
+  readonly baseAmount: number | null;
   readonly base: CommissionBase;
-  readonly rate: number;
+  readonly rate: number | null;
   readonly rateSource: CommissionRateSource;
   readonly ruleId: string | null;
   readonly ruleName: string | null;

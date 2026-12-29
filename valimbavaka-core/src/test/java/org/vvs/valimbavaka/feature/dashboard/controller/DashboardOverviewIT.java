@@ -136,6 +136,39 @@ class DashboardOverviewIT extends StockApiTestSupport {
                         .getFirst()
                         .doubleValue())
                 .isEqualTo(650000.0);
+        assertThat(JsonPath.<List<Number>>read(after, row + ".achieved")
+                        .getFirst()
+                        .doubleValue())
+                .isEqualTo(17000.0);
+    }
+
+    @Test
+    void getOverview_salonServiceOfTheSeller_countsTowardsHerTargetLikeHerFollowUp() throws Exception {
+        // Arrange : 17 000 de ventes, puis une prestation de 40 000 (commission écrite directement)
+        jdbcTemplate.update("update users set monthly_target = 114000 where id = ?", seller.getId());
+        createSale("2");
+        jdbcTemplate.update(
+                "insert into commissions (id, source_type, source_id, source_number, seller_id, seller_name, "
+                        + "sales_channel_id, business_date, revenue, base_amount, calculation_base, rate, "
+                        + "rate_source, amount, status, created_at, updated_at) "
+                        + "values (gen_random_uuid(), 'SERVICE_RECORD', gen_random_uuid(), 'PRE-9001', ?, "
+                        + "'Miora Rakoto', ?, ?, 40000, 40000, 'REVENUE', 5, 'SELLER', 2000, "
+                        + "'CALCULATED', now(), now())",
+                seller.getId(),
+                channel("STORE"),
+                LocalDate.now(BUSINESS_ZONE));
+
+        // Act
+        var row = "$.sellers[?(@.sellerId=='%s')]".formatted(seller.getId());
+        var achieved = JsonPath.<List<Number>>read(json(), row + ".achieved");
+
+        // Assert : même avancement que « Mes commissions », 57 000 / 114 000
+        assertThat(achieved.getFirst().doubleValue()).isEqualTo(57000.0);
+        mockMvc.perform(get("/api/v1/commissions/follow-up")
+                        .param("sellerId", seller.getId().toString())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
+                .andExpect(jsonPath("$.revenue").value(57000.0))
+                .andExpect(jsonPath("$.targetProgressPercent").value(50.0));
     }
 
     private ResultActions overview() throws Exception {

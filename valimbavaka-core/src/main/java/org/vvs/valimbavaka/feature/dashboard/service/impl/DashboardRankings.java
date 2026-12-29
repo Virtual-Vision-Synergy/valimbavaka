@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
+import org.vvs.valimbavaka.feature.commission.service.CommissionFollowUpService;
 import org.vvs.valimbavaka.feature.dashboard.dto.SellerPerformanceRDto;
 import org.vvs.valimbavaka.feature.dashboard.dto.TopArticleRDto;
 import org.vvs.valimbavaka.feature.report.domain.ReportFilter;
@@ -35,10 +36,15 @@ class DashboardRankings {
 
     private final ReportSalesService reportSalesService;
     private final UserService userService;
+    private final CommissionFollowUpService commissionFollowUpService;
 
-    DashboardRankings(ReportSalesService reportSalesService, UserService userService) {
+    DashboardRankings(
+            ReportSalesService reportSalesService,
+            UserService userService,
+            CommissionFollowUpService commissionFollowUpService) {
         this.reportSalesService = reportSalesService;
         this.userService = userService;
+        this.commissionFollowUpService = commissionFollowUpService;
     }
 
     List<UserRDto> activeSellers() {
@@ -60,16 +66,20 @@ class DashboardRankings {
         var users = new LinkedHashMap<UUID, UserRDto>();
         activeSellers.forEach(seller -> users.put(seller.id(), seller));
         totals.keySet().forEach(id -> users.computeIfAbsent(id, userService::getUserById));
+        var achieved = commissionFollowUpService.getRevenueBySeller(users.keySet(), period.from(), period.to());
         return users.values().stream()
-                .map(user -> performance(user, totals.get(user.id())))
+                .map(user -> performance(user, totals.get(user.id()), achieved.getOrDefault(user.id(), NOTHING)))
                 .sorted(BEST_REVENUE_FIRST)
                 .toList();
     }
 
-    private static SellerPerformanceRDto performance(UserRDto user, @Nullable ReportSellerRDto total) {
+    private static SellerPerformanceRDto performance(
+            UserRDto user, @Nullable ReportSellerRDto total, BigDecimal achieved) {
         var revenue = total == null ? NOTHING : total.revenue();
         var count = total == null ? 0L : total.salesCount();
-        return new SellerPerformanceRDto(user.id(), fullName(user), revenue, count, user.monthlyTarget());
+        var target = user.monthlyTarget();
+        return new SellerPerformanceRDto(
+                user.id(), fullName(user), revenue, count, target, target == null ? null : achieved);
     }
 
     static String fullName(UserRDto user) {

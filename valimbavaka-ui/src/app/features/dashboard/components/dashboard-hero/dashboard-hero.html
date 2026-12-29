@@ -29,7 +29,8 @@
               [attr.aria-valuenow]="fill()"
               [attr.aria-valuetext]="
                 'dashboard.hero.goalText'
-                  | translate: { done: (view.month.revenue | ariary), target: (target | ariary) }
+                  | translate
+                    : { done: (view.month.achieved ?? 0 | ariary), target: (target | ariary) }
               "
             >
               <span class="goal-fill" [style.width.%]="fill()"></span>
@@ -39,7 +40,7 @@
                 'dashboard.hero.goalText'
                   | translate
                     : {
-                        done: (view.month.revenue | ariary: 'compact') + ' Ar',
+                        done: (view.month.achieved ?? 0 | ariary: 'compact') + ' Ar',
                         target: (target | ariary: 'compact') + ' Ar',
                       }
               }}
