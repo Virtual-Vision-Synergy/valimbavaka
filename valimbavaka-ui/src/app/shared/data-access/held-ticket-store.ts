@@ -33,6 +33,8 @@ export interface HeldTicket {
   /** Remise de l'administrateur (VTE-14) ; absente quand il n'y en a pas. */
   readonly special?: SpecialDiscount;
   readonly payment: PaymentMethod;
+  /** Montants saisis par mode quand le paiement est partagé (VTE-05) ; absents avec un seul mode. */
+  readonly split?: Readonly<Partial<Record<PaymentMethod, number>>>;
 }
 
 const STORAGE_KEY = 'vvs-held-tickets';
@@ -129,7 +131,8 @@ function isHeldTicket(value: unknown): value is HeldTicket {
     isRecord(value) &&
     hasTicketHeader(value) &&
     hasTicketLines(value) &&
-    (value['special'] === undefined || isSpecial(value['special']))
+    (value['special'] === undefined || isSpecial(value['special'])) &&
+    (value['split'] === undefined || isSplit(value['split']))
   );
 }
 
@@ -139,6 +142,18 @@ function isSpecial(value: unknown): value is SpecialDiscount {
     (value['kind'] === 'PERCENT' || value['kind'] === 'AMOUNT') &&
     typeof value['value'] === 'number' &&
     value['value'] > 0
+  );
+}
+
+function isSplit(value: unknown): value is NonNullable<HeldTicket['split']> {
+  return (
+    isRecord(value) &&
+    Object.entries(value).every(
+      ([method, amount]) =>
+        COUNTER_PAYMENTS.some((payment) => payment === method) &&
+        typeof amount === 'number' &&
+        amount >= 0,
+    )
   );
 }
 

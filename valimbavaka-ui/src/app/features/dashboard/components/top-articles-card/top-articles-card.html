@@ -73,15 +73,20 @@
               </div>
             }
             <p class="line meta">
-              <span>{{
-                'dashboard.sellers.tickets' | translate: { count: seller.salesCount }
-              }}</span>
-              <span class="num">
-                {{ seller.revenue | ariary }}
-                @if (seller.target !== null) {
-                  / {{ seller.target | ariary }}
-                }
-              </span>
+              <span class="num"
+                >{{ 'dashboard.sellers.tickets' | translate: { count: seller.salesCount } }} ·
+                {{ seller.revenue | ariary }}</span
+              >
+              @if (seller.target !== null) {
+                <span class="num">{{
+                  'dashboard.sellers.goal'
+                    | translate
+                      : {
+                          done: (seller.achieved ?? 0 | ariary: 'plain'),
+                          target: (seller.target | ariary),
+                        }
+                }}</span>
+              }
             </p>
           </div>
         </li>

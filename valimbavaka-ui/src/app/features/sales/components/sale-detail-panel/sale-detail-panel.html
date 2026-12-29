@@ -127,14 +127,18 @@
             <div>
               <dt>{{ 'sales.detail.commission.base' | translate }}</dt>
               <dd>
-                {{ 'commissionList.base.' + commission.base | translate }} :
-                {{ commission.baseAmount | ariary }}
+                {{ 'commissionList.base.' + commission.base | translate }}
+                @if (commission.baseAmount !== null) {
+                  : {{ commission.baseAmount | ariary }}
+                }
               </dd>
             </div>
-            <div>
-              <dt>{{ 'sales.detail.commission.rate' | translate }}</dt>
-              <dd class="num">{{ commission.rate | decimal }} %</dd>
-            </div>
+            @if (commission.rate !== null) {
+              <div>
+                <dt>{{ 'sales.detail.commission.rate' | translate }}</dt>
+                <dd class="num">{{ commission.rate | decimal }} %</dd>
+              </div>
+            }
             <div>
               <dt>{{ 'sales.detail.commission.amount' | translate }}</dt>
               <dd class="amount">{{ commission.amount | ariary }}</dd>

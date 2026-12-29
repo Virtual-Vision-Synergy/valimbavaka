@@ -215,6 +215,7 @@
     "resource": {
       "ARTICLE": "Entana",
       "BUSINESS_DAY": "Andro",
+      "CLOSING_GAP": "Elanelana hojerena",
       "COMMISSION": "Komisiona",
       "COMMISSION_RULE": "Fitsipiky ny komisiona",
       "DELIVERY_ORDER": "Fanaterana",
@@ -293,7 +294,7 @@
       "salesChannel": "Fomba fivarotana",
       "chooseChannel": "Mifidiana fomba fivarotana",
       "commissionRate": "Tahan'ny komisiona (%)",
-      "monthlyTarget": "Tanjona varotra isam-bolana (Ar)",
+      "monthlyTarget": "Tanjona isam-bolana, varotra sy tolotra (Ar)",
       "monthlyTargetHint": "Tsy voatery. Ny mpitantana ihany no mametraka azy ; hitan'ny mpivarotra ao amin'ny komisionany izany.",
       "active": "Kaonty mandeha",
       "passwordHint": "Litera {{min}} farafahakeliny. Soraty ary omeo an'ilay olona : hisafidy hafa izy rehefa miditra voalohany.",
@@ -502,7 +503,8 @@
     },
     "sellers": {
       "title": "Vokatry ny mpivarotra",
-      "subtitle": "Vola niditra sy varotra tamin'ny fe-potoana",
+      "subtitle": "Vola niditra sy varotra tamin'ny fe-potoana. Isaina amin'ny tanjona koa ny tolotra salon.",
+      "goal": "Tanjona : {{done}} / {{target}}",
       "tickets": "Varotra {{count}}",
       "progress": "Tanjon'i {{name}}",
       "emptyTitle": "Tsy misy mpivarotra mavitrika",
@@ -670,6 +672,7 @@
     },
     "toast": {
       "held": "Nampiandrasina eto amin'ity solosaina ity ny tapakila · tsy misy varotra voatahiry",
+      "heldOnLeave": "Voatahiry ny tapakila : alaivo indray eo amin’ny « Miandry » ao amin’ny kesy",
       "heldMemoryOnly": "Miandry ny tapakila, saingy tsy voatahiry : ho very izy raha mihidy ny pejy",
       "resumed": "Naverina ny tapakila · vidiny sy tahiry ankehitriny",
       "resumedPartly": "Naverina ny tapakila fa tsy feno. Tsy amidy intsony na tsy ampy ny tahiry : {{names}}",
@@ -683,6 +686,7 @@
       "promoCodeNoGain": "Voatahiry ny kaody {{code}}, saingy tsy mampihena ny tokony haloa amin'ity tapakila ity",
       "promoCodeRefused": "Nolavina ny kaody promo : {{message}}",
       "ticketEmpty": "Ampidiro aloha ny entana",
+      "wholeOnly": "{{name}} : amidy isaky ny iray, soraty isa feno",
       "quantityLimited": "{{name}}: {{stock}} sisa, io no isa farany ambony"
     },
     "heldTickets": {
@@ -827,6 +831,7 @@
       "SHOP": "Fivarotana",
       "FACEBOOK": "Facebook",
       "PHONE": "Telefaonina",
+      "DELIVERY": "Fanaterana",
       "count": "Varotra {{count}}"
     },
     "payment": {
@@ -2858,7 +2863,7 @@
       "VALIDATED": "Vita",
       "CANCELLED": "Nofoanana"
     },
-    "confirmedBy": "Nohamafisin'i {{name}}",
+    "confirmedBy": "Voaray tamin'ny {{date}} · nohamafisin'i {{name}}",
     "preparedAmount": "voaomana : {{amount}}",
     "pending": {
       "title": "Miandry homena",

@@ -266,6 +266,7 @@
       [row]="c"
       [date]="day.businessDate"
       (prepared)="onPrepared($event)"
+      (refused)="cashChanged.emit()"
     />
   </vvs-closing-entry-dialog>
 } @else if (entry() === 'expense') {
@@ -279,6 +280,7 @@
       [cash]="expectedCash()"
       [prepared]="preparedCash()"
       (recorded)="onRecorded()"
+      (refused)="cashChanged.emit()"
     />
   </vvs-closing-entry-dialog>
 }

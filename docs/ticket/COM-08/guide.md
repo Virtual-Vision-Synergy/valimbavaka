@@ -1,6 +1,6 @@
 # Guide d'intégration — COM-08 · Commissions à récupérer après une annulation
 
-Statut : écrit le 28/12/2026, tests automatiques à lancer en CI · [description](description.md) · [scénario](scenario-test.md)
+Statut : écrit le 28/12/2026, tests automatiques passés en CI (PR #372) · [description](description.md) · [scénario](scenario-test.md)
 
 ## Contrat exposé
 

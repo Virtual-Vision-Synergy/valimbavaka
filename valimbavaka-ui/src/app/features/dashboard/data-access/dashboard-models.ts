@@ -74,6 +74,8 @@ export interface DayProgressRDto {
 export interface MonthGoalRDto {
   readonly revenue: number;
   readonly target: number | null;
+  /** Ventes et prestations des vendeuses qui ont un objectif (COM-09) ; nul sans objectif. */
+  readonly achieved: number | null;
 }
 
 export interface TopArticleRDto {
@@ -91,6 +93,8 @@ export interface SellerPerformanceRDto {
   readonly revenue: number;
   readonly salesCount: number;
   readonly target: number | null;
+  /** Ses ventes et prestations, comparées à l'objectif comme dans « Mes commissions » (COM-09) ; nul sans objectif. */
+  readonly achieved: number | null;
 }
 
 /** Cadre du cockpit (DSH-01), lu sur `GET /api/v1/dashboard/overview` à part des 4 indicateurs. */

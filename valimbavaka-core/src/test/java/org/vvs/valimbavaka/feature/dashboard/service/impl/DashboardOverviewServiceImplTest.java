@@ -2,6 +2,7 @@ package org.vvs.valimbavaka.feature.dashboard.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -11,6 +12,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
@@ -21,6 +23,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import org.vvs.valimbavaka.feature.commission.service.CommissionFollowUpService;
 import org.vvs.valimbavaka.feature.dashboard.dto.SellerPerformanceRDto;
 import org.vvs.valimbavaka.feature.dashboard.dto.TopArticleRDto;
 import org.vvs.valimbavaka.feature.day.domain.DayStatus;
@@ -59,6 +62,9 @@ class DashboardOverviewServiceImplTest {
     @Mock
     private UserService userService;
 
+    @Mock
+    private CommissionFollowUpService commissionFollowUpService;
+
     private DashboardOverviewServiceImpl sut;
 
     @BeforeEach
@@ -67,7 +73,7 @@ class DashboardOverviewServiceImplTest {
                 businessDayService,
                 reportSalesService,
                 userService,
-                new DashboardRankings(reportSalesService, userService),
+                new DashboardRankings(reportSalesService, userService, commissionFollowUpService),
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -117,6 +123,11 @@ class DashboardOverviewServiceImplTest {
         // Arrange
         var sellers = List.of(user("Miora", "A", "650000"), user("Fara", "B", null), user("Lova", "C", "450000"));
         stubMonth("598000", sellers, List.of());
+        // Miora : 200 000 de ventes et 50 000 de prestations ; Fara n'a pas d'objectif, ses ventes n'y comptent pas
+        when(commissionFollowUpService.getRevenueBySeller(any(), eq(DECEMBER.from()), eq(DECEMBER.to())))
+                .thenReturn(Map.of(
+                        sellers.get(0).id(), new BigDecimal("250000"),
+                        sellers.get(1).id(), new BigDecimal("398000")));
 
         // Act
         var month = sut.getOverview().month();
@@ -124,6 +135,7 @@ class DashboardOverviewServiceImplTest {
         // Assert
         assertThat(month.revenue()).isEqualByComparingTo("598000");
         assertThat(month.target()).isEqualByComparingTo("1100000");
+        assertThat(month.achieved()).isEqualByComparingTo("250000");
     }
 
     @Test

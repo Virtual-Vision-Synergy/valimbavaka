@@ -185,8 +185,9 @@ describe('PeriodAnalysis', () => {
 
     expect(element.querySelectorAll('.article')).toHaveLength(2);
     const [miora, fara] = Array.from(element.querySelectorAll('.seller'));
-    expect(text(miora)).toContain('50 %');
-    expect(text(miora)).toContain('325 000 Ar / 650 000 Ar');
+    expect(text(miora)).toContain('60 %');
+    expect(text(miora)).toContain('21 ventes · 325 000 Ar');
+    expect(text(miora)).toContain('Objectif : 390 000 / 650 000 Ar');
     expect(fara.querySelector('[role="progressbar"]')).toBeNull();
     expect(text(fara)).toContain('15 ventes');
   });

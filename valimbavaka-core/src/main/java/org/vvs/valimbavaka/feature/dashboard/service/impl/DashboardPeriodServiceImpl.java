@@ -110,7 +110,7 @@ public class DashboardPeriodServiceImpl implements DashboardPeriodService {
                 ? sellers
                 : sellers.stream()
                         .map(seller -> new SellerPerformanceRDto(
-                                seller.sellerId(), seller.name(), seller.revenue(), seller.salesCount(), null))
+                                seller.sellerId(), seller.name(), seller.revenue(), seller.salesCount(), null, null))
                         .toList();
     }
 

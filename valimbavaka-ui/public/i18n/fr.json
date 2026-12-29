@@ -215,6 +215,7 @@
     "resource": {
       "ARTICLE": "Article",
       "BUSINESS_DAY": "Journée",
+      "CLOSING_GAP": "Écart à vérifier",
       "COMMISSION": "Commission",
       "COMMISSION_RULE": "Règle de commission",
       "DELIVERY_ORDER": "Livraison",
@@ -293,7 +294,7 @@
       "salesChannel": "Canal de vente",
       "chooseChannel": "Choisir un canal",
       "commissionRate": "Taux de commission (%)",
-      "monthlyTarget": "Objectif mensuel de ventes (Ar)",
+      "monthlyTarget": "Objectif mensuel, ventes et prestations (Ar)",
       "monthlyTargetHint": "Facultatif. Seul l'administrateur le fixe ; la vendeuse le voit dans « Mes commissions ».",
       "active": "Compte actif",
       "passwordHint": "Au moins {{min}} caractères. Notez-le et donnez-le à la personne : elle en choisira un autre à sa première connexion.",
@@ -502,7 +503,8 @@
     },
     "sellers": {
       "title": "Résultats des vendeuses",
-      "subtitle": "Chiffre d'affaires et ventes de la période",
+      "subtitle": "Chiffre d'affaires et ventes de la période. L'objectif compte aussi les prestations du salon.",
+      "goal": "Objectif : {{done}} / {{target}}",
       "tickets": "{{count}} vente(s)",
       "progress": "Objectif de {{name}}",
       "emptyTitle": "Aucune vendeuse active",
@@ -670,6 +672,7 @@
     },
     "toast": {
       "held": "Ticket mis en attente sur ce poste · aucune vente enregistrée",
+      "heldOnLeave": "Ticket gardé : reprenez-le à la caisse avec « En attente »",
       "heldMemoryOnly": "Ticket en attente, mais ce navigateur ne peut pas le garder : il sera perdu si vous fermez la page",
       "resumed": "Ticket repris · prix et stock du moment",
       "resumedPartly": "Ticket repris sans tout son contenu. Retirés de la vente ou stock insuffisant : {{names}}",
@@ -683,6 +686,7 @@
       "promoCodeNoGain": "Code {{code}} enregistré, mais il ne baisse pas le net de ce ticket",
       "promoCodeRefused": "Code promo refusé : {{message}}",
       "ticketEmpty": "Ajoutez d'abord un article au ticket",
+      "wholeOnly": "{{name}} se vend à la pièce : tapez un nombre entier",
       "quantityLimited": "{{name}} : il n'en reste que {{stock}}, le ticket est limité à ce nombre"
     },
     "heldTickets": {
@@ -827,6 +831,7 @@
       "SHOP": "Boutique",
       "FACEBOOK": "Facebook",
       "PHONE": "Téléphone",
+      "DELIVERY": "Livraison",
       "count": "{{count}} vente(s)"
     },
     "payment": {
@@ -2858,7 +2863,7 @@
       "VALIDATED": "Effectué",
       "CANCELLED": "Annulé"
     },
-    "confirmedBy": "Confirmé par {{name}}",
+    "confirmedBy": "Reçu le {{date}} · confirmé par {{name}}",
     "preparedAmount": "préparé : {{amount}}",
     "pending": {
       "title": "En attente de remise",

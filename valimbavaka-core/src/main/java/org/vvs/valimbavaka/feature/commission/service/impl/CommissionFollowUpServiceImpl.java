@@ -3,11 +3,16 @@ package org.vvs.valimbavaka.feature.commission.service.impl;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.AuditorAware;
@@ -16,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import org.vvs.valimbavaka.core.exception.BusinessException;
 import org.vvs.valimbavaka.core.exception.NotFoundException;
+import org.vvs.valimbavaka.feature.commission.domain.Commission;
 import org.vvs.valimbavaka.feature.commission.domain.CommissionStatus;
 import org.vvs.valimbavaka.feature.commission.dto.CommissionFollowUpRDto;
 import org.vvs.valimbavaka.feature.commission.dto.CommissionRDto;
@@ -93,7 +99,17 @@ public class CommissionFollowUpServiceImpl implements CommissionFollowUpService 
         var pageable = query.toPageable(SORT_FIELDS, "businessDate", SortDirection.DESC);
         return PageResponse.from(commissionRepository
                 .search(seller.id(), period.atDay(1), period.atEndOfMonth(), pageable)
-                .map(commissionMapper::toRDto));
+                .map(this::toLine));
+    }
+
+    @Override
+    public Map<UUID, BigDecimal> getRevenueBySeller(Collection<UUID> sellerIds, LocalDate from, LocalDate to) {
+        if (sellerIds.isEmpty()) {
+            return Map.of();
+        }
+        return commissionRepository.totalsBySellerAndStatus(sellerIds, from, to).stream()
+                .collect(Collectors.toMap(
+                        SellerStatusTotal::getSellerId, SellerStatusTotal::getTotalRevenue, BigDecimal::add));
     }
 
     @Override
@@ -104,7 +120,16 @@ public class CommissionFollowUpServiceImpl implements CommissionFollowUpService 
         var pageable = query.toPageable(SORT_FIELDS, "businessDate", SortDirection.DESC);
         return PageResponse.from(commissionRepository
                 .searchPayable(seller.id(), period.atDay(1), period.atEndOfMonth(), pageable)
-                .map(commissionMapper::toRDto));
+                .map(this::toLine));
+    }
+
+    private CommissionRDto toLine(Commission commission) {
+        var line = commissionMapper.toRDto(commission);
+        return currentSeller().isPresent() ? line.withoutMargin() : line;
+    }
+
+    private Optional<UUID> currentSeller() {
+        return auditorAware.getCurrentAuditor().filter(userService::isSeller);
     }
 
     /**
@@ -112,7 +137,7 @@ public class CommissionFollowUpServiceImpl implements CommissionFollowUpService 
      * seller.
      */
     private UserRDto resolveSeller(@Nullable UUID requestedId) {
-        var own = auditorAware.getCurrentAuditor().filter(userService::isSeller);
+        var own = currentSeller();
         @Nullable UUID sellerId = own.isPresent() ? own.get() : requestedId;
         if (sellerId == null) {
             throw new BusinessException("La vendeuse est obligatoire.");

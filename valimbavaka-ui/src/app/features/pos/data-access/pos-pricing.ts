@@ -185,3 +185,11 @@ export function changeDue(received: number, total: number): number {
 export function remainder(total: number, parts: readonly number[]): number {
   return fromCents(parts.reduce((rest, part) => rest - toCents(part), toCents(total)));
 }
+
+/** Articles à compter sur un ticket : les pièces, et un seul article pour une quantité pesée (1,5 kg) (VTE-19). */
+export function countArticles(lines: readonly { readonly quantity: number }[]): number {
+  return lines.reduce(
+    (count, { quantity }) => count + (Number.isInteger(quantity) ? quantity : 1),
+    0,
+  );
+}

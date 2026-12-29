@@ -142,7 +142,7 @@ docs/ticket/<ID>/
 | [LIV-07](LIV-07/description.md) | Historique de statut d'une livraison | 1 | And-Matia | [#52](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/52) 🟡 | [LIV-03](LIV-03/description.md), [SYS-06](SYS-06/description.md) | [☐](LIV-07/scenario-test.md) | [☐](LIV-07/guide.md) |
 | [LIV-08](LIV-08/description.md) | Fonctionnement hors ligne de la tournée | 1 | Kei-Shiro | [#53](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/53) 🟡 | [LIV-03](LIV-03/description.md), [SYS-02](SYS-02/description.md) | [☐](LIV-08/scenario-test.md) | [☐](LIV-08/guide.md) |
 | [LIV-09](LIV-09/description.md) | Livraison : paiement réel, modification et annulation | 3 | And-Matia | [#294](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/294) 🟡 | [LIV-03](LIV-03/description.md), [LIV-04](LIV-04/description.md), [LIV-08](LIV-08/description.md) | [☐](LIV-09/scenario-test.md) | [☐](LIV-09/guide.md) |
-| [LIV-10](LIV-10/description.md) | Tournée : arrêt au choix et compteurs justes | 2 | And-Matia | [#369](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/369) 🟡 | [LIV-02](LIV-02/description.md), [LIV-09](LIV-09/description.md), [JR-06](JR-06/description.md) | [☐](LIV-10/scenario-test.md) | [✅](LIV-10/guide.md) |
+| [LIV-10](LIV-10/description.md) | Tournée : arrêt au choix et compteurs justes | 2 | And-Matia | [#369](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/369) 🟡 | [LIV-02](LIV-02/description.md), [LIV-09](LIV-09/description.md), [JR-06](JR-06/description.md) | [✅](LIV-10/scenario-test.md) | [✅](LIV-10/guide.md) |
 
 ### 10 · Ouverture de journée
 
@@ -172,6 +172,7 @@ docs/ticket/<ID>/
 | [PRO-02](PRO-02/description.md) | Application automatique d'une promotion en caisse | 2 | And-Matia | [#59](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/59) 🟡 | [PRO-01](PRO-01/description.md), [VTE-02](VTE-02/description.md) | [☐](PRO-02/scenario-test.md) | [☐](PRO-02/guide.md) |
 | [PRO-03](PRO-03/description.md) | Statut et utilisation d'une promotion | 1 | Kei-Shiro | [#60](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/60) 🟡 | [PRO-02](PRO-02/description.md) | [☐](PRO-03/scenario-test.md) | [☐](PRO-03/guide.md) |
 | [PRO-04](PRO-04/description.md) | Liste et détail des promotions | 1 | Njara-Niaina | [#61](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/61) 🟡 | [PRO-01](PRO-01/description.md) | [☐](PRO-04/scenario-test.md) | [☐](PRO-04/guide.md) |
+| [PRO-05](PRO-05/description.md) | Promotion pour les commandes à livrer | 1 | And-Matia | [#375](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/375) 🟡 | [PRO-01](PRO-01/description.md), [LIV-01](LIV-01/description.md) | [☐](PRO-05/scenario-test.md) | [✅](PRO-05/guide.md) |
 | [VTE-04](VTE-04/description.md) | Application d'un code promo | 1 | Kei-Shiro | [#65](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/65) 🟡 | [PRO-01](PRO-01/description.md), [VTE-02](VTE-02/description.md) | [☐](VTE-04/scenario-test.md) | [☐](VTE-04/guide.md) |
 
 ### 13 · Facture
@@ -199,6 +200,7 @@ docs/ticket/<ID>/
 | [VTE-16](VTE-16/description.md) | Une vente ne s'enregistre plus deux fois | 3 | And-Matia | [#344](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/344) 🟡 | [SYS-17](SYS-17/description.md), [VTE-15](VTE-15/description.md) | [✅](VTE-16/scenario-test.md) | [✅](VTE-16/guide.md) |
 | [VTE-17](VTE-17/description.md) | Net du jour toujours juste | 2 | And-Matia | [#349](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/349) 🟡 | [VTE-10](VTE-10/description.md), [VTE-15](VTE-15/description.md) | [✅](VTE-17/scenario-test.md) | [✅](VTE-17/guide.md) |
 | [VTE-18](VTE-18/description.md) | Ventes faites sans réseau au bon prix | 3 | And-Matia | [#364](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/364) 🟡 | [VTE-04](VTE-04/description.md), [SYS-17](SYS-17/description.md) | [✅](VTE-18/scenario-test.md) | [✅](VTE-18/guide.md) |
+| [VTE-19](VTE-19/description.md) | Caisse : quantités au kilo et ticket gardé | 3 | And-Matia | [#376](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/376) 🟡 | [VTE-06](VTE-06/description.md), [VTE-05](VTE-05/description.md), [VTE-11](VTE-11/description.md) | [☐](VTE-19/scenario-test.md) | [✅](VTE-19/guide.md) |
 | [COM-01](COM-01/description.md) | Règles de commission par canal | 2 | ManaJudy | [#85](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/85) 🟡 | [AUTH-03](AUTH-03/description.md), [JNL-01](JNL-01/description.md), [SYS-05](SYS-05/description.md) | [☐](COM-01/scenario-test.md) | [☐](COM-01/guide.md) |
 | [COM-02](COM-02/description.md) | Calcul automatique de la commission | 2 | And-Matia | [#86](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/86) 🟡 | [COM-01](COM-01/description.md), [SRV-02](SRV-02/description.md), [VTE-01](VTE-01/description.md), [SYS-05](SYS-05/description.md) | [☐](COM-02/scenario-test.md) | [☐](COM-02/guide.md) |
 | [COM-03](COM-03/description.md) | Validation des commissions | 1 | Kei-Shiro | [#87](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/87) 🟡 | [COM-02](COM-02/description.md), [JNL-01](JNL-01/description.md) | [☐](COM-03/scenario-test.md) | [☐](COM-03/guide.md) |
@@ -206,7 +208,8 @@ docs/ticket/<ID>/
 | [COM-05](COM-05/description.md) | Recalcul et export des commissions | 1 | Kei-Shiro | [#89](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/89) 🟡 | [COM-02](COM-02/description.md), [SYS-01](SYS-01/description.md), [JNL-01](JNL-01/description.md) | [☐](COM-05/scenario-test.md) | [☐](COM-05/guide.md) |
 | [COM-06](COM-06/description.md) | Ajout d'une règle de commission | 1 | And-Matia | [#90](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/90) 🟡 | [COM-01](COM-01/description.md), [JNL-01](JNL-01/description.md) | [☐](COM-06/scenario-test.md) | [☐](COM-06/guide.md) |
 | [COM-07](COM-07/description.md) | Total des ventes à côté des commissions | 1 | And-Matia | [#319](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/319) 🟡 | [COM-03](COM-03/description.md), [COM-04](COM-04/description.md) | [☐](COM-07/scenario-test.md) | [☐](COM-07/guide.md) |
-| [COM-08](COM-08/description.md) | Commissions à récupérer après une annulation | 1 | And-Matia | [#371](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/371) 🟡 | [COM-03](COM-03/description.md), [FAC-04](FAC-04/description.md) | [☐](COM-08/scenario-test.md) | [✅](COM-08/guide.md) |
+| [COM-08](COM-08/description.md) | Commissions à récupérer après une annulation | 1 | And-Matia | [#371](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/371) 🟡 | [COM-03](COM-03/description.md), [FAC-04](FAC-04/description.md) | [✅](COM-08/scenario-test.md) | [✅](COM-08/guide.md) |
+| [COM-09](COM-09/description.md) | Objectif unique et marge masquée aux vendeuses | 1 | And-Matia | [#373](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/373) 🟡 | [COM-04](COM-04/description.md), [COM-07](COM-07/description.md), [DSH-05](DSH-05/description.md) | [☐](COM-09/scenario-test.md) | [✅](COM-09/guide.md) |
 
 ### 15 · Clôture de journée
 
@@ -233,6 +236,7 @@ docs/ticket/<ID>/
 | [DEP-03](DEP-03/description.md) | Décaissement réservé à l'administrateur | 1 | And-Matia | [#328](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/328) 🟡 | [DEP-02](DEP-02/description.md) | [✅](DEP-03/scenario-test.md) | [✅](DEP-03/guide.md) |
 | [DEP-04](DEP-04/description.md) | Préparer un décaissement à la clôture | 5 | And-Matia | [#335](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/335) 🟡 | [DEP-03](DEP-03/description.md), [JR-12](JR-12/description.md), [JR-09](JR-09/description.md) | [✅](DEP-04/scenario-test.md) | [✅](DEP-04/guide.md) |
 | [DEP-05](DEP-05/description.md) | Corriger un montant reçu mal tapé | 2 | And-Matia | [#346](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/346) 🟡 | [DEP-04](DEP-04/description.md), [JR-09](JR-09/description.md) | [✅](DEP-05/scenario-test.md) | [✅](DEP-05/guide.md) |
+| [DEP-06](DEP-06/description.md) | Décaissement et clôture : écran à jour, lisible au téléphone | 2 | And-Matia | [#379](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/379) 🟡 | [DEP-04](DEP-04/description.md), [JR-14](JR-14/description.md) | [☐](DEP-06/scenario-test.md) | [✅](DEP-06/guide.md) |
 
 ### 16 · Rapports & tableau de bord
 

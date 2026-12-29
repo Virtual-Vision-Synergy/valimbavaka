@@ -17,6 +17,7 @@ import org.vvs.valimbavaka.shared.excel.annotation.ExcelColumn;
  * Commission computed on a sale or a salon service (COM-02): {@code amount} = {@code baseAmount} × {@code rate} / 100,
  * rounded half up to the ariary. {@code base} is the base actually applied ({@code REVENUE} or {@code MARGIN}),
  * {@code rateSource} the level the rate comes from and {@code ruleId} the channel rule applied, if any.
+ * {@code baseAmount} and {@code rate} are null in what a seller reads of a commission on the margin.
  * {@code costMissing}: computed on the margin while an article sold has no known purchase cost. The columns
  * marked {@code @ExcelColumn} are those of the xlsx and PDF statements (COM-05); identifiers stay out of the files.
  */
@@ -41,12 +42,12 @@ public record CommissionRDto(
         @ExcelColumn(header = "CA (Ar)", order = 4, format = "#,##0.00", width = 16, total = "revenue")
         BigDecimal revenue,
 
-        @ExcelColumn(header = "Base (Ar)", order = 5, format = "#,##0.00", width = 16, total = "baseAmount")
+        @ExcelColumn(header = "Base (Ar)", order = 5, format = "#,##0.00", width = 16, total = "baseAmount") @Nullable
         BigDecimal baseAmount,
 
         CommissionBase base,
 
-        @ExcelColumn(header = "Taux (%)", order = 6, format = "0.00", width = 10)
+        @ExcelColumn(header = "Taux (%)", order = 6, format = "0.00", width = 10) @Nullable
         BigDecimal rate,
 
         CommissionRateSource rateSource,
@@ -60,4 +61,35 @@ public record CommissionRDto(
 
         boolean costMissing,
 
-        Instant createdAt) {}
+        Instant createdAt) {
+
+    /**
+     * Copy for a seller (COM-09): on the margin, the base alone gives the purchase cost, and so does the rate next to
+     * the amount. Neither is sent, nor the rule, whose name may state the rate.
+     */
+    public CommissionRDto withoutMargin() {
+        if (base != CommissionBase.MARGIN) {
+            return this;
+        }
+        return new CommissionRDto(
+                id,
+                sourceType,
+                sourceId,
+                sourceNumber,
+                sellerId,
+                sellerName,
+                salesChannelId,
+                salonServiceId,
+                businessDate,
+                revenue,
+                null,
+                base,
+                null,
+                rateSource,
+                null,
+                amount,
+                status,
+                costMissing,
+                createdAt);
+    }
+}

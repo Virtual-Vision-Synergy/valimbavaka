@@ -132,6 +132,16 @@ describe('PosPage - reprise d’un ticket en attente', () => {
     expect(document.activeElement).toBe(root().querySelector('button[aria-haspopup="dialog"]'));
   });
 
+  it('reprend le paiement partagé tel qu’il était saisi (VTE-19)', async () => {
+    store.hold({ ...TICKET, payment: 'CASH', split: { MVOLA: 10000 } });
+    await openHeld();
+
+    await press('Reprendre');
+
+    expect(cart.split()).toEqual({ MVOLA: 10000 });
+    expect(cart.payment()).toBe('CASH');
+  });
+
   it('met d’abord le panier en cours en attente : aucune ligne n’est perdue', async () => {
     store.hold(TICKET);
     cart.add(GOMMAGE);

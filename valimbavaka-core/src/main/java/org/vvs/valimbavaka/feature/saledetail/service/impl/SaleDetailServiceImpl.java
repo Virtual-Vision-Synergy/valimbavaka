@@ -93,13 +93,20 @@ public class SaleDetailServiceImpl implements SaleDetailService {
                 promotion(sale.promotionId()),
                 lines(sale.lines()),
                 invoice(sale.id()),
-                isCommissionReadable(sale) ? commission(sale.id()) : null);
+                commission(sale));
     }
 
     /** A seller reads every sale, but only the commissions she earns herself. */
-    private boolean isCommissionReadable(SaleRDto sale) {
+    private @Nullable SaleDetailCommissionRDto commission(SaleRDto sale) {
         var seller = auditorAware.getCurrentAuditor().filter(userService::isSeller);
-        return seller.isEmpty() || seller.get().equals(sale.sellerId());
+        if (seller.isPresent() && !seller.get().equals(sale.sellerId())) {
+            return null;
+        }
+        return commissionService
+                .findBySource(CommissionSourceType.SALE, sale.id())
+                .map(commission -> seller.isPresent() ? commission.withoutMargin() : commission)
+                .map(this::toCommissionRDto)
+                .orElse(null);
     }
 
     /** Active channels only: a channel deactivated since the sale has no label. */
@@ -153,13 +160,6 @@ public class SaleDetailServiceImpl implements SaleDetailService {
 
     private static SaleDetailInvoiceRDto toInvoiceRDto(InvoiceRDto invoice) {
         return new SaleDetailInvoiceRDto(invoice.id(), invoice.number(), invoice.issuedAt(), invoice.status());
-    }
-
-    private @Nullable SaleDetailCommissionRDto commission(UUID saleId) {
-        return commissionService
-                .findBySource(CommissionSourceType.SALE, saleId)
-                .map(this::toCommissionRDto)
-                .orElse(null);
     }
 
     private SaleDetailCommissionRDto toCommissionRDto(CommissionRDto commission) {

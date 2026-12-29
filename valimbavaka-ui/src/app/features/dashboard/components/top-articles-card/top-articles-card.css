@@ -49,6 +49,13 @@
   color: var(--gris-moyen);
   font-size: var(--text-sm);
 }
+.seller .meta {
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+.seller .meta .num {
+  white-space: nowrap;
+}
 .amount {
   color: var(--gris-anthracite);
   font-weight: 600;

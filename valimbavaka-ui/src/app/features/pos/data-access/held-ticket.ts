@@ -1,6 +1,6 @@
 import { HeldTicket } from '../../../shared/data-access/held-ticket-store';
 import { PosCart } from './pos-cart';
-import { PosContextRDto, PosSeller, PosTicketLineRDto } from './pos-models';
+import { PosArticleRDto, PosContextRDto, PosSeller, PosTicketLineRDto } from './pos-models';
 import { bestPromotion, lineTotal, remainder, specialAmount, ticketTotals } from './pos-pricing';
 
 /** Lignes d'un ticket que le catalogue du moment permet de reprendre, et noms des articles qui manquent. */
@@ -20,6 +20,7 @@ export function toHeldTicket(
 ): Omit<HeldTicket, 'id'> {
   const sellerId = cart.seller();
   const special = cart.special();
+  const split = cart.split();
   return {
     heldAt: now.toISOString(),
     channel: cart.channel(),
@@ -34,7 +35,14 @@ export function toHeldTicket(
     promoCode: cart.promoCode(),
     ...(special && { special }),
     payment: cart.payment(),
+    ...(split && { split }),
   };
+}
+
+/** Ce qui peut se vendre : des unités entières, ou tout le stock pour un article au kilo ou au litre. */
+function sellableStock(article: PosArticleRDto | undefined): number {
+  const stock = article?.stock ?? 0;
+  return article?.isDivisible ? stock : Math.floor(stock);
 }
 
 /** Sans le droit d'offrir (`canOffer`), les unités offertes par l'administrateur redeviennent payantes (VTE-10). */
@@ -47,8 +55,7 @@ export function resumableLines(
   const lines: PosTicketLineRDto[] = [];
   const missing: string[] = [];
   for (const line of ticket.lines) {
-    const stock = articles.get(line.articleId)?.stock ?? 0;
-    const quantity = Math.min(line.quantity, Math.floor(stock));
+    const quantity = Math.min(line.quantity, sellableStock(articles.get(line.articleId)));
     if (quantity > 0) {
       const offeredQuantity = canOffer ? Math.min(line.offeredQuantity ?? 0, quantity) : 0;
       lines.push({
@@ -89,4 +96,19 @@ export function heldTotal(ticket: HeldTicket, catalog: Catalog, canOffer = false
   const { total } = ticketTotals(lines, ticketDiscount);
   const special = canOffer ? (ticket.special ?? null) : null;
   return remainder(total, [specialAmount(total, special)]);
+}
+
+/** Remet au ticket repris son canal, sa vendeuse, sa remise et son paiement, partagé ou non (VTE-05). */
+export function restoreChoices(
+  cart: PosCart,
+  ticket: HeldTicket,
+  sellers: readonly PosSeller[],
+  canOffer: boolean,
+): void {
+  cart.channel.set(ticket.channel);
+  cart.special.set(canOffer ? (ticket.special ?? null) : null);
+  cart.payment.set(ticket.payment);
+  cart.split.set(ticket.split ?? null);
+  const known = sellers.some((seller) => seller.id === ticket.sellerId);
+  cart.seller.set(known ? ticket.sellerId : null);
 }

@@ -75,7 +75,7 @@
         } @else if (loadedWithdrawals(); as result) {
           <section class="card flush" [attr.aria-label]="'withdrawals.listLabel' | translate">
             <div class="table-wrap">
-              <table class="table">
+              <table class="table table-cards">
                 <caption class="sr-only">
                   {{
                     'withdrawals.listLabel' | translate
@@ -97,7 +97,7 @@
                 <tbody>
                   @for (withdrawal of result.items; track withdrawal.id) {
                     <tr [class.voided]="withdrawal.status === 'CANCELLED'">
-                      <td>
+                      <td class="c-number">
                         <span class="mono">{{ withdrawal.number }}</span>
                         <span class="detail">{{ withdrawal.businessDate | shortDate }}</span>
                       </td>
@@ -113,10 +113,14 @@
                           [tone]="tones[withdrawal.status]"
                           [label]="'withdrawals.status.' + withdrawal.status | translate"
                         />
-                        @if (withdrawal.confirmedByName) {
+                        @if (withdrawal.confirmedAt; as receivedAt) {
                           <span class="detail">{{
                             'withdrawals.confirmedBy'
-                              | translate: { name: withdrawal.confirmedByName }
+                              | translate
+                                : {
+                                    name: withdrawal.confirmedByName ?? '—',
+                                    date: instant(receivedAt),
+                                  }
                           }}</span>
                         }
                         @if (withdrawal.status === 'CANCELLED') {
@@ -191,6 +195,7 @@
           [cash]="cash()"
           [prepared]="prepared()"
           (recorded)="reload()"
+          (refused)="reload()"
         />
         @if (locations.error()) {
           <div class="card"><vvs-list-state kind="error" (retry)="locations.reload()" /></div>

@@ -173,11 +173,12 @@ describe('CommissionsPage', () => {
 
   it('should show the base, the rate, the commission and the status of each sale', async () => {
     await open('SELLER');
+    const hidden = { base: 'MARGIN', baseAmount: null, rate: null } as const;
 
     await answer(followUp(), [
       commission(),
       commission({ id: 'c2', sourceNumber: 'VTE-0043', status: 'VALIDATED', rate: 4.5 }),
-      commission({ id: 'c3', sourceNumber: 'VTE-0044', status: 'CANCELLED' }),
+      commission({ id: 'c3', sourceNumber: 'VTE-0044', status: 'CANCELLED', ...hidden }),
     ]);
 
     const rows = element.querySelectorAll('tbody tr');
@@ -185,9 +186,8 @@ describe('CommissionsPage', () => {
     expect(rows[0].textContent).toContain('VTE-0042');
     expect(rows[0].textContent).toContain('5 %');
     expect(rows[0].textContent).toContain('Calculée');
-    expect(rows[1].textContent).toContain('4,5 %');
-    expect(rows[1].textContent).toContain('Validée');
-    expect(rows[2].textContent).toContain('Annulée');
+    expect(rows[1].textContent).toMatch(/4,5 %[^]*Validée/);
+    expect(rows[2].textContent).toMatch(/Marge brute\s+—[^]*Annulée/);
   });
 
   it('should say that no target is set instead of showing a progress ring', async () => {

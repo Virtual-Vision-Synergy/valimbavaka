@@ -38,6 +38,12 @@ describe('toPromotionWDto', () => {
     expect(body.code).toBe('ROSE15');
   });
 
+  it('envoie le canal des commandes à livrer (PRO-05)', () => {
+    const body = toPromotionWDto({ ...DRAFT, channels: ['DELIVERY'] }, REFS);
+
+    expect(body.channelIds).toEqual(['channel-livraison']);
+  });
+
   it("n'envoie aucune cible pour tout le catalogue", () => {
     const body = toPromotionWDto({ ...DRAFT, scope: 'ALL', code: null }, REFS);
 

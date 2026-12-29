@@ -86,8 +86,8 @@ describe('PosPage', () => {
   };
 
   beforeEach(async () => {
-    record.mockReset();
-    show.mockReset();
+    localStorage.clear();
+    vi.resetAllMocks();
     await TestBed.configureTestingModule({
       imports: [PosPage],
       providers: [

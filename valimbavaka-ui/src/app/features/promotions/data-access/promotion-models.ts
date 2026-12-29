@@ -2,8 +2,13 @@ import {
   ProductRangeRDto,
   SalesChannelRDto,
 } from '../../referential/data-access/referential-models';
-import { SaleChannel } from '../../../shared/models/commerce';
+import { SALE_CHANNELS, SaleChannel } from '../../../shared/models/commerce';
 import { PageQuery } from '../../../shared/models/page-response';
+
+/** Canaux d'une promotion : ceux de la caisse, et les commandes à livrer (PRO-05). */
+export type PromotionChannel = SaleChannel | 'DELIVERY';
+
+export const PROMOTION_CHANNELS: readonly PromotionChannel[] = [...SALE_CHANNELS, 'DELIVERY'];
 
 /** `AMOUNT` : montant retiré une fois de la commande ; `ITEM_AMOUNT` : montant retiré sur chaque article. */
 export type PromotionKind = 'PERCENT' | 'AMOUNT' | 'ITEM_AMOUNT' | 'BUY_X';
@@ -74,7 +79,7 @@ export interface PromotionDraft {
   readonly articleIds: readonly string[];
   readonly startsOn: string;
   readonly endsOn: string;
-  readonly channels: readonly SaleChannel[];
+  readonly channels: readonly PromotionChannel[];
   readonly limit: number | null;
 }
 
