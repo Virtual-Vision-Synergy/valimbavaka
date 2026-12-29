@@ -24,6 +24,8 @@ public interface WithdrawalRepository extends OperationRepository<Withdrawal, UU
     @Query(value = "select nextval('withdrawal_number_seq')", nativeQuery = true)
     long nextNumber();
 
+    Optional<Withdrawal> findByRequestKey(UUID requestKey);
+
     /** Withdrawal locked in write until the end of the transaction: two cancellations are serialized. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select w from Withdrawal w where w.id = :id")

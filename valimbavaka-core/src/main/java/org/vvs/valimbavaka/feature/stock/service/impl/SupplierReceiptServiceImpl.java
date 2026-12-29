@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -69,14 +70,21 @@ public class SupplierReceiptServiceImpl implements SupplierReceiptService {
 
     @Override
     @Transactional
-    public SupplierReceiptRDto receive(SupplierReceiptWDto request) {
+    public SupplierReceiptRDto receive(SupplierReceiptWDto request, @Nullable UUID requestKey) {
+        var recorded = requestKey == null
+                ? null
+                : supplierReceiptRepository.findByRequestKey(requestKey).orElse(null);
+        if (recorded != null) {
+            return receiptViews.of(recorded);
+        }
         var command = policy.check(request);
         countedStockGuard.requireStillOpen(
                 List.of(command.locationId()), "réceptionnez à l'entrepôt, ou enregistrez cette réception demain");
         var number = "REC-%06d".formatted(supplierReceiptRepository.nextNumber());
         var orderId = command.restockOrderId();
         var origin = orderId == null ? "saisie libre" : "bon " + restockOrderService.markReceived(orderId, number);
-        var receipt = supplierReceiptRepository.save(SupplierReceipt.create(number, command));
+        var receipt = supplierReceiptRepository.save(
+                SupplierReceipt.create(number, command).enteredBy(requestKey));
         stockMovementService.recordAll(movements(receipt, UnaryOperator.identity()));
         var view = receiptViews.of(receipt);
         var description = "Réception %s du fournisseur %s (%s) : %d article(s), %s unité(s)%s"

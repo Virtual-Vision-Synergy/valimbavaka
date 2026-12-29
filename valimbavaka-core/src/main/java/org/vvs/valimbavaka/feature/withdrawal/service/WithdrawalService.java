@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
+
 import org.vvs.valimbavaka.feature.withdrawal.domain.WithdrawalFilter;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalRDto;
 import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalSummaryRDto;
@@ -27,8 +29,13 @@ public interface WithdrawalService {
     /**
      * Records a withdrawal on today's business day and traces it in the journal. 409 if today is not opened or
      * already closed; 422 if the location is not a point of sale with a till.
+     *
+     * <p>A request already recorded under the same key returns its withdrawal as it is now, whatever the day (like a
+     * sale, VTE-12).
+     *
+     * @param requestKey {@code Idempotency-Key} of the request, {@code null} without one
      */
-    WithdrawalRDto recordWithdrawal(WithdrawalWDto request);
+    WithdrawalRDto recordWithdrawal(WithdrawalWDto request, @Nullable UUID requestKey);
 
     /**
      * Cancels a withdrawal, traced in the journal. 404 if it is unknown; 409 if it is already cancelled or if its day

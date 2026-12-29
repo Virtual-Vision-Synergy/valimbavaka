@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,6 +35,7 @@ import org.vvs.valimbavaka.feature.withdrawal.dto.WithdrawalWDto;
 import org.vvs.valimbavaka.feature.withdrawal.service.WithdrawalPreparationService;
 import org.vvs.valimbavaka.feature.withdrawal.service.WithdrawalService;
 import org.vvs.valimbavaka.security.annotation.HasPermission;
+import org.vvs.valimbavaka.security.idempotency.IdempotencyFilter;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 import org.vvs.valimbavaka.shared.excel.annotation.ExcelExport;
@@ -91,8 +93,10 @@ public class WithdrawalController {
     @ApiResponse(responseCode = "201", description = "Withdrawal recorded; it lowers the expected cash, not the net")
     @ApiResponse(responseCode = "409", description = "The day is not open (CONFLICT)")
     @HasPermission("withdrawals.create")
-    public ResponseEntity<WithdrawalRDto> recordWithdrawal(@Valid @RequestBody WithdrawalWDto request) {
-        var created = withdrawalService.recordWithdrawal(request);
+    public ResponseEntity<WithdrawalRDto> recordWithdrawal(
+            @Valid @RequestBody WithdrawalWDto request,
+            @RequestHeader(name = IdempotencyFilter.KEY_HEADER, required = false) @Nullable UUID requestKey) {
+        var created = withdrawalService.recordWithdrawal(request, requestKey);
         return ResponseEntity.created(URI.create("/api/v1/withdrawals/" + created.id()))
                 .body(created);
     }

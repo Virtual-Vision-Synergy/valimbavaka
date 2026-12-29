@@ -61,6 +61,10 @@ public class SupplierReceipt extends BaseEntity {
     @Column(name = "note", updatable = false, length = 500)
     private @Nullable String note;
 
+    /** {@code Idempotency-Key} of the request that entered it, as on a sale; {@code null} without one. */
+    @Column(name = "request_key", updatable = false)
+    private @Nullable UUID requestKey;
+
     // Loaded lazily, by batches of pages, to keep the paged list free of N+1 queries.
     @ElementCollection
     @CollectionTable(name = "supplier_receipt_lines", joinColumns = @JoinColumn(name = "supplier_receipt_id"))
@@ -80,6 +84,12 @@ public class SupplierReceipt extends BaseEntity {
         receipt.note = command.note();
         command.lines().forEach(line -> receipt.lines.add(SupplierReceiptLine.of(line)));
         return receipt;
+    }
+
+    /** Keeps the key of the request with the receipt: sent again, however late, it finds this one. */
+    public SupplierReceipt enteredBy(@Nullable UUID key) {
+        requestKey = key;
+        return this;
     }
 
     /**

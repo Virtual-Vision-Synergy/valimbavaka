@@ -108,6 +108,21 @@ class ExpenseIT extends StockApiTestSupport {
     }
 
     @Test
+    void recordExpense_sentAgainOnceTheKeyIsPurged_returnsTheFirstOne() throws Exception {
+        // Arrange : la réponse mémorisée a disparu, la saisie a gardé la clé
+        var key = UUID.randomUUID();
+        var request = body("15000", "CASH", "STORE");
+        var first = createOnce(request, key);
+        jdbcTemplate.update("delete from idempotency_keys where idempotency_key = ?", key);
+
+        // Act + Assert
+        assertThat(createOnce(request, key)).isEqualTo(first);
+        assertThat(jdbcTemplate.queryForObject(
+                        "select count(*) from expenses where request_key = ?", Integer.class, key))
+                .isEqualTo(1);
+    }
+
+    @Test
     void recordExpense_invalidData_returns422() throws Exception {
         var invalid = List.of(
                 body("0", "CASH", "STORE"),
@@ -243,6 +258,17 @@ class ExpenseIT extends StockApiTestSupport {
                 .header(HttpHeaders.AUTHORIZATION, token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json));
+    }
+
+    private String createOnce(String json, UUID key) throws Exception {
+        var created = mockMvc.perform(post(EXPENSES)
+                        .header(HttpHeaders.AUTHORIZATION, seller)
+                        .header("Idempotency-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return JsonPath.read(created.getResponse().getContentAsString(), "$.id");
     }
 
     private String create(String amount, String method, String location) throws Exception {

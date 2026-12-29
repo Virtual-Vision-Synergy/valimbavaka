@@ -103,6 +103,26 @@ class ServiceRecordIT extends ServiceRecordApiTestSupport {
     }
 
     @Test
+    void recordService_sentAgainOnceTheKeyIsPurged_returnsTheFirstOneAndConsumesOnce() throws Exception {
+        // Arrange : la réponse mémorisée a disparu, la prestation a gardé la clé
+        var oil = insertArticle("Huile " + UUID.randomUUID());
+        receive(oil, SALON, "1");
+        var key = UUID.randomUUID();
+        var request = postJson(RECORDS, body(createService(products(oil, "0.015")), "null"))
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken()))
+                .header("Idempotency-Key", key);
+        var first = mockMvc.perform(request).andExpect(status().isCreated()).andReturn();
+        jdbcTemplate.update("delete from idempotency_keys where idempotency_key = ?", key);
+
+        // Act + Assert
+        mockMvc.perform(request)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id")
+                        .value(JsonPath.<String>read(first.getResponse().getContentAsString(), "$.id")));
+        assertThat(balance(oil, SALON)).isEqualByComparingTo("0.985");
+    }
+
+    @Test
     void recordService_insufficientSalonStock_returns409AndWritesNothing() throws Exception {
         // Arrange
         var oil = insertArticle("Huile " + UUID.randomUUID());

@@ -5,12 +5,14 @@ import java.util.UUID;
 
 import jakarta.validation.Valid;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -26,6 +28,7 @@ import org.vvs.valimbavaka.feature.stock.dto.SupplierReceiptWDto;
 import org.vvs.valimbavaka.feature.stock.service.SupplierReceiptCorrectionService;
 import org.vvs.valimbavaka.feature.stock.service.SupplierReceiptService;
 import org.vvs.valimbavaka.security.annotation.HasPermission;
+import org.vvs.valimbavaka.security.idempotency.IdempotencyFilter;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 
@@ -61,8 +64,10 @@ public class SupplierReceiptController {
     @ApiResponse(responseCode = "409", description = "Restock order already received (CONFLICT)")
     @ApiResponse(responseCode = "422", description = "Invalid data (VALIDATION_FAILED)")
     @HasPermission("stocks.receive")
-    public ResponseEntity<SupplierReceiptRDto> receive(@Valid @RequestBody SupplierReceiptWDto request) {
-        var created = supplierReceiptService.receive(request);
+    public ResponseEntity<SupplierReceiptRDto> receive(
+            @Valid @RequestBody SupplierReceiptWDto request,
+            @RequestHeader(name = IdempotencyFilter.KEY_HEADER, required = false) @Nullable UUID requestKey) {
+        var created = supplierReceiptService.receive(request, requestKey);
         return ResponseEntity.created(URI.create("/api/v1/stocks/receipts/" + created.id()))
                 .body(created);
     }

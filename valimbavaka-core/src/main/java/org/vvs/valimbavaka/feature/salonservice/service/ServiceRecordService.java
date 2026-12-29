@@ -38,8 +38,13 @@ public interface ServiceRecordService {
      * transaction: 404 if the service or an article is unknown, 422 if the service is inactive or an article is listed
      * twice, 409 if the salon stock of an article would become negative or if today's business day is not open. A
      * consumption above the recipe is accepted and written in the journal (SRV-05).
+     *
+     * <p>A request already recorded under the same key returns its service as it is now, whatever the day (like a
+     * sale, VTE-12).
+     *
+     * @param requestKey {@code Idempotency-Key} of the request, {@code null} without one
      */
-    ServiceRecordRDto recordService(ServiceRecordWDto request);
+    ServiceRecordRDto recordService(ServiceRecordWDto request, @Nullable UUID requestKey);
 
     /** Services performed in {@code [from, to[}, cancelled ones left out, oldest first (COM-02, SRV-03, JR-03). */
     List<ServiceRecordRDto> getServiceRecordsBetween(Instant from, Instant to);

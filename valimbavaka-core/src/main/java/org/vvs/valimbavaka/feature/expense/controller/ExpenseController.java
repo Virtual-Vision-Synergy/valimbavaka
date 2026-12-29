@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -32,6 +33,7 @@ import org.vvs.valimbavaka.feature.expense.dto.ExpenseSummaryRDto;
 import org.vvs.valimbavaka.feature.expense.dto.ExpenseWDto;
 import org.vvs.valimbavaka.feature.expense.service.ExpenseService;
 import org.vvs.valimbavaka.security.annotation.HasPermission;
+import org.vvs.valimbavaka.security.idempotency.IdempotencyFilter;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 import org.vvs.valimbavaka.shared.excel.annotation.ExcelExport;
@@ -87,8 +89,10 @@ public class ExpenseController {
     @ApiResponse(responseCode = "201", description = "Expense recorded; paid in cash, it lowers the expected cash")
     @ApiResponse(responseCode = "409", description = "The day is not open (CONFLICT)")
     @HasPermission("expenses.create")
-    public ResponseEntity<ExpenseRDto> recordExpense(@Valid @RequestBody ExpenseWDto request) {
-        var created = expenseService.recordExpense(request);
+    public ResponseEntity<ExpenseRDto> recordExpense(
+            @Valid @RequestBody ExpenseWDto request,
+            @RequestHeader(name = IdempotencyFilter.KEY_HEADER, required = false) @Nullable UUID requestKey) {
+        var created = expenseService.recordExpense(request, requestKey);
         return ResponseEntity.created(URI.create("/api/v1/expenses/" + created.id()))
                 .body(created);
     }

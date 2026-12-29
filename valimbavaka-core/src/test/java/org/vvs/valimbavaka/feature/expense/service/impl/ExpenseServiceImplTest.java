@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -89,8 +92,27 @@ class ExpenseServiceImplTest {
         when(businessDayService.requireOpenDay()).thenThrow(new ConflictException("déjà clôturée"));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.recordExpense(request(UUID.randomUUID()))).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> sut.recordExpense(request(UUID.randomUUID()), null))
+                .isInstanceOf(ConflictException.class);
         verifyNoInteractions(expenseRepository, journalService);
+    }
+
+    @Test
+    void recordExpense_requestKeyAlreadyRecorded_returnsTheFirstOneAndWritesNothing() {
+        // Arrange : la journée n'est plus ouverte, le renvoi doit quand même retrouver la première saisie
+        var key = UUID.randomUUID();
+        var first = expense();
+        when(expenseRepository.findByRequestKey(key)).thenReturn(Optional.of(first));
+        when(referentialService.getStockLocations(any()))
+                .thenReturn(new PageResponse<>(List.of(WAREHOUSE), 1, 100, 1, 1));
+
+        // Act
+        sut.recordExpense(request(UUID.randomUUID()), key);
+
+        // Assert
+        verify(expenseMapper).toRDto(eq(first), any());
+        verify(expenseRepository, never()).save(any());
+        verifyNoInteractions(businessDayService, journalService);
     }
 
     @Test

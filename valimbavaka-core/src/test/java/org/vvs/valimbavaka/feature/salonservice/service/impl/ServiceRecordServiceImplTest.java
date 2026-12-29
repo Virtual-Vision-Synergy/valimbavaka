@@ -121,7 +121,7 @@ class ServiceRecordServiceImplTest {
                 .thenAnswer(invocation -> withId(invocation.getArgument(0)));
 
         // Act
-        sut.recordService(request);
+        sut.recordService(request, null);
 
         // Assert
         var commands = recordedMovements();
@@ -148,7 +148,7 @@ class ServiceRecordServiceImplTest {
                 .thenAnswer(invocation -> withId(invocation.getArgument(0)));
 
         // Act
-        sut.recordService(request);
+        sut.recordService(request, null);
 
         // Assert
         verify(stockMovementService).recordAll(List.of());
@@ -171,7 +171,7 @@ class ServiceRecordServiceImplTest {
                 .thenAnswer(invocation -> withId(invocation.getArgument(0)));
 
         // Act
-        sut.recordService(request);
+        sut.recordService(request, null);
 
         // Assert
         var source = ArgumentCaptor.forClass(CommissionSource.class);
@@ -199,8 +199,24 @@ class ServiceRecordServiceImplTest {
                 .thenThrow(new ConflictException("Stock insuffisant à cet emplacement : 0 disponible."));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.recordService(request)).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> sut.recordService(request, null)).isInstanceOf(ConflictException.class);
         verify(journalService, never()).record(any(), anyString(), any(), anyString());
+    }
+
+    @Test
+    void recordService_requestKeyAlreadyRecorded_returnsTheFirstOneAndConsumesNothing() {
+        // Arrange
+        var key = UUID.randomUUID();
+        var first = ServiceRecord.record("PRE-0042", draft(oil()));
+        when(serviceRecordRepository.findByRequestKey(key)).thenReturn(Optional.of(first));
+
+        // Act
+        sut.recordService(request(), key);
+
+        // Assert
+        verify(serviceRecordMapper).toRDto(first);
+        verify(serviceRecordRepository, never()).save(any());
+        verifyNoInteractions(businessDayService, stockMovementService, journalService, commissionService);
     }
 
     @Test
@@ -210,7 +226,7 @@ class ServiceRecordServiceImplTest {
                 .thenThrow(new ConflictException("La journée du 09/11/2026 est déjà clôturée."));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.recordService(request())).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> sut.recordService(request(), null)).isInstanceOf(ConflictException.class);
         verifyNoInteractions(serviceRecordRepository, stockMovementService, journalService, commissionService);
     }
 
@@ -226,7 +242,7 @@ class ServiceRecordServiceImplTest {
                 .thenAnswer(invocation -> withId(invocation.getArgument(0)));
 
         // Act
-        sut.recordService(request);
+        sut.recordService(request, null);
 
         // Assert
         verify(journalService)
