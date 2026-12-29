@@ -1,6 +1,6 @@
 <article class="kpi card">
   <header class="top">
-    <h3 class="label">{{ label() }}</h3>
+    <h2 class="label">{{ label() }}</h2>
     @if (trend(); as badge) {
       <vvs-status-badge [tone]="badge.tone" [label]="badge.label" />
     }

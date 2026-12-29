@@ -3,11 +3,11 @@
   <header class="head">
     <span class="discount" [attr.data-status]="status()">{{ badge() }}</span>
     <div class="title">
-      <h3>
+      <h2>
         <button class="open" type="button" [attr.aria-pressed]="selected()" (click)="opened.emit()">
           {{ p.name }}
         </button>
-      </h3>
+      </h2>
       @if (p.description) {
         <p class="muted">{{ p.description }}</p>
       }

@@ -91,7 +91,7 @@ describe('PromotionListPage', () => {
     request.flush(pageOf([ACTIVE, ENDED]));
     await settle();
 
-    const titles = Array.from(element.querySelectorAll('vvs-promotion-card h3')).map((title) =>
+    const titles = Array.from(element.querySelectorAll('vvs-promotion-card h2')).map((title) =>
       title.textContent?.trim(),
     );
     expect(titles).toEqual(['Fête des mères', 'Rentrée']);
