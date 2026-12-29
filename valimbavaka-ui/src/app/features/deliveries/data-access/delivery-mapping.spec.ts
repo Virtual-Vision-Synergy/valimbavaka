@@ -2,6 +2,7 @@ import {
   businessToday,
   driverLabel,
   eventTime,
+  isCollected,
   isPendingStop,
   isUndoable,
   paidKey,
@@ -168,6 +169,17 @@ describe('delivery-mapping', () => {
       'deliveries.card.saleCancelled',
       'deliveries.card.saleCancelled',
     ]);
+  });
+
+  it('ne compte comme encaissée qu’une livraison dont la vente tient toujours (LIV-10)', () => {
+    const delivered = order('LIV-0001', 'tojo', 'DELIVERED');
+
+    const board = toBoard(
+      [delivered, { ...delivered, saleCancelled: true }, order('LIV-0002', 'tojo', 'FAILED')],
+      [TOJO],
+    );
+
+    expect(board.deliveries.map(isCollected)).toEqual([true, false, false]);
   });
 
   it('donne une tournée vide quand le livreur n’a aucun arrêt ce jour-là', () => {

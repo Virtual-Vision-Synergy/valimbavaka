@@ -124,13 +124,18 @@ export function toBoard(
 export const UNDO_WINDOW_MS = 5 * 60_000;
 
 /**
- * Dernière action annulable (LIV-05) : livrée ou en échec depuis moins de 5 minutes. Indicatif : le serveur reste
- * juge du délai (409 passé ce délai).
+ * Dernière action annulable (LIV-05) : livrée ou en échec depuis moins de 5 minutes, sauf si la vente est déjà annulée.
+ * Indicatif : le serveur reste juge du délai (409 passé ce délai).
  */
 export function isUndoable(delivery: DeliveryRDto, now: number): boolean {
   const changed = Date.parse(delivery.changedAt);
   const recent = Number.isFinite(changed) && now - changed <= UNDO_WINDOW_MS;
-  return recent && (delivery.status === 'DELIVERED' || delivery.status === 'FAILED');
+  return recent && (isCollected(delivery) || delivery.status === 'FAILED');
+}
+
+/** Argent réellement encaissé : livrée, et sa vente n'a pas été annulée depuis (LIV-10), comme à la clôture. */
+export function isCollected(delivery: DeliveryRDto): boolean {
+  return delivery.status === 'DELIVERED' && !delivery.saleCancelled;
 }
 
 /** Arrêt encore à faire : ni livré ni en échec (une commande à préparer peut être livrée d'un geste, LIV-01). */

@@ -64,7 +64,7 @@
           'deliveries.driver.nextStop' | translate: { stop: doneCount() + 1, count: stops().length }
         }}
       </p>
-      <h2 id="next-title">{{ stop.customerName }}</h2>
+      <h2 #nextTitle id="next-title" tabindex="-1">{{ stop.customerName }}</h2>
       @if (stop.late) {
         <p class="late">
           <vvs-status-badge
@@ -134,11 +134,11 @@
     </section>
   }
 
-  @if (upcoming().length > 1) {
+  @if (later().length) {
     <section class="later" aria-labelledby="later-title">
       <h2 id="later-title" class="caption">{{ 'deliveries.driver.later' | translate }}</h2>
       <ol class="stops">
-        @for (stop of upcoming().slice(1); track stop.id) {
+        @for (stop of later(); track stop.id) {
           <li>
             <span class="badge num" aria-hidden="true">{{ stop.stop }}</span>
             <span class="who">
@@ -151,9 +151,21 @@
               <span>{{ stop.address }}</span>
               <a class="tel num" [href]="telHref(stop.phone)">{{ stop.phone }}</a>
             </span>
-            <span class="num">{{
-              stop.prepaid ? ('deliveries.driver.paid' | translate) : (stop.amount | ariary)
-            }}</span>
+            <span class="do">
+              <span class="num">{{
+                stop.prepaid ? ('deliveries.driver.paid' | translate) : (stop.amount | ariary)
+              }}</span>
+              <button
+                class="btn btn-secondary"
+                type="button"
+                [attr.aria-label]="
+                  'deliveries.driver.chooseLabel' | translate: { name: stop.customerName }
+                "
+                (click)="choose(stop)"
+              >
+                {{ 'deliveries.driver.choose' | translate }}
+              </button>
+            </span>
           </li>
         }
       </ol>

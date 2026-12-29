@@ -23,7 +23,7 @@ import { DeliveryCancelDialog } from '../../components/delivery-cancel-dialog/de
 import { DeliveryCard } from '../../components/delivery-card/delivery-card';
 import { DeliveryDetail } from '../../components/delivery-detail/delivery-detail';
 import { DeliveryEditDialog } from '../../components/delivery-edit-dialog/delivery-edit-dialog';
-import { businessToday } from '../../data-access/delivery-mapping';
+import { businessToday, isCollected } from '../../data-access/delivery-mapping';
 import {
   DELIVERY_STATUSES,
   DELIVERY_STATUS_FILTERS,
@@ -117,9 +117,7 @@ export class DeliveriesPage {
     const all = (this.loadedBoard()?.deliveries ?? []).filter(
       (delivery) => delivery.status !== 'CANCELLED',
     );
-    const collected = all
-      .filter((delivery) => delivery.status === 'DELIVERED')
-      .reduce((sum, delivery) => sum + delivery.amount, 0);
+    const collected = all.filter(isCollected).reduce((sum, delivery) => sum + delivery.amount, 0);
     return {
       count: all.length,
       rounds: this.loadedBoard()?.rounds.length ?? 0,

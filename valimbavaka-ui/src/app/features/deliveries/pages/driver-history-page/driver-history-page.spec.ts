@@ -97,6 +97,13 @@ describe('DriverHistoryPage', () => {
     expect(labels).toHaveLength(2);
   });
 
+  it('dit « Vente annulée » quand un avoir est passé après la livraison (LIV-10)', async () => {
+    await open([{ ...order(1, 'Rakoto Be', 'DELIVERED', 2), saleCancelled: true }]);
+
+    expect(element.querySelector('vvs-status-badge')?.textContent).toContain('Vente annulée');
+    expect(undoButtons()).toHaveLength(0);
+  });
+
   it('annule la dernière action, annonce le résultat et relit la tournée', async () => {
     await open([order(1, 'Rakoto Be', 'DELIVERED', 1)]);
     const show = vi.spyOn(TestBed.inject(ToastService), 'show');

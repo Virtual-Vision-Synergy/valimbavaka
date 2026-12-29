@@ -1382,6 +1382,8 @@
       "noStops": "Tsy misy fijanonana anio",
       "noStopsHint": "Tsy misy baiko nankinina aminao anio. Hiseho eto ny baiko vaovao.",
       "later": "Manaraka",
+      "choose": "Ataovy izao",
+      "chooseLabel": "Ataovy izao : {{name}}",
       "paid": "Voaloa",
       "doneToast": "{{name}} : tonga",
       "failedToast": "{{name}} : voasoratra ny tsy fahatontosana",
