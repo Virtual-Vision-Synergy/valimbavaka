@@ -66,6 +66,23 @@ class StockExportIT extends StockApiTestSupport {
     }
 
     @Test
+    void exportStocks_deactivatedArticle_staysInTheReportOnlyWhileItHasStock() throws Exception {
+        // Arrange: same prefix, one still in stock, the other never moved
+        var prefix = uniqueName();
+        var stocked = createArticle(prefix + "-A", "1000");
+        move(stocked, "STORE", StockMovementType.RECEIPT, "3");
+        jdbcTemplate.update(
+                "update articles set is_active = false where id in (?, ?)", stocked, createArticle(prefix + "-B"));
+
+        // Act + Assert
+        mockMvc.perform(authorized(get(STOCKS + "/exportable").param("search", prefix), adminToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalCount").value(1))
+                .andExpect(jsonPath("$.items[0].name").value(prefix + "-A (Désactivé)"))
+                .andExpect(jsonPath("$.items[0].value").value(3000.0));
+    }
+
+    @Test
     void exportStocks_xlsxBySeller_hasTheQuantitiesButNoValue() throws Exception {
         // Arrange
         var name = uniqueName();

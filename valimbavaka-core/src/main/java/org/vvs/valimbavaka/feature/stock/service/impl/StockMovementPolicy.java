@@ -71,7 +71,7 @@ class StockMovementPolicy {
                 throw new BusinessException("L'emplacement de stock est inconnu ou inactif.");
             }
             checkQuantity(command);
-            move(balances, command);
+            move(balances, command, articles.get(command.articleId()));
         }
         return articles;
     }
@@ -97,12 +97,12 @@ class StockMovementPolicy {
         }
     }
 
-    private static void move(Map<StockPlace, BigDecimal> balances, StockMovementCommand command) {
+    private static void move(Map<StockPlace, BigDecimal> balances, StockMovementCommand command, ArticleRDto article) {
         var balance = balances.getOrDefault(command.place(), BigDecimal.ZERO);
         var left = balance.add(command.quantity());
         if (left.signum() < 0) {
-            throw new ConflictException(
-                    "Stock insuffisant à cet emplacement : %s disponible.".formatted(FrenchNumbers.number(balance)));
+            throw new ConflictException("Stock insuffisant à cet emplacement pour %s · %s : %s disponible."
+                    .formatted(article.code(), article.name(), FrenchNumbers.number(balance)));
         }
         balances.put(command.place(), left);
     }

@@ -91,6 +91,22 @@ public interface ArticleRepository extends Repository<Article, UUID> {
             """)
     Page<Article> searchActiveByTypes(String search, Collection<ArticleType> types, Pageable pageable);
 
+    /** Active articles, plus those of {@code keptIds} even deactivated, with the same search as {@link #search}. */
+    @Query(value = """
+            select a from Article a
+            where (a.active = true or a.id in :keptIds)
+              and (lower(a.name) like lower(concat('%', :search, '%'))
+                   or lower(a.code) like lower(concat('%', :search, '%'))
+                   or a.barcode like concat('%', :search, '%'))
+            """, countQuery = """
+            select count(a) from Article a
+            where (a.active = true or a.id in :keptIds)
+              and (lower(a.name) like lower(concat('%', :search, '%'))
+                   or lower(a.code) like lower(concat('%', :search, '%'))
+                   or a.barcode like concat('%', :search, '%'))
+            """)
+    Page<Article> searchActiveOrKept(String search, Collection<UUID> keptIds, Pageable pageable);
+
     /** Number of active articles of this type per range (PRO-01: what a promotion can reach). */
     @Query("""
             select new org.vvs.valimbavaka.feature.article.repository.ArticleRangeCount(a.rangeId, count(a))

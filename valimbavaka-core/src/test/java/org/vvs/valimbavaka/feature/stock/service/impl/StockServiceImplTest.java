@@ -25,6 +25,7 @@ import org.vvs.valimbavaka.feature.article.dto.ArticleRDto;
 import org.vvs.valimbavaka.feature.article.service.ArticleService;
 import org.vvs.valimbavaka.feature.referential.dto.StockLocationRDto;
 import org.vvs.valimbavaka.feature.referential.service.ReferentialService;
+import org.vvs.valimbavaka.feature.stock.dto.StockExportRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockLocationQuantityRDto;
 import org.vvs.valimbavaka.feature.stock.dto.StockLocationValueRDto;
 import org.vvs.valimbavaka.feature.stock.mapper.StockMapper;
@@ -95,11 +96,52 @@ class StockServiceImplTest {
     }
 
     @Test
+    void getStock_locationWithoutMovement_isMarkedAsNeverMovedUnlikeAnEmptiedOne() {
+        // Arrange
+        when(articleService.getArticleById(ARTICLE_ID)).thenReturn(StockTestData.article(ARTICLE_ID, "ART-0031"));
+        when(referentialService.getStockLocations(any())).thenReturn(locations());
+        when(stockMovementRepository.balances(List.of(ARTICLE_ID)))
+                .thenReturn(List.of(new StockBalance(ARTICLE_ID, WAREHOUSE.id(), new BigDecimal("0.000"))));
+
+        // Act
+        var stock = sut.getStock(ARTICLE_ID);
+
+        // Assert
+        assertThat(stock.locations())
+                .extracting(StockLocationQuantityRDto::moved)
+                .containsExactly(true, false);
+    }
+
+    @Test
+    void getExportableStocks_deactivatedArticleStillInStock_isAskedForAndMarked() {
+        // Arrange
+        var active = StockTestData.article(ARTICLE_ID, "ART-0031");
+        var deactivated = StockTestData.deactivated(OTHER_ARTICLE_ID, "ART-0032");
+        var page = new PageResponse<>(List.of(active, deactivated), 1, 20, 2, 1);
+        var balance = new StockBalance(OTHER_ARTICLE_ID, STORE.id(), new BigDecimal("3"));
+        when(stockMovementRepository.nonZeroBalances()).thenReturn(List.of(balance));
+        when(articleService.getActiveArticlesAnd(eq(Set.of(OTHER_ARTICLE_ID)), any()))
+                .thenReturn(page);
+        when(referentialService.getStockLocations(any())).thenReturn(locations());
+        when(stockMovementRepository.balances(List.of(ARTICLE_ID, OTHER_ARTICLE_ID)))
+                .thenReturn(List.of(balance));
+
+        // Act
+        var result = sut.getExportableStocks(QUERY);
+
+        // Assert
+        assertThat(result.items())
+                .extracting(StockExportRDto::name)
+                .containsExactly("Savon noir 100 g", "Savon noir 100 g (Désactivé)");
+        assertThat(result.items().getLast().total()).isEqualByComparingTo("3");
+    }
+
+    @Test
     void getExportableStocks_defaultSort_flattensTheLocationsAndLeavesTheValueEmptyWithoutCost() {
         // Arrange
         var byName = new PageQuery(1, 20, null, "name", SortDirection.ASC);
         var page = new PageResponse<>(List.of(StockTestData.article(ARTICLE_ID, "ART-0031")), 1, 20, 1, 1);
-        when(articleService.getArticles(eq(byName), any(ArticleFilter.class))).thenReturn(page);
+        when(articleService.getActiveArticlesAnd(Set.of(), byName)).thenReturn(page);
         when(referentialService.getStockLocations(any())).thenReturn(locations());
         when(stockMovementRepository.balances(List.of(ARTICLE_ID)))
                 .thenReturn(List.of(new StockBalance(ARTICLE_ID, STORE.id(), new BigDecimal("12"))));

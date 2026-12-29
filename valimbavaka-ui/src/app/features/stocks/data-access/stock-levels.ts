@@ -19,10 +19,23 @@ export function thresholdAt(row: StockRowRDto, location: LocationFilter): number
 
 export function levelAt(row: StockRowRDto, location: LocationFilter): StockLevel {
   const quantity = quantityAt(row, location);
-  if (quantity === 0) {
+  if (location !== 'ALL' && row.neverKeptAt.includes(location)) {
+    return 'OK';
+  }
+  if (quantity <= 0) {
     return 'OUT';
   }
   return quantity < thresholdAt(row, location) ? 'LOW' : 'OK';
+}
+
+/** Rang d'urgence, croissant : les ruptures d'abord (même sans seuil), puis la part du seuil encore en stock. */
+export function urgencyAt(row: StockRowRDto, location: LocationFilter): number {
+  if (levelAt(row, location) === 'OUT') {
+    return -1;
+  }
+  const threshold = thresholdAt(row, location);
+  const kept = location === 'ALL' || !row.neverKeptAt.includes(location);
+  return kept && threshold > 0 ? quantityAt(row, location) / threshold : Number.MAX_VALUE;
 }
 
 /** Répartition de la jauge (STK-02) : une part par emplacement, dans l'ordre des colonnes, zéro compris. */

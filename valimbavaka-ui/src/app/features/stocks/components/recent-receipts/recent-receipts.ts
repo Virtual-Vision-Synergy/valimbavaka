@@ -6,6 +6,7 @@ import { finalize } from 'rxjs';
 import { errorMessage } from '../../../../core/http/problem-detail';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
+import { businessToday } from '../../../../shared/models/iso-day';
 import { ShortDatePipe } from '../../../../shared/pipes/short-date-pipe';
 import { loadedValue } from '../../../../shared/utils/loaded-value';
 import { SupplierReceiptRDto } from '../../data-access/stock-models';
@@ -68,6 +69,11 @@ export class RecentReceipts {
 
   /** Groupe nécessaire à `ngSubmit` : sans lui, le navigateur recharge la page à l'envoi. */
   protected readonly form = new FormGroup({ reason: this.reason });
+
+  /** Jour de la réception à Madagascar : l'heure du serveur est en UTC, trois heures plus tôt. */
+  protected receivedOn(receipt: SupplierReceiptRDto): string {
+    return businessToday(new Date(receipt.createdAt));
+  }
 
   protected summary(receipt: SupplierReceiptRDto): string {
     return receipt.lines.map((line) => `${line.articleName} × ${line.quantity}`).join(', ');

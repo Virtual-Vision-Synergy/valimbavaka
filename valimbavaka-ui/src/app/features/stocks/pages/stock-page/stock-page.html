@@ -122,7 +122,9 @@
                   <td
                     class="cell-num c-location"
                     [class.focus]="location() === item"
-                    [class.zero]="row.quantities[item] === 0 && row.range"
+                    [class.zero]="
+                      row.quantities[item] === 0 && row.range && !row.neverKeptAt.includes(item)
+                    "
                     [attr.data-label]="'stocks.location.' + item | translate"
                   >
                     {{ row.quantities[item] }}

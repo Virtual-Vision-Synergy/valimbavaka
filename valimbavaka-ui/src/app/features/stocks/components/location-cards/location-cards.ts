@@ -3,7 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { STOCK_LOCATIONS } from '../../../../shared/models/stock-location';
 import { AriaryFormat, AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { StockRowRDto } from '../../data-access/stock-models';
-import { LocationFilter, quantityAt } from '../../data-access/stock-levels';
+import { LocationFilter, levelAt, quantityAt } from '../../data-access/stock-levels';
 import { LocationTotals } from '../../data-access/stock-mapping';
 
 const MILLION = 1_000_000;
@@ -42,11 +42,11 @@ export class LocationCards {
         // « 0,02 M Ar » ne dit rien : sous le million, le montant est écrit en entier.
         valueFormat: (value < MILLION ? 'plain' : 'compact') as AriaryFormat,
         unvaluedUnits: total?.unvaluedUnits ?? 0,
-        // Ruptures locales d'articles vendables : ce qu'il faut transférer en priorité.
+        // Ruptures locales d'articles vendables déjà gardés là : ce qu'il faut transférer en priorité.
         alerts:
           location === 'ALL'
             ? 0
-            : rows.filter((row) => row.range !== null && row.quantities[location] === 0).length,
+            : rows.filter((row) => row.range !== null && levelAt(row, location) === 'OUT').length,
       };
     }),
   );

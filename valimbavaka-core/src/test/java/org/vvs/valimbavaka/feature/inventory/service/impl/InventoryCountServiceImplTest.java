@@ -98,7 +98,7 @@ class InventoryCountServiceImplTest {
         when(articleService.getCosts(anyCollection())).thenReturn(Map.of(ARTICLE_ID, new BigDecimal("3120.50")));
 
         // Act
-        var result = sut.countLine(SESSION_ID, LINE_ID, count("10"));
+        var result = sut.countLine(SESSION_ID, LINE_ID, count("10"), null);
 
         // Assert
         assertThat(result.theoreticalQuantity()).isEqualByComparingTo("12");
@@ -124,7 +124,7 @@ class InventoryCountServiceImplTest {
         when(articleService.getCosts(anyCollection())).thenReturn(Map.of());
 
         // Act
-        var result = sut.countLine(SESSION_ID, LINE_ID, count("3"));
+        var result = sut.countLine(SESSION_ID, LINE_ID, count("3"), null);
 
         // Assert
         assertThat(result.theoreticalQuantity()).isEqualByComparingTo("0");
@@ -140,7 +140,7 @@ class InventoryCountServiceImplTest {
         when(articleService.getCosts(anyCollection())).thenReturn(Map.of());
 
         // Act
-        var result = sut.countLine(SESSION_ID, LINE_ID, count("0"));
+        var result = sut.countLine(SESSION_ID, LINE_ID, count("0"), null);
 
         // Assert
         assertThat(result.gap()).isEqualByComparingTo("0");
@@ -155,7 +155,7 @@ class InventoryCountServiceImplTest {
         when(articleService.getCosts(anyCollection())).thenReturn(Map.of());
 
         // Act
-        var result = sut.countLine(SESSION_ID, LINE_ID, count("11"));
+        var result = sut.countLine(SESSION_ID, LINE_ID, count("11"), null);
 
         // Assert
         assertThat(result.theoreticalQuantity()).isEqualByComparingTo("11");
@@ -173,7 +173,7 @@ class InventoryCountServiceImplTest {
         when(articleService.getCosts(anyCollection())).thenReturn(Map.of());
 
         // Act
-        var result = sut.countLine(SESSION_ID, LINE_ID, count("12"));
+        var result = sut.countLine(SESSION_ID, LINE_ID, count("12"), null);
 
         // Assert
         assertThat(result.gap()).isEqualByComparingTo("0");
@@ -190,7 +190,7 @@ class InventoryCountServiceImplTest {
         when(articleService.getCosts(anyCollection())).thenReturn(Map.of());
 
         // Act
-        var result = sut.countLine(SESSION_ID, LINE_ID, count("9"));
+        var result = sut.countLine(SESSION_ID, LINE_ID, count("9"), null);
 
         // Assert
         assertThat(result.gap()).isEqualByComparingTo("-3");
@@ -198,7 +198,7 @@ class InventoryCountServiceImplTest {
     }
 
     @Test
-    void countLine_sameCountReplayed_changesNothingAndDoesNotJournal() {
+    void countLine_sameCountAgain_refreshesOnlyTheInstantAndDoesNotJournal() {
         // Arrange
         givenSessionAndLine();
         line.count(new BigDecimal("10.000"), new BigDecimal("12"), NOW.minusSeconds(600));
@@ -206,13 +206,47 @@ class InventoryCountServiceImplTest {
         when(articleService.getCosts(anyCollection())).thenReturn(Map.of());
 
         // Act
-        var result = sut.countLine(SESSION_ID, LINE_ID, count("10"));
+        var result = sut.countLine(SESSION_ID, LINE_ID, count("10"), null);
 
         // Assert
         assertThat(result.gap()).isEqualByComparingTo("-2");
-        assertThat(line.getCountedAt()).isEqualTo(NOW.minusSeconds(600));
+        assertThat(line.getCountedAt()).isEqualTo(NOW);
+        assertThat(line.isSettledBy(NOW.minusSeconds(60))).isFalse();
+        verify(lineRepository).save(line);
+        verifyNoInteractions(journalService);
+    }
+
+    @Test
+    void countLine_offlineCountAndStockMovedSince_throwsConflictAndKeepsTheLine() {
+        // Arrange
+        var enteredAt = NOW.minusSeconds(3600);
+        givenSessionAndLine();
+        givenStock("11");
+        when(stockService.hasMovedSince(InventoryTestData.LOCATION_ID, ARTICLE_ID, enteredAt))
+                .thenReturn(true);
+
+        // Act + Assert
+        assertThatThrownBy(() -> sut.countLine(SESSION_ID, LINE_ID, count("12"), enteredAt))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("ART-0031 · Savon noir 100 g")
+                .hasMessageContaining("recomptez");
+        assertThat(line.getCountedQuantity()).isNull();
         verify(lineRepository, never()).save(any());
         verifyNoInteractions(journalService);
+    }
+
+    @Test
+    void countLine_offlineCountAndStockUnmoved_isRecorded() {
+        // Arrange
+        givenSessionAndLine();
+        givenStock("12");
+        when(articleService.getCosts(anyCollection())).thenReturn(Map.of());
+
+        // Act
+        var result = sut.countLine(SESSION_ID, LINE_ID, count("10"), NOW.minusSeconds(3600));
+
+        // Assert
+        assertThat(result.gap()).isEqualByComparingTo("-2");
     }
 
     @Test
@@ -222,7 +256,7 @@ class InventoryCountServiceImplTest {
         when(sessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(session));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.countLine(SESSION_ID, LINE_ID, count("10")))
+        assertThatThrownBy(() -> sut.countLine(SESSION_ID, LINE_ID, count("10"), null))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("INV-0012");
         verifyNoInteractions(lineRepository, stockService, journalService);
@@ -234,7 +268,7 @@ class InventoryCountServiceImplTest {
         when(sessionRepository.findById(SESSION_ID)).thenReturn(Optional.empty());
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.countLine(SESSION_ID, LINE_ID, count("10")))
+        assertThatThrownBy(() -> sut.countLine(SESSION_ID, LINE_ID, count("10"), null))
                 .isInstanceOf(NotFoundException.class);
     }
 
@@ -245,7 +279,7 @@ class InventoryCountServiceImplTest {
         when(lineRepository.findByIdAndSessionId(LINE_ID, SESSION_ID)).thenReturn(Optional.empty());
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.countLine(SESSION_ID, LINE_ID, count("10")))
+        assertThatThrownBy(() -> sut.countLine(SESSION_ID, LINE_ID, count("10"), null))
                 .isInstanceOf(NotFoundException.class);
         verify(journalService, never()).record(any(), anyString(), any(), anyString());
     }
@@ -256,7 +290,7 @@ class InventoryCountServiceImplTest {
         givenSessionAndLine();
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.countLine(SESSION_ID, LINE_ID, count("2.5")))
+        assertThatThrownBy(() -> sut.countLine(SESSION_ID, LINE_ID, count("2.5"), null))
                 .isInstanceOf(BusinessException.class);
         assertThat(line.getCountedQuantity()).isNull();
         verify(lineRepository, never()).save(any());

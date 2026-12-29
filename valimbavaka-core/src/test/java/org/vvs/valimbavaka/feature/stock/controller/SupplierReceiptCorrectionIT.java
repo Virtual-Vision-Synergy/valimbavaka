@@ -48,6 +48,23 @@ class SupplierReceiptCorrectionIT extends StockApiTestSupport {
     }
 
     @Test
+    void reverse_afterACorrectionInAnotherLocation_leavesNothingOfTheReceiptAnywhere() throws Exception {
+        // Arrange: 10 received in the warehouse, 5 more found in the store
+        var token = adminToken();
+        var articleId = createArticle(uniqueName());
+        var receiptId = createReceipt(articleId, "10", token);
+        mockMvc.perform(correct(receiptId, correction(articleId, "15", "3120.5", location("STORE")), token))
+                .andExpect(status().isOk());
+
+        // Act
+        mockMvc.perform(reverse(receiptId, "{\"reason\":\"Erreur\"}", token)).andExpect(status().isOk());
+
+        // Assert
+        assertThat(balance(articleId, "WAREHOUSE")).isEqualByComparingTo("0");
+        assertThat(balance(articleId, "STORE")).isEqualByComparingTo("0");
+    }
+
+    @Test
     void correct_costOnly_returnsTheCostOfTheSheetForTheOffer() throws Exception {
         // Arrange
         var token = adminToken();

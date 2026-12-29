@@ -1,5 +1,6 @@
 package org.vvs.valimbavaka.feature.inventory.controller;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -7,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.UUID;
@@ -41,6 +43,7 @@ import org.vvs.valimbavaka.support.IntegrationTest;
 class InventoryCountIT {
 
     private static final String INVENTORIES = "/api/v1/inventories";
+    private static final String ENTERED_AT = "X-Entered-At";
     private static final String ADMIN_EMAIL = "admin.test@valimbavaka.mg";
     private static final String ADMIN_PASSWORD = "mot-de-passe-de-test-tres-long";
     private static final String PASSWORD = "mot-de-passe-vendeuse-long";
@@ -137,6 +140,26 @@ class InventoryCountIT {
         mockMvc.perform(asAdmin(put(countUrl())).content(count("12")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.gap").value(0.0));
+    }
+
+    @Test
+    void countLine_offlineCountOlderThanTheLastMovement_returns409AskingForARecount() throws Exception {
+        // Arrange: the 12 units of the set up entered the store just now; a closed day would refuse any late entry
+        jdbcTemplate.update("update business_days set status = 'OPEN' where status = 'CLOSED'");
+        var beforeTheMovement = Instant.now().minusSeconds(120).toString();
+        var afterTheMovement = Instant.now().plusSeconds(120).toString();
+
+        // Act + Assert
+        mockMvc.perform(asAdmin(put(countUrl()))
+                        .header(ENTERED_AT, beforeTheMovement)
+                        .content(count("10")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("recomptez")));
+        mockMvc.perform(asAdmin(put(countUrl()))
+                        .header(ENTERED_AT, afterTheMovement)
+                        .content(count("10")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.gap").value(-2.0));
     }
 
     @ParameterizedTest

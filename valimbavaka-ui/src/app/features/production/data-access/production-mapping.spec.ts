@@ -74,11 +74,11 @@ describe('production-mapping', () => {
     });
   });
 
-  it('met le disponible et le coût à zéro sans ligne de stock ni coût', () => {
+  it('met le disponible à zéro sans ligne de stock et laisse inconnu un coût absent', () => {
     const material = toMaterial(article({ id: 'art-2', cost: null }), [stock]);
 
     expect(material.available).toBe(0);
-    expect(material.unitCost).toBe(0);
+    expect(material.unitCost).toBeNull();
   });
 
   it("propose un produit fini sans recette, au prix de l'article", () => {
@@ -104,6 +104,12 @@ describe('production-mapping', () => {
       operator: 'Soa Rakoto',
       status: 'DRAFT',
     });
+  });
+
+  it('date un lot créé entre minuit et 3 h du jour de Madagascar, pas de la veille (UTC)', () => {
+    const night = '2026-11-08T21:30:00Z';
+
+    expect(toLot({ ...batch, createdAt: night }, [], []).date).toBe('2026-11-09');
   });
 
   it('affiche « — » pour un article ou une vendeuse hors des listes', () => {
@@ -200,6 +206,12 @@ describe('toLotCost (PRD-05)', () => {
     outputArticleCost: 90,
     latest: true,
     ...overrides,
+  });
+
+  it('date un lot terminé entre minuit et 3 h du jour de Madagascar, pas de la veille (UTC)', () => {
+    const lot = toLotCost(cost({ completedAt: '2026-11-08T21:30:00Z' }));
+
+    expect(lot.completedOn).toBe('2026-11-09');
   });
 
   it('reprend le coût de revient du serveur, le jour de validation et les unités courtes', () => {

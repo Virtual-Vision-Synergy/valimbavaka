@@ -40,7 +40,10 @@ class StockReadIT extends StockApiTestSupport {
                 .andExpect(jsonPath("$.total").value(27.0))
                 .andExpect(
                         jsonPath("$.locations[?(@.code=='WAREHOUSE')].quantity").value(20.0))
-                .andExpect(jsonPath("$.locations[?(@.code=='STORE')].quantity").value(7.0));
+                .andExpect(jsonPath("$.locations[?(@.code=='STORE')].quantity").value(7.0))
+                .andExpect(jsonPath("$.locations[?(@.code=='STORE')].moved").value(true))
+                .andExpect(
+                        jsonPath("$.locations[?(@.code=='TRADE_SHOW')].moved").value(false));
     }
 
     @Test

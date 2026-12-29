@@ -1,13 +1,16 @@
 package org.vvs.valimbavaka.feature.inventory.controller;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -33,6 +36,8 @@ import org.vvs.valimbavaka.security.annotation.HasPermission;
 @Validated
 public class InventoryCountController {
 
+    private static final String ENTERED_AT_HEADER = "X-Entered-At";
+
     private final InventoryCountService inventoryCountService;
 
     public InventoryCountController(InventoryCountService inventoryCountService) {
@@ -43,11 +48,14 @@ public class InventoryCountController {
     @Operation(summary = "Records the counted quantity of a line; the gap is computed against the frozen stock")
     @ApiResponse(responseCode = "200", description = "Counted line with its gap")
     @ApiResponse(responseCode = "404", description = "Session or line not found (NOT_FOUND)")
-    @ApiResponse(responseCode = "409", description = "Session no longer in progress (CONFLICT)")
+    @ApiResponse(responseCode = "409", description = "Session closed, or stock moved since an offline count (CONFLICT)")
     @ApiResponse(responseCode = "422", description = "Invalid quantity (VALIDATION_FAILED)")
     @HasPermission("inventory.update")
     public InventoryLineRDto countLine(
-            @PathVariable UUID id, @PathVariable UUID lineId, @Valid @RequestBody InventoryCountWDto request) {
-        return inventoryCountService.countLine(id, lineId, request);
+            @PathVariable UUID id,
+            @PathVariable UUID lineId,
+            @Valid @RequestBody InventoryCountWDto request,
+            @RequestHeader(name = ENTERED_AT_HEADER, required = false) @Nullable Instant enteredAt) {
+        return inventoryCountService.countLine(id, lineId, request, enteredAt);
     }
 }

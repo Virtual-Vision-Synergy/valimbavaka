@@ -173,6 +173,23 @@ class InventoryClosingIT {
     }
 
     @Test
+    void closeSession_sameCountAgainAfterTheEveningClosing_correctsTheGapSeenAgain() throws Exception {
+        // Arrange: corrected to 10 in the evening, back to 12 with a transfer, but 10 are counted again
+        count(soapId, "10");
+        qualify(soapId, "LOSS");
+        count(oilId, "5");
+        move(soapId, "INVENTORY", "-2");
+        move(soapId, "TRANSFER", "2");
+        count(soapId, "10");
+
+        // Act
+        mockMvc.perform(asAdmin(post(closeUrl()))).andExpect(status().isOk());
+
+        // Assert
+        assertThat(stock(soapId)).isEqualByComparingTo("10");
+    }
+
+    @Test
     void closeSession_stockTooLowSinceTheCount_returns409AndChangesNothing() throws Exception {
         // Arrange
         count(soapId, "2");

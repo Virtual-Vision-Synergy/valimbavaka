@@ -2,6 +2,7 @@ package org.vvs.valimbavaka.feature.inventory.service.impl;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 
@@ -63,7 +64,8 @@ public class InventoryCountServiceImpl implements InventoryCountService {
 
     @Override
     @Transactional
-    public InventoryLineRDto countLine(UUID sessionId, UUID lineId, InventoryCountWDto request) {
+    public InventoryLineRDto countLine(
+            UUID sessionId, UUID lineId, InventoryCountWDto request, @Nullable Instant enteredAt) {
         var session = sessionInProgress(sessionId);
         var line = lineRepository
                 .findByIdAndSessionId(lineId, sessionId)
@@ -73,8 +75,10 @@ public class InventoryCountServiceImpl implements InventoryCountService {
         var expected = stockService
                 .getQuantities(session.getLocationId(), Set.of(articleId))
                 .getOrDefault(articleId, BigDecimal.ZERO);
-        if (line.count(request.countedQuantity(), expected, clock.instant())) {
-            lineRepository.save(line);
+        requireStockUnmoved(session, line, enteredAt);
+        var changed = line.count(request.countedQuantity(), expected, clock.instant());
+        lineRepository.save(line);
+        if (changed) {
             journalService.record(JournalAction.UPDATE, RESOURCE_TYPE, sessionId, describe(session, line));
             log.info("Ligne {} de la session d'inventaire {} comptée", lineId, sessionId);
         }
@@ -90,6 +94,18 @@ public class InventoryCountServiceImpl implements InventoryCountService {
             throw new ConflictException("La session " + session.getNumber() + " n'est plus en cours.");
         }
         return session;
+    }
+
+    /**
+     * A count made offline is compared with the stock of now, which must still be that of the count. The stock of that
+     * moment cannot be rebuilt: an offline sale is dated when the server receives it, not when it was made.
+     */
+    private void requireStockUnmoved(InventorySession session, InventoryLine line, @Nullable Instant enteredAt) {
+        if (enteredAt != null && stockService.hasMovedSince(session.getLocationId(), line.getArticleId(), enteredAt)) {
+            throw new ConflictException(("Le stock de %s · %s a bougé depuis ce comptage fait hors ligne : "
+                            + "abandonnez cette saisie et recomptez l'article.")
+                    .formatted(line.getArticleCode(), line.getArticleName()));
+        }
     }
 
     /** Example: "Comptage de ART-0031 dans INV-0012 : 10 compté(s), 12 attendu(s), écart -2". */

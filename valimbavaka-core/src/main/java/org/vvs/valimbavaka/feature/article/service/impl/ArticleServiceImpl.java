@@ -77,6 +77,14 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
+    public PageResponse<ArticleRDto> getActiveArticlesAnd(Collection<UUID> keptIds, PageQuery query) {
+        var pageable = query.toPageable(SORT_FIELDS, "createdAt", SortDirection.DESC);
+        return PageResponse.from(articleRepository
+                .searchActiveOrKept(query.searchTerm(), keptIds, pageable)
+                .map(articleMapper::toRDto));
+    }
+
+    @Override
     public PageResponse<ArticleExportRDto> getExportableArticles(PageQuery query, ArticleFilter filter) {
         var pageable = query.toPageable(SORT_FIELDS, "code", SortDirection.ASC);
         var ids = filter.ids();
