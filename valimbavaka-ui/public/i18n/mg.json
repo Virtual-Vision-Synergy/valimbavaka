@@ -672,6 +672,7 @@
     },
     "toast": {
       "held": "Nampiandrasina eto amin'ity solosaina ity ny tapakila · tsy misy varotra voatahiry",
+      "heldOnLeave": "Voatahiry ny tapakila : alaivo indray eo amin’ny « Miandry » ao amin’ny kesy",
       "heldMemoryOnly": "Miandry ny tapakila, saingy tsy voatahiry : ho very izy raha mihidy ny pejy",
       "resumed": "Naverina ny tapakila · vidiny sy tahiry ankehitriny",
       "resumedPartly": "Naverina ny tapakila fa tsy feno. Tsy amidy intsony na tsy ampy ny tahiry : {{names}}",
@@ -685,6 +686,7 @@
       "promoCodeNoGain": "Voatahiry ny kaody {{code}}, saingy tsy mampihena ny tokony haloa amin'ity tapakila ity",
       "promoCodeRefused": "Nolavina ny kaody promo : {{message}}",
       "ticketEmpty": "Ampidiro aloha ny entana",
+      "wholeOnly": "{{name}} : amidy isaky ny iray, soraty isa feno",
       "quantityLimited": "{{name}}: {{stock}} sisa, io no isa farany ambony"
     },
     "heldTickets": {

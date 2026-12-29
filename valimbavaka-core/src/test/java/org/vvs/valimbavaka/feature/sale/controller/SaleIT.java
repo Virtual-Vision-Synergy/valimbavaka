@@ -575,6 +575,7 @@ class SaleIT extends StockApiTestSupport {
                 .andExpect(jsonPath(sellerName).value("Aina"))
                 .andExpect(jsonPath("$.sellers[0].email").doesNotExist())
                 .andExpect(jsonPath(article + ".price").value(8500.0))
+                .andExpect(jsonPath(article + ".unit").value("PIECE"))
                 .andExpect(jsonPath(article + ".stock['" + store + "']").value(6.0));
     }
 

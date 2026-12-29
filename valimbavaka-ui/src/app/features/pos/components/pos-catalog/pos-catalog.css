@@ -4,9 +4,10 @@
   gap: var(--space-4);
   min-width: 0;
 }
+/* Trois articles par rangée sur un portable de 1366 px, vignette basse : moins à faire défiler (VTE-19). */
 .grid-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
   gap: var(--space-3);
   margin: 0;
   padding: 0;
@@ -43,16 +44,20 @@
 .visual {
   display: grid;
   place-items: center;
-  height: 72px;
+  height: 48px;
   background: var(--range-bg);
   color: var(--range-fg);
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
+/* La pastille du stock ne cache pas les initiales. */
+.article:has(.stock) .visual {
+  padding-bottom: 14px;
+}
 .stock {
   position: absolute;
-  top: 48px;
+  top: 27px;
   right: var(--space-1);
   padding: 2px 8px;
   border-radius: var(--radius-sm);
@@ -93,8 +98,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3) var(--space-3);
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-3);
 }
 .price {
   font-size: var(--text-md);
@@ -107,18 +112,14 @@
   .visual {
     height: 112px;
   }
+  .stock {
+    top: 48px;
+  }
 }
-/* Téléphone : deux articles par rangée et une vignette basse, pour moins faire défiler. */
+/* Téléphone : deux articles par rangée. */
 @media (max-width: 640px) {
   .grid-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
-  }
-  .visual {
-    height: 48px;
-    font-size: 18px;
-  }
-  .stock {
-    top: 24px;
   }
 }

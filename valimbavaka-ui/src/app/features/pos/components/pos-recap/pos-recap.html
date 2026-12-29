@@ -8,7 +8,7 @@
   <ul class="lines">
     @for (line of cart.priced(); track line.article.id) {
       <li>
-        <span class="qty num">{{ line.quantity }} ×</span>
+        <span class="qty num">{{ line.quantity | decimal }} ×</span>
         <span class="name">
           {{ line.article.name }}
           @if (line.offeredQuantity) {

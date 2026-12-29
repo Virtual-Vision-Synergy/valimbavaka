@@ -1,5 +1,6 @@
 import { PosPromotionKind, PosPromotionRDto, SaleChannel } from './pos-models';
 import {
+  countArticles,
   PromotionLine,
   bestDiscount,
   bestPromotion,
@@ -205,5 +206,12 @@ describe('pos-pricing', () => {
     expect(changeDue(60000, 58300)).toBe(1700);
     expect(changeDue(50000, 58300)).toBe(-8300);
     expect(changeDue(1, 0.7)).toBe(0.3);
+  });
+});
+
+describe('countArticles', () => {
+  it('compte les pièces, et un seul article pour une quantité pesée (VTE-19)', () => {
+    expect(countArticles([{ quantity: 3 }, { quantity: 1.5 }])).toBe(4);
+    expect(countArticles([])).toBe(0);
   });
 });

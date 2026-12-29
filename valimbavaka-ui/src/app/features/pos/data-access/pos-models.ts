@@ -1,5 +1,6 @@
 import { ProductRange } from '../../../shared/models/tone';
 
+import { ArticleUnit } from '../../article/data-access/article-models';
 import { PaymentMethod, SalePaymentRDto, SaleChannel } from '../../../shared/models/commerce';
 
 export type { PaymentMethod, SaleChannel } from '../../../shared/models/commerce';
@@ -16,6 +17,8 @@ export interface PosArticleRDto {
   readonly price: number;
   readonly range: ProductRange;
   readonly stock: number;
+  /** Vendu au kilo ou au litre : la quantité accepte 3 décimales (VTE-19). */
+  readonly isDivisible?: boolean;
 }
 
 /**
@@ -91,6 +94,8 @@ export interface SaleArticleRDto {
   readonly name: string;
   readonly rangeId: string | null;
   readonly price: number;
+  /** Absente d'un formulaire gardé hors ligne par une version plus ancienne : vendu à la pièce. */
+  readonly unit?: ArticleUnit;
   readonly stock: Readonly<Record<string, number>>;
 }
 
