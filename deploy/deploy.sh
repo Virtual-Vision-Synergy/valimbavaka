@@ -5,7 +5,8 @@
 # 2. tire les images de la version et relance la stack ;
 # 3. attend que le backend reponde "UP" sur /actuator/health ;
 # 4. si ce n'est pas le cas : revient automatiquement a la version precedente et echoue ;
-# 5. sinon : memorise la version deployee et supprime les vieilles images (10 gardees).
+# 5. sinon : memorise la version deployee, supprime les vieilles images (10 gardees) et les vieilles
+#    sauvegardes d'avant deploiement (15 gardees).
 #
 # ATTENTION : revenir a une image precedente NE restaure PAS la base. Les changesets Liquibase
 # deja appliques restent. D'ou la regle du projet : changesets uniquement additifs (on ajoute
@@ -27,6 +28,7 @@ STATE_DIR="$VVS_HOME/state"
 STATE_FILE="$STATE_DIR/$ENVIRONMENT.tag"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-240}"
 KEEP_IMAGES="${KEEP_IMAGES:-10}"
+KEEP_BACKUPS="${KEEP_BACKUPS:-15}"
 PULL_ATTEMPTS="${PULL_ATTEMPTS:-5}"
 PULL_PAUSE="${PULL_PAUSE:-15}"
 
@@ -43,13 +45,19 @@ compose() {
 # Charge DB_USERNAME / DB_NAME / BACKUP_DIR depuis le fichier d'environnement.
 env_value() { grep -E "^$1=" "$ENV_FILE" | tail -n 1 | cut -d= -f2- || true; }
 
-backup_before_deploy() {
-  local backup_dir db_user db_name db_container file
+# Meme dossier par defaut que docker-compose.staging.yml ; en prod, la variable est obligatoire.
+backup_dir_path() {
+  local backup_dir
   backup_dir="$(env_value BACKUP_DIR)"
-  # Meme dossier par defaut que docker-compose.staging.yml ; en prod, la variable est obligatoire.
   if [ -z "$backup_dir" ] && [ "$ENVIRONMENT" = "staging" ]; then
     backup_dir="$HOME/valimbavaka/backups/staging"
   fi
+  printf '%s' "$backup_dir"
+}
+
+backup_before_deploy() {
+  local backup_dir db_user db_name db_container file
+  backup_dir="$(backup_dir_path)"
   db_user="$(env_value DB_USERNAME)"
   db_name="$(env_value DB_NAME)"
   [ -n "$backup_dir" ] || { echo "BACKUP_DIR manquant dans $ENV_FILE" >&2; exit 1; }
@@ -79,7 +87,20 @@ backup_before_deploy() {
     exit 1
   fi
   mv "$file.tmp" "$file"
-  # Les sauvegardes "avant-*" ne sont jamais supprimees automatiquement (une par mise en prod).
+}
+
+# Garde les KEEP_BACKUPS dernieres sauvegardes d'avant deploiement. Seuls les noms ecrits par ce script sont
+# concernes : "avant-restauration-..." et tout autre fichier du dossier ne sont jamais supprimes.
+prune_deploy_backups() {
+  local backup_dir old
+  backup_dir="$(backup_dir_path)"
+  [ -d "$backup_dir" ] || return 0
+  while read -r old; do
+    rm -f -- "$backup_dir/$old"
+  done < <(find "$backup_dir" -maxdepth 1 -type f -printf '%f\n' \
+    | grep -E '^avant-v[0-9]+(\.[0-9]+)*-[0-9]{8}-[0-9]{6}\.sql\.gz$' \
+    | sed -E 's/^(.*)-([0-9]{8}-[0-9]{6})(\.sql\.gz)$/\2 &/' | sort -r \
+    | tail -n +"$((KEEP_BACKUPS + 1))" | cut -d' ' -f2-)
 }
 
 wait_healthy() {
@@ -116,7 +137,7 @@ pull_images() {
 
 # Les images de release sont immuables (vX.Y.Z) : si elles sont deja sur le poste, on ne les
 # retelecharge pas. Un retour arriere vers une version locale marche donc meme sans internet.
-up_version() {
+fetch_version() {
   local app missing=()
   for app in core ui; do
     if ! docker image inspect "ghcr.io/virtual-vision-synergy/valimbavaka-$app:$1" >/dev/null 2>&1; then
@@ -129,7 +150,17 @@ up_version() {
   else
     log "Images $1 deja presentes sur le poste : pas de telechargement."
   fi
-  TAG="$1" compose up -d --remove-orphans
+}
+
+# Demarre une version et attend sa reponse. Un demarrage refuse tout de suite par Docker (port deja pris,
+# dossier introuvable...) compte comme un echec, et non comme la fin du script : le retour arriere suit.
+start_version() {
+  if ! TAG="$1" compose up -d --remove-orphans; then
+    log "Docker n'a pas pu demarrer $1."
+    return 1
+  fi
+  log "Attente du health check du backend (max ${HEALTH_TIMEOUT}s)..."
+  wait_healthy
 }
 
 prune_images() {
@@ -156,12 +187,13 @@ log "Deploiement $ENVIRONMENT : ${PREVIOUS_TAG:-aucune version} -> $TAG"
 warn_if_backup_unhealthy
 backup_before_deploy
 
-up_version "$TAG"
+# Echec du telechargement : le script s'arrete ici, la version en place continue de tourner.
+fetch_version "$TAG"
 
-log "Attente du health check du backend (max ${HEALTH_TIMEOUT}s)..."
-if wait_healthy; then
+if start_version "$TAG"; then
   echo "$TAG" > "$STATE_FILE"
   prune_images
+  prune_deploy_backups || true
   log "OK : $ENVIRONMENT tourne en $TAG."
   exit 0
 fi
@@ -171,8 +203,7 @@ TAG="$TAG" compose logs --tail 80 core || true
 
 if [ -n "$PREVIOUS_TAG" ] && [ "$PREVIOUS_TAG" != "$TAG" ]; then
   log "Retour automatique a $PREVIOUS_TAG..."
-  up_version "$PREVIOUS_TAG"
-  if wait_healthy; then
+  if fetch_version "$PREVIOUS_TAG" && start_version "$PREVIOUS_TAG"; then
     log "Retour arriere reussi : $ENVIRONMENT tourne de nouveau en $PREVIOUS_TAG."
   else
     log "Le retour arriere ne repond pas non plus : intervention manuelle necessaire."

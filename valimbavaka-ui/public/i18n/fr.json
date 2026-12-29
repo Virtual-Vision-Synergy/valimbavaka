@@ -376,6 +376,8 @@
     "empty": "Rien à signaler pour le moment.",
     "unavailable": "Notifications indisponibles pour le moment.",
     "item": {
+      "backupLate": "Aucune sauvegarde des données depuis plus de 24 h (dernière : {{date}}). Prévenez le support.",
+      "copyLate": "La copie des sauvegardes hors du poste est arrêtée (dernière : {{date}}). Vérifiez Google Drive ou la clé USB.",
       "stockOut": "Rupture : {{article}}",
       "deliveryFailed": "Échec de livraison {{reference}} ({{customer}})",
       "lowStock": "{{count}} article(s) sous le seuil minimum",

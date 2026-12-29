@@ -2,8 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, forkJoin, map } from 'rxjs';
 import { PageResponse } from '../../../shared/models/page-response';
 import { formatAriary } from '../../../shared/pipes/ariary-pipe';
+import { formatInstant } from '../../../shared/utils/format-date';
 
-export type NotificationKind = 'stock' | 'delivery' | 'day' | 'gap' | 'cash';
+export type NotificationKind = 'stock' | 'delivery' | 'day' | 'gap' | 'cash' | 'backup';
 
 /** Notification affichée dans la cloche ; `messageKey` + `params` sont traduits à l'affichage. */
 export interface AppNotification {
@@ -57,6 +58,14 @@ export interface DayStatusRDto {
   readonly status: 'OPEN' | 'CLOSED' | null;
   readonly previousDay: string | null;
   readonly previousDayStatus: 'OPEN' | 'CLOSED' | null;
+}
+
+/** `BackupStatusRDto` (SYS-20). */
+export interface BackupStatusRDto {
+  readonly lastBackupAt: string | null;
+  readonly backupLate: boolean;
+  readonly lastCopyAt: string | null;
+  readonly copyLate: boolean;
 }
 
 const BUSINESS_TIME_ZONE = 'Indian/Antananarivo';
@@ -172,6 +181,24 @@ export function preparedNotifications(
   }));
 }
 
+/** Sauvegarde ou deuxième copie arrêtée (SYS-20) : signalée de nouveau chaque jour, même déjà lue. */
+export function backupNotifications(status: BackupStatusRDto, now: Date): AppNotification[] {
+  const late = (topic: string, messageKey: string, last: string | null): AppNotification => ({
+    id: `backup:${topic}:${businessDate(now)}`,
+    kind: 'backup',
+    messageKey,
+    params: { date: last ? formatInstant(last) : '—' },
+    route: '/dashboard',
+    minutesAgo: null,
+  });
+  return [
+    ...(status.backupLate
+      ? [late('late', 'notifications.item.backupLate', status.lastBackupAt)]
+      : []),
+    ...(status.copyLate ? [late('copy', 'notifications.item.copyLate', status.lastCopyAt)] : []),
+  ];
+}
+
 function minutesSince(instant: string, now: Date): number {
   return Math.max(0, Math.round((now.getTime() - Date.parse(instant)) / MINUTE_MS));
 }
@@ -233,8 +260,16 @@ function withdrawals(
   });
 }
 
-/** Dans l'ordre d'affichage : la journée, les écarts de clôture, les décaissements, les livraisons, puis le stock. */
+/** Ordre d'affichage : sauvegardes, journée, écarts de clôture, décaissements, livraisons, puis stock. */
 export const NOTIFICATION_SOURCES: readonly NotificationSource[] = [
+  {
+    key: 'backup',
+    permissions: ['backups.read'],
+    load: (http, now) =>
+      http
+        .get<BackupStatusRDto>('/api/v1/backups/status')
+        .pipe(map((status) => backupNotifications(status, now))),
+  },
   {
     key: 'day',
     permissions: ['days.open', 'days.close'],

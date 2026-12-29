@@ -376,6 +376,8 @@
     "empty": "Tsy misy fampandrenesana amin'izao fotoana izao.",
     "unavailable": "Tsy azo jerena aloha ny fampandrenesana.",
     "item": {
+      "backupLate": "Tsy nisy tahiry ny angona nandritra ny 24 ora mahery (farany : {{date}}). Ampandreneso ny mpanampy ara-teknika.",
+      "copyLate": "Tapaka ny fandikana ny tahiry ivelan'ny solosaina (farany : {{date}}). Jereo ny Google Drive na ny clé USB.",
       "stockOut": "Lany tanteraka : {{article}}",
       "deliveryFailed": "Tsy tontosa ny fanaterana {{reference}} ({{customer}})",
       "lowStock": "Entana {{count}} latsaky ny fetra ambany",
