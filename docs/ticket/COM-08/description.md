@@ -1,6 +1,6 @@
 # COM-08 · Commissions à récupérer après une annulation
 
-> Ticket GitHub [#371](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/371) · Demandé par And-Matia le 28/12/2026 · Version visée : v1.9.6
+> Ticket GitHub [#371](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/371) · Demandé par And-Matia le 28/12/2026 · Version visée : v2.0.0
 
 Dossier : [scénario de test](scenario-test.md) · [guide d'intégration](guide.md) · [index des tickets](../README.md)
 
