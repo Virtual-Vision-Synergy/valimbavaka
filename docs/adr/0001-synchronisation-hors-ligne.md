@@ -70,7 +70,7 @@ Remplace, dans les sections ci-dessus, la limite de 5 tentatives et l'état « `
 - la réponse (< 500, hors 401/403) est mémorisée ; un rejeu reçoit la même réponse avec
   `Idempotency-Replayed: true` ; les erreurs 5xx libèrent la clé pour permettre un nouvel essai ;
 - même clé pour une autre requête : 422 ; requête identique en cours : 409 ; clé non UUID : 400 ;
-- conservation 24 h (purge à chaque réservation). L'en-tête `Location` n'est pas rejoué.
+- conservation 180 jours (24 h à l'origine ; purge à chaque réservation). L'en-tête `Location` n'est pas rejoué.
 
 ## Côté interface
 Les saisies du poste sont listées sur `/synchronisation` (badges du menu) : en attente, à traiter, autres comptes.

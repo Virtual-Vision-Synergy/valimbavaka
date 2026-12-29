@@ -1,6 +1,6 @@
 # Guide d'intégration — STK-08 · Stock, réceptions et inventaire : chiffres justes
 
-Statut : écrit le 29/12/2026, tests automatiques à lancer en CI · [description](description.md) · [scénario](scenario-test.md)
+Statut : écrit le 29/12/2026, tests automatiques passés en CI (PR #384) · [description](description.md) · [scénario](scenario-test.md)
 
 ## Contrat exposé
 

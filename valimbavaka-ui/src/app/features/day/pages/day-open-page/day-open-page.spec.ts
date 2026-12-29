@@ -7,83 +7,11 @@ import { AuthStore } from '../../../../core/auth/auth-store';
 import { buildUser } from '../../../../core/auth/auth-testing';
 import { provideTestTranslations } from '../../../../core/i18n/i18n-testing';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
-import { BusinessDayRDto, DayOpeningGrid, NO_QUANTITIES } from '../../data-access/day-models';
+import { DayOpeningGrid } from '../../data-access/day-models';
 import { DayService } from '../../data-access/day-service';
-import { TransferSummaryRDto } from '../../../transfers/data-access/transfer-models';
 import { TransferService } from '../../../transfers/data-access/transfer-service';
 import { DayOpenPage, MORNING_HISTORY_SIZE } from './day-open-page';
-
-const GRID: DayOpeningGrid = {
-  date: '2026-11-08',
-  previousDay: '2026-11-07',
-  unclosedDay: null,
-  rounds: 0,
-  destinationIds: { SHOP: 'store-id', DELIVERY: 'delivery-id', SALON: 'salon-id' },
-  vouchers: null,
-  lines: [
-    {
-      articleId: 'soap',
-      reference: 'ART-0031',
-      name: 'Savon noir',
-      threshold: 40,
-      warehouse: 20,
-      carryOver: null,
-      proposed: NO_QUANTITIES,
-      yesterday: { SHOP: 12, DELIVERY: 5, SALON: 0 },
-    },
-    {
-      articleId: 'oil',
-      reference: 'ART-0087',
-      name: 'Huile de coco',
-      threshold: 10,
-      warehouse: 6,
-      carryOver: null,
-      proposed: NO_QUANTITIES,
-      yesterday: NO_QUANTITIES,
-    },
-  ],
-};
-
-const OPENED: BusinessDayRDto = {
-  id: 'day-id',
-  businessDate: '2026-11-08',
-  status: 'OPEN',
-  transfers: [
-    {
-      transferId: 't1',
-      transferNumber: 'TRF-0093',
-      locationId: 'store-id',
-      lineCount: 1,
-      quantity: 12,
-    },
-    {
-      transferId: 't2',
-      transferNumber: 'TRF-0094',
-      locationId: 'delivery-id',
-      lineCount: 1,
-      quantity: 5,
-    },
-  ],
-  createdAt: '2026-11-08T04:30:00Z',
-  createdBy: null,
-};
-
-/** Bon du matin tel que l'historique des transferts (TRF-01) le renvoie. */
-const morningTransfer = (number: string): TransferSummaryRDto => ({
-  id: `id-${number}`,
-  number,
-  origin: 'MORNING',
-  status: 'VALIDATED',
-  fromLocationId: 'warehouse-id',
-  fromLocationLabel: 'Entrepôt',
-  toLocationId: 'store-id',
-  toLocationLabel: 'Boutique',
-  lineCount: 1,
-  quantity: 12,
-  createdAt: '2026-11-08T04:30:00Z',
-  createdBy: 'admin-id',
-  createdByName: 'Hanta Rasolofoson',
-});
+import { GRID, OPENED, morningTransfer } from './day-open-testing';
 
 describe('DayOpenPage', () => {
   const opening = vi.fn();
