@@ -13,7 +13,7 @@ import org.vvs.valimbavaka.feature.dayoverview.domain.DayFeedType;
  * channel (sale), customer (delivery) or service name; {@code status} the status code of a sale
  * ({@code VALIDATED}, {@code CANCELLED}, {@code REVERSED}) or of a delivery ({@code ON_ROUND}, {@code DELIVERED}…),
  * {@code null} for a service; {@code actorName} the seller when known; {@code occurredAt} the time of the sale, of
- * the last change of the delivery or of the service.
+ * the last change of the delivery or of the service; {@code late} an order of an earlier day still to deliver.
  */
 public record DayFeedItemRDto(
         DayFeedType type,
@@ -23,4 +23,5 @@ public record DayFeedItemRDto(
         @Nullable BigDecimal amount,
         @Nullable String status,
         @Nullable String actorName,
-        Instant occurredAt) {}
+        Instant occurredAt,
+        boolean late) {}

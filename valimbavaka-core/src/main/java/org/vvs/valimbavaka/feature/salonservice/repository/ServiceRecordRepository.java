@@ -23,6 +23,8 @@ public interface ServiceRecordRepository extends OperationRepository<ServiceReco
     @Query(value = "select nextval('service_record_number_seq')", nativeQuery = true)
     long nextNumber();
 
+    Optional<ServiceRecord> findByRequestKey(UUID requestKey);
+
     /** Service locked in write until the end of the transaction: two cancellations are serialized (SRV-05). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from ServiceRecord r where r.id = :id")

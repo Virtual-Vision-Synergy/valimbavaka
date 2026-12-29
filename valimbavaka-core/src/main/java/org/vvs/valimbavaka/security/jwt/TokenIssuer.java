@@ -7,12 +7,15 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import org.vvs.valimbavaka.security.AuthenticatedUser;
 import org.vvs.valimbavaka.security.RefreshTokenStore;
+import org.vvs.valimbavaka.security.RefreshTokenStore.StoredRefreshToken;
 import org.vvs.valimbavaka.security.TokenPair;
 
 /** Émet la paire access token (JWT) + refresh token opaque, ce dernier n'étant persisté que haché. */
@@ -41,6 +44,17 @@ public class TokenIssuer {
         refreshTokens.save(user.id(), familyId, hashOf(rawRefreshToken), expiresAt);
         return new TokenPair(
                 jwtService.issueAccessToken(user), jwtService.accessTokenTtlSeconds(), rawRefreshToken, user);
+    }
+
+    /**
+     * Remplace un jeton par le suivant dans une seule transaction : une requête simultanée voit l'ancien encore actif
+     * ou les deux écritures, jamais une session sans jeton actif. Vide si le jeton était déjà remplacé ou révoqué.
+     */
+    @Transactional
+    public Optional<TokenPair> replace(AuthenticatedUser user, StoredRefreshToken replaced) {
+        return refreshTokens.rotate(replaced.id(), clock.instant())
+                ? Optional.of(issue(user, replaced.familyId()))
+                : Optional.empty();
     }
 
     /** Empreinte SHA-256 stockée à la place du jeton : une fuite de la base ne donne aucune session. */

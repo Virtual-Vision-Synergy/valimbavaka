@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
@@ -94,12 +95,19 @@ public class ExpenseServiceImpl implements ExpenseService {
 
     @Override
     @Transactional
-    public ExpenseRDto recordExpense(ExpenseWDto request) {
+    public ExpenseRDto recordExpense(ExpenseWDto request, @Nullable UUID requestKey) {
+        var recorded = requestKey == null
+                ? null
+                : expenseRepository.findByRequestKey(requestKey).orElse(null);
+        if (recorded != null) {
+            log.info("Dépense {} déjà enregistrée par cette requête : renvoyée telle quelle", recorded.getNumber());
+            return toRDto(recorded, policy.tills());
+        }
         // The day is held first: a closing running at the same time waits, or this expense is refused
         var day = businessDayService.requireOpenDay();
         var draft = policy.draft(request, day.businessDate());
         var number = "DEP-%04d".formatted(expenseRepository.nextNumber());
-        var expense = expenseRepository.save(Expense.record(number, draft));
+        var expense = expenseRepository.save(Expense.record(number, draft).enteredBy(requestKey));
         journalService.record(
                 JournalAction.CREATE,
                 RESOURCE_TYPE,

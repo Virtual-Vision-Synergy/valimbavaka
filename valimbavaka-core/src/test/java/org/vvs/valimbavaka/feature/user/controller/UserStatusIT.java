@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -103,6 +104,24 @@ class UserStatusIT {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, PASSWORD)))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void setActive_deactivatedThenReactivated_doesNotReviveTheOldSession() throws Exception {
+        // Arrange
+        var token = accessToken(ADMIN_EMAIL, ADMIN_PASSWORD);
+        var email = createDriver();
+        var session = login(email, PASSWORD).getResponse().getCookie("vvs_refresh");
+
+        // Act
+        for (var body : List.of(DEACTIVATE, ACTIVATE)) {
+            mockMvc.perform(patchStatus(idOf(email), body).header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                    .andExpect(status().isOk());
+        }
+
+        // Assert : l'ancienne session reste fermée, une nouvelle connexion marche
+        mockMvc.perform(post("/api/v1/auth/refresh").cookie(session)).andExpect(status().isUnauthorized());
+        accessToken(email, PASSWORD);
     }
 
     @Test
@@ -253,13 +272,16 @@ class UserStatusIT {
     }
 
     private String accessToken(String email, String password) throws Exception {
+        return JsonPath.read(login(email, password).getResponse().getContentAsString(), "$.accessToken");
+    }
+
+    private MvcResult login(String email, String password) throws Exception {
         var body = "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password);
-        MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
+        return mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isOk())
                 .andReturn();
-        return JsonPath.read(result.getResponse().getContentAsString(), "$.accessToken");
     }
 
     private String createDriver() {

@@ -84,6 +84,10 @@ public class Withdrawal extends BaseEntity {
     @Column(name = "returned_on")
     private @Nullable LocalDate returnedOn;
 
+    /** {@code Idempotency-Key} of the request that entered it, as on a sale; {@code null} without one. */
+    @Column(name = "request_key", updatable = false)
+    private @Nullable UUID requestKey;
+
     /** Cash already handed over. */
     public static Withdrawal record(String number, WithdrawalDraft draft) {
         var withdrawal = of(number, draft);
@@ -111,6 +115,12 @@ public class Withdrawal extends BaseEntity {
         withdrawal.beneficiary = content.beneficiary();
         withdrawal.recordedByName = draft.recordedByName();
         return withdrawal;
+    }
+
+    /** Keeps the key of the request with the withdrawal: sent again, however late, it finds this one. */
+    public Withdrawal enteredBy(@Nullable UUID key) {
+        requestKey = key;
+        return this;
     }
 
     /** 409 unless it is prepared. */

@@ -9,7 +9,7 @@
     >
       <span class="name">{{ 'sales.dayPayments.all' | translate }}</span>
       <strong class="num">{{ total() | ariary }}</strong>
-      <span class="note">{{ 'sales.dayPayments.allNote' | translate }}</span>
+      <span class="note">{{ allNoteKey() | translate }}</span>
     </button>
     @for (payment of payments(); track payment.paymentMethod) {
       <button

@@ -38,6 +38,7 @@ const view = (overrides: Partial<DayLiveRDto> = {}): DayLiveRDto => ({
       status: 'VALIDATED',
       actorName: 'Miora Rakoto',
       occurredAt: '2026-11-11T09:30:00Z',
+      late: false,
     },
     {
       type: 'SERVICE',
@@ -48,6 +49,7 @@ const view = (overrides: Partial<DayLiveRDto> = {}): DayLiveRDto => ({
       status: null,
       actorName: 'Miora Rakoto',
       occurredAt: '2026-11-11T08:00:00Z',
+      late: false,
     },
   ],
   ...overrides,
@@ -105,6 +107,33 @@ describe('DayLivePage', () => {
     expect(items).toHaveLength(2);
     expect(items[0].textContent).toContain('VTE-0002');
     expect(items[1].textContent).toContain('PRE-0001');
+  });
+
+  it('should show an order of an earlier day still to deliver as late, with its date', async () => {
+    await open();
+
+    answer(
+      view({
+        feed: [
+          {
+            type: 'DELIVERY',
+            id: 'd1',
+            reference: 'LIV-0009',
+            label: 'Rakoto Be',
+            amount: 8500,
+            status: 'TO_PREPARE',
+            actorName: null,
+            occurredAt: '2026-11-10T08:00:00Z',
+            late: true,
+          },
+        ],
+      }),
+    );
+
+    const item = (fixture.nativeElement as HTMLElement).querySelector('.feed-item');
+    expect(item?.textContent).toContain('10/11/2026 11:00');
+    expect(item?.textContent).toContain('LIV-0009');
+    expect(item?.textContent).toContain('En retard');
   });
 
   it('should show that the day is not opened yet', async () => {

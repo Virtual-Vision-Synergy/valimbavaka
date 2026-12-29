@@ -88,6 +88,10 @@ public class ServiceRecord extends BaseEntity {
     @Column(name = "cancelled_at")
     private @Nullable Instant cancelledAt;
 
+    /** {@code Idempotency-Key} of the request that entered it, as on a sale; {@code null} without one. */
+    @Column(name = "request_key", updatable = false)
+    private @Nullable UUID requestKey;
+
     @ElementCollection
     @CollectionTable(name = "service_record_products", joinColumns = @JoinColumn(name = "service_record_id"))
     @OrderColumn(name = "line_no")
@@ -111,6 +115,12 @@ public class ServiceRecord extends BaseEntity {
         serviceRecord.status = ServiceRecordStatus.VALIDATED;
         serviceRecord.products.addAll(draft.products());
         return serviceRecord;
+    }
+
+    /** Keeps the key of the request with the service: sent again, however late, it finds this one. */
+    public ServiceRecord enteredBy(@Nullable UUID key) {
+        requestKey = key;
+        return this;
     }
 
     /** 409 when it is already cancelled. */

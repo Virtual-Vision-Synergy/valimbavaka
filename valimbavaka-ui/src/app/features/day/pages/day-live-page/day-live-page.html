@@ -111,13 +111,16 @@
         <ol class="feed">
           @for (item of view.feed; track item.type + item.id) {
             <li class="feed-item">
-              <span class="time num">{{ time(item.occurredAt) }}</span>
+              <span class="time num">{{ when(item) }}</span>
               <span class="kind">{{ feedLabelKey(item.type) | translate }}</span>
               <span class="ref mono">{{ item.reference }}</span>
               <span class="what">
                 {{ item.label ?? '—' }}
                 @if (item.actorName) {
                   <span class="actor">· {{ item.actorName }}</span>
+                }
+                @if (item.late) {
+                  <vvs-status-badge tone="warning" [label]="'day.live.feed.late' | translate" />
                 }
               </span>
               @if (item.status) {

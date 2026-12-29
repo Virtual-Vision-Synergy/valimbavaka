@@ -97,12 +97,20 @@ public class WithdrawalServiceImpl implements WithdrawalService {
 
     @Override
     @Transactional
-    public WithdrawalRDto recordWithdrawal(WithdrawalWDto request) {
+    public WithdrawalRDto recordWithdrawal(WithdrawalWDto request, @Nullable UUID requestKey) {
+        var recorded = requestKey == null
+                ? null
+                : withdrawalRepository.findByRequestKey(requestKey).orElse(null);
+        if (recorded != null) {
+            log.info("Décaissement {} déjà enregistré par cette requête : renvoyé tel quel", recorded.getNumber());
+            return toRDto(recorded, policy.tills());
+        }
         // The day is held first: a closing running at the same time waits, or this withdrawal is refused
         var day = businessDayService.requireOpenDay();
         var draft = policy.draft(request, day.businessDate());
         var number = "DEC-%04d".formatted(withdrawalRepository.nextNumber());
-        var withdrawal = withdrawalRepository.save(Withdrawal.record(number, draft));
+        var withdrawal =
+                withdrawalRepository.save(Withdrawal.record(number, draft).enteredBy(requestKey));
         journalService.record(
                 JournalAction.CREATE,
                 RESOURCE_TYPE,

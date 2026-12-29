@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -107,8 +108,24 @@ class SupplierReceiptServiceImplTest {
                 .requireStillOpen(any(), anyString());
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.receive(request)).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> sut.receive(request, null)).isInstanceOf(ConflictException.class);
         verifyNoInteractions(supplierReceiptRepository, stockMovementService);
+    }
+
+    @Test
+    void receive_requestKeyAlreadyRecorded_returnsTheFirstOneAndMovesNothing() {
+        // Arrange
+        var key = UUID.randomUUID();
+        var first = SupplierReceipt.create("REC-000003", command(null));
+        when(supplierReceiptRepository.findByRequestKey(key)).thenReturn(Optional.of(first));
+
+        // Act
+        var result = sut.receive(mock(SupplierReceiptWDto.class), key);
+
+        // Assert
+        assertThat(result.number()).isEqualTo("REC-000003");
+        verify(supplierReceiptRepository, never()).save(any());
+        verifyNoInteractions(policy, countedStockGuard, stockMovementService, journalService);
     }
 
     @Test
@@ -118,7 +135,7 @@ class SupplierReceiptServiceImplTest {
         givenSavedReceiptNumber(12);
 
         // Act
-        var result = sut.receive(request);
+        var result = sut.receive(request, null);
 
         // Assert
         assertThat(result.number()).isEqualTo("REC-000012");
@@ -146,7 +163,7 @@ class SupplierReceiptServiceImplTest {
         when(restockOrderService.markReceived(ORDER_ID, "REC-000013")).thenReturn("BR-000007");
 
         // Act
-        var result = sut.receive(request);
+        var result = sut.receive(request, null);
 
         // Assert
         assertThat(result.restockOrderId()).isEqualTo(ORDER_ID);
@@ -163,7 +180,7 @@ class SupplierReceiptServiceImplTest {
         when(restockOrderService.markReceived(ORDER_ID, "REC-000014")).thenThrow(new ConflictException("reçu"));
 
         // Act + Assert
-        assertThatThrownBy(() -> sut.receive(request)).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> sut.receive(request, null)).isInstanceOf(ConflictException.class);
         verify(supplierReceiptRepository, never()).save(any());
         verify(stockMovementService, never()).recordAll(any());
         verify(journalService, never()).record(any(), any(), any(), any());
@@ -246,7 +263,7 @@ class SupplierReceiptServiceImplTest {
                         ORDER_ID, List.of(ordered(SOAP_ID, "ART-0001", "20"), ordered(OIL_ID, "ART-0002", "2.5"))));
 
         // Act
-        var result = sut.receive(request);
+        var result = sut.receive(request, null);
 
         // Assert
         assertThat(result.shortages()).singleElement().satisfies(shortage -> {
@@ -270,7 +287,7 @@ class SupplierReceiptServiceImplTest {
         when(articleService.getCosts(any())).thenReturn(Map.of(SOAP_ID, new BigDecimal("2800")));
 
         // Act
-        var result = sut.receive(request);
+        var result = sut.receive(request, null);
 
         // Assert
         assertThat(result.lines().getFirst().unitCost()).isEqualByComparingTo("3000");

@@ -1,6 +1,9 @@
-import { HttpHeaders, HttpParams, provideHttpClient } from '@angular/common/http';
+import { HttpHeaders, HttpParams, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+import { errorInterceptor } from '../../core/http/error-interceptor';
+import { ApiError } from '../../core/http/problem-detail';
 import { ToastService } from '../components/toast/toast-service';
 import { ExportService } from './export-service';
 
@@ -15,7 +18,10 @@ describe('ExportService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(withInterceptors([errorInterceptor])),
+        provideHttpClientTesting(),
+      ],
     });
     sut = TestBed.inject(ExportService);
     httpMock = TestBed.inject(HttpTestingController);
@@ -66,27 +72,44 @@ describe('ExportService', () => {
     );
   });
 
-  it('signale un export trop volumineux (422) sans rien télécharger', () => {
-    let failed = false;
-
-    sut.download(LIST_URL, 'xlsx').subscribe({ error: () => (failed = true) });
+  it('dit la raison donnée par le serveur, pas toujours « trop de lignes »', async () => {
+    const download = firstValueFrom(sut.download(LIST_URL, 'xlsx'));
+    const detail = 'La période ne peut pas dépasser 366 jours.';
+    const problem = { status: 422, code: 'VALIDATION_FAILED', detail };
     httpMock
       .expectOne(`${LIST_URL}/export`)
-      .flush(new Blob(['{}']), { status: 422, statusText: 'Unprocessable Content' });
+      .flush(new Blob([JSON.stringify(problem)]), { status: 422, statusText: 'Refused' });
 
-    expect(failed).toBe(true);
+    await expect(download).rejects.toBeInstanceOf(ApiError);
     expect(anchorClick).not.toHaveBeenCalled();
     expect(toast.toasts()[0]).toEqual(
-      expect.objectContaining({ messageKey: 'export.tooLarge', tone: 'danger' }),
+      expect.objectContaining({
+        messageKey: 'export.refused',
+        params: { message: detail },
+        tone: 'danger',
+      }),
     );
   });
 
-  it('signale un refus du serveur (403)', () => {
-    sut.download(LIST_URL, 'pdf').subscribe({ error: () => undefined });
+  it('reste générique quand la raison du refus est illisible', async () => {
+    const download = firstValueFrom(sut.download(LIST_URL, 'xlsx'));
+    httpMock
+      .expectOne(`${LIST_URL}/export`)
+      .flush(new Blob(['<html>']), { status: 422, statusText: 'Refused' });
+
+    await expect(download).rejects.toBeInstanceOf(ApiError);
+    expect(toast.toasts()[0]).toEqual(
+      expect.objectContaining({ messageKey: 'export.failed', tone: 'danger' }),
+    );
+  });
+
+  it('signale un refus du serveur (403)', async () => {
+    const download = firstValueFrom(sut.download(LIST_URL, 'pdf'));
     httpMock
       .expectOne(`${LIST_URL}/export/pdf`)
       .flush(new Blob(['{}']), { status: 403, statusText: 'Forbidden' });
 
+    await expect(download).rejects.toBeInstanceOf(ApiError);
     expect(toast.toasts()[0]).toEqual(
       expect.objectContaining({ messageKey: 'export.forbidden', tone: 'danger' }),
     );

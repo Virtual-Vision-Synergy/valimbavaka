@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
+
 import org.vvs.valimbavaka.feature.expense.domain.ExpenseFilter;
 import org.vvs.valimbavaka.feature.expense.dto.ExpenseRDto;
 import org.vvs.valimbavaka.feature.expense.dto.ExpenseSummaryRDto;
@@ -27,8 +29,13 @@ public interface ExpenseService {
     /**
      * Records an expense on today's business day and traces it in the journal. 409 if today is not opened or already
      * closed; 422 if the location is not a point of sale with a till.
+     *
+     * <p>A request already recorded under the same key returns its expense as it is now, whatever the day (like a sale,
+     * VTE-12).
+     *
+     * @param requestKey {@code Idempotency-Key} of the request, {@code null} without one
      */
-    ExpenseRDto recordExpense(ExpenseWDto request);
+    ExpenseRDto recordExpense(ExpenseWDto request, @Nullable UUID requestKey);
 
     /**
      * Cancels an expense, traced in the journal. 404 if it is unknown; 409 if it is already cancelled or if its day

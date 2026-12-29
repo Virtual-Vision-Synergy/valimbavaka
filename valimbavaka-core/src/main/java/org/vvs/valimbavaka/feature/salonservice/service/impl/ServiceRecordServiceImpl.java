@@ -116,12 +116,20 @@ public class ServiceRecordServiceImpl implements ServiceRecordService {
 
     @Override
     @Transactional
-    public ServiceRecordRDto recordService(ServiceRecordWDto request) {
+    public ServiceRecordRDto recordService(ServiceRecordWDto request, @Nullable UUID requestKey) {
+        var recorded = requestKey == null
+                ? null
+                : serviceRecordRepository.findByRequestKey(requestKey).orElse(null);
+        if (recorded != null) {
+            log.info("Prestation {} déjà enregistrée par cette requête : renvoyée telle quelle", recorded.getNumber());
+            return serviceRecordMapper.toRDto(recorded);
+        }
         // The day is held first: a closing running at the same time waits, or this service is refused
         businessDayService.requireOpenDay();
         var draft = policy.draft(request);
         var number = "PRE-%04d".formatted(serviceRecordRepository.nextNumber());
-        var serviceRecord = serviceRecordRepository.save(ServiceRecord.record(number, draft));
+        var serviceRecord =
+                serviceRecordRepository.save(ServiceRecord.record(number, draft).enteredBy(requestKey));
         stockMovementService.recordAll(SalonMovements.consumed(serviceRecord));
         journalService.record(
                 JournalAction.CREATE, RESOURCE_TYPE, serviceRecord.getId(), description(serviceRecord, draft));

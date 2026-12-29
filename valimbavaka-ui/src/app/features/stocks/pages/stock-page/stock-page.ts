@@ -15,7 +15,7 @@ import { ArrowLeftRight, Download, FilePlus, FileText, Truck, Undo2 } from 'luci
 import { Observable, finalize, of } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthStore } from '../../../../core/auth/auth-store';
-import { ApiError, errorMessage } from '../../../../core/http/problem-detail';
+import { errorMessage, statusOf } from '../../../../core/http/problem-detail';
 import { ChipOption, FilterChips } from '../../../../shared/components/filter-chips/filter-chips';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { ListState } from '../../../../shared/components/list-state/list-state';
@@ -24,7 +24,11 @@ import { RangeTag } from '../../../../shared/components/range-tag/range-tag';
 import { StockGauge } from '../../../../shared/components/stock-gauge/stock-gauge';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { downloadFile, filenameOf } from '../../../../shared/data-access/download-file';
-import { ExportFormat, ExportService } from '../../../../shared/data-access/export-service';
+import {
+  ExportFormat,
+  ExportService,
+  exportFailure,
+} from '../../../../shared/data-access/export-service';
 import { STOCK_LOCATIONS } from '../../../../shared/models/stock-location';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { LocationCards } from '../../components/location-cards/location-cards';
@@ -258,8 +262,11 @@ export class StockPage {
           this.toast.show('export.done', { filename: filenameOf(response, fallbackName) });
         },
         error: (error: unknown) => {
-          const nothingLeft = error instanceof ApiError && error.status === 409;
-          this.toast.show(nothingLeft ? 'stocks.restock.nothing' : 'export.failed', {}, 'danger');
+          const failure =
+            statusOf(error) === 409
+              ? { messageKey: 'stocks.restock.nothing', params: {} }
+              : exportFailure(error);
+          this.toast.show(failure.messageKey, failure.params, 'danger');
         },
       });
   }

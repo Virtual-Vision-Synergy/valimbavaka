@@ -68,6 +68,13 @@ export class DayPayments {
     this.totals().payments.reduce((sum, payment) => sum + payment.net, 0),
   );
 
+  /** Avec un canal ou une vendeuse choisis, le serveur ne compte pas les prestations dans ce total. */
+  protected readonly allNoteKey = computed(() =>
+    this.totals().payments.some((payment) => payment.services)
+      ? 'sales.dayPayments.allNoteServices'
+      : 'sales.dayPayments.allNote',
+  );
+
   /** « Espèces » seul prêterait à confusion à côté des espèces après dépenses. */
   protected nameKey(method: PaymentMethod): string {
     return method === 'CASH' && this.cashExpenses() !== undefined

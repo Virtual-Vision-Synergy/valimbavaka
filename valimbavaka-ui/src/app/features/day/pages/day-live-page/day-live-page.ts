@@ -9,7 +9,8 @@ import { PageHeader } from '../../../../shared/components/page-header/page-heade
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { Tone } from '../../../../shared/models/tone';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
-import { DayFeedType, DayLiveRDto } from '../../data-access/day-live-models';
+import { formatInstant } from '../../../../shared/utils/format-date';
+import { DayFeedItemRDto, DayFeedType, DayLiveRDto } from '../../data-access/day-live-models';
 import { DayLiveService } from '../../data-access/day-live-service';
 
 /** Intervalle de relecture : la vue se met à jour seule, sans rechargement manuel. */
@@ -77,6 +78,11 @@ export class DayLivePage {
 
   protected feedLabelKey(type: DayFeedType): string {
     return `day.live.feed.${type}`;
+  }
+
+  /** Une commande en retard n'a pas bougé depuis un autre jour : l'heure seule tromperait. */
+  protected when(item: DayFeedItemRDto): string {
+    return item.late ? formatInstant(item.occurredAt) : this.time(item.occurredAt);
   }
 
   /** Heure locale `HH:MM:SS` d'un instant ISO. */

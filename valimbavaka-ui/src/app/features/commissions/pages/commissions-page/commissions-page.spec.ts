@@ -345,7 +345,7 @@ describe('CommissionsPage', () => {
       httpMock
         .expectOne(isExport)
         .flush(new Blob(['{}']), { status: 403, statusText: 'Forbidden' });
-      fixture.detectChanges();
+      await fixture.whenStable();
 
       expect(anchorClick).not.toHaveBeenCalled();
       expect(TestBed.inject(ToastService).toasts()).toEqual([

@@ -16,6 +16,9 @@ public interface DeliveryDayService {
      */
     Map<DeliveryStatus, Long> countByStatus(LocalDate date);
 
-    /** At most {@code limit} orders scheduled on {@code date}, the most recently updated first. */
+    /** At most {@code limit} orders of the round counted by {@link #countByStatus}, the most recently updated first. */
     List<DeliveryOrderRDto> getRecentOrders(LocalDate date, int limit);
+
+    /** At most {@code limit} orders of a day before {@code date} still to deliver, the oldest day first. */
+    List<DeliveryOrderRDto> getLateOrders(LocalDate date, int limit);
 }

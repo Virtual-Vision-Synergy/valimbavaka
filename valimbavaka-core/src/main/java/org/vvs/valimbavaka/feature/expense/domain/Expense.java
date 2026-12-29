@@ -71,6 +71,10 @@ public class Expense extends BaseEntity {
     @Column(name = "cancelled_at")
     private @Nullable Instant cancelledAt;
 
+    /** {@code Idempotency-Key} of the request that entered it, as on a sale; {@code null} without one. */
+    @Column(name = "request_key", updatable = false)
+    private @Nullable UUID requestKey;
+
     public static Expense record(String number, ExpenseDraft draft) {
         var content = draft.content();
         var expense = new Expense();
@@ -85,6 +89,12 @@ public class Expense extends BaseEntity {
         expense.recordedByName = draft.recordedByName();
         expense.status = ExpenseStatus.VALIDATED;
         return expense;
+    }
+
+    /** Keeps the key of the request with the expense: sent again, however late, it finds this one. */
+    public Expense enteredBy(@Nullable UUID key) {
+        requestKey = key;
+        return this;
     }
 
     /** 409 when it is already cancelled. */

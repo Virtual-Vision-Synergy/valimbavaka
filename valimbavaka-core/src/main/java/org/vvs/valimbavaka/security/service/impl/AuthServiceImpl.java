@@ -88,8 +88,10 @@ public class AuthServiceImpl implements AuthService {
         if (!stored.expiresAt().isAfter(clock.instant())) {
             throw new UnauthorizedException(INVALID_SESSION);
         }
-        rotate(stored, rawRefreshToken);
-        return tokens.issue(user, stored.familyId());
+        return tokens.replace(user, stored).orElseGet(() -> {
+            ensureJustRotated(stored, rawRefreshToken);
+            return tokens.issue(user, stored.familyId());
+        });
     }
 
     @Override
@@ -134,11 +136,8 @@ public class AuthServiceImpl implements AuthService {
         log.warn("Échec de connexion pour l'utilisateur {}", user.id());
     }
 
-    /** Si une autre requête l'a remplacé entre-temps, le jeton relu doit l'avoir été à l'instant. */
-    private void rotate(StoredRefreshToken stored, String rawRefreshToken) {
-        if (refreshTokens.rotate(stored.id(), clock.instant())) {
-            return;
-        }
+    /** Une autre requête l'a remplacé entre-temps : le jeton relu doit l'avoir été à l'instant. */
+    private void ensureJustRotated(StoredRefreshToken stored, String rawRefreshToken) {
         refreshTokens
                 .findByHash(tokens.hashOf(rawRefreshToken))
                 .filter(this::isJustRotated)
