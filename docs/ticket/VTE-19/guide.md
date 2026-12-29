@@ -1,6 +1,6 @@
 # Guide d'intégration — VTE-19 · Caisse : quantités au kilo et ticket gardé
 
-Statut : écrit le 29/12/2026, tests automatiques à lancer en CI · [description](description.md) · [scénario](scenario-test.md)
+Statut : écrit le 29/12/2026, tests automatiques passés en CI (PR #378) · [description](description.md) · [scénario](scenario-test.md)
 
 ## Contrat exposé
 

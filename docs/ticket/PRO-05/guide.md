@@ -1,6 +1,6 @@
 # Guide d'intégration — PRO-05 · Promotion pour les commandes à livrer
 
-Statut : écrit le 29/12/2026, tests automatiques à lancer en CI · [description](description.md) · [scénario](scenario-test.md)
+Statut : écrit le 29/12/2026, tests automatiques passés en CI (PR #377) · [description](description.md) · [scénario](scenario-test.md)
 
 ## Contrat exposé
 

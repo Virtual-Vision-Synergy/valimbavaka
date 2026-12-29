@@ -1,6 +1,6 @@
 # Guide d'intégration — AUTH-07 · Sessions, renvois hors ligne et suivi des livraisons
 
-Statut : écrit le 29/12/2026, tests automatiques à lancer en CI · [description](description.md) · [scénario](scenario-test.md)
+Statut : écrit le 29/12/2026, tests automatiques passés en CI (PR #385) · [description](description.md) · [scénario](scenario-test.md)
 
 ## Contrat exposé
 

@@ -1,6 +1,6 @@
 # Guide d'intégration — SYS-21 · Liens faciles à toucher et titres dans l'ordre
 
-Statut : écrit le 29/12/2026, tests automatiques à lancer en CI · [description](description.md) · [scénario](scenario-test.md)
+Statut : écrit le 29/12/2026, tests automatiques passés en CI (PR #388) · [description](description.md) · [scénario](scenario-test.md)
 
 ## Contrat exposé
 

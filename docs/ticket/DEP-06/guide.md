@@ -1,6 +1,6 @@
 # Guide d'intégration — DEP-06 · Décaissement et clôture : écran à jour, lisible au téléphone
 
-Statut : écrit le 29/12/2026, tests automatiques à lancer en CI · [description](description.md) · [scénario](scenario-test.md)
+Statut : écrit le 29/12/2026, tests automatiques passés en CI (PR #380) · [description](description.md) · [scénario](scenario-test.md)
 
 ## Contrat exposé
 
