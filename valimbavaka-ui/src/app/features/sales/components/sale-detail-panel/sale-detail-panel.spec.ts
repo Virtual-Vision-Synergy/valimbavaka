@@ -117,7 +117,14 @@ describe('SaleDetailPanel', () => {
   it('sur la marge, une vendeuse ne voit ni la base ni le taux', async () => {
     await load({
       ...DETAIL,
-      commission: { ...DETAIL.commission!, base: 'MARGIN', baseAmount: null, rate: null },
+      commission: {
+        ...DETAIL.commission!,
+        base: 'MARGIN',
+        baseAmount: null,
+        rate: null,
+        ruleId: null,
+        ruleName: null,
+      },
     });
 
     const commission = text('.commission');
