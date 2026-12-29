@@ -41,6 +41,7 @@ import {
   WithdrawalRDto,
 } from '../../data-access/withdrawal-models';
 import { WithdrawalService } from '../../data-access/withdrawal-service';
+import { formatInstant } from '../../../../shared/utils/format-date';
 import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -91,6 +92,7 @@ export class WithdrawalsPage {
   protected readonly canConfirm = this.auth.hasPermission('withdrawals.confirm');
   protected readonly icons = { Download };
   protected readonly tones = WITHDRAWAL_TONES;
+  protected readonly instant = formatInstant;
   protected readonly pageSize = rememberedPageSize('withdrawals', 10);
   protected readonly from = signal(businessToday());
   protected readonly to = signal(businessToday());

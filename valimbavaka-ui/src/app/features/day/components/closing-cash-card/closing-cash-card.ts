@@ -130,7 +130,10 @@ export class ClosingCashCard {
           this.toast.show('day.close.preparation.cancelled');
           this.cashSaved.emit(cash);
         },
-        error: (error: unknown) => this.cancelFailure.set(errorMessage(error)),
+        error: (error: unknown) => {
+          this.cancelFailure.set(errorMessage(error));
+          this.cashChanged.emit();
+        },
       });
   }
 }
