@@ -2864,7 +2864,7 @@
       "VALIDATED": "Vita",
       "CANCELLED": "Nofoanana"
     },
-    "confirmedBy": "Nohamafisin'i {{name}}",
+    "confirmedBy": "Voaray tamin'ny {{date}} · nohamafisin'i {{name}}",
     "preparedAmount": "voaomana : {{amount}}",
     "pending": {
       "title": "Miandry homena",

@@ -119,16 +119,46 @@ tr:is([data-state='MOVED'], [data-state='INVALID'], [data-state='MATCHED']) .sta
     padding-inline: var(--space-3) var(--space-4);
   }
 }
-/* Téléphone : les mouvements nuls disparaissent, le reste tient sur trois colonnes. */
+/* Téléphone (DEP-06) : nom et référence sur une ligne, puis théorique, compté et écart toujours côte à côte ;
+   les mouvements nuls disparaissent. Un article sans écart ne prend que deux lignes. */
 @media (max-width: 640px) {
   .table.table-cards > tbody > tr {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+  .table.table-cards > tbody > tr > .accent {
+    grid-column: 2;
+  }
+  .table.table-cards > tbody > tr > .counted {
+    grid-column: 3;
+  }
+  .table.table-cards > tbody > tr > .gap {
+    grid-column: 4;
+  }
+  .table.table-cards > tbody > tr > :is(.accent, .gap, .movement) {
+    line-height: 44px;
+  }
+  .table.table-cards .name {
+    display: inline;
+    margin-right: var(--space-2);
+  }
+  .table.table-cards
+    > tbody
+    > tr:is([data-state='TO_COUNT'], [data-state='MATCHED'])
+    > .explanation {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-4);
+    min-width: 0;
+    font-size: var(--text-xs);
   }
   .table.table-cards > tbody > tr > .movement.zero {
     display: none;
   }
   .qty {
     width: 100%;
+    padding-inline: var(--space-2);
     text-align: left;
   }
 }

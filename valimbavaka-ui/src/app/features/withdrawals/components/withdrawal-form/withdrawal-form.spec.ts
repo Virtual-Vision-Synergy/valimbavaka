@@ -104,7 +104,9 @@ describe('WithdrawalForm', () => {
     expect(element.querySelector('.already-prepared')?.textContent).toMatch(/40\s000 Ar/);
   });
 
-  it('garde la saisie et affiche le refus du serveur', async () => {
+  it('garde la saisie, affiche le refus du serveur et fait relire la caisse', async () => {
+    const refused = vi.fn();
+    fixture.componentInstance.refused.subscribe(refused);
     record.mockReturnValue(throwError(() => new Error('La journée est déjà clôturée.')));
     set('withdrawal-amount', '15000');
 
@@ -113,5 +115,6 @@ describe('WithdrawalForm', () => {
     expect(element.querySelector('.alert')?.textContent).toContain('déjà clôturée');
     expect(value('withdrawal-amount')).toBe('15000');
     expect(recorded).toBe(0);
+    expect(refused).toHaveBeenCalledOnce();
   });
 });

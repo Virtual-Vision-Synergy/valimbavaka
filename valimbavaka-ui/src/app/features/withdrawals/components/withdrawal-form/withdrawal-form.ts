@@ -63,6 +63,8 @@ export class WithdrawalForm {
   readonly cash = input<ReadonlyMap<string, number>>(new Map());
   /** Argent déjà préparé par caisse (DEP-04) : il se confirme, il ne se saisit pas une deuxième fois. */
   readonly prepared = input<ReadonlyMap<string, number>>(new Map());
+  /** Le serveur a refusé : les montants affichés sont peut-être dépassés, la page les relit (DEP-06). */
+  readonly refused = output();
   readonly recorded = output();
 
   protected readonly reasonMax = WITHDRAWAL_REASON_MAX;
@@ -122,7 +124,10 @@ export class WithdrawalForm {
       )
       .subscribe({
         next: ({ queued }) => this.onRecorded(queued, amount),
-        error: (error: unknown) => this.failure.set(errorMessage(error)),
+        error: (error: unknown) => {
+          this.failure.set(errorMessage(error));
+          this.refused.emit();
+        },
       });
   }
 
