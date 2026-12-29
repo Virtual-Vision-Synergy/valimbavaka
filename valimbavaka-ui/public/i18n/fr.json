@@ -215,6 +215,7 @@
     "resource": {
       "ARTICLE": "Article",
       "BUSINESS_DAY": "Journée",
+      "CLOSING_GAP": "Écart à vérifier",
       "COMMISSION": "Commission",
       "COMMISSION_RULE": "Règle de commission",
       "DELIVERY_ORDER": "Livraison",
@@ -828,6 +829,7 @@
       "SHOP": "Boutique",
       "FACEBOOK": "Facebook",
       "PHONE": "Téléphone",
+      "DELIVERY": "Livraison",
       "count": "{{count}} vente(s)"
     },
     "payment": {

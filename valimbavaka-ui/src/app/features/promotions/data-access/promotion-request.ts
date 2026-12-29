@@ -1,9 +1,9 @@
-import { SaleChannel } from '../../../shared/models/commerce';
 import { SellableArticleCountRDto } from '../../article/data-access/article-models';
 import { ProductRangeRDto } from '../../referential/data-access/referential-models';
 import {
   ARTICLES_SCOPE,
   PromotionCardView,
+  PromotionChannel,
   PromotionDraft,
   PromotionRDto,
   PromotionReferences,
@@ -13,10 +13,11 @@ import {
 } from './promotion-models';
 
 /** Code du canal dans le référentiel `sales_channels` (SYS-05) pour chaque canal de l'interface. */
-export const CHANNEL_CODES: Readonly<Record<SaleChannel, string>> = {
+export const CHANNEL_CODES: Readonly<Record<PromotionChannel, string>> = {
   SHOP: 'STORE',
   FACEBOOK: 'FACEBOOK',
   PHONE: 'PHONE',
+  DELIVERY: 'DELIVERY',
 };
 
 /** Périmètre et cibles envoyés au serveur ; une gamme absente du référentiel ne donne aucune cible (422). */

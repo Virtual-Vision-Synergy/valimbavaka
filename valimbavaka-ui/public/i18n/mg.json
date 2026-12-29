@@ -215,6 +215,7 @@
     "resource": {
       "ARTICLE": "Entana",
       "BUSINESS_DAY": "Andro",
+      "CLOSING_GAP": "Elanelana hojerena",
       "COMMISSION": "Komisiona",
       "COMMISSION_RULE": "Fitsipiky ny komisiona",
       "DELIVERY_ORDER": "Fanaterana",
@@ -828,6 +829,7 @@
       "SHOP": "Fivarotana",
       "FACEBOOK": "Facebook",
       "PHONE": "Telefaonina",
+      "DELIVERY": "Fanaterana",
       "count": "Varotra {{count}}"
     },
     "payment": {
