@@ -249,7 +249,7 @@ describe('PosCart', () => {
     cart.add(SAVON);
     expect(cart.announcement()).toEqual({
       key: 'pos.ticket.added',
-      params: { name: 'Savon noir 100 g', quantity: 1, total: formatAriary(8500) },
+      params: { name: 'Savon noir 100 g', quantity: '1', total: formatAriary(8500) },
     });
 
     cart.add(GOMMAGE);
