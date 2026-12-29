@@ -2299,6 +2299,18 @@
       "save": "Enregistrer"
     }
   },
+  "commissionRecovery": {
+    "title": "Commissions à récupérer",
+    "hint": "Ces commissions étaient validées, puis la vente ou la prestation a été annulée. Si la vendeuse les a déjà reçues, retirez-les de son prochain versement.",
+    "amount": "À récupérer",
+    "settle": "Marquer comme réglée",
+    "settleLabel": "Marquer comme réglée : {{number}}",
+    "confirmTitle": "Commission réglée ?",
+    "confirmMessage": "{{name}}, {{number}} : {{amount}}. Confirmez si vous l'avez récupérée, ou si elle n'avait pas encore été versée. Elle quittera cette liste et restera au journal.",
+    "done": "{{number}} : commission réglée",
+    "failed": "Commission non réglée. {{reason}}",
+    "error": "Les commissions à récupérer n'ont pas pu être chargées."
+  },
   "commissionList": {
     "title": "Commissions calculées",
     "subtitle": "Calculées automatiquement à chaque vente ou prestation : base × taux le plus précis (service salon, sinon canal, sinon vendeuse).",

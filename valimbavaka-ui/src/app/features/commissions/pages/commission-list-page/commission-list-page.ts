@@ -32,6 +32,7 @@ import {
 import { monthKey, monthRange } from '../../data-access/commission-months';
 import { businessDate } from '../../../../shared/models/iso-day';
 import { CommissionService } from '../../data-access/commission-service';
+import { CommissionRecovery } from '../../components/commission-recovery/commission-recovery';
 import { DecimalPipe } from '../../../../shared/pipes/decimal-pipe';
 import { rememberedPageSize } from '../../../../shared/utils/page-size';
 
@@ -65,6 +66,7 @@ const MONTH_COUNT = 12;
     ConfirmDialog,
     Icon,
     RouterLink,
+    CommissionRecovery,
   ],
   templateUrl: './commission-list-page.html',
   styleUrl: './commission-list-page.css',

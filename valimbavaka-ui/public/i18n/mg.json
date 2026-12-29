@@ -2299,6 +2299,18 @@
       "save": "Tehirizo"
     }
   },
+  "commissionRecovery": {
+    "title": "Kaomisiona haverina",
+    "hint": "Efa voaekena ireo kaomisiona ireo, avy eo nofoanana ny varotra na ny tolotra. Raha efa noraisin'ny mpivarotra, esory amin'ny fandoavana manaraka.",
+    "amount": "Haverina",
+    "settle": "Marihina ho voalamina",
+    "settleLabel": "Marihina ho voalamina : {{number}}",
+    "confirmTitle": "Voalamina ve ny kaomisiona ?",
+    "confirmMessage": "{{name}}, {{number}} : {{amount}}. Hamafiso raha efa naverina, na raha mbola tsy naloa. Hiala amin'ity lisitra ity izy fa hijanona ao amin'ny diary.",
+    "done": "{{number}} : voalamina ny kaomisiona",
+    "failed": "Tsy voalamina ny kaomisiona. {{reason}}",
+    "error": "Tsy azo nosokafana ny kaomisiona haverina."
+  },
   "commissionList": {
     "title": "Kaomisiona voakajy",
     "subtitle": "Kajy ho azy isaky ny varotra na tolotra : fototra × taha mazava indrindra (tolotra salon, na fantsona, na mpivarotra).",

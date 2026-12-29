@@ -232,6 +232,9 @@ class CommissionValidationIT extends StockApiTestSupport {
                 Integer.class,
                 "% annulée avec l'opération " + saleNumber + " (déjà validée%");
         assertThat(cancellations).isEqualTo(1);
+        mockMvc.perform(get(COMMISSIONS + "/to-recover").header(HttpHeaders.AUTHORIZATION, bearer(adminToken())))
+                .andExpect(jsonPath("$.items[0].sourceNumber").value(saleNumber))
+                .andExpect(jsonPath("$.items[0].amount").value(425.0));
         sellers().andExpect(jsonPath(entry()).isEmpty());
     }
 

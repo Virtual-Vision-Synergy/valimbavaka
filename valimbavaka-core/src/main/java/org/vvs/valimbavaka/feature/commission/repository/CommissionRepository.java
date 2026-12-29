@@ -49,6 +49,19 @@ public interface CommissionRepository extends OperationRepository<Commission, UU
             """)
     Page<Commission> searchPayable(@Nullable UUID sellerId, LocalDate from, LocalDate to, Pageable pageable);
 
+    /** Commissions to recover (COM-08), whatever their month: validated, then cancelled, not settled; by seller. */
+    @Query(value = """
+            select c from Commission c
+            where c.status = org.vvs.valimbavaka.feature.commission.domain.CommissionStatus.CANCELLED
+              and c.validatedAt is not null and c.settledAt is null and c.amount > 0
+            order by c.sellerName, c.sellerId, c.businessDate, c.id
+            """, countQuery = """
+            select count(c) from Commission c
+            where c.status = org.vvs.valimbavaka.feature.commission.domain.CommissionStatus.CANCELLED
+              and c.validatedAt is not null and c.settledAt is null and c.amount > 0
+            """)
+    Page<Commission> searchToRecover(Pageable pageable);
+
     /** Sellers with a non-cancelled commission over {@code [from, to]}, by name; one page of the validation screen. */
     @Query(value = """
             select c.sellerId as sellerId, max(c.sellerName) as sellerName

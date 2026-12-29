@@ -2,6 +2,7 @@ import { HttpHeaders, provideHttpClient, withInterceptors } from '@angular/commo
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { AuthStore } from '../../../../core/auth/auth-store';
 import { buildUser } from '../../../../core/auth/auth-testing';
 import { errorInterceptor } from '../../../../core/http/error-interceptor';
@@ -10,6 +11,7 @@ import { ToastService } from '../../../../shared/components/toast/toast-service'
 import { PageResponse } from '../../../../shared/models/page-response';
 import { CommissionRDto, SellerCommissionRDto } from '../../data-access/commission-models';
 import { monthKey, monthRange } from '../../data-access/commission-months';
+import { CommissionRecoveryService } from '../../data-access/commission-recovery-service';
 import { CommissionListPage } from './commission-list-page';
 
 const COMMISSIONS_URL = '/api/v1/commissions';
@@ -85,6 +87,7 @@ describe('CommissionListPage : recalcul et export', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideTestTranslations(),
+        { provide: CommissionRecoveryService, useValue: { toRecover: () => of([]) } },
       ],
     }).compileComponents();
     TestBed.inject(AuthStore).signIn('jeton', buildUser('ADMIN'));

@@ -1,0 +1,83 @@
+@if (recovery.error()) {
+  <div class="alert alert-danger" role="alert">
+    {{ 'commissionRecovery.error' | translate }}
+    <button type="button" class="btn btn-secondary" (click)="recovery.reload()">
+      {{ 'listState.error.retry' | translate }}
+    </button>
+  </div>
+} @else if (commissions().length) {
+  <section class="card recovery" aria-labelledby="recovery-title">
+    <h2 id="recovery-title">
+      {{ 'commissionRecovery.title' | translate }}
+      <strong class="total">{{ total() | ariary }}</strong>
+    </h2>
+    <p>{{ 'commissionRecovery.hint' | translate }}</p>
+    <div class="table-wrapper">
+      <table class="table table-cards">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'commissionList.col.operation' | translate }}</th>
+            <th scope="col">{{ 'commissionList.col.date' | translate }}</th>
+            <th scope="col">{{ 'commissionList.col.seller' | translate }}</th>
+            <th scope="col" class="num">{{ 'commissionRecovery.amount' | translate }}</th>
+            @if (canSettle) {
+              <th scope="col">
+                <span class="sr-only">{{ 'commissionList.col.action' | translate }}</span>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (commission of commissions(); track commission.id) {
+            <tr>
+              <th scope="row" class="mono">{{ commission.sourceNumber }}</th>
+              <td [attr.data-label]="'commissionList.col.date' | translate">
+                {{ commission.businessDate | shortDate }}
+              </td>
+              <td [attr.data-label]="'commissionList.col.seller' | translate">
+                {{ commission.sellerName }}
+              </td>
+              <td class="num" [attr.data-label]="'commissionRecovery.amount' | translate">
+                <strong>{{ commission.amount | ariary }}</strong>
+              </td>
+              @if (canSettle) {
+                <td class="num">
+                  <button
+                    type="button"
+                    class="btn btn-secondary"
+                    [disabled]="isSettling()"
+                    [attr.aria-label]="
+                      'commissionRecovery.settleLabel'
+                        | translate: { number: commission.sourceNumber }
+                    "
+                    (click)="pending.set(commission)"
+                  >
+                    {{ 'commissionRecovery.settle' | translate }}
+                  </button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+@if (pending(); as commission) {
+  <vvs-confirm-dialog
+    [heading]="'commissionRecovery.confirmTitle' | translate"
+    [message]="
+      'commissionRecovery.confirmMessage'
+        | translate
+          : {
+              number: commission.sourceNumber,
+              name: commission.sellerName,
+              amount: (commission.amount | ariary),
+            }
+    "
+    [confirmLabel]="'commissionRecovery.settle' | translate"
+    (confirmed)="confirm(commission)"
+    (cancelled)="pending.set(null)"
+  />
+}
