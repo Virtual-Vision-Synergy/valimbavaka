@@ -23,6 +23,7 @@ import { SearchField } from '../../../../shared/components/search-field/search-f
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { downloadFile } from '../../../../shared/data-access/download-file';
+import { exportFailure } from '../../../../shared/data-access/export-service';
 import { ProductRange } from '../../../../shared/models/tone';
 import { AriaryPipe } from '../../../../shared/pipes/ariary-pipe';
 import { ReferentialService } from '../../../referential/data-access/referential-service';
@@ -273,7 +274,10 @@ export class ArticleListPage {
       .pipe(finalize(() => this.exporting.set(false)))
       .subscribe({
         next: (response) => downloadFile(response, EXPORT_FILENAME),
-        error: () => this.toast.show('articles.exportFailed', {}, 'danger'),
+        error: (error: unknown) => {
+          const failure = exportFailure(error);
+          this.toast.show(failure.messageKey, failure.params, 'danger');
+        },
       });
   }
 

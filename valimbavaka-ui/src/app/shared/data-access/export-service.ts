@@ -1,8 +1,8 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, tap, throwError } from 'rxjs';
-import { ApiError } from '../../core/http/problem-detail';
-import { ToastService } from '../components/toast/toast-service';
+import { ApiError, statusOf } from '../../core/http/problem-detail';
+import { Toast, ToastService } from '../components/toast/toast-service';
 import { downloadFile, filenameOf } from './download-file';
 
 /** Formats des routes jumelles générées par `@ExcelExport` côté serveur (SYS-01). */
@@ -38,22 +38,25 @@ export class ExportService {
       }),
       tap((filename) => this.toast.show('export.done', { filename })),
       catchError((error: unknown) => {
-        this.toast.show(failureKey(error), {}, 'danger');
+        const failure = exportFailure(error);
+        this.toast.show(failure.messageKey, failure.params, 'danger');
         return throwError(() => error);
       }),
     );
   }
 }
 
-function failureKey(error: unknown): string {
-  const status =
-    error instanceof ApiError || error instanceof HttpErrorResponse ? error.status : undefined;
-  switch (status) {
-    case 403:
-      return 'export.forbidden';
-    case 422:
-      return 'export.tooLarge';
-    default:
-      return 'export.failed';
+/**
+ * Message d'un export en échec : la raison donnée par le serveur quand il l'a refusé (trop de lignes, journée pas
+ * encore close…), sinon un message générique.
+ */
+export function exportFailure(error: unknown): Pick<Toast, 'messageKey' | 'params'> {
+  if (statusOf(error) === 403) {
+    return { messageKey: 'export.forbidden', params: {} };
   }
+  if (error instanceof ApiError && error.code && error.status < 500) {
+    const message = error.fieldErrors[0]?.message ?? error.message;
+    return { messageKey: 'export.refused', params: { message } };
+  }
+  return { messageKey: 'export.failed', params: {} };
 }

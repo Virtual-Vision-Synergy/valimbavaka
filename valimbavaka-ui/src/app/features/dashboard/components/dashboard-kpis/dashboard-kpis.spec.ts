@@ -140,6 +140,14 @@ describe('DashboardKpis', () => {
     expect(gap.textContent).toContain('À justifier');
   });
 
+  it('ne dit pas « avant le comptage » : l’écart peut déjà être celui du comptage', async () => {
+    await render(DASHBOARD_TEST_VIEW);
+
+    const gap = cards()[3].textContent;
+    expect(gap).toContain('avant la clôture');
+    expect(gap).not.toContain('comptage');
+  });
+
   it('ne demande plus de justifier un écart une fois la journée verrouillée', async () => {
     await render({
       ...DASHBOARD_TEST_VIEW,

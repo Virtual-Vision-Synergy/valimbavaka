@@ -451,7 +451,7 @@
       "stockGap": "Elanelan'ny tahiry",
       "units": "isa",
       "toJustify": "Hohazavaina",
-      "stockGapDetail": "amin'ny entana {{count}} · alohan'ny fanisana hariva",
+      "stockGapDetail": "amin'ny entana {{count}} · alohan'ny fanakatonana",
       "stockGapClosed": "amin'ny entana {{count}} · hita tamin'ny fanakatonana",
       "stockGapNone": "Tsy mbola nisokatra ny andro : tsy misy hampifanarahana",
       "unknownChannel": "Fantsona nofoanana",
@@ -922,6 +922,7 @@
       "expensesFailed": "Tsy voavaky ny fandaniana.",
       "all": "Vola voaray rehetra",
       "allNote": "Varotra rehetra",
+      "allNoteServices": "Varotra sy asa salon",
       "count": "Varotra {{count}}",
       "services": "Asa salon",
       "refunded": "Vola naverina",
@@ -1099,7 +1100,6 @@
       "failed": "Tsy afaka ny hampiditra: {{reason}}"
     },
     "export": "Hamoaka",
-    "exportFailed": "Tsy tafita ny famoahana : andramo indray.",
     "new": "Entana vaovao",
     "listLabel": "Lisitry ny entana",
     "backToList": "Hiverina amin'ny entana",
@@ -2720,7 +2720,7 @@
   "export": {
     "done": "Vita ny rakitra {{filename}}.",
     "failed": "Tsy tafita ny famoahana : andramo indray.",
-    "tooLarge": "Be loatra ny andalana hamoahana : ahenoy ny sivana.",
+    "refused": "Nolavina ny famoahana : {{message}}",
     "forbidden": "Tsy manana alalana hamoaka ireo angona ireo ianao."
   },
   "expenses": {

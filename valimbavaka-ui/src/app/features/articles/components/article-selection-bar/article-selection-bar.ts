@@ -17,6 +17,7 @@ import { HasPermissionDirective } from '../../../../core/auth/has-permission-dir
 import { errorMessage } from '../../../../core/http/problem-detail';
 import { ToastService } from '../../../../shared/components/toast/toast-service';
 import { downloadFile } from '../../../../shared/data-access/download-file';
+import { exportFailure } from '../../../../shared/data-access/export-service';
 import { ArticleService } from '../../../article/data-access/article-service';
 import { ProductRangeRDto } from '../../../referential/data-access/referential-models';
 import { RangeChangeDialog } from '../range-change-dialog/range-change-dialog';
@@ -56,7 +57,10 @@ export class ArticleSelectionBar {
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe({
         next: (response) => downloadFile(response, 'articles.xlsx'),
-        error: () => this.toast.show('articles.exportFailed', {}, 'danger'),
+        error: (error: unknown) => {
+          const failure = exportFailure(error);
+          this.toast.show(failure.messageKey, failure.params, 'danger');
+        },
       });
   }
 
