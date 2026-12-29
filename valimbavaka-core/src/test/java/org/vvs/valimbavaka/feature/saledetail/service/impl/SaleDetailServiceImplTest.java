@@ -211,6 +211,30 @@ class SaleDetailServiceImplTest {
     }
 
     @Test
+    void getDetail_sellerOnHerCommissionOnTheMargin_hidesTheBaseTheRateAndTheRule() {
+        // Arrange : la base est la marge, elle donnerait le coût d'achat
+        when(saleService.getSaleById(SALE_ID)).thenReturn(sale(SELLER_ID, null));
+        when(auditorAware.getCurrentAuditor()).thenReturn(Optional.of(SELLER_ID));
+        when(userService.isSeller(SELLER_ID)).thenReturn(true);
+        stubNames(true);
+        when(invoiceService.findInvoiceBySaleId(SALE_ID)).thenReturn(Optional.empty());
+        when(commissionService.findBySource(CommissionSourceType.SALE, SALE_ID))
+                .thenReturn(
+                        Optional.of(commission(RULE_ID, CommissionRateSource.SALES_CHANNEL, CommissionBase.MARGIN)));
+
+        // Act
+        var commission = sut.getDetail(SALE_ID).commission();
+
+        // Assert
+        assertThat(commission.baseAmount()).isNull();
+        assertThat(commission.rate()).isNull();
+        assertThat(commission.ruleId()).isNull();
+        assertThat(commission.ruleName()).isNull();
+        assertThat(commission.amount()).isEqualByComparingTo("1020");
+        verifyNoInteractions(commissionRuleService);
+    }
+
+    @Test
     void getDetail_sellerOnAColleaguesSale_returnsItWithoutTheCommissionOfTheColleague() {
         // Arrange
         var colleague = UUID.randomUUID();
@@ -285,6 +309,10 @@ class SaleDetailServiceImplTest {
     }
 
     private static CommissionRDto commission(UUID ruleId, CommissionRateSource source) {
+        return commission(ruleId, source, CommissionBase.REVENUE);
+    }
+
+    private static CommissionRDto commission(UUID ruleId, CommissionRateSource source, CommissionBase base) {
         var revenue = new BigDecimal("25500");
         return new CommissionRDto(
                 UUID.randomUUID(),
@@ -298,7 +326,7 @@ class SaleDetailServiceImplTest {
                 LocalDate.of(2026, 11, 11),
                 revenue,
                 revenue,
-                CommissionBase.REVENUE,
+                base,
                 new BigDecimal("4.00"),
                 source,
                 ruleId,

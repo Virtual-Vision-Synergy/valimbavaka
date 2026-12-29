@@ -30,7 +30,7 @@ export class TopArticlesCard {
   protected readonly sellers = computed(() =>
     this.data().sellers.map((seller) => {
       const progress = seller.target
-        ? Math.max(0, Math.round((seller.revenue / seller.target) * 100))
+        ? Math.max(0, Math.round(((seller.achieved ?? 0) / seller.target) * 100))
         : null;
       return { ...seller, progress, fill: Math.min(100, progress ?? 0) };
     }),

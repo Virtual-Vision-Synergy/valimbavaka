@@ -293,7 +293,7 @@
       "salesChannel": "Canal de vente",
       "chooseChannel": "Choisir un canal",
       "commissionRate": "Taux de commission (%)",
-      "monthlyTarget": "Objectif mensuel de ventes (Ar)",
+      "monthlyTarget": "Objectif mensuel, ventes et prestations (Ar)",
       "monthlyTargetHint": "Facultatif. Seul l'administrateur le fixe ; la vendeuse le voit dans « Mes commissions ».",
       "active": "Compte actif",
       "passwordHint": "Au moins {{min}} caractères. Notez-le et donnez-le à la personne : elle en choisira un autre à sa première connexion.",
@@ -502,7 +502,8 @@
     },
     "sellers": {
       "title": "Résultats des vendeuses",
-      "subtitle": "Chiffre d'affaires et ventes de la période",
+      "subtitle": "Chiffre d'affaires et ventes de la période. L'objectif compte aussi les prestations du salon.",
+      "goal": "Objectif : {{done}} / {{target}}",
       "tickets": "{{count}} vente(s)",
       "progress": "Objectif de {{name}}",
       "emptyTitle": "Aucune vendeuse active",

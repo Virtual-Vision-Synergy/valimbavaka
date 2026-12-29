@@ -23,6 +23,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.vvs.valimbavaka.core.exception.BusinessException;
+import org.vvs.valimbavaka.feature.commission.service.CommissionFollowUpService;
 import org.vvs.valimbavaka.feature.dashboard.dto.ChannelShareRDto;
 import org.vvs.valimbavaka.feature.dashboard.dto.PeriodKpiRDto;
 import org.vvs.valimbavaka.feature.dashboard.dto.RangeShareRDto;
@@ -69,6 +70,9 @@ class DashboardPeriodServiceImplTest {
     @Mock
     private UserService userService;
 
+    @Mock
+    private CommissionFollowUpService commissionFollowUpService;
+
     private DashboardPeriodServiceImpl sut;
 
     @BeforeEach
@@ -77,7 +81,7 @@ class DashboardPeriodServiceImplTest {
                 reportSalesService,
                 revenueSplitService,
                 expenseService,
-                new DashboardRankings(reportSalesService, userService),
+                new DashboardRankings(reportSalesService, userService, commissionFollowUpService),
                 Clock.fixed(NOW, ZoneOffset.UTC));
         lenient()
                 .when(userService.getActiveSellers(any(PageQuery.class)))
@@ -155,7 +159,7 @@ class DashboardPeriodServiceImplTest {
         // Assert
         assertThat(sellers)
                 .containsExactly(
-                        new SellerPerformanceRDto(miora.id(), "Miora Rakoto", new BigDecimal("42000"), 3, null));
+                        new SellerPerformanceRDto(miora.id(), "Miora Rakoto", new BigDecimal("42000"), 3, null, null));
     }
 
     @Test

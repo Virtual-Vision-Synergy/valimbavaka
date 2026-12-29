@@ -67,7 +67,9 @@ export class DashboardHero {
   /** Avancement en % (peut dépasser 100) ; nul sans objectif. */
   protected readonly progress = computed(() => {
     const month = this.overview()?.month;
-    return month?.target ? Math.max(0, Math.round((month.revenue / month.target) * 100)) : null;
+    return month?.target
+      ? Math.max(0, Math.round(((month.achieved ?? 0) / month.target) * 100))
+      : null;
   });
   protected readonly fill = computed(() => Math.min(100, this.progress() ?? 0));
 }

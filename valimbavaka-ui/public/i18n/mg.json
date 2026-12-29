@@ -293,7 +293,7 @@
       "salesChannel": "Fomba fivarotana",
       "chooseChannel": "Mifidiana fomba fivarotana",
       "commissionRate": "Tahan'ny komisiona (%)",
-      "monthlyTarget": "Tanjona varotra isam-bolana (Ar)",
+      "monthlyTarget": "Tanjona isam-bolana, varotra sy tolotra (Ar)",
       "monthlyTargetHint": "Tsy voatery. Ny mpitantana ihany no mametraka azy ; hitan'ny mpivarotra ao amin'ny komisionany izany.",
       "active": "Kaonty mandeha",
       "passwordHint": "Litera {{min}} farafahakeliny. Soraty ary omeo an'ilay olona : hisafidy hafa izy rehefa miditra voalohany.",
@@ -502,7 +502,8 @@
     },
     "sellers": {
       "title": "Vokatry ny mpivarotra",
-      "subtitle": "Vola niditra sy varotra tamin'ny fe-potoana",
+      "subtitle": "Vola niditra sy varotra tamin'ny fe-potoana. Isaina amin'ny tanjona koa ny tolotra salon.",
+      "goal": "Tanjona : {{done}} / {{target}}",
       "tickets": "Varotra {{count}}",
       "progress": "Tanjon'i {{name}}",
       "emptyTitle": "Tsy misy mpivarotra mavitrika",

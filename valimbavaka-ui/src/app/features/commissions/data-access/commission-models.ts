@@ -48,11 +48,11 @@ export interface CommissionRDto {
   /** Journée de l'opération, `AAAA-MM-JJ`. */
   businessDate: string;
   revenue: number;
-  /** Montant auquel le taux s'applique : le CA, ou la marge pour une règle sur la marge. */
-  baseAmount: number;
+  /** Montant auquel le taux s'applique : le CA, ou la marge ; nul pour une vendeuse sur la marge (COM-09). */
+  baseAmount: number | null;
   base: CommissionBase;
-  /** Taux en pourcentage, 2 décimales. */
-  rate: number;
+  /** Taux en pourcentage, 2 décimales ; nul pour une vendeuse sur la marge (COM-09). */
+  rate: number | null;
   rateSource: CommissionRateSource;
   ruleId: string | null;
   amount: number;

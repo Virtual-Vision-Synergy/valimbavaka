@@ -186,7 +186,7 @@
                   {{ commission.sellerName }}
                 </td>
                 <td class="num" [attr.data-label]="'commissionList.col.base' | translate">
-                  {{ commission.baseAmount | ariary: 'plain' }}
+                  {{ commission.baseAmount ?? 0 | ariary: 'plain' }}
                   <span class="muted">{{
                     'commissionList.base.' + commission.base | translate
                   }}</span>
@@ -197,7 +197,7 @@
                   }
                 </td>
                 <td class="num" [attr.data-label]="'commissionList.col.rate' | translate">
-                  {{ commission.rate | decimal }} %
+                  {{ commission.rate ?? 0 | decimal }} %
                   <span class="muted">{{
                     'commissionList.rateSource.' + commission.rateSource | translate
                   }}</span>

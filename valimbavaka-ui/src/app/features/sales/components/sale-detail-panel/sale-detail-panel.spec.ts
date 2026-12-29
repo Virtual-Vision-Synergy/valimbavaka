@@ -114,6 +114,18 @@ describe('SaleDetailPanel', () => {
     expect(commission).toContain('À valider');
   });
 
+  it('sur la marge, une vendeuse ne voit ni la base ni le taux', async () => {
+    await load({
+      ...DETAIL,
+      commission: { ...DETAIL.commission!, base: 'MARGIN', baseAmount: null, rate: null },
+    });
+
+    const commission = text('.commission');
+    expect(commission).toContain('Marge brute');
+    expect(commission).not.toContain('Marge brute :');
+    expect(commission).not.toContain('%');
+  });
+
   it("signale une commission calculée sans le coût d'achat d'un article", async () => {
     await load({
       ...DETAIL,

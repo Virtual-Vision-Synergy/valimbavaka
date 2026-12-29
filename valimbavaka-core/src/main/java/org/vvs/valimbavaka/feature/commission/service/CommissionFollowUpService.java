@@ -1,6 +1,10 @@
 package org.vvs.valimbavaka.feature.commission.service;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Collection;
+import java.util.Map;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
@@ -25,9 +29,16 @@ public interface CommissionFollowUpService {
 
     /**
      * Commission of every sale and salon service of the month of a seller (base, rate, amount, status), most recent
-     * first by default. Cancelled commissions are listed with their status but never counted in the totals.
+     * first by default. The base and the rate of a commission on the margin are hidden from the seller (COM-09).
+     * Cancelled commissions are listed with their status but never counted in the totals.
      */
     PageResponse<CommissionRDto> getLines(PageQuery query, @Nullable UUID sellerId, @Nullable YearMonth month);
+
+    /**
+     * Sales and salon services credited to each of these sellers over the business days {@code [from, to]}: the amount
+     * compared with her monthly target (COM-09). Cancelled operations are left out; a seller without any is absent.
+     */
+    Map<UUID, BigDecimal> getRevenueBySeller(Collection<UUID> sellerIds, LocalDate from, LocalDate to);
 
     /** Rows of the statement of the month (COM-05): {@link #getLines} without the cancelled commissions. */
     PageResponse<CommissionRDto> getStatement(PageQuery query, @Nullable UUID sellerId, @Nullable YearMonth month);
