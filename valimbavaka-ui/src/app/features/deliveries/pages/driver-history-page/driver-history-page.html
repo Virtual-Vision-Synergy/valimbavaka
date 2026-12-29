@@ -12,7 +12,7 @@
     <ol class="list">
       @for (stop of done(); track stop.id) {
         <li>
-          <span class="time num">{{ stop.time }}</span>
+          <span class="time num">{{ hour(stop.changedAt) }}</span>
           <span class="who">
             <strong>{{ stop.customerName }}</strong>
             <span

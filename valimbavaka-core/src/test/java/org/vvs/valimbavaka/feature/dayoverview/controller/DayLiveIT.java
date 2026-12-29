@@ -176,6 +176,19 @@ class DayLiveIT extends StockApiTestSupport {
     }
 
     @Test
+    void getLive_orderOfYesterdayStillToDeliver_isShownAsLateInTheFeed() throws Exception {
+        // Arrange : la plus ancienne en retard, pour garder sa place parmi celles des autres tests
+        var order = createOrder(createDriver(), "1");
+        jdbcTemplate.update("update delivery_orders set scheduled_date = '2000-01-01' where id = ?", order);
+        var late = "$.feed[?(@.id=='%s')].late".formatted(order);
+
+        // Act + Assert
+        assertThat(JsonPath.<List<Boolean>>read(snapshot().json(), late)).containsExactly(true);
+        jdbcTemplate.update("update delivery_orders set status = 'CANCELLED' where id = ?", order);
+        assertThat(JsonPath.<List<Boolean>>read(snapshot().json(), late)).isEmpty();
+    }
+
+    @Test
     void getLive_performedService_raisesTheServicesIndicatorsAndShowsInTheFeed() throws Exception {
         // Arrange
         var before = snapshot();

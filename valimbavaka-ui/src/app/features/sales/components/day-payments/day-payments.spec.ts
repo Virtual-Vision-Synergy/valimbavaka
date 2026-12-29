@@ -63,11 +63,17 @@ describe('DayPayments', () => {
     await fixture.whenStable();
   }
 
+  it('ne parle pas des prestations quand le total n’en contient pas', async () => {
+    await render({ ...TOTALS, payments: [MVOLA] });
+
+    expect(texts()[0]).toBe('Total encaissé15 500 ArToutes les ventes');
+  });
+
   it('donne le total de chaque moyen, prestations et remboursements à part', async () => {
     await render(TOTALS);
 
     expect(texts()).toEqual([
-      'Total encaissé35 500 ArToutes les ventes',
+      'Total encaissé35 500 ArVentes et prestations',
       'Espèces20 000 Ar 2 ventes 22 000 Ar Prestations +1 000 Ar Remboursé −3 000 Ar',
       'MVola15 500 Ar 1 vente',
     ]);

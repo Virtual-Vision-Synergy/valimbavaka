@@ -60,6 +60,27 @@ class SupplierReceiptIT extends StockApiTestSupport {
     }
 
     @Test
+    void receive_sentAgainOnceTheKeyIsPurged_returnsTheFirstOneAndReceivesOnce() throws Exception {
+        // Arrange : la réponse mémorisée a disparu, la réception a gardé la clé
+        var token = adminToken();
+        var articleId = createArticle(uniqueName());
+        var key = UUID.randomUUID();
+        var request = receive(receiptBody(createSupplier(token), articleId, "12"), token)
+                .header("Idempotency-Key", key);
+        var first =
+                idOf(mockMvc.perform(request).andExpect(status().isCreated()).andReturn());
+        jdbcTemplate.update("delete from idempotency_keys where idempotency_key = ?", key);
+
+        // Act
+        var second =
+                idOf(mockMvc.perform(request).andExpect(status().isCreated()).andReturn());
+
+        // Assert
+        assertThat(second).isEqualTo(first);
+        assertThat(balance(articleId, "WAREHOUSE")).isEqualByComparingTo("12");
+    }
+
+    @Test
     void receive_chosenLocation_putsTheGoodsThere() throws Exception {
         // Arrange
         var token = adminToken();

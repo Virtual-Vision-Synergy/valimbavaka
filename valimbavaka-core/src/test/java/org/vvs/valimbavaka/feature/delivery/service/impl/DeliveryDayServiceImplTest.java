@@ -81,10 +81,10 @@ class DeliveryDayServiceImplTest {
     }
 
     @Test
-    void getRecentOrders_limit_asksTheLatestUpdatedOrdersOfTheDay() {
+    void getRecentOrders_limit_asksTheLatestUpdatedOrdersOfTheRoundLateOnesIncluded() {
         // Arrange
         var captor = ArgumentCaptor.forClass(Pageable.class);
-        when(orderRepository.search(isNull(), eq(TODAY), isNull(), captor.capture()))
+        when(orderRepository.findRound(isNull(), eq(TODAY), eq(MIDNIGHT), captor.capture()))
                 .thenReturn(new PageImpl<DeliveryOrder>(List.of()));
         when(orderAssembler.toRDtos(any())).thenReturn(Page.empty());
 

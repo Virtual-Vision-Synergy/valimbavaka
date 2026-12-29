@@ -100,7 +100,7 @@ describe('ArticleListPage export', () => {
       TestBed.inject(ToastService)
         .toasts()
         .map((toast) => toast.messageKey),
-    ).toContain('articles.exportFailed');
+    ).toContain('export.failed');
     expect(anchorClick).not.toHaveBeenCalled();
     expect(exportButton()?.disabled).toBe(false);
   });

@@ -23,6 +23,8 @@ public interface ExpenseRepository extends OperationRepository<Expense, UUID> {
     @Query(value = "select nextval('expense_number_seq')", nativeQuery = true)
     long nextNumber();
 
+    Optional<Expense> findByRequestKey(UUID requestKey);
+
     /** Expense locked in write until the end of the transaction: two cancellations are serialized. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Expense e where e.id = :id")

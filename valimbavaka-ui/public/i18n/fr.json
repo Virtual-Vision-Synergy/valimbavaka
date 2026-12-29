@@ -451,7 +451,7 @@
       "stockGap": "Écart de stock",
       "units": "unités",
       "toJustify": "À justifier",
-      "stockGapDetail": "sur {{count}} article(s) · avant le comptage du soir",
+      "stockGapDetail": "sur {{count}} article(s) · avant la clôture",
       "stockGapClosed": "sur {{count}} article(s) · constaté à la clôture",
       "stockGapNone": "Journée non ouverte : rien à réconcilier",
       "unknownChannel": "Canal désactivé",
@@ -922,6 +922,7 @@
       "expensesFailed": "Les dépenses n'ont pas pu être lues.",
       "all": "Total encaissé",
       "allNote": "Toutes les ventes",
+      "allNoteServices": "Ventes et prestations",
       "count": "{{count}} vente(s)",
       "services": "Prestations",
       "refunded": "Remboursé",
@@ -1099,7 +1100,6 @@
       "failed": "Import impossible : {{reason}}"
     },
     "export": "Exporter",
-    "exportFailed": "Export impossible : réessayez.",
     "new": "Nouvel article",
     "listLabel": "Liste des articles",
     "backToList": "Retour aux articles",
@@ -1510,6 +1510,7 @@
       },
       "feed": {
         "title": "Dernières opérations",
+        "late": "En retard",
         "SALE": "Vente",
         "DELIVERY": "Livraison",
         "SERVICE": "Prestation",
@@ -2720,7 +2721,7 @@
   "export": {
     "done": "Fichier {{filename}} généré.",
     "failed": "Export impossible : réessayez.",
-    "tooLarge": "Trop de lignes à exporter : affinez les filtres.",
+    "refused": "Export refusé : {{message}}",
     "forbidden": "Vous n'avez pas le droit d'exporter ces données."
   },
   "expenses": {

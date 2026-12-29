@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,6 +31,7 @@ import org.vvs.valimbavaka.feature.salonservice.dto.ServiceRecordWDto;
 import org.vvs.valimbavaka.feature.salonservice.service.ServiceCancellationService;
 import org.vvs.valimbavaka.feature.salonservice.service.ServiceRecordService;
 import org.vvs.valimbavaka.security.annotation.HasPermission;
+import org.vvs.valimbavaka.security.idempotency.IdempotencyFilter;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 
@@ -103,8 +105,10 @@ public class ServiceRecordController {
     @ApiResponse(responseCode = "409", description = "Insufficient salon stock or day not open (CONFLICT)")
     @ApiResponse(responseCode = "422", description = "Invalid data or inactive service (VALIDATION_FAILED)")
     @HasPermission("service-records.create")
-    public ResponseEntity<ServiceRecordRDto> recordService(@Valid @RequestBody ServiceRecordWDto request) {
-        var created = serviceRecordService.recordService(request);
+    public ResponseEntity<ServiceRecordRDto> recordService(
+            @Valid @RequestBody ServiceRecordWDto request,
+            @RequestHeader(name = IdempotencyFilter.KEY_HEADER, required = false) @Nullable UUID requestKey) {
+        var created = serviceRecordService.recordService(request, requestKey);
         return ResponseEntity.created(URI.create("/api/v1/service-records/" + created.id()))
                 .body(created);
     }

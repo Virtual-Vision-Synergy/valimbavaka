@@ -33,6 +33,7 @@ import org.vvs.valimbavaka.feature.user.mapper.UserMapper;
 import org.vvs.valimbavaka.feature.user.repository.RoleRepository;
 import org.vvs.valimbavaka.feature.user.repository.UserRepository;
 import org.vvs.valimbavaka.feature.user.service.UserService;
+import org.vvs.valimbavaka.security.RefreshTokenStore;
 import org.vvs.valimbavaka.shared.dto.PageQuery;
 import org.vvs.valimbavaka.shared.dto.PageResponse;
 import org.vvs.valimbavaka.shared.dto.SortDirection;
@@ -61,6 +62,7 @@ public class UserServiceImpl implements UserService {
     private final JournalService journalService;
     private final AuditorAware<UUID> auditorAware;
     private final SellerTermsChanges termsChanges;
+    private final RefreshTokenStore refreshTokenStore;
 
     UserServiceImpl(
             UserRepository userRepository,
@@ -70,7 +72,8 @@ public class UserServiceImpl implements UserService {
             ReferentialService referentialService,
             JournalService journalService,
             AuditorAware<UUID> auditorAware,
-            SellerTermsChanges termsChanges) {
+            SellerTermsChanges termsChanges,
+            RefreshTokenStore refreshTokenStore) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.userMapper = userMapper;
@@ -79,6 +82,7 @@ public class UserServiceImpl implements UserService {
         this.journalService = journalService;
         this.auditorAware = auditorAware;
         this.termsChanges = termsChanges;
+        this.refreshTokenStore = refreshTokenStore;
     }
 
     @Override
@@ -162,6 +166,9 @@ public class UserServiceImpl implements UserService {
         var changes = UserChanges.between(user, profile, role, terms, request.active());
         var previousRate = user.getCommissionRate();
         user.update(profile, role, terms, request.active());
+        if (!request.active()) {
+            refreshTokenStore.revokeOtherFamilies(userId, null);
+        }
         if (!changes.isEmpty()) {
             var description = "Modification de l'utilisateur %s · %s".formatted(user.getEmail(), changes.describe());
             journalService.record(JournalAction.UPDATE, RESOURCE_TYPE, userId, description);
@@ -180,6 +187,8 @@ public class UserServiceImpl implements UserService {
         if (!active) {
             ensureCanDeactivate(user);
             user.deactivate();
+            // Sinon l'ancienne session repartirait dès que le compte est réactivé.
+            refreshTokenStore.revokeOtherFamilies(userId, null);
         } else {
             user.activate();
         }

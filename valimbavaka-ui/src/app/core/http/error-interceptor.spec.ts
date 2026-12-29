@@ -1,6 +1,7 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
 import { errorInterceptor } from './error-interceptor';
 import { ApiError } from './problem-detail';
 
@@ -42,6 +43,33 @@ describe('errorInterceptor', () => {
     expect(apiError.fieldErrors).toEqual([
       { field: 'email', message: 'doit être une adresse email valide' },
     ]);
+  });
+
+  it('should read the ProblemDetail of a refused download, received as a Blob', async () => {
+    const received = firstValueFrom(http.get('/api/v1/sales/export', { responseType: 'blob' }));
+    const problem = { status: 409, code: 'CONFLICT', detail: 'La journée est encore ouverte.' };
+
+    httpMock
+      .expectOne('/api/v1/sales/export')
+      .flush(new Blob([JSON.stringify(problem)]), { status: 409, statusText: 'Conflict' });
+
+    await expect(received).rejects.toEqual(
+      new ApiError(409, 'CONFLICT', 'La journée est encore ouverte.'),
+    );
+    await expect(received).rejects.toMatchObject({ status: 409, code: 'CONFLICT' });
+  });
+
+  it('should fall back to a generic message when the Blob is not a ProblemDetail', async () => {
+    const received = firstValueFrom(http.get('/api/v1/sales/export', { responseType: 'blob' }));
+
+    httpMock
+      .expectOne('/api/v1/sales/export')
+      .flush(new Blob(['<html>']), { status: 502, statusText: 'Bad Gateway' });
+
+    await expect(received).rejects.toMatchObject({
+      status: 502,
+      message: 'Une erreur inattendue est survenue',
+    });
   });
 
   it('should fall back to a generic message when the body is not a ProblemDetail', () => {
