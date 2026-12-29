@@ -172,6 +172,7 @@ docs/ticket/<ID>/
 | [PRO-02](PRO-02/description.md) | Application automatique d'une promotion en caisse | 2 | And-Matia | [#59](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/59) 🟡 | [PRO-01](PRO-01/description.md), [VTE-02](VTE-02/description.md) | [☐](PRO-02/scenario-test.md) | [☐](PRO-02/guide.md) |
 | [PRO-03](PRO-03/description.md) | Statut et utilisation d'une promotion | 1 | Kei-Shiro | [#60](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/60) 🟡 | [PRO-02](PRO-02/description.md) | [☐](PRO-03/scenario-test.md) | [☐](PRO-03/guide.md) |
 | [PRO-04](PRO-04/description.md) | Liste et détail des promotions | 1 | Njara-Niaina | [#61](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/61) 🟡 | [PRO-01](PRO-01/description.md) | [☐](PRO-04/scenario-test.md) | [☐](PRO-04/guide.md) |
+| [PRO-05](PRO-05/description.md) | Promotion pour les commandes à livrer | 1 | And-Matia | [#375](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/375) 🟡 | [PRO-01](PRO-01/description.md), [LIV-01](LIV-01/description.md) | [☐](PRO-05/scenario-test.md) | [✅](PRO-05/guide.md) |
 | [VTE-04](VTE-04/description.md) | Application d'un code promo | 1 | Kei-Shiro | [#65](https://github.com/Virtual-Vision-Synergy/valimbavaka/issues/65) 🟡 | [PRO-01](PRO-01/description.md), [VTE-02](VTE-02/description.md) | [☐](VTE-04/scenario-test.md) | [☐](VTE-04/guide.md) |
 
 ### 13 · Facture

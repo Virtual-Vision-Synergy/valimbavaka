@@ -22,13 +22,13 @@ import {
   SegmentOption,
   SegmentedControl,
 } from '../../../../shared/components/segmented-control/segmented-control';
-import { SALE_CHANNELS } from '../../../../shared/models/commerce';
 import {
   ARTICLES_SCOPE,
   PromotionArticle,
   PromotionDraft,
   PromotionKind,
   PromotionScopeOption,
+  PROMOTION_CHANNELS,
 } from '../../data-access/promotion-models';
 import { PromotionArticlePicker } from '../promotion-article-picker/promotion-article-picker';
 
@@ -99,7 +99,7 @@ export class PromotionForm {
   readonly submitted = output<PromotionDraft>();
   readonly cancelled = output<void>();
 
-  protected readonly channels = SALE_CHANNELS;
+  protected readonly channels = PROMOTION_CHANNELS;
   protected readonly articlesScope = ARTICLES_SCOPE;
   protected readonly nameMaxLength = NAME_MAX_LENGTH;
   protected readonly limitMax = LIMIT_MAX;
@@ -125,7 +125,7 @@ export class PromotionForm {
       startsOn: [isoDay(1), Validators.required],
       endsOn: [isoDay(31), Validators.required],
       channels: this.formBuilder.group(
-        { SHOP: true, FACEBOOK: true, PHONE: false },
+        { SHOP: true, FACEBOOK: true, PHONE: false, DELIVERY: false },
         { validators: someChannel },
       ),
       limit: [
